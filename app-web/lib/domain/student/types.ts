@@ -1,4 +1,5 @@
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
+import type { ActivityLog } from "./activity";
 
 export type EducationLevel = "secondary" | "undergraduate";
 export type ExamTarget = "WAEC" | "NECO" | "JAMB" | "none";
@@ -54,6 +55,8 @@ export interface StudentProfile {
   studyMinutes: Record<string, number>;
   /** ISO timestamp of last activity per course (subject id). Undergraduate only. */
   lastStudiedAt: Record<string, string>;
+  /** Questions answered and lessons opened per day, for the weekly chart and the dashboard. */
+  activity: ActivityLog;
   accessibilityPreferences: AccessibilityPreferences;
 }
 
@@ -83,6 +86,7 @@ export const DEFAULT_STUDENT_PROFILE: StudentProfile = {
   visitedSubtopicIds: {},
   studyMinutes: {},
   lastStudiedAt: {},
+  activity: {},
   accessibilityPreferences: DEFAULT_ACCESSIBILITY,
 };
 

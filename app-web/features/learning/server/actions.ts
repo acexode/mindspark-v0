@@ -9,6 +9,7 @@ import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { recordAnswered } from "@/lib/domain/student/coverage";
+import { localDate, recordActivity } from "@/lib/domain/student/activity";
 import { readProfileOrDefault, resetProfile, updateProfile, writeProfile } from "@/lib/server/profile/store";
 
 export interface OnboardingInput {
@@ -184,6 +185,7 @@ export async function submitAnswer(
     xp: profile.xp + update.xpAwarded,
     mastery: { ...profile.mastery, [question.subtopicId]: update.record },
     answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
+    activity: recordActivity(profile.activity, localDate(), { answered: { correct: grade.correct } }),
     lastActiveDate: new Date().toISOString().slice(0, 10),
   });
 
@@ -207,6 +209,7 @@ export async function recordLessonVisit(subjectId: string, subtopicId: string): 
     lastVisited: { ...current.lastVisited, [subjectId]: subtopicId },
     visitedSubtopicIds: { ...current.visitedSubtopicIds, [subtopicId]: new Date().toISOString() },
     lastStudiedAt: { ...current.lastStudiedAt, [subjectId]: new Date().toISOString() },
+    activity: recordActivity(current.activity, localDate(), { lesson: true }),
     lastActiveDate: new Date().toISOString().slice(0, 10),
   }));
 }
