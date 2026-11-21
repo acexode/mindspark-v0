@@ -1,21 +1,31 @@
 import Link from "next/link";
 import type { Route } from "next";
-import { getSubject, getSubtopic } from "@/lib/content/loader";
+import { ArrowRight, Clock, Target } from "@phosphor-icons/react/dist/ssr";
+import { getLesson, getSubject, getSubtopic } from "@/lib/content/loader";
 import { learnHref, practiceHref, subjectHref } from "@/lib/content/navigation";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Sparkline } from "@/components/ui/week-chart";
+import { greeting, localDate, localHour, previousWeekAnswered, weekDays, weekTotals } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { courseCompletion, relativeStudyLabel, weakUnits } from "../lib/course-stats";
+import { CourseList, type CourseRow } from "./course-list";
+
+function programmeLine(profile: StudentProfile): string {
+  return [profile.programme, profile.classLevel.replace("Year", "Year "), `Semester ${profile.currentSemester ?? 1}`].filter(Boolean).join(" · ");
+}
 
 export function UndergradDashboard({ profile }: { profile: StudentProfile }) {
   const courses = profile.selectedSubjectIds.map((id) => getSubject(id)).filter((s) => s !== null);
+  const name = profile.preferredName;
+  const title = name ? `${greeting(localHour())}, ${name}` : greeting(localHour());
 
   if (courses.length === 0) {
     return (
       <section className="page">
         <header className="page-header">
           <div>
-            <span className="eyebrow">Dashboard</span>
-            <h1>{profile.preferredName ? `Welcome, ${profile.preferredName}.` : "Welcome."}</h1>
+            <span className="eyebrow">{programmeLine(profile)}</span>
+            <h1>{title}</h1>
           </div>
         </header>
         <EmptyState
@@ -41,86 +51,115 @@ export function UndergradDashboard({ profile }: { profile: StudentProfile }) {
   }
   const continueSubtopicId = continueCourseId ? profile.lastVisited[continueCourseId] : undefined;
   const continueEntry = continueSubtopicId ? getSubtopic(continueSubtopicId) : null;
+  const continueMinutes = continueEntry ? getLesson(continueEntry.subtopic.id)?.estimatedMinutes : undefined;
+  const continueIndex = continueEntry ? [...continueEntry.topic.subtopics].sort((a, b) => a.order - b.order).findIndex((s) => s.id === continueEntry.subtopic.id) + 1 : 0;
 
-  const weak = weakUnits(courses, profile.mastery, practiceHref);
+  const today = localDate();
+  const days = weekDays(profile.activity, today);
+  const week = weekTotals(days);
+  const delta = week.answered - previousWeekAnswered(profile.activity, today);
+
+  const weak = weakUnits(courses, profile.mastery, practiceHref, 1)[0];
+
+  const rows: CourseRow[] = courses.map((course) => ({
+    id: course.id,
+    code: course.courseCode ?? null,
+    name: course.name,
+    units: course.creditUnits ?? null,
+    accent: course.accentColor,
+    href: subjectHref(course),
+    percent: courseCompletion(course, profile.mastery).percent,
+    lastAt: profile.lastStudiedAt[course.id] ?? null,
+    lastLabel: relativeStudyLabel(profile.lastStudiedAt[course.id]),
+  }));
 
   return (
-    <section className="page">
+    <section className="page dashboard">
       <header className="page-header">
         <div>
-          <span className="eyebrow">
-            Semester {profile.currentSemester ?? 1} · {profile.classLevel}
-            {profile.programme ? ` · ${profile.programme}` : ""}
-          </span>
-          <h1>{profile.preferredName ? `Welcome back, ${profile.preferredName}.` : "Welcome back."}</h1>
+          <span className="eyebrow">{programmeLine(profile)}</span>
+          <h1>{title}</h1>
         </div>
       </header>
 
-      {continueEntry && (
-        <section className="home-subjects">
-          <h2>Continue where you left off</h2>
-          <Link
-            href={learnHref(continueEntry.subject, continueEntry.topic, continueEntry.subtopic) as Route}
-            className="recommendation-card"
-            style={{ ["--accent" as string]: continueEntry.subject.accentColor }}
-          >
-            <span className="card-kicker">
-              {continueEntry.subject.courseCode ?? continueEntry.subject.shortName} · {continueEntry.topic.name}
-            </span>
-            <h2>{continueEntry.subtopic.name}</h2>
-          </Link>
-        </section>
-      )}
-
-      <section className="home-subjects">
-        <h2>
-          This semester <span className="picker-count">{courses.length} course{courses.length === 1 ? "" : "s"} · {totalUnits} unit{totalUnits === 1 ? "" : "s"}</span>
-        </h2>
-        <table className="course-table">
-          <thead>
-            <tr>
-              <th>Course</th>
-              <th>Units</th>
-              <th>Completion</th>
-              <th>Last studied</th>
-            </tr>
-          </thead>
-          <tbody>
-            {courses.map((course) => {
-              const completion = courseCompletion(course, profile.mastery);
-              return (
-                <tr key={course.id} style={{ ["--row-accent" as string]: course.accentColor }}>
-                  <td className="course-title">
-                    <Link href={subjectHref(course) as Route}>
-                      {course.courseCode ? `${course.courseCode} · ` : ""}
-                      {course.name}
-                    </Link>
-                  </td>
-                  <td className="tabular-nums">{course.creditUnits ?? "—"}</td>
-                  <td className="tabular-nums">{completion.percent}%</td>
-                  <td>{relativeStudyLabel(profile.lastStudiedAt[course.id])}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
-
-      {weak.length > 0 && (
-        <section className="home-subjects">
-          <h2>Needs attention</h2>
-          <div className="home-subject-grid">
-            {weak.map((unit) => (
-              <Link key={unit.subtopicId} href={unit.practiceHref as Route} className="home-subject-card">
-                <h3>{unit.subtopicName}</h3>
+      <div className="dashboard-top">
+        {continueEntry ? (
+          <article className="card subject dashboard-continue" style={{ ["--s" as string]: continueEntry.subject.accentColor }}>
+            <div className="dashboard-continue__text">
+              <span className="eyebrow">
+                Continue · {continueEntry.subject.courseCode ?? continueEntry.subject.shortName} {continueEntry.subject.courseCode ? continueEntry.subject.name : ""}
+              </span>
+              <h2 className="heading-3">{continueEntry.subtopic.name}</h2>
+              <p className="text-sm text-muted dashboard-continue__meta">
                 <span>
-                  {unit.courseLabel} · {unit.score}%
+                  Unit {continueIndex} of {continueEntry.topic.subtopics.length}
                 </span>
-              </Link>
-            ))}
+                {continueMinutes && (
+                  <span>
+                    <Clock size={14} aria-hidden /> {continueMinutes} min read
+                  </span>
+                )}
+              </p>
+            </div>
+            <Link className="btn btn--primary" href={learnHref(continueEntry.subject, continueEntry.topic, continueEntry.subtopic) as Route}>
+              Resume <ArrowRight size={18} aria-hidden />
+            </Link>
+          </article>
+        ) : (
+          <article className="card dashboard-continue">
+            <div className="dashboard-continue__text">
+              <span className="eyebrow">Start here</span>
+              <h2 className="heading-3">Open your first course</h2>
+              <p className="text-sm text-muted">Your place is remembered as soon as you open a lesson.</p>
+            </div>
+            <Link className="btn btn--primary" href={subjectHref(courses[0]) as Route}>
+              Open {courses[0].courseCode ?? courses[0].shortName} <ArrowRight size={18} aria-hidden />
+            </Link>
+          </article>
+        )}
+
+        <section className="card dashboard-week" aria-label="This week">
+          <div>
+            <span className="eyebrow">This week</span>
+            <div className="heading-2 text-num">
+              {week.answered} <span className="dashboard-week__unit">answered</span>
+            </div>
+            <div className="text-xs text-muted">
+              {week.answered === 0 && delta === 0 ? "Nothing yet this week" : `${delta >= 0 ? "+" : ""}${delta} vs last week`}
+              {week.accuracy !== null && ` · ${week.accuracy}% correct`}
+            </div>
           </div>
+          <Sparkline days={days} />
         </section>
-      )}
+
+        <section className="card dashboard-attention" aria-label="Needs attention">
+          <span className="eyebrow">Needs attention</span>
+          {weak ? (
+            <>
+              <h2 className="heading-4">{weak.subtopicName}</h2>
+              <p className="text-sm text-muted">
+                {weak.courseLabel} · {weak.score}% so far
+              </p>
+              <Link href={weak.practiceHref as Route} className="dashboard-attention__link">
+                <Target size={16} aria-hidden /> Practise now
+              </Link>
+            </>
+          ) : (
+            <>
+              <h2 className="heading-4">Nothing is slipping</h2>
+              <p className="text-sm text-muted">Units you score under 50% in will show up here.</p>
+            </>
+          )}
+        </section>
+      </div>
+
+      <section className="dashboard-courses" aria-labelledby="semester-title">
+        <CourseList
+          rows={rows}
+          title="This semester"
+          summary={`${courses.length} course${courses.length === 1 ? "" : "s"} · ${totalUnits} unit${totalUnits === 1 ? "" : "s"}`}
+        />
+      </section>
     </section>
   );
 }

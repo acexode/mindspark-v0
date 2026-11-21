@@ -2,6 +2,7 @@ import { getSubject } from "@/lib/content/loader";
 import { buildCandidates } from "@/lib/content/navigation";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { recommendNext } from "@/lib/domain/recommendations/recommend";
+import { CheckCircle, Fire, Lightning } from "@phosphor-icons/react/dist/ssr";
 import { EmptyState } from "@/components/ui/empty-state";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { UndergradDashboard } from "@/features/undergrad/dashboard/undergrad-dashboard";
@@ -42,17 +43,20 @@ export default async function HomePage() {
           <p>One focused session is enough to move forward.</p>
         </div>
         <dl className="header-stats">
-          <div>
-            <dt>XP</dt>
-            <dd>{profile.xp}</dd>
-          </div>
-          <div>
+          <div className="stat-chip is-streak">
+            <Fire size={22} weight="fill" aria-hidden />
             <dt>Streak</dt>
             <dd>
               {profile.streak} {profile.streak === 1 ? "day" : "days"}
             </dd>
           </div>
-          <div>
+          <div className="stat-chip is-xp">
+            <Lightning size={22} weight="fill" aria-hidden />
+            <dt>XP</dt>
+            <dd>{profile.xp.toLocaleString("en")}</dd>
+          </div>
+          <div className="stat-chip is-answered">
+            <CheckCircle size={22} weight="fill" aria-hidden />
             <dt>Answered</dt>
             <dd>{answered}</dd>
           </div>
