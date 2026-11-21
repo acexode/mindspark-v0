@@ -87,6 +87,10 @@ tests/
 - Prerequisites (`isUnlocked`/`lockReason` in `mastery.ts`) are advisory, not hard gates — a student can always jump ahead; the UI just suggests a prerequisite first.
 - Mastery/recommendation decisions must be explainable: results carry a `reason` string, not just a number.
 
+### Accounts (local) and the sign-up → onboarding → log-in flow
+
+`/signup` collects the basics (name, email, password, secondary or university), `/onboarding` is a six-step wizard for the rest (level and class, studies, courses, goal, optional online-tutor key, summary), and `/login` returns to an existing account. A guest can skip accounts with `/onboarding?guest=1`; signing up later adopts that guest profile. Accounts are local: [lib/server/accounts/store.ts](app-web/lib/server/accounts/store.ts) keeps an email and a scrypt password hash in `.dev-data/accounts.json` that points at a profile id, and logging in sets the profile session cookie to it. This is not a security boundary for a hosted deployment; it exists so students on a shared laptop each keep their own progress.
+
 ### Auth and persistence — intentionally deferred
 
 Clerk auth, PostgreSQL (Drizzle + Neon), and deployment wiring are **not yet active**. [middleware.ts](app-web/middleware.ts) is a no-op placeholder. The profile store ([lib/server/profile/store.ts](app-web/lib/server/profile/store.ts)) sits behind a narrow read/write interface (`readProfile`/`writeProfile`/`updateProfile`) specifically so swapping the dev file store for a database touches no page or feature code — preserve that boundary when working here. Don't wire up Clerk or a DB unless explicitly asked.
@@ -113,4 +117,4 @@ Full rules: [docs/engineering-guidelines.md](docs/engineering-guidelines.md). Po
 - Keep files under ~250 lines; split by responsibility before that.
 - Use stable curriculum/concept IDs as keys, never display labels.
 - Strict TypeScript; avoid `any`, use `unknown` + narrowing at trust boundaries.
-- Preserve the "Maths Studio" notebook visual aesthetic (see [src/styles.css](app-web/src/styles.css)) when making visual changes.
+- Visual system (v2): colour, type, radii, elevation and motion are tokens in [src/tokens.css](app-web/src/tokens.css); shared components (buttons, fields, the sidebar shell) are in [src/design.css](app-web/src/design.css); page-level styles are in [src/styles.css](app-web/src/styles.css), which keeps the original class names on top of the tokens through a small alias block. Use role tokens (`--bg`, `--surface`, `--text`, `--brand`, `--sb-*`), never raw colours, so level, dark mode and high contrast keep working. Variants are attributes on `<html>` or `.app-shell`: `data-level`, `data-theme`, `data-contrast`, `data-dyslexia`, `data-motion`, and `--text-scale`. The old cream "notebook" look is retired.

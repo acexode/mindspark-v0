@@ -1,0 +1,229 @@
+/* =====================================================================
+   MINDSPARK — DESIGN TOKENS  (v2, handoff)
+   All tokens live on :root. Switch variants with attributes on <html>
+   (or any ancestor — custom properties inherit):
+
+     data-level="secondary" | "undergraduate"   audience register
+     data-theme="light" | "dark"
+     data-contrast="high"                       high-contrast mode
+     data-dyslexia="on"                         dyslexia-friendly reading
+     data-motion="reduce"                       user setting; OS setting is
+                                                handled by the media query
+     style="--text-scale: 1.25"                 text scaling 0.85–1.5
+
+   Components must only reference ROLE tokens (--bg, --surface, --text,
+   --brand, --brand-fill, --sb-*, …), never palette steps directly.
+   ===================================================================== */
+
+:root {
+  /* ---------- Type ----------------------------------------------------
+     Two Google families: Lexend (UI, headings) + Atkinson Hyperlegible
+     (reading). Equations use KaTeX's own bundled fonts; code uses the
+     system monospace stack. Dyslexia font is self-hosted. */
+  --font-ui: "Lexend", system-ui, "Segoe UI", sans-serif;
+  --font-read: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-math: "KaTeX_Main", "Cambria Math", "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --font-dyslexia: "OpenDyslexic", "Lexend", "Atkinson Hyperlegible", sans-serif;
+
+  --text-scale: 1;              /* 0.85 | 1 | 1.125 | 1.25 | 1.5 */
+
+  --fs-2xs: .6875rem;  /* 11 — uppercase labels only */
+  --fs-xs: .75rem;     /* 12 */
+  --fs-sm: .875rem;    /* 14 */
+  --fs-md: 1rem;       /* 16 — UI body */
+  --fs-read: 1.125rem; /* 18 — lesson body */
+  --fs-lg: 1.25rem;    /* 20 */
+  --fs-xl: 1.5rem;     /* 24 */
+  --fs-2xl: 1.875rem;  /* 30 */
+  --fs-3xl: 2.25rem;   /* 36 */
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+  --lh-tight: 1.2; --lh-snug: 1.35; --lh-ui: 1.5; --lh-read: 1.7;
+  --ls-caps: .06em;
+  --measure: 68ch;     /* 65–75 characters */
+
+  /* ---------- Spacing (4px base) -------------------------------------- */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px; --sp-16: 64px;
+  --density: 1;        /* multiplies card + page padding */
+
+  /* ---------- Radii --------------------------------------------------- */
+  --r-xs: 4px; --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-xl: 24px; --r-pill: 999px;
+  --r-card: var(--r-lg); --r-control: var(--r-md);
+
+  /* ---------- Palette: neutrals (cool ink) ---------------------------- */
+  --n-0: #FFFFFF; --n-25: #FAFBFC; --n-50: #F5F6F8; --n-100: #ECEEF2;
+  --n-200: #DDE1E8; --n-300: #C5CBD6; --n-400: #9AA2B1; --n-500: #6B7385;
+  --n-600: #5A6275; --n-700: #3E4555; --n-800: #262B37; --n-900: #161B26; --n-950: #0D1018;
+
+  /* ---------- Palette: brand ------------------------------------------ */
+  --indigo-50: #F0F0FE; --indigo-100: #E2E2FC; --indigo-300: #9EA3FF;
+  --indigo-600: #3D3FD6; --indigo-700: #2C2DB0; --indigo-900: #1B1C6B;
+  --navy-50: #EEF2F9; --navy-100: #DCE4F2; --navy-300: #9DB2DA;
+  --navy-600: #24417F; --navy-700: #1A3166; --navy-900: #0F1D3D;
+  --amber-100: #FFF1CC; --amber-400: #FFC53D; --amber-700: #8A5A00; --amber-ink: #3B2A00;
+  --flame: #E2620B;   /* streak icon on light */
+
+  /* ---------- Palette: semantic --------------------------------------- */
+  --success: #1E7B3C; --success-tint: #E8F3EC; --success-line: #8CC7A0;
+  --error: #C02929;   --error-tint: #FBEAEA;   --error-line: #E8A3A3;
+  --warning: #8A5A00; --warning-tint: #FFF4DC; --warning-line: #E8B84A;
+  --info: #1F62B8;    --info-tint: #E8F0FA;    --info-line: #9DBCE6;
+
+  /* ---------- Curated subject hues -----------------------------------
+     Each is ≥4.2:1 on white (non-text UI) and its derived shade is
+     ≥7.5:1 on its derived tint (text). See .subject in components.css. */
+  --subj-math: #2F5BEA;       --subj-english: #C8336B;   --subj-physics: #7B3FE4;
+  --subj-chemistry: #0F8A80;  --subj-biology: #2E8B3E;   --subj-economics: #B26A00;
+  --subj-accounting: #0E6F8C; --subj-government: #A63D24; --subj-cs: #0277B8;
+  --subj-medicine: #B4233F;   --subj-mecheng: #C2560C;   --subj-literature: #9B2FAE;
+  --subj-geography: #5F7A12;  --subj-agric: #6B7A2A;
+  --subj-mix-tint: 10%;       /* tint  = color-mix(srgb, hue 10%, surface) */
+  --subj-mix-tint-2: 18%;     /* stronger tint for hero gradients */
+  --subj-mix-shade: 62%;      /* shade = color-mix(srgb, hue 62%, black) */
+
+  /* ---------- Role tokens (light, secondary default) ------------------ */
+  --bg: var(--n-50);
+  --surface: var(--n-0);
+  --surface-2: var(--n-25);
+  --surface-sunk: var(--n-100);
+  --line: var(--n-200);
+  --line-strong: var(--n-300);
+  --text: var(--n-900);
+  --text-2: var(--n-700);
+  --text-muted: var(--n-600);
+  --text-on-brand: #FFFFFF;
+  --brand: var(--indigo-600);            /* text, links, outlines */
+  --brand-strong: var(--indigo-700);
+  --brand-tint: var(--indigo-50);
+  --brand-tint-2: var(--indigo-100);
+  --brand-fill: var(--indigo-600);       /* solid fills that carry white text */
+  --brand-fill-hover: var(--indigo-700);
+  --xp: var(--amber-400);                /* XP / celebration only. (--accent is the per-subject colour set inline.) */
+  --xp-ink: var(--amber-ink);
+  --focus: var(--indigo-600);
+  --overlay: rgba(13,16,24,.45);
+  --ring-track: var(--n-100);
+  --mix-base: #FFFFFF;                   /* subject tint mixes into this */
+  --mix-deep: #000000;                   /* subject shade mixes into this */
+  --gamify: flex;                        /* display value for .gamified */
+
+  /* ---------- Sidebar (dark rail) ------------------------------------- */
+  --sb-bg: #1F1B4D;        --sb-divider: #3A3673;
+  --sb-text: #D6D4F7;      --sb-muted: #ABA8DC;   --sb-icon: #B6B3E8;
+  --sb-hover: #2C2863;     --sb-press: #262258;
+  --sb-active: #3E3A8C;    --sb-active-text: #FFFFFF;
+  --sb-indicator: #FFC53D; --sb-focus: #FFFFFF;
+  --sb-tip-bg: #FFFFFF;    --sb-tip-text: #161B26;
+  --sb-streak: #FF9F5A;
+  --sb-shadow: 0 24px 56px rgba(15,12,46,.28), 0 4px 12px rgba(15,12,46,.18);
+
+  /* ---------- Elevation ----------------------------------------------- */
+  --sh-1: 0 1px 2px rgba(22,27,38,.06), 0 1px 1px rgba(22,27,38,.04);
+  --sh-2: 0 4px 12px rgba(22,27,38,.08), 0 1px 3px rgba(22,27,38,.06);
+  --sh-3: 0 16px 40px rgba(22,27,38,.16), 0 4px 10px rgba(22,27,38,.08);
+  --focus-ring: 0 0 0 3px var(--surface), 0 0 0 5px var(--focus);
+
+  /* ---------- Motion -------------------------------------------------- */
+  --dur-1: 120ms;   /* hover, press, toggles */
+  --dur-2: 200ms;   /* sidebar, drawer, popovers */
+  --dur-3: 320ms;   /* wizard step, page-level */
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --ease-in-out: cubic-bezier(.4,0,.2,1);
+  --ease-pop: cubic-bezier(.34,1.56,.64,1);  /* XP / celebration only */
+  --delay-sidebar-open: 300ms;
+  --delay-tooltip: 400ms;
+  --toast-duration: 5000ms;
+
+  /* ---------- Z-index ------------------------------------------------- */
+  --z-base: 0;
+  --z-sticky: 10;        /* lesson reading bar, table headers */
+  --z-sidebar: 20;       /* rail + hover overlay */
+  --z-drawer: 30;        /* tutor drawer, unit picker */
+  --z-popover: 40;       /* menus, select lists, unit popover */
+  --z-overlay: 50;       /* dialog backdrop */
+  --z-dialog: 60;
+  --z-toast: 70;
+  --z-tooltip: 80;
+
+  /* ---------- Layout -------------------------------------------------- */
+  --rail-w: 64px; --rail-w-open: 232px; --topbar-h: 56px; --tabbar-h: 64px;
+  --reading-w: 720px; --page-max: 1180px;
+  --drawer-w: 440px; --drawer-min: 360px; --drawer-max: 640px;
+  --bp-phone: 760px; --bp-tablet: 1024px; --bp-laptop: 1366px; --bp-wide: 1440px;
+}
+
+/* ===== Audience ===================================================== */
+[data-level="secondary"] {
+  --brand: var(--indigo-600); --brand-strong: var(--indigo-700);
+  --brand-tint: var(--indigo-50); --brand-tint-2: var(--indigo-100);
+  --brand-fill: var(--indigo-600); --brand-fill-hover: var(--indigo-700);
+  --focus: var(--indigo-600);
+  --r-card: var(--r-lg); --r-control: var(--r-md);
+  --gamify: flex; --density: 1;
+  --sb-bg: #1F1B4D; --sb-divider: #3A3673;
+  --sb-text: #D6D4F7; --sb-muted: #ABA8DC; --sb-icon: #B6B3E8;
+  --sb-hover: #2C2863; --sb-press: #262258; --sb-active: #3E3A8C;
+  --sb-indicator: #FFC53D;
+}
+[data-level="undergraduate"] {
+  --brand: var(--navy-600); --brand-strong: var(--navy-700);
+  --brand-tint: var(--navy-50); --brand-tint-2: var(--navy-100);
+  --brand-fill: var(--navy-600); --brand-fill-hover: var(--navy-700);
+  --focus: var(--navy-600);
+  --r-card: var(--r-md); --r-control: var(--r-sm);
+  --gamify: none; --density: .85;
+  --sb-bg: #18202F; --sb-divider: #2C364A;
+  --sb-text: #CBD2DF; --sb-muted: #9AA5B8; --sb-icon: #A8B2C4;
+  --sb-hover: #232D40; --sb-press: #1D2536; --sb-active: #33405A;
+  --sb-indicator: #8FB0EE;
+  --sb-shadow: 0 24px 56px rgba(10,14,24,.26), 0 4px 12px rgba(10,14,24,.16);
+}
+
+/* ===== Dark theme =================================================== */
+[data-theme="dark"] {
+  --bg: var(--n-950); --surface: var(--n-900); --surface-2: #1B2130; --surface-sunk: #0A0D14;
+  --line: #2A3142; --line-strong: #3A4357;
+  --text: #ECEEF3; --text-2: #C9CEDA; --text-muted: #A3ABBD;
+  --brand: var(--indigo-300); --brand-strong: #B9BDFF; --brand-tint: #20234A; --brand-tint-2: #2A2E5E;
+  --brand-fill: #5558E8; --brand-fill-hover: #4A4DD9;
+  --text-on-brand: #FFFFFF; --focus: var(--indigo-300);
+  --success: #6FD08C; --success-tint: #12291B; --error: #FF8A8A; --error-tint: #351616;
+  --warning: #F5C25B; --warning-tint: #2E230A; --info: #8DB8F2; --info-tint: #12233D;
+  --ring-track: #262D3D; --mix-base: #161B26; --mix-deep: #FFFFFF;
+  --subj-mix-tint: 22%; --subj-mix-shade: 38%;
+  --sh-1: 0 1px 2px rgba(0,0,0,.4); --sh-2: 0 4px 12px rgba(0,0,0,.45); --sh-3: 0 16px 40px rgba(0,0,0,.6);
+  /* sidebar sits one step darker than the page and keeps a divider */
+  --sb-bg: #0E0B26; --sb-divider: #2A2660; --sb-hover: #1D1947; --sb-press: #17143A; --sb-active: #332F7A;
+  --sb-shadow: 0 24px 56px rgba(0,0,0,.6), 0 0 0 1px #2A2660;
+}
+[data-theme="dark"][data-level="undergraduate"],
+[data-theme="dark"] [data-level="undergraduate"],
+[data-level="undergraduate"] [data-theme="dark"] {
+  --brand: var(--navy-300); --brand-strong: #C2D0EA; --brand-tint: #17233D; --focus: var(--navy-300);
+  --brand-fill: #3F5FA8; --brand-fill-hover: #38569A;
+  --sb-bg: #090C13; --sb-divider: #232B3B; --sb-hover: #171D2A; --sb-press: #121722; --sb-active: #2A3449;
+  --sb-shadow: 0 24px 56px rgba(0,0,0,.6), 0 0 0 1px #232B3B;
+}
+
+/* ===== High contrast ================================================ */
+[data-contrast="high"] {
+  --text: #000; --text-2: #000; --text-muted: #1F2430; --line: #4A5263; --line-strong: #000;
+  --bg: #FFF; --surface: #FFF; --surface-2: #FFF;
+  --brand: #1B1C6B; --brand-strong: #000; --brand-fill: #1B1C6B; --brand-fill-hover: #000;
+  --focus: #000; --focus-ring: 0 0 0 2px #FFF, 0 0 0 5px #000;
+  --sb-bg: #000; --sb-divider: #FFF; --sb-text: #FFF; --sb-muted: #FFF; --sb-icon: #FFF;
+  --sb-hover: #1A1A1A; --sb-press: #333; --sb-active: #FFF; --sb-active-text: #000;
+  --sb-indicator: #FFD400; --sb-focus: #FFD400; --sb-tip-bg: #FFF; --sb-tip-text: #000;
+}
+
+/* ===== Dyslexia-friendly reading ==================================== */
+[data-dyslexia="on"] {
+  --font-read: var(--font-dyslexia); --font-ui: var(--font-dyslexia); --lh-read: 1.85;
+}
+
+/* ===== Reduced motion =============================================== */
+[data-motion="reduce"] { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+}

@@ -1,10 +1,19 @@
-import "@fontsource/source-sans-3/400.css";
-import "@fontsource/source-sans-3/600.css";
-import "@fontsource/source-serif-4/400.css";
-import "@fontsource/source-serif-4/600.css";
-import "@fontsource/caveat/500.css";
+import "@fontsource/lexend/400.css";
+import "@fontsource/lexend/500.css";
+import "@fontsource/lexend/600.css";
+import "@fontsource/lexend/700.css";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/400-italic.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
+// Only used when the student switches on the dyslexia-friendly font; the browser downloads it on demand.
+import "@fontsource/opendyslexic/latin-400.css";
+import "@fontsource/opendyslexic/latin-700.css";
 import "katex/dist/katex.min.css";
+import "@/src/tokens.css";
+import "@/src/design.css";
 import "@/src/styles.css";
+import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
+import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";
 import type { Metadata, Viewport } from "next";
 
@@ -16,14 +25,23 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c4dcc",
+  themeColor: "#3d3fd6",
   width: "device-width",
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+/** Runs before first paint so a student who chose dark mode never sees a light flash. */
+const THEME_SCRIPT = `try{var t=localStorage.getItem("ms.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Reading, contrast and motion settings are saved on the profile and applied to <html> for every page.
+  const profile = await readProfile();
+  const attributes = accessibilityAttributes(profile?.accessibilityPreferences);
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning {...attributes}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <DevServiceWorkerCleanup />
         {children}
