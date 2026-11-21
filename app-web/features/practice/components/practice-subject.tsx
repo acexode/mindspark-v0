@@ -52,7 +52,7 @@ export function PracticeSubject({ subject, openModules }: { subject: SubjectOver
 
       {!openModules && locked.length > 0 && (
         <p className="practice-locked">
-          <span aria-hidden>🔒</span> {locked.length} more {locked.length === 1 ? "topic unlocks" : "topics unlock"} one at a time
+          {locked.length} more {locked.length === 1 ? "topic unlocks" : "topics unlock"} one at a time
           {current ? `, starting with ${locked[0].name}` : ""}.
         </p>
       )}

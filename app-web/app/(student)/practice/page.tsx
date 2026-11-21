@@ -1,11 +1,10 @@
-import Link from "next/link";
-import type { Route } from "next";
 import { getQuestionsForSubject, getSubjects, idSlug } from "@/lib/content/loader";
 import { filterQuestionsByClass, filterSubjectsForClass } from "@/lib/content/class-visibility";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { EmptyState } from "@/components/ui/empty-state";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { PracticeSubject } from "@/features/practice/components/practice-subject";
+import { PracticePicker, type PracticeOption } from "@/features/practice/components/practice-picker";
 
 export const metadata = { title: "Practice — Mindspark" };
 
@@ -39,8 +38,28 @@ export default async function PracticePickerPage() {
     .filter((s) => profile.selectedSubjectIds.includes(s.id))
     .sort((a, b) => profile.selectedSubjectIds.indexOf(a.id) - profile.selectedSubjectIds.indexOf(b.id));
   const others = subjects.filter((s) => !profile.selectedSubjectIds.includes(s.id));
-  const featured = mine.length > 0 ? mine : others;
-  const rest = mine.length > 0 ? others : [];
+  const overviews = mine.map((subject) => buildSubjectOverview(subject, profile));
+  const options: PracticeOption[] = [
+    ...overviews.map((overview, i) => ({
+      slug: idSlug(mine[i].id),
+      label: overview.label,
+      name: overview.name,
+      accent: overview.accent,
+      hint: isUndergraduate ? `${overview.answeredCount} answered` : `${overview.clearedCount} of ${overview.topics.length} topics cleared`,
+      mine: true,
+    })),
+    ...others.map((subject) => ({
+      slug: idSlug(subject.id),
+      label: subject.courseCode ?? subject.name,
+      name: subject.name,
+      accent: subject.accentColor,
+      hint: "Not in your list",
+      mine: false,
+    })),
+  ];
+  const panels = Object.fromEntries(
+    overviews.map((overview, i) => [idSlug(mine[i].id), <PracticeSubject key={overview.id} subject={overview} openModules={isUndergraduate} />]),
+  );
 
   return (
     <section className="page practice-page">
@@ -56,26 +75,7 @@ export default async function PracticePickerPage() {
         </div>
       </header>
 
-      <div className="practice-subjects">
-        {featured.map((subject) => (
-          <PracticeSubject key={subject.id} subject={buildSubjectOverview(subject, profile)} openModules={isUndergraduate} />
-        ))}
-      </div>
-
-      {rest.length > 0 && (
-        <details className="practice-others">
-          <summary>
-            Practise another {isUndergraduate ? "course" : "subject"} <span>({rest.length})</span>
-          </summary>
-          <ul>
-            {rest.map((subject) => (
-              <li key={subject.id} style={{ ["--accent" as string]: subject.accentColor }}>
-                <Link href={`/practice/${idSlug(subject.id)}` as Route}>{subject.courseCode ?? subject.name}</Link>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <PracticePicker options={options} panels={panels} undergraduate={isUndergraduate} />
     </section>
   );
 }

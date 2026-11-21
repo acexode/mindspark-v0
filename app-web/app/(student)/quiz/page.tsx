@@ -1,9 +1,8 @@
 import { getQuestionsForSubject, getSubjects, idSlug } from "@/lib/content/loader";
 import { filterQuestionsByClass, filterSubjectsForClass } from "@/lib/content/class-visibility";
-import type { Subject } from "@/lib/content/schema";
 import { EmptyState } from "@/components/ui/empty-state";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
-import { QuizSubjectRow, type QuizMode } from "@/features/quiz/components/quiz-subject-row";
+import { QuizBuilder, type QuizMode, type QuizSubject } from "@/features/quiz/components/quiz-builder";
 
 export const metadata = { title: "Quiz — Mindspark" };
 
@@ -39,26 +38,27 @@ export default async function QuizPickerPage() {
   }
 
   const chosen = (id: string) => profile.selectedSubjectIds.indexOf(id);
-  const mine = counted.filter(({ subject }) => chosen(subject.id) >= 0).sort((a, b) => chosen(a.subject.id) - chosen(b.subject.id));
-  const others = counted.filter(({ subject }) => chosen(subject.id) < 0);
-  const featured = mine.length > 0 ? mine : others;
-  const rest = mine.length > 0 ? others : [];
+  // Enrolled subjects first, in the order the student chose them.
+  const ordered = [...counted].sort((a, b) => {
+    const ai = chosen(a.subject.id);
+    const bi = chosen(b.subject.id);
+    return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi);
+  });
 
   const modesFor = (count: number): QuizMode[] => [
     { mode: "subject", label: isUndergraduate ? "Continuous assessment" : "Subject quiz", questionCount: Math.min(SUBJECT_QUIZ_LENGTH, count) },
     { mode: "exam", label: isUndergraduate ? "Mock exam" : "Exam mock", questionCount: Math.min(EXAM_MOCK_LENGTH, count) },
   ];
-  const row = ({ subject, count }: { subject: Subject; count: number }) => (
-    <QuizSubjectRow
-      key={subject.id}
-      slug={idSlug(subject.id)}
-      label={subject.courseCode ?? subject.name}
-      accent={subject.accentColor}
-      questionCount={count}
-      curricula={isUndergraduate ? [] : subject.curricula}
-      modes={modesFor(count)}
-    />
-  );
+  const quizSubjects: QuizSubject[] = ordered.map(({ subject, count }) => ({
+    slug: idSlug(subject.id),
+    label: subject.courseCode ?? subject.name,
+    name: subject.name,
+    accent: subject.accentColor,
+    questionCount: count,
+    curricula: isUndergraduate ? [] : subject.curricula,
+    modes: modesFor(count),
+    mine: chosen(subject.id) >= 0,
+  }));
 
   return (
     <section className="page quiz-picker">
@@ -84,16 +84,7 @@ export default async function QuizPickerPage() {
         </ul>
       </header>
 
-      <div className="quiz-rows">{featured.map(row)}</div>
-
-      {rest.length > 0 && (
-        <details className="practice-others quiz-others">
-          <summary>
-            Other {isUndergraduate ? "courses" : "subjects"} <span>({rest.length})</span>
-          </summary>
-          <div className="quiz-rows">{rest.map(row)}</div>
-        </details>
-      )}
+      <QuizBuilder subjects={quizSubjects} undergraduate={isUndergraduate} />
     </section>
   );
 }
