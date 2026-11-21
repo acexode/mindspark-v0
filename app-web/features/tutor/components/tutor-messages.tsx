@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { Sparkle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
 import type { TutorTurn } from "@/lib/domain/tutor/fallback";
 import type { TutorSource } from "./stream-reply";
@@ -16,12 +17,11 @@ interface TutorMessagesProps {
   pending: boolean;
   /** Shown while the conversation is empty. */
   empty: ReactNode;
-  /** The full-page notebook labels each turn in the margin; the compact panel does not have room. */
+  /** The full page shows the tutor with an avatar; the compact panel does not have room. */
   showSpeaker?: boolean;
-  casual: boolean;
 }
 
-export function TutorMessages({ messages, pending, empty, showSpeaker = false, casual }: TutorMessagesProps) {
+export function TutorMessages({ messages, pending, empty, showSpeaker = false }: TutorMessagesProps) {
   const endRef = useRef<HTMLDivElement>(null);
   const waitingForFirstChunk = pending && messages[messages.length - 1]?.role !== "tutor";
 
@@ -36,7 +36,7 @@ export function TutorMessages({ messages, pending, empty, showSpeaker = false, c
         <div key={i} className={`tutor-message is-${message.role}`}>
           {showSpeaker && (
             <span className="tutor-speaker" aria-hidden>
-              {message.role === "tutor" ? "Tutor" : casual ? "Me" : "You"}
+              {message.role === "tutor" ? <Sparkle size={16} weight="fill" /> : null}
             </span>
           )}
           <div className="tutor-message-body">
@@ -55,7 +55,7 @@ export function TutorMessages({ messages, pending, empty, showSpeaker = false, c
         <div className="tutor-message is-tutor ask-tutor-typing" role="status">
           {showSpeaker && (
             <span className="tutor-speaker" aria-hidden>
-              Tutor
+              <Sparkle size={16} weight="fill" />
             </span>
           )}
           <div className="tutor-message-body">

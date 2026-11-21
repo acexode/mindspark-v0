@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpenText, CaretDown, ListChecks, PencilSimpleLine } from "@phosphor-icons/react";
 import { AskTutorPanel } from "./ask-tutor-panel";
 import { useTutorLevel, type TutorChip } from "./tutor-tone";
 import { TutorUnitPicker, type TutorSubjectGroup, type TutorUnit } from "./tutor-unit-picker";
@@ -23,56 +24,106 @@ function locate(subjects: TutorSubjectGroup[], unitId: string) {
   return null;
 }
 
-/** The full-page tutor: what the tutor is working from on the left, the conversation as a notebook page on the right. */
+/**
+ * The full-page tutor. A slim header carries the unit picker (a popover, never a permanent rail, so the conversation gets
+ * the width on a 13-inch screen); the conversation column is centred with the composer pinned underneath.
+ */
 export function TutorWorkspace({ subjects, initialUnitId }: TutorWorkspaceProps) {
   const router = useRouter();
   const level = useTutorLevel();
   const casual = level !== "undergraduate";
   const unitNoun = casual ? "topic" : "unit";
   const [unitId, setUnitId] = useState(initialUnitId);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const located = useMemo(() => locate(subjects, unitId) ?? locate(subjects, initialUnitId), [subjects, unitId, initialUnitId]);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!pickerRef.current?.contains(event.target as Node)) setPickerOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setPickerOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [pickerOpen]);
 
   if (!located) return null;
   const { subject, topic, unit } = located;
 
   function select(id: string) {
     setUnitId(id);
+    setPickerOpen(false);
     // The URL is the source of truth, so a refresh or shared link keeps the same unit.
     router.replace(`/tutor?subtopic=${encodeURIComponent(id)}` as Route, { scroll: false });
   }
 
   return (
-    <div className="tutor-workspace" style={{ ["--accent" as string]: subject.accent }}>
-      <aside className="tutor-rail" aria-label="What the tutor is working from">
-        <section className="tutor-context">
-          <p className="card-kicker">
-            {subject.label} · {topic.name}
-          </p>
-          <h2>{unit.name}</h2>
-          {unit.objectives.length > 0 && (
-            <>
-              <p className="tutor-rail-title">The tutor is working from</p>
-              <ul className="tutor-objectives">
-                {unit.objectives.map((objective) => (
-                  <li key={objective}>{objective}</li>
-                ))}
-              </ul>
-            </>
+    <div className="tutor-workspace subject" style={{ ["--s" as string]: subject.accent, ["--accent" as string]: subject.accent }}>
+      <header className="tutor-head">
+        <div className="tutor-head__pick" ref={pickerRef}>
+          <button
+            ref={triggerRef}
+            type="button"
+            className="tutor-pick-btn"
+            aria-expanded={pickerOpen}
+            aria-controls="tutor-unit-popover"
+            onClick={() => setPickerOpen((open) => !open)}
+          >
+            <span className="tutor-pick-btn__text">
+              <span className="tutor-pick-btn__subject">
+                {subject.label} · {topic.name}
+              </span>
+              <span className="tutor-pick-btn__unit">{unit.name}</span>
+            </span>
+            <CaretDown size={16} aria-hidden />
+          </button>
+          {pickerOpen && (
+            <div id="tutor-unit-popover" className="tutor-popover" role="dialog" aria-label={`Switch ${unitNoun}`}>
+              <TutorUnitPicker subjects={subjects} activeUnitId={unit.id} onSelect={select} unitNoun={unitNoun} autoFocus />
+            </div>
           )}
-          <div className="tutor-context-links">
-            {unit.lessonHref && <Link href={unit.lessonHref as Route}>Open lesson</Link>}
-            {unit.practiceHref && <Link href={unit.practiceHref as Route}>Practise</Link>}
-          </div>
-        </section>
+        </div>
 
-        <TutorUnitPicker subjects={subjects} activeUnitId={unit.id} onSelect={select} unitNoun={unitNoun} />
-      </aside>
+        <div className="tutor-head__tools">
+          {unit.objectives.length > 0 && (
+            <details className="tutor-sources">
+              <summary>
+                <ListChecks size={18} aria-hidden /> Working from {unit.objectives.length}
+              </summary>
+              <div className="tutor-sources__panel">
+                <p className="tutor-rail-title">The tutor is working from</p>
+                <ul className="tutor-objectives">
+                  {unit.objectives.map((objective) => (
+                    <li key={objective}>{objective}</li>
+                  ))}
+                </ul>
+              </div>
+            </details>
+          )}
+          {unit.lessonHref && (
+            <Link className="btn btn--secondary btn--sm" href={unit.lessonHref as Route}>
+              <BookOpenText size={16} aria-hidden /> Lesson
+            </Link>
+          )}
+          {unit.practiceHref && (
+            <Link className="btn btn--secondary btn--sm" href={unit.practiceHref as Route}>
+              <PencilSimpleLine size={16} aria-hidden /> Practise
+            </Link>
+          )}
+        </div>
+      </header>
 
-      <section className="tutor-notebook" aria-labelledby="tutor-notebook-title">
-        <header className="tutor-notebook-head">
-          <span className="eyebrow">Tutor</span>
-          <h1 id="tutor-notebook-title">{unit.name}</h1>
-        </header>
+      <section className="tutor-convo" aria-label="Conversation with the tutor">
         <AskTutorPanel
           key={unit.id}
           variant="page"
@@ -92,16 +143,14 @@ function TutorStarters({ unit, casual, onAsk }: { unit: TutorUnit; casual: boole
       prompt: `Help me understand this: ${objective}`,
       mode: "explain" as const,
     })),
-    { label: casual ? "Quiz me on this 🎯" : "Test me on this unit", prompt: "Ask me one question to check I understand.", mode: "hint", quiz: true },
+    { label: casual ? "Quiz me on this" : "Test me on this unit", prompt: "Ask me one question to check I understand.", mode: "hint", quiz: true },
   ];
 
   return (
     <div className="tutor-starters">
       <p className="tutor-starters-title">{casual ? "What's tripping you up?" : "Where would you like to start?"}</p>
       <p className="tutor-starters-sub">
-        {casual
-          ? "Pick one to start, or type your own question below."
-          : "Choose a learning objective, or ask your own question."}
+        {casual ? "Pick one to start, or type your own question below." : "Choose a learning objective, or ask your own question."}
       </p>
       <ul>
         {starters.map((starter) => (

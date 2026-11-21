@@ -172,7 +172,7 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
 
   return (
     <div className={`ask-tutor ${isPage ? "is-page" : ""}`}>
-      <TutorMessages messages={messages} pending={pending} empty={empty} showSpeaker={isPage} casual={casual} />
+      <TutorMessages messages={messages} pending={pending} empty={empty} showSpeaker={isPage} />
 
       {offline && (
         <p className="ask-tutor-note" role="note">

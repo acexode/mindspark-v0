@@ -3,12 +3,17 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useState } from "react";
-import type { ContentBlock, Lesson, PublicQuestion } from "@/lib/content/schema";
+import type {
+  ContentBlock,
+  Lesson,
+  PublicQuestion,
+} from "@/lib/content/schema";
 import { ContentBlockView } from "./content-block";
 import { QuestionCard } from "@/features/practice/components/question-card";
 import { recordLessonVisit } from "@/features/learning/server/actions";
 import { useEffect } from "react";
 import { LessonTutor } from "@/features/tutor/components/lesson-tutor";
+import { ReadingBar } from "./reading-bar";
 
 interface AdjacentUnit {
   name: string;
@@ -58,68 +63,83 @@ export function LessonPlayer({
   const checkCount = lesson.blocks.filter((b) => b.type === "check").length;
 
   return (
-    <article className="lesson">
-      <header className="lesson-header">
-        <nav className="breadcrumbs" aria-label="Breadcrumb">
-          <Link href="/library">{catalogueLabel}</Link>
-          <span aria-hidden>/</span>
-          <Link href={breadcrumb.subjectHref as Route}>{subjectName}</Link>
-          <span aria-hidden>/</span>
-          <Link href={breadcrumb.topicHref as Route}>{topicName}</Link>
-          <span aria-hidden>/</span>
-          <span>{subtopicName}</span>
-        </nav>
-        <h1>{lesson.title}</h1>
-        <p className="lesson-meta">
-          {unitPosition && `Unit ${unitPosition.index} of ${unitPosition.total} · `}
-          {lesson.estimatedMinutes} min read · {lesson.objectiveIds.length} objectives
-          {checkCount > 0 && ` · ${completedChecks.length}/${checkCount} checks done`}
-        </p>
-      </header>
-
-      <div className="lesson-body">
-        {lesson.blocks.map((block, index) => (
-          <LessonBlock
-            key={index}
-            block={block}
-            checkQuestions={checkQuestions}
-            onCheckAnswered={(id) =>
-              setCompletedChecks((current) => (current.includes(id) ? current : [...current, id]))
-            }
-          />
-        ))}
-      </div>
-
-      <LessonTutor
-        scope={{ subjectName, subtopicId: lesson.subtopicId }}
-        heading={`Ask about ${subtopicName}`}
-        fullTutorHref={fullTutorHref}
+    <>
+      <ReadingBar
+        crumbs={[
+          { label: catalogueLabel, href: "/library" },
+          { label: subjectName, href: breadcrumb.subjectHref },
+          { label: topicName, href: breadcrumb.topicHref },
+          { label: subtopicName },
+        ]}
+        position={
+          unitPosition
+            ? `Unit ${unitPosition.index} of ${unitPosition.total}`
+            : undefined
+        }
       />
+      <article className="lesson">
+        <header className="lesson-header">
+          <h1>{lesson.title}</h1>
+          <p className="lesson-meta">
+            {lesson.estimatedMinutes} min read · {lesson.objectiveIds.length}{" "}
+            objectives
+            {checkCount > 0 &&
+              ` · ${completedChecks.length}/${checkCount} checks done`}
+          </p>
+        </header>
 
-      <footer className="lesson-footer">
-        <p>Ready to prove it? Practice is where mastery is earned.</p>
-        <Link className="primary-action" href={practiceHref as Route}>
-          Practise {subtopicName}
-        </Link>
-      </footer>
+        <div className="lesson-body">
+          {lesson.blocks.map((block, index) => (
+            <LessonBlock
+              key={index}
+              block={block}
+              checkQuestions={checkQuestions}
+              onCheckAnswered={(id) =>
+                setCompletedChecks((current) =>
+                  current.includes(id) ? current : [...current, id],
+                )
+              }
+            />
+          ))}
+        </div>
 
-      {(prevUnit || nextUnit) && (
-        <nav className="lesson-unit-nav" aria-label="Unit navigation">
-          {prevUnit ? (
-            <Link href={prevUnit.href as Route} className="secondary-action">
-              ← {prevUnit.name}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {nextUnit && (
-            <Link href={nextUnit.href as Route} className="secondary-action">
-              {nextUnit.name} →
-            </Link>
-          )}
-        </nav>
-      )}
-    </article>
+        <LessonTutor
+          scope={{ subjectName, subtopicId: lesson.subtopicId }}
+          heading={`Ask about ${subtopicName}`}
+          fullTutorHref={fullTutorHref}
+        />
+
+        <footer className="lesson-footer">
+          <p>Ready to prove it? Practice is where mastery is earned.</p>
+          <Link className="btn btn--primary" href={practiceHref as Route}>
+            Practise {subtopicName}
+          </Link>
+        </footer>
+
+        {(prevUnit || nextUnit) && (
+          <nav className="lesson-unit-nav" aria-label="Unit navigation">
+            {prevUnit ? (
+              <Link
+                href={prevUnit.href as Route}
+                className="btn btn--secondary"
+              >
+                ← {prevUnit.name}
+              </Link>
+            ) : (
+              <span />
+            )}
+            {nextUnit && (
+              <Link
+                href={nextUnit.href as Route}
+                className="btn btn--secondary"
+              >
+                {nextUnit.name} →
+              </Link>
+            )}
+          </nav>
+        )}
+      </article>
+    </>
   );
 }
 
@@ -138,7 +158,11 @@ function LessonBlock({
     return (
       <section className="lesson-check">
         <h3>Quick check</h3>
-        <QuestionCard question={question} onAnswered={() => onCheckAnswered(question.id)} compact />
+        <QuestionCard
+          question={question}
+          onAnswered={() => onCheckAnswered(question.id)}
+          compact
+        />
       </section>
     );
   }

@@ -30,13 +30,14 @@ interface TutorUnitPickerProps {
   activeUnitId: string;
   onSelect: (unitId: string) => void;
   unitNoun: string;
+  autoFocus?: boolean;
 }
 
 /**
  * Hundreds of units across a full course load are unusable in a <select>, so this is a
  * searchable outline. Only the active subject starts expanded; searching expands every match.
  */
-export function TutorUnitPicker({ subjects, activeUnitId, onSelect, unitNoun }: TutorUnitPickerProps) {
+export function TutorUnitPicker({ subjects, activeUnitId, onSelect, unitNoun, autoFocus }: TutorUnitPickerProps) {
   const [query, setQuery] = useState("");
   const searchId = useId();
   const needle = query.trim().toLowerCase();
@@ -69,6 +70,7 @@ export function TutorUnitPicker({ subjects, activeUnitId, onSelect, unitNoun }: 
       <input
         id={searchId}
         type="search"
+        autoFocus={autoFocus}
         className="tutor-picker-search"
         placeholder={`Search ${unitNoun}s…`}
         value={query}

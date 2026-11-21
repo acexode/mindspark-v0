@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ChatsCircle } from "@phosphor-icons/react";
 import type { TutorMode } from "@/lib/domain/tutor/fallback";
 import { AskTutorPanel, type AskTutorScope } from "./ask-tutor-panel";
 import { chipLabel } from "@/lib/domain/tutor/suggestions";
 import { chipsFor, useTutorLevel, type TutorChip } from "./tutor-tone";
+
+const DRAWER_MIN = 360;
+const DRAWER_MAX = 640;
+const DRAWER_DEFAULT = 440;
 
 interface LessonTutorProps {
   scope: Omit<AskTutorScope, "surface" | "question">;
@@ -33,10 +38,21 @@ export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps)
   // Keeps the conversation after the drawer closes; the panel mounts on first open only.
   const [mounted, setMounted] = useState(false);
 
+  const openerRef = useRef<HTMLElement | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
   function open(prompt?: string, mode?: TutorMode, quiz?: boolean) {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setMounted(true);
     setLaunch({ key: Date.now(), prompt, mode, quiz });
   }
+
+  // The reading bar's "Ask tutor" button lives outside this component, so it opens the drawer by event.
+  useEffect(() => {
+    const onOpen = () => open();
+    window.addEventListener("tutor:open", onOpen);
+    return () => window.removeEventListener("tutor:open", onOpen);
+  });
 
   const [suggested, setSuggested] = useState<string[] | null>(null);
   const { subjectName, subtopicId, topicId } = scope;
@@ -67,20 +83,41 @@ export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps)
   useEffect(() => {
     try {
       const saved = Number(localStorage.getItem("tutor-drawer-width"));
-      if (saved >= 360) setWidth(saved);
+      if (saved >= DRAWER_MIN) setWidth(saved);
     } catch {}
   }, []);
 
+  /** 360–640px, and never so wide that the reading column drops below 560px beside the 64px rail. */
+  const clampWidth = (value: number) =>
+    Math.round(Math.max(DRAWER_MIN, Math.min(value, DRAWER_MAX, Math.max(DRAWER_MIN, window.innerWidth - 64 - 560))));
+
+  function saveWidth(value: number | null) {
+    try {
+      if (value) localStorage.setItem("tutor-drawer-width", String(value));
+      else localStorage.removeItem("tutor-drawer-width");
+    } catch {}
+  }
+
+  function onGripKey(e: React.KeyboardEvent<HTMLDivElement>) {
+    const current = width ?? DRAWER_DEFAULT;
+    const step = e.shiftKey ? 64 : 16;
+    const next =
+      e.key === "ArrowLeft" ? current + step : e.key === "ArrowRight" ? current - step : e.key === "Home" ? DRAWER_MIN : e.key === "End" ? DRAWER_MAX : null;
+    if (next === null) return;
+    e.preventDefault();
+    const clamped = clampWidth(next);
+    setWidth(clamped);
+    saveWidth(clamped);
+  }
+
   function startResize(e: React.PointerEvent<HTMLDivElement>) {
     e.preventDefault();
-    const move = (ev: PointerEvent) => setWidth(Math.round(Math.min(window.innerWidth, Math.max(360, window.innerWidth - ev.clientX))));
+    const move = (ev: PointerEvent) => setWidth(clampWidth(window.innerWidth - ev.clientX));
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setWidth((w) => {
-        try {
-          if (w) localStorage.setItem("tutor-drawer-width", String(w));
-        } catch {}
+        saveWidth(w);
         return w;
       });
     };
@@ -88,15 +125,59 @@ export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps)
     window.addEventListener("pointerup", up);
   }
 
+  // Wide screens get a docked panel that pushes the lesson aside; smaller ones a modal sheet that traps focus.
   useEffect(() => {
-    if (launch && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+    const dialog = dialogRef.current;
+    if (!launch || !dialog || dialog.open) return;
+    if (window.matchMedia("(min-width: 1024px)").matches) dialog.show();
+    else dialog.showModal();
+    setIsOpen(true);
+    if (dialog.open) dialog.querySelector<HTMLTextAreaElement>("textarea")?.focus();
   }, [launch]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const onClose = () => {
+      setIsOpen(false);
+      openerRef.current?.focus();
+    };
+    dialog.addEventListener("close", onClose);
+    return () => dialog.removeEventListener("close", onClose);
+  }, []);
+
+  // Tells the page to make room for the docked drawer.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isOpen && window.matchMedia("(min-width: 1024px)").matches) {
+      root.dataset.tutorDrawer = "open";
+      root.style.setProperty("--drawer-live-w", `${clampWidth(width ?? DRAWER_DEFAULT)}px`);
+    } else {
+      delete root.dataset.tutorDrawer;
+      root.style.removeProperty("--drawer-live-w");
+    }
+    return () => {
+      delete root.dataset.tutorDrawer;
+      root.style.removeProperty("--drawer-live-w");
+    };
+  }, [isOpen, width]);
+
+  // A docked drawer is not modal, so Esc only reaches it while focus is inside. Listen on the document so it closes
+  // from anywhere, which matters once a button in the drawer has been disabled and focus has dropped to the page.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dialogRef.current?.close();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isOpen]);
 
   return (
     <>
       <aside className="stuck-card" aria-label="Ask the tutor">
         <div>
-          <strong>{casual ? "Stuck? Ask the tutor 💬" : "Questions on this unit?"}</strong>
+          <strong>{casual ? "Stuck? Ask the tutor" : "Questions on this unit?"}</strong>
           <p>{casual ? "It knows exactly what you're reading, so ask away." : "The tutor is grounded in this unit's lesson."}</p>
         </div>
         <div className="ask-tutor-chips">
@@ -112,37 +193,45 @@ export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps)
               {chip.label}
             </button>
           ))}
-          <button type="button" className="secondary-action" onClick={() => open()}>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => open()}>
             Type my own
           </button>
         </div>
       </aside>
 
-      <button type="button" className="tutor-fab" onClick={() => open()} aria-haspopup="dialog">
-        <span aria-hidden>{casual ? "💬" : "?"}</span> Ask
+      <button type="button" className="tutor-fab" onClick={() => open()} aria-controls="lesson-tutor-drawer" aria-expanded={isOpen}>
+        <ChatsCircle size={20} weight="fill" aria-hidden /> Ask tutor
       </button>
 
       <dialog
         ref={dialogRef}
+        id="lesson-tutor-drawer"
         className="tutor-drawer"
         aria-label={heading}
         style={width ? { width: `min(${width}px, 100vw)` } : undefined}
         onClick={(e) => {
           if (e.target === dialogRef.current) dialogRef.current?.close();
         }}
+        onKeyDown={(e) => {
+          // A docked (non-modal) dialog does not close on Esc by itself.
+          if (e.key === "Escape") dialogRef.current?.close();
+        }}
       >
         <div
           className="tutor-drawer-grip"
           role="separator"
           aria-orientation="vertical"
-          aria-label="Drag to resize the tutor panel"
-          title="Drag to resize"
+          aria-label="Resize the tutor panel"
+          aria-valuemin={DRAWER_MIN}
+          aria-valuemax={DRAWER_MAX}
+          aria-valuenow={width ?? DRAWER_DEFAULT}
+          tabIndex={0}
+          title="Drag to resize, double-click to reset"
           onPointerDown={startResize}
+          onKeyDown={onGripKey}
           onDoubleClick={() => {
             setWidth(null);
-            try {
-              localStorage.removeItem("tutor-drawer-width");
-            } catch {}
+            saveWidth(null);
           }}
         />
         <header className="tutor-drawer-head">
@@ -150,7 +239,7 @@ export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps)
             <span className="eyebrow">Tutor</span>
             <h2>{heading}</h2>
           </div>
-          <button type="button" className="secondary-action" onClick={() => dialogRef.current?.close()}>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => dialogRef.current?.close()}>
             Close
           </button>
         </header>
