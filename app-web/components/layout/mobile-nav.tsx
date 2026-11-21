@@ -1,0 +1,104 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { List, WifiHigh, WifiSlash, X } from "@phosphor-icons/react";
+import type { NavItem } from "@/lib/domain/student/experience";
+import { LogoMark } from "./sidebar";
+import { isActive, navIcon } from "./nav-icons";
+import { ThemeToggle } from "./theme-toggle";
+
+/** The five destinations that fit a thumb-reachable tab bar; everything else is in the menu sheet. */
+const TAB_HREFS = ["/home", "/library", "/quiz", "/practice", "/tutor"];
+
+function initials(name: string): string {
+  const letters = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "");
+  return letters.join("") || "MS";
+}
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return online;
+}
+
+/** Phone layout (< 760px): sticky top bar, a menu sheet for the full nav, and a fixed bottom tab bar. */
+export function MobileNav({ nav, name }: { nav: NavItem[]; name: string }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const online = useOnline();
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  const tabs = TAB_HREFS.map((href) => nav.find((item) => item.href === href)).filter((item): item is NavItem => Boolean(item));
+
+  return (
+    <>
+      <header className="topbar">
+        <button type="button" className="btn btn--ghost btn--icon" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog">
+          <List size={24} aria-hidden />
+        </button>
+        <Link href="/home" className="logo" aria-label="Mindspark home">
+          <span className="logo__mark">
+            <LogoMark />
+          </span>
+          <span className="logo__wordmark">Mindspark</span>
+        </Link>
+        <span className="network-status" role="status">
+          {online ? <WifiHigh size={16} aria-hidden /> : <WifiSlash size={16} aria-hidden />}
+          <span className="network-status__label">{online ? "Online" : "Offline"}</span>
+        </span>
+        <ThemeToggle className="btn btn--ghost btn--icon btn--sm" />
+        <Link href="/profile" className="avatar" aria-label="Your profile">
+          {initials(name)}
+        </Link>
+      </header>
+
+      <div className="menu-sheet" data-open={open} onClick={() => setOpen(false)}>
+        <nav className="menu-sheet__panel" aria-label="All pages" onClick={(event) => event.stopPropagation()}>
+          <button type="button" className="btn btn--ghost btn--icon btn--sm" onClick={() => setOpen(false)} aria-label="Close menu" style={{ alignSelf: "flex-end", color: "var(--sb-muted)" }}>
+            <X size={20} aria-hidden />
+          </button>
+          {nav.map(({ href, label, icon }) => {
+            const Icon = navIcon(icon);
+            return (
+              <Link key={href} href={href} className="nav__item" aria-current={isActive(pathname, href) ? "page" : undefined}>
+                <Icon size={24} aria-hidden />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <nav className="tab-bar" aria-label="Main">
+        {tabs.map(({ href, label, icon }) => {
+          const Icon = navIcon(icon);
+          return (
+            <Link key={href} href={href} aria-current={isActive(pathname, href) ? "page" : undefined}>
+              <span className="tab-bar__pill">
+                <Icon size={22} aria-hidden />
+              </span>
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
+  );
+}

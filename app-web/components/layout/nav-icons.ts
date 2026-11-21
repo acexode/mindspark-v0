@@ -1,0 +1,35 @@
+import {
+  CalendarBlank,
+  ChartBar,
+  ChatsCircle,
+  Books,
+  Exam,
+  Gauge,
+  GraduationCap,
+  PencilRuler,
+  PencilSimpleLine,
+  User,
+  type Icon,
+} from "@phosphor-icons/react";
+
+/** Nav items name a Phosphor icon as a string (lib/domain stays framework-free); this resolves it. */
+export const NAV_ICONS: Record<string, Icon> = {
+  CalendarBlank,
+  Books,
+  PencilSimpleLine,
+  Exam,
+  ChatsCircle,
+  ChartBar,
+  User,
+  Gauge,
+  GraduationCap,
+  PencilRuler,
+};
+
+export function navIcon(name: string): Icon {
+  return NAV_ICONS[name] ?? CalendarBlank;
+}
+
+export function isActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

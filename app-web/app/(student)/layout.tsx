@@ -23,7 +23,8 @@ function academicSummaryFor(profile: NonNullable<Awaited<ReturnType<typeof readP
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const profile = await readProfile();
-  if (!profile?.onboarded) redirect("/onboarding");
+  if (!profile) redirect("/signup");
+  if (!profile.onboarded) redirect("/onboarding");
 
   const experience = experienceFor(profile);
   // The drafting studio belongs to the AutoCAD course, so only students enrolled in it see it.
@@ -37,6 +38,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       nav={nav}
       xp={profile.xp}
       streak={profile.streak}
+      name={profile.preferredName}
       summary={academicSummaryFor(profile)}
     >
       {children}
