@@ -21,12 +21,14 @@ import type { Programme } from "@/lib/content/schema";
 const EXAM_TARGETS: ExamTarget[] = ["WAEC", "NECO", "JAMB"];
 
 interface ProfileFormProps {
+  /** Called after a successful save, so a parent can close the editor. */
+  onSaved?: () => void;
   profile: StudentProfile;
   subjects: SelectableSubject[];
   programmes: Programme[];
 }
 
-export function ProfileForm({ profile, subjects, programmes }: ProfileFormProps) {
+export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [level, setLevel] = useState<EducationLevel>(profile.educationLevel);
@@ -119,6 +121,7 @@ export function ProfileForm({ profile, subjects, programmes }: ProfileFormProps)
       setSelectedSubjects(visibleSelected);
       setSaved(true);
       router.refresh();
+      onSaved?.();
     });
   }
 

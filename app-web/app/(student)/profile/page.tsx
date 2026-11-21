@@ -1,42 +1,75 @@
-import { getProgrammes, getSubject, getSubjects } from "@/lib/content/loader";
+import { getProgrammes, getSubject, getSubjects, idSlug } from "@/lib/content/loader";
 import { toSelectableSubjects } from "@/features/onboarding/lib/selectable-subjects";
-import { ProfileForm } from "@/features/profile/components/profile-form";
-import { ProfileSummary } from "@/features/profile/components/profile-summary";
-import { readProfileOrDefault } from "@/lib/server/profile/store";
-import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
+import { AccessibilityCard } from "@/features/profile/components/accessibility-card";
+import { ProfileHeader } from "@/features/profile/components/profile-header";
+import { StudiesCard, type StudyFact } from "@/features/profile/components/studies-card";
 import { TutorKeyCard } from "@/features/profile/components/tutor-key-card";
+import { accountForProfile } from "@/lib/server/accounts/store";
+import { currentSessionId, readProfileOrDefault } from "@/lib/server/profile/store";
+import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { maskApiKey } from "@/lib/domain/tutor/cloud-key";
-import { experienceFor } from "@/lib/domain/student/experience";
+import type { StudentProfile } from "@/lib/domain/student/types";
 
 export const metadata = { title: "Profile — Mindspark" };
+
+const GOAL_LABEL: Record<StudentProfile["goal"], string> = {
+  foundations: "Build strong foundations",
+  school: "Improve school performance",
+  exam: "Prepare for an exam",
+  research: "Go deeper for research",
+};
+
+function studyFacts(profile: StudentProfile, courseCount: number, unitCount: number): StudyFact[] {
+  const undergraduate = profile.educationLevel === "undergraduate";
+  const facts: StudyFact[] = [{ label: "Level", value: undergraduate ? "University" : "Secondary school" }];
+  if (undergraduate) {
+    facts.push({ label: "Programme", value: [profile.programme, profile.institution].filter(Boolean).join(" · ") || "Not set" });
+    facts.push({ label: "Year · semester", value: `${profile.classLevel.replace("Year", "Year ")} · Semester ${profile.currentSemester ?? 1}` });
+    facts.push({ label: "Courses", value: `${courseCount} course${courseCount === 1 ? "" : "s"} · ${unitCount} unit${unitCount === 1 ? "" : "s"}` });
+  } else {
+    const exams = profile.examTargets.filter((t) => t !== "none");
+    facts.push({ label: "Class", value: profile.classLevel });
+    facts.push({ label: "Exams", value: exams.length > 0 ? exams.join(", ") : "None selected" });
+    facts.push({ label: "Subjects", value: `${courseCount} subject${courseCount === 1 ? "" : "s"}` });
+  }
+  facts.push({ label: "Goal", value: GOAL_LABEL[profile.goal] });
+  return facts;
+}
 
 export default async function ProfilePage() {
   const profile = await readProfileOrDefault();
   const tutorKey = await getTutorKey();
+  const sessionId = await currentSessionId();
+  const account = sessionId ? accountForProfile(sessionId) : null;
   const subjects = toSelectableSubjects(getSubjects());
   const programmes = getProgrammes();
-  const gamified = experienceFor(profile).gamification;
   const mySubjects = profile.selectedSubjectIds.map((id) => getSubject(id)).filter((s) => s !== null);
-  const answered = Object.values(profile.answeredQuestionIds).reduce((sum, ids) => sum + ids.length, 0);
+  const units = mySubjects.reduce((sum, s) => sum + (s.creditUnits ?? 0), 0);
+  const undergraduate = profile.educationLevel === "undergraduate";
 
   return (
     <section className="page profile-page">
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">Profile</span>
-          <h1>Your profile</h1>
-          <p>What Mindspark knows about you. It decides which topics, lessons and questions you see.</p>
+      <ProfileHeader name={profile.preferredName} email={account?.email ?? null} joinedAt={account?.createdAt ?? null} />
+
+      <div className="profile-grid">
+        <div className="profile-grid__main">
+          <StudiesCard
+            facts={studyFacts(profile, mySubjects.length, units)}
+            courses={mySubjects.map((subject) => ({
+              id: subject.id,
+              label: subject.courseCode ?? subject.name,
+              href: `/library/${idSlug(subject.id)}`,
+              accent: subject.accentColor,
+            }))}
+            profile={profile}
+            subjects={subjects}
+            programmes={programmes}
+            courseNoun={undergraduate ? "course" : "subject"}
+          />
+          <TutorKeyCard maskedKey={tutorKey ? maskApiKey(tutorKey) : null} />
         </div>
-      </header>
-
-      <div className="profile-layout">
-        <ProfileSummary profile={profile} subjects={mySubjects} answered={answered} gamified={gamified} />
-        <article className="profile-card profile-edit-card">
-          <ProfileForm profile={profile} subjects={subjects} programmes={programmes} />
-        </article>
+        <AccessibilityCard initial={profile.accessibilityPreferences} />
       </div>
-
-      <TutorKeyCard maskedKey={tutorKey ? maskApiKey(tutorKey) : null} />
     </section>
   );
 }
