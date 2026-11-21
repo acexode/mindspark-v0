@@ -7,19 +7,29 @@ import AxeBuilder from "@axe-core/playwright";
  * to being single-subject.
  */
 
-async function onboard(page: Page, name: string, subjectCount = 1) {
-  await page.goto("/onboarding");
-  await page.getByPlaceholder("Your name").fill(name);
+const continueButton = (page: Page) => page.locator(".wizard__foot .btn--primary");
 
-  const chips = page.locator(".subject-chip-select");
-  const available = await chips.count();
+/** Walks the guest path through the six-step wizard: level, studies, courses, goal, online tutor, all set. */
+async function onboard(page: Page, name: string, subjectCount = 1) {
+  await page.goto("/onboarding?guest=1");
+  await page.locator("#wz-name").fill(name);
+  await continueButton(page).click(); // level -> studies
+  await continueButton(page).click(); // studies -> courses
+
+  const courses = page.locator(".course-option");
+  await expect(courses.first()).toBeVisible();
+  const available = await courses.count();
   expect(available).toBeGreaterThan(0);
 
   for (let i = 0; i < Math.min(subjectCount, available); i++) {
-    await chips.nth(i).click();
+    await courses.nth(i).click();
   }
 
-  await page.getByRole("button", { name: /Start learning/i }).click();
+  await continueButton(page).click(); // courses -> goal
+  await continueButton(page).click(); // goal -> saves the profile
+  await expect(page.getByRole("heading", { name: "Online tutor" })).toBeVisible({ timeout: 45_000 });
+  await continueButton(page).click(); // skip the optional tutor key
+  await continueButton(page).click(); // all set -> start learning
   await page.waitForURL("**/home", { timeout: 45_000 });
   await expect(page.getByRole("heading", { name: new RegExp(name) })).toBeVisible();
 }
@@ -45,10 +55,13 @@ async function chooseFirstOption(page: Page) {
 
 test.describe("Onboarding", () => {
   test("requires at least one subject before continuing", async ({ page }) => {
-    await page.goto("/onboarding");
-    await page.getByPlaceholder("Your name").fill("No Subjects");
-    await page.getByRole("button", { name: /Start learning/i }).click();
-    await expect(page.locator(".form-error")).toContainText(/at least one subject/i);
+    await page.goto("/onboarding?guest=1");
+    await page.locator("#wz-name").fill("No Subjects");
+    await continueButton(page).click();
+    await continueButton(page).click();
+    await expect(page.getByRole("heading", { name: "Your courses" })).toBeVisible();
+    await continueButton(page).click();
+    await expect(page.locator(".wizard__error")).toContainText(/at least one subject/i);
     await expect(page).toHaveURL(/onboarding/);
   });
 
@@ -160,7 +173,8 @@ test.describe("Quiz", () => {
     await page.getByLabel("Main").getByRole("link", { name: "Quiz" }).click();
 
     await expect(page.getByRole("heading", { name: /exam conditions/i })).toBeVisible();
-    await page.locator(".quiz-pace").first().click();
+    // Choose nothing special: the first course, paper and pace are preselected, so Start goes straight to the clock.
+    await page.getByRole("link", { name: /^Start/ }).click();
 
     await expect(page.locator(".quiz-timer")).toBeVisible();
     await expect(page.locator(".quiz-question")).toBeVisible();
@@ -194,10 +208,11 @@ test.describe("Progress", () => {
     await expect(page.locator(".feedback")).toBeVisible();
 
     await page.getByLabel("Main").getByRole("link", { name: "Progress" }).click();
-    await expect(page.getByRole("heading", { name: /What you know/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /You have practised/i })).toBeVisible();
     await expect(page.locator(".progress-subject:not(.is-untouched)").first()).toBeVisible();
     await expect(page.locator(".progress-highlights")).toBeVisible();
-    await expect(page.locator(".header-stats").getByText(/Subtopics practised/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Questions answered this week/i })).toBeVisible();
+    await expect(page.locator(".rings")).toBeVisible();
   });
 });
 
@@ -212,15 +227,16 @@ test.describe("Tutor", () => {
     await page.getByLabel("Main").getByRole("link", { name: "Tutor" }).click();
 
     // The context panel names the unit, and starters are built from its objectives.
-    const unitName = await page.locator(".tutor-context h2").innerText();
-    await expect(page.locator(".tutor-notebook-head h1")).toHaveText(unitName);
+    const unitName = await page.locator(".tutor-pick-btn__unit").innerText();
+    expect(unitName.length).toBeGreaterThan(0);
     await expect(page.locator(".tutor-starters button").first()).toBeVisible();
 
-    // Switching unit through the picker re-scopes the notebook and the URL.
+    // Switching unit through the picker popover re-scopes the conversation and the URL.
+    await page.locator(".tutor-pick-btn").click();
     const other = page.locator(".tutor-picker-topic button:not([aria-current])").first();
     const otherName = await other.innerText();
     await other.click();
-    await expect(page.locator(".tutor-notebook-head h1")).toHaveText(otherName);
+    await expect(page.locator(".tutor-pick-btn__unit")).toHaveText(otherName);
     await expect(page).toHaveURL(/\/tutor\?subtopic=/);
 
     await page.locator(".ask-tutor-compose textarea").fill("I don't understand this topic");
@@ -350,7 +366,7 @@ test.describe("Ask the tutor", () => {
 });
 
 test.describe("Accessibility", () => {
-  for (const path of ["/onboarding"]) {
+  for (const path of ["/onboarding?guest=1", "/signup", "/login"]) {
     test(`${path} has no serious axe violations`, async ({ page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
