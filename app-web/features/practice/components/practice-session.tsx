@@ -47,18 +47,20 @@ export function PracticeSession({
   revisiting = false,
 }: PracticeSessionProps) {
   const total = Math.min(sessionLength, questions.length);
-  const [pool] = useState(() => shuffle(questions));
+  // Shuffled after mount: a different random order on the server and the client would break hydration.
+  const [pool, setPool] = useState<typeof questions | null>(null);
+  useEffect(() => setPool(shuffle(questions)), [questions]);
   const [state, setState] = useState(() => initialSelectionState(1));
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [answeredCurrent, setAnsweredCurrent] = useState(false);
   const [checkpoint, setCheckpoint] = useState<TopicPracticeRecordResult | null>(null);
 
   const current = useMemo(
-    () => selectNextQuestion(pool as never, state) as PublicQuestion | null,
+    () => (pool ? (selectNextQuestion(pool as never, state) as PublicQuestion | null) : null),
     [pool, state],
   );
 
-  const finished = results.length >= total || current === null;
+  const finished = pool !== null && (results.length >= total || current === null);
   /** Manual-review questions carry no correctness signal, so accuracy and the topic checkpoint exclude them. */
   const scoredResults = results.filter((r) => !r.pendingReview);
   const correctCount = scoredResults.filter((r) => r.correct).length;
@@ -84,6 +86,14 @@ export function PracticeSession({
     if (!current) return;
     setState((prev) => advanceSelection(prev, current.id, results[results.length - 1]?.correct ?? false));
     setAnsweredCurrent(false);
+  }
+
+  if (!pool) {
+    return (
+      <section className="practice-session" aria-busy="true">
+        <p className="sr-only">Loading questions…</p>
+      </section>
+    );
   }
 
   if (finished) {
@@ -154,6 +164,8 @@ export function PracticeSession({
       </section>
     );
   }
+
+  if (!current) return null;
 
   return (
     <section className="practice-session">

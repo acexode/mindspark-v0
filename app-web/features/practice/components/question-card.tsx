@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { CheckCircle, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
@@ -27,7 +28,12 @@ export function QuestionCard({
   const [value, setValue] = useState("");
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [pending, startTransition] = useTransition();
-  const [options] = useState(() => (question.options?.length ? shuffle(question.options) : []));
+  // Shuffled after mount, not during render: a random order on the server and another on the client breaks hydration.
+  const [options, setOptions] = useState(() => question.options ?? []);
+  useEffect(() => {
+    if (question.options?.length) setOptions(shuffle(question.options));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question.id]);
 
   const hasOptions = options.length > 0;
   const answered = result !== null;
@@ -81,11 +87,17 @@ export function QuestionCard({
               role="radio"
               aria-checked={selected === option.id}
               disabled={answered || pending}
-              className={`option ${selected === option.id ? "is-selected" : ""}`}
+              className={optionClass(selected === option.id, result)}
               onClick={() => select(option.id)}
             >
               <span className="option-key">{String.fromCharCode(65 + index)}</span>
               <MathText text={option.text} />
+              {answered && selected === option.id && !result.pendingReview && (
+                <span className="option-status">
+                  {result.correct ? <CheckCircle size={18} weight="fill" aria-hidden /> : <XCircle size={18} weight="fill" aria-hidden />}
+                  {result.correct ? "Correct" : "Your answer"}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -144,4 +156,12 @@ export function QuestionCard({
       )}
     </div>
   );
+}
+
+/** After checking, the chosen option shows the verdict (icon and word, never colour alone) and the rest are dimmed. */
+function optionClass(isSelected: boolean, result: AnswerResult | null): string {
+  if (!result) return `option ${isSelected ? "is-selected" : ""}`;
+  if (!isSelected) return "option is-disabled";
+  if (result.pendingReview) return "option is-selected";
+  return `option ${result.correct ? "is-correct" : "is-incorrect"}`;
 }

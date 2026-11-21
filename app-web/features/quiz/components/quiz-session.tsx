@@ -33,12 +33,17 @@ export function QuizSession({
   difficultyLabel,
   gamified = true,
 }: QuizSessionProps) {
-  const [paper] = useState(() =>
-    shuffle(questions).map((question) => ({
-      ...question,
-      options: question.options?.length ? shuffle(question.options) : question.options,
-    })),
-  );
+  // Shuffled after mount: a different random order on the server and the client would break hydration.
+  const [shuffled, setShuffled] = useState<typeof questions | null>(null);
+  useEffect(() => {
+    setShuffled(
+      shuffle(questions).map((question) => ({
+        ...question,
+        options: question.options?.length ? shuffle(question.options) : question.options,
+      })),
+    );
+  }, [questions]);
+  const paper = shuffled ?? [];
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [remaining, setRemaining] = useState(durationSeconds);
@@ -70,6 +75,14 @@ export function QuizSession({
       );
       setReview(result.items);
     });
+  }
+
+  if (!shuffled) {
+    return (
+      <section className="quiz-session" aria-busy="true">
+        <p className="sr-only">Preparing your quiz…</p>
+      </section>
+    );
   }
 
   if (review) return <QuizReview title={title} items={review} answers={answers} subjectSlug={subjectSlug} gamified={gamified} />;
