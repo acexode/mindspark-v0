@@ -15,6 +15,8 @@ export interface SelectableSubject {
   visibleForClasses: string[];
   courseCode?: string;
   creditUnits?: number;
+  /** Which semester the course runs in, for grouping. Undergraduate only. */
+  semester?: 1 | 2;
   /** Programme slugs this course belongs to. Undergraduate only. */
   programmes: string[];
 }
@@ -34,6 +36,7 @@ export function toSelectableSubjects(subjects: Subject[]): SelectableSubject[] {
       ),
       courseCode: subject.courseCode,
       creditUnits: subject.creditUnits,
+      semester: subject.semester,
       programmes: subject.programmes ?? [],
     };
   });

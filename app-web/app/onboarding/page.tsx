@@ -1,16 +1,34 @@
+import { redirect } from "next/navigation";
 import { getProgrammes, getSubjects } from "@/lib/content/loader";
-import { OnboardingForm } from "@/features/onboarding/components/onboarding-form";
+import { OnboardingWizard } from "@/features/onboarding/components/onboarding-wizard";
 import { toSelectableSubjects } from "@/features/onboarding/lib/selectable-subjects";
+import { readProfile } from "@/lib/server/profile/store";
 
-export const metadata = { title: "Get started — Mindspark" };
+export const metadata = { title: "Set up your learning — Mindspark" };
 
 // Programmes and courses come from content.db, which can be restored after `next build`.
 // Without this the page is prerendered at build time and goes stale.
 export const dynamic = "force-dynamic";
 
-export default function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ guest?: string }> }) {
+  const { guest } = await searchParams;
+  const profile = await readProfile();
+
+  // A brand-new visitor signs up first. Continuing as a guest is an explicit choice from the log-in page.
+  if (!profile && guest !== "1") redirect("/signup");
+
   const subjects = toSelectableSubjects(getSubjects());
   const programmes = getProgrammes();
 
-  return <OnboardingForm subjects={subjects} programmes={programmes} />;
+  return (
+    <OnboardingWizard
+      subjects={subjects}
+      programmes={programmes}
+      initial={{
+        name: profile?.preferredName ?? "",
+        level: profile?.educationLevel ?? "secondary",
+        isGuest: !profile,
+      }}
+    />
+  );
 }
