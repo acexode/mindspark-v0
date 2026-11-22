@@ -10,9 +10,10 @@ import AxeBuilder from "@axe-core/playwright";
 const continueButton = (page: Page) => page.locator(".wizard__foot .btn--primary");
 
 /** Walks the guest path through the six-step wizard: level, studies, courses, goal, online tutor, all set. */
-async function onboard(page: Page, name: string, subjectCount = 1) {
+async function onboard(page: Page, name: string, subjectCount = 1, level: "secondary" | "undergraduate" = "secondary") {
   await page.goto("/onboarding?guest=1");
   await page.locator("#wz-name").fill(name);
+  if (level === "undergraduate") await page.getByRole("radio", { name: /University/ }).click();
   await continueButton(page).click(); // level -> studies
   await continueButton(page).click(); // studies -> courses
 
@@ -362,6 +363,69 @@ test.describe("Ask the tutor", () => {
     await card.locator(".ask-tutor-chips .tutor-chip").first().click();
     await expect(card.getByRole("button", { name: "Check my answer" })).toBeVisible();
     await expect(card.getByRole("button", { name: /Show me the answer/ })).toBeVisible();
+  });
+});
+
+test.describe("Study lab", () => {
+  const NOTES =
+    "The cell membrane is a thin barrier made of a phospholipid bilayer. It controls which substances enter and leave the cell. " +
+    "Mitochondria release energy from glucose through aerobic respiration in animal and plant cells.";
+
+  test("is for university students only", async ({ page }) => {
+    await onboard(page, "School Student", 2, "secondary");
+    await expect(page.getByLabel("Main").getByRole("link", { name: "Study lab" })).toHaveCount(0);
+    await page.goto("/study-lab");
+    await expect(page).toHaveURL(/\/home/);
+    const refused = await page.request.post("/api/v1/materials", { data: { text: NOTES } });
+    expect(refused.status()).toBe(403);
+  });
+
+  test("turns pasted notes into an explanation the student can read", async ({ page }) => {
+    // The model is mocked: this covers the wiring from form to saved material to streamed result.
+    await page.route("**/api/v1/materials/*/generate", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/x-ndjson",
+        body: [
+          { type: "start", sections: 1, truncated: false, usedChars: 200, totalChars: 200 },
+          { type: "part", index: 1, total: 1 },
+          { type: "text", text: "The membrane is selective.\n- It controls what crosses\n" },
+          { type: "done", source: "ollama" },
+        ]
+          .map((event) => JSON.stringify(event))
+          .join("\n") + "\n",
+      }),
+    );
+    await onboard(page, "University Student", 2, "undergraduate");
+    await page.getByLabel("Main").getByRole("link", { name: "Study lab" }).click();
+    await expect(page.getByRole("heading", { name: /Study from your own material/i })).toBeVisible();
+
+    await page.getByLabel("Title (optional)").fill("Lecture 4: Cells");
+    await page.getByLabel("Your notes or text").fill(NOTES);
+    await page.getByRole("radio", { name: /Explain it/ }).click();
+    await page.getByRole("button", { name: "Add and start" }).click();
+
+    await expect(page.getByRole("heading", { name: "Lecture 4: Cells" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Explanation" })).toBeVisible();
+    await expect(page.getByText("The membrane is selective.")).toBeVisible();
+    await expect(page.getByText("It controls what crosses")).toBeVisible();
+
+    // The material is kept. (The mocked run saves nothing, so it shows as not yet explained; saving is covered by unit tests.)
+    await page.getByRole("link", { name: "Study lab" }).first().click();
+    await expect(page.locator(".material-card").filter({ hasText: "Lecture 4: Cells" })).toBeVisible();
+  });
+
+  test("refuses files it cannot read, in plain words", async ({ page }) => {
+    await onboard(page, "Upload Student", 1, "undergraduate");
+    await page.goto("/study-lab");
+    await page.getByRole("button", { name: /Upload a file/ }).click();
+    await page.locator("input[type=file]").setInputFiles({ name: "program.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ binary") });
+    await page.getByRole("button", { name: "Add and start" }).click();
+    await expect(page.locator(".banner--error")).toContainText(/\.pdf, \.docx, \.txt or \.md/);
+
+    await page.locator("input[type=file]").setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("not really a pdf, only text pretending to be one") });
+    await page.getByRole("button", { name: "Add and start" }).click();
+    await expect(page.locator(".banner--error")).toContainText(/not a real PDF/i);
   });
 });
 

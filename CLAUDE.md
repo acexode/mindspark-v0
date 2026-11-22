@@ -91,6 +91,14 @@ tests/
 
 `/signup` collects the basics (name, email, password, secondary or university), `/onboarding` is a six-step wizard for the rest (level and class, studies, courses, goal, optional online-tutor key, summary), and `/login` returns to an existing account. A guest can skip accounts with `/onboarding?guest=1`; signing up later adopts that guest profile. Accounts are local: [lib/server/accounts/store.ts](app-web/lib/server/accounts/store.ts) keeps an email and a scrypt password hash in `.dev-data/accounts.json` that points at a profile id, and logging in sets the profile session cookie to it. This is not a security boundary for a hosted deployment; it exists so students on a shared laptop each keep their own progress.
 
+### Study lab (undergraduates only)
+
+`/study-lab` lets a university student paste text or upload a .pdf, .docx, .txt or .md (up to 5 MB) and have Mindspark explain it, write multiple choice questions from it, or both. It is deliberately separate from the curriculum: the student's own material lives per profile in `.dev-data/materials/` ([lib/server/materials/store.ts](app-web/lib/server/materials/store.ts)), never in `content/`, and its questions never touch course mastery or completion.
+- Pure logic is in `lib/domain/materials/` (section splitting, question parsing and grounding, prompts, grading). Text extraction is in `lib/server/materials/extract.ts`; the file type is decided by the bytes, not the name.
+- Generation is in `lib/server/ai/materials.ts`: a section at a time (the local model reads only a few pages at once), providers tried in the tutor's order so a laptop with no internet falls back to Ollama, and a provider that fails once is skipped for the rest of the run. The route `/api/v1/materials/[id]/generate` streams newline-delimited JSON events.
+- Generated questions are unreviewed, so each must quote the passage it came from and that quote is checked against the text; ungrounded questions are dropped. The answer key, explanation and quoted passage stay on the server until the student answers (`checkMaterialAnswer`). The document is fenced in the prompt and treated as data, not instructions.
+- Access is checked by `studyLabAccess()` in every page, route and action: secondary students get a redirect or a 403.
+
 ### Auth and persistence — intentionally deferred
 
 Clerk auth, PostgreSQL (Drizzle + Neon), and deployment wiring are **not yet active**. [middleware.ts](app-web/middleware.ts) is a no-op placeholder. The profile store ([lib/server/profile/store.ts](app-web/lib/server/profile/store.ts)) sits behind a narrow read/write interface (`readProfile`/`writeProfile`/`updateProfile`) specifically so swapping the dev file store for a database touches no page or feature code — preserve that boundary when working here. Don't wire up Clerk or a DB unless explicitly asked.
