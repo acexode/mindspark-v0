@@ -21,6 +21,13 @@ export const metadata: Metadata = {
   title: "Mindspark",
   description: "Learn, practise and prove mastery across every subject you study.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   appleWebApp: { capable: true, title: "Mindspark" },
 };
 
