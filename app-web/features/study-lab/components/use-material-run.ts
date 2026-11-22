@@ -1,0 +1,101 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
+import type { PublicMaterialQuestion } from "@/lib/domain/materials/questions";
+import type { MaterialEvent, MaterialTask } from "@/lib/server/ai/materials";
+
+export interface RunState {
+  status: "idle" | "running" | "done" | "error";
+  explanation: string;
+  questions: PublicMaterialQuestion[];
+  notes: string[];
+  error?: string;
+  /** Which part of the material is being worked on. */
+  part?: { index: number; total: number };
+  /** Set when the material is longer than one run reads. */
+  readInfo?: { truncated: boolean; usedChars: number; totalChars: number };
+}
+
+interface Initial {
+  explanation: string;
+  questions: PublicMaterialQuestion[];
+}
+
+/** Starts a run and folds its newline-delimited events into state. Saved work arrives as `initial`; a run replaces it. */
+export function useMaterialRun(materialId: string, initial: Initial) {
+  const router = useRouter();
+  const [state, setState] = useState<RunState>({ status: "idle", explanation: initial.explanation, questions: initial.questions, notes: [] });
+  const abort = useRef<AbortController | null>(null);
+
+  const apply = useCallback((event: MaterialEvent) => {
+    setState((s) => {
+      switch (event.type) {
+        case "start":
+          return { ...s, readInfo: { truncated: event.truncated, usedChars: event.usedChars, totalChars: event.totalChars } };
+        case "part":
+          return { ...s, part: { index: event.index, total: event.total }, explanation: event.total > 1 ? `${s.explanation}${event.index > 1 ? "\n\n" : ""}Part ${event.index} of ${event.total}\n` : s.explanation };
+        case "text":
+          return { ...s, explanation: s.explanation + event.text };
+        case "questions":
+          return { ...s, questions: [...s.questions, ...event.items] };
+        case "note":
+          return { ...s, notes: s.notes.includes(event.text) ? s.notes : [...s.notes, event.text] };
+        case "error":
+          return { ...s, status: "error", error: event.message };
+        case "done":
+          return { ...s, status: s.status === "error" ? "error" : "done", part: undefined };
+      }
+    });
+  }, []);
+
+  const run = useCallback(
+    async (task: MaterialTask) => {
+      abort.current?.abort();
+      const controller = new AbortController();
+      abort.current = controller;
+      setState((s) => ({
+        status: "running",
+        // A run replaces what it makes; the other output is left alone.
+        explanation: task === "questions" ? s.explanation : "",
+        questions: task === "explain" ? s.questions : [],
+        notes: [],
+      }));
+
+      try {
+        const response = await fetch(`/api/v1/materials/${materialId}/generate`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ task }),
+          signal: controller.signal,
+        });
+        if (!response.ok || !response.body) {
+          const body = (await response.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(body?.error ?? "That did not work. Try again.");
+        }
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "";
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          for (const line of lines) if (line.trim()) apply(JSON.parse(line) as MaterialEvent);
+        }
+        setState((s) => (s.status === "running" ? { ...s, status: "done", part: undefined } : s));
+        router.refresh();
+      } catch (error) {
+        if (controller.signal.aborted) {
+          setState((s) => ({ ...s, status: "idle", part: undefined }));
+          return;
+        }
+        setState((s) => ({ ...s, status: "error", error: error instanceof Error ? error.message : "That did not work. Try again." }));
+      }
+    },
+    [materialId, apply, router],
+  );
+
+  const stop = useCallback(() => abort.current?.abort(), []);
+  return { state, run, stop };
+}

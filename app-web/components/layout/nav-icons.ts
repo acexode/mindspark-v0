@@ -3,6 +3,7 @@ import {
   ChartBar,
   ChatsCircle,
   Books,
+  Flask,
   Exam,
   Gauge,
   GraduationCap,
@@ -16,6 +17,7 @@ import {
 export const NAV_ICONS: Record<string, Icon> = {
   CalendarBlank,
   Books,
+  Flask,
   PencilSimpleLine,
   Exam,
   ChatsCircle,

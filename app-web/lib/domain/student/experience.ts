@@ -53,6 +53,7 @@ const UNDERGRADUATE_NAV: NavItem[] = [
   { href: "/library", label: "Courses", icon: "GraduationCap" },
   { href: "/practice", label: "Practice", icon: "PencilSimpleLine" },
   { href: "/quiz", label: "Assessments", icon: "Exam" },
+  { href: "/study-lab", label: "Study lab", icon: "Flask" },
   { href: "/tutor", label: "Tutor", icon: "ChatsCircle" },
   { href: "/progress", label: "Progress", icon: "ChartBar" },
   { href: "/profile", label: "Profile", icon: "User" },
