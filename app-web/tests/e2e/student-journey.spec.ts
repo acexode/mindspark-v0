@@ -398,8 +398,9 @@ test.describe("Study lab", () => {
     );
     await onboard(page, "University Student", 2, "undergraduate");
     await page.getByLabel("Main").getByRole("link", { name: "Study lab" }).click();
-    await expect(page.getByRole("heading", { name: /Study from your own material/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /What do you want to learn today/i })).toBeVisible();
 
+    await page.getByRole("tab", { name: /Paste your notes/ }).click();
     await page.getByLabel("Title (optional)").fill("Lecture 4: Cells");
     await page.getByLabel("Your notes or text").fill(NOTES);
     await page.getByRole("radio", { name: /Explain it/ }).click();
@@ -415,10 +416,62 @@ test.describe("Study lab", () => {
     await expect(page.locator(".material-card").filter({ hasText: "Lecture 4: Cells" })).toBeVisible();
   });
 
+  test("writes a study guide from a topic, then answers a follow-up question about it", async ({ page }) => {
+    // Both model calls are mocked; this covers topic form -> saved material -> streamed guide -> questions -> chat.
+    await page.route("**/api/v1/materials/*/generate", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/x-ndjson",
+        body: [
+          { type: "guide_part", index: 1, total: 2 },
+          { type: "guide", text: "## What you will learn\nHow enzymes speed up reactions.\n" },
+          { type: "guide_part", index: 2, total: 2 },
+          { type: "guide", text: "\n\n## Key ideas\n- Each enzyme fits one substrate\n" },
+          { type: "start", sections: 1, truncated: false, usedChars: 90, totalChars: 90 },
+          { type: "questions", items: [{ id: "mq-1", stem: "What does an enzyme fit?", options: ["One substrate", "Every molecule", "Only water", "Nothing"] }], dropped: 0 },
+          { type: "done", source: "cloud" },
+        ]
+          .map((event) => JSON.stringify(event))
+          .join("\n") + "\n",
+      }),
+    );
+    await page.route("**/api/v1/materials/*/ask", (route) => route.fulfill({ status: 200, contentType: "text/plain; charset=utf-8", body: "Think of a key and a lock." }));
+
+    await onboard(page, "Topic Student", 2, "undergraduate");
+    await page.goto("/study-lab");
+    await page.getByLabel("What do you want to learn?").fill("How enzymes work");
+    await page.getByRole("button", { name: "Create my study guide" }).click();
+    // With no online model set up, the student is told what that costs before going on.
+    const continueLocal = page.getByRole("button", { name: "Continue with the local model" });
+    if (await continueLocal.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await expect(page.getByRole("link", { name: "Use the online model" })).toBeVisible();
+      await continueLocal.click();
+    }
+
+    await expect(page.getByRole("heading", { name: "How enzymes work", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What you will learn" })).toBeVisible();
+    await expect(page.getByText("Each enzyme fits one substrate")).toBeVisible();
+    // Writing the guide must not create an empty "In simpler words" card from its progress messages.
+    await expect(page.getByRole("heading", { name: "In simpler words" })).toHaveCount(0);
+    await page.getByRole("tab", { name: /Practice/ }).click();
+    await expect(page.getByText("What does an enzyme fit?")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Ask" }).click();
+    await page.getByRole("button", { name: "Give me a real-life example" }).click();
+    await expect(page.getByText("Think of a key and a lock.")).toBeVisible();
+  });
+
+  test("asks for a topic before it creates anything", async ({ page }) => {
+    await onboard(page, "Empty Topic Student", 1, "undergraduate");
+    await page.goto("/study-lab");
+    await page.getByRole("button", { name: "Create my study guide" }).click();
+    await expect(page.locator(".banner--error")).toContainText(/Type the topic/);
+  });
+
   test("refuses files it cannot read, in plain words", async ({ page }) => {
     await onboard(page, "Upload Student", 1, "undergraduate");
     await page.goto("/study-lab");
-    await page.getByRole("button", { name: /Upload a file/ }).click();
+    await page.getByRole("tab", { name: /Upload a file/ }).click();
     await page.locator("input[type=file]").setInputFiles({ name: "program.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ binary") });
     await page.getByRole("button", { name: "Add and start" }).click();
     await expect(page.locator(".banner--error")).toContainText(/\.pdf, \.docx, \.txt or \.md/);
