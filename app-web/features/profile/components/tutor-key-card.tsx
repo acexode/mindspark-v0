@@ -11,7 +11,7 @@ export function TutorKeyCard({ maskedKey }: { maskedKey: string | null }) {
   const [removedMessage, setRemovedMessage] = useState<string | null>(null);
 
   return (
-    <article className="card card--padded tutor-key-card">
+    <article id="tutor-key" className="card card--padded tutor-key-card">
       <div className="tutor-key-card__head">
         <Key size={20} aria-hidden />
         <h2 className="heading-4">Online tutor key</h2>

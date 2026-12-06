@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
-import { ChatsCircle, FileArrowUp, ListChecks, ShieldCheck, Sparkle } from "@phosphor-icons/react";
+import { ChatsCircle, ListChecks, ShieldCheck, Sparkle } from "@phosphor-icons/react";
 import { ACCEPTED_EXTENSIONS, MAX_PASTED_CHARS, MAX_UPLOAD_BYTES } from "@/lib/domain/materials/sections";
 import type { MaterialTask } from "@/lib/server/ai/materials";
 
@@ -13,11 +13,10 @@ const TASKS: { value: MaterialTask; title: string; hint: string; Icon: typeof Sp
 ];
 
 /** Paste text or upload a file, choose what to do with it, and go to the material with that task already running. */
-export function MaterialForm({ sendsOnline }: { sendsOnline: boolean }) {
+export function MaterialForm({ mode, sendsOnline }: { mode: "paste" | "upload"; sendsOnline: boolean }) {
   const router = useRouter();
   const textId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<"paste" | "upload">("paste");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState("");
@@ -54,19 +53,7 @@ export function MaterialForm({ sendsOnline }: { sendsOnline: boolean }) {
   }
 
   return (
-    <form className="card card--padded material-form" onSubmit={submit} noValidate>
-      <div className="material-form__head">
-        <h2 className="heading-3">Add study material</h2>
-        <div className="segmented" role="group" aria-label="How to add it">
-          <button type="button" className="segmented__btn" aria-pressed={mode === "paste"} onClick={() => setMode("paste")}>
-            Paste text
-          </button>
-          <button type="button" className="segmented__btn" aria-pressed={mode === "upload"} onClick={() => setMode("upload")}>
-            <FileArrowUp size={16} aria-hidden /> Upload a file
-          </button>
-        </div>
-      </div>
-
+    <form className="material-form" onSubmit={submit} noValidate>
       <div className="field">
         <label className="field__label" htmlFor={`${textId}-title`}>
           Title (optional)

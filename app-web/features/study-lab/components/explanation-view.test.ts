@@ -26,3 +26,14 @@ describe("segmentExplanation", () => {
     ]);
   });
 });
+
+describe("segmentExplanation headings", () => {
+  it("turns markdown-style heading lines into headings, whatever the level", () => {
+    expect(segmentExplanation("## Key ideas\nFirst idea.\n\n### **Examples**\n- One")).toEqual([
+      { kind: "heading", text: "Key ideas" },
+      { kind: "paragraph", text: "First idea." },
+      { kind: "heading", text: "Examples" },
+      { kind: "list", items: ["One"] },
+    ]);
+  });
+});

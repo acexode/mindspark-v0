@@ -1,9 +1,10 @@
 import { MathText } from "@/components/ui/math-text";
 
 const PART_HEADING = /^Part \d+ of \d+$/;
+const HEADING = /^#{1,3}\s+(.+)$/;
 const BULLET = /^\s*[-*•]\s+/;
 
-type Segment = { kind: "part"; text: string } | { kind: "list"; items: string[] } | { kind: "paragraph"; text: string };
+type Segment = { kind: "part"; text: string } | { kind: "heading"; text: string } | { kind: "list"; items: string[] } | { kind: "paragraph"; text: string };
 
 /**
  * Reads the model's text line by line, so a sentence followed straight away by bullets still becomes a paragraph and a
@@ -24,6 +25,9 @@ export function segmentExplanation(text: string): Segment[] {
     } else if (PART_HEADING.test(line)) {
       flush();
       segments.push({ kind: "part", text: line });
+    } else if (HEADING.test(line)) {
+      flush();
+      segments.push({ kind: "heading", text: line.replace(HEADING, "$1").replace(/\*+/g, "").trim() });
     } else if (BULLET.test(line)) {
       flush();
       const item = line.replace(BULLET, "");
@@ -46,6 +50,13 @@ export function ExplanationView({ text }: { text: string }) {
         if (segment.kind === "part") {
           return (
             <h3 key={i} className="explanation__part">
+              {segment.text}
+            </h3>
+          );
+        }
+        if (segment.kind === "heading") {
+          return (
+            <h3 key={i} className="explanation__heading">
               {segment.text}
             </h3>
           );

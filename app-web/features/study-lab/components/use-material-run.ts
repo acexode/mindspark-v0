@@ -8,8 +8,11 @@ import type { MaterialEvent, MaterialTask } from "@/lib/server/ai/materials";
 export interface RunState {
   status: "idle" | "running" | "done" | "error";
   explanation: string;
+  /** The study guide of a topic material, written part by part. */
+  guide: string;
   questions: PublicMaterialQuestion[];
   notes: string[];
+  infos: string[];
   error?: string;
   /** Which part of the material is being worked on. */
   part?: { index: number; total: number };
@@ -19,13 +22,14 @@ export interface RunState {
 
 interface Initial {
   explanation: string;
+  guide: string;
   questions: PublicMaterialQuestion[];
 }
 
 /** Starts a run and folds its newline-delimited events into state. Saved work arrives as `initial`; a run replaces it. */
 export function useMaterialRun(materialId: string, initial: Initial) {
   const router = useRouter();
-  const [state, setState] = useState<RunState>({ status: "idle", explanation: initial.explanation, questions: initial.questions, notes: [] });
+  const [state, setState] = useState<RunState>({ status: "idle", explanation: initial.explanation, guide: initial.guide, questions: initial.questions, notes: [], infos: [] });
   const abort = useRef<AbortController | null>(null);
 
   const apply = useCallback((event: MaterialEvent) => {
@@ -35,10 +39,17 @@ export function useMaterialRun(materialId: string, initial: Initial) {
           return { ...s, readInfo: { truncated: event.truncated, usedChars: event.usedChars, totalChars: event.totalChars } };
         case "part":
           return { ...s, part: { index: event.index, total: event.total }, explanation: event.total > 1 ? `${s.explanation}${event.index > 1 ? "\n\n" : ""}Part ${event.index} of ${event.total}\n` : s.explanation };
+        case "guide_part":
+          // Progress only: it must not touch the explanation, which is a separate card.
+          return { ...s, part: { index: event.index, total: event.total } };
         case "text":
           return { ...s, explanation: s.explanation + event.text };
+        case "guide":
+          return { ...s, guide: s.guide + event.text };
         case "questions":
           return { ...s, questions: [...s.questions, ...event.items] };
+        case "info":
+          return { ...s, infos: s.infos.includes(event.text) ? s.infos : [...s.infos, event.text] };
         case "note":
           return { ...s, notes: s.notes.includes(event.text) ? s.notes : [...s.notes, event.text] };
         case "error":
@@ -57,9 +68,11 @@ export function useMaterialRun(materialId: string, initial: Initial) {
       setState((s) => ({
         status: "running",
         // A run replaces what it makes; the other output is left alone.
-        explanation: task === "questions" ? s.explanation : "",
+        explanation: task === "questions" || task === "topic" ? s.explanation : "",
+        guide: task === "topic" ? "" : s.guide,
         questions: task === "explain" ? s.questions : [],
         notes: [],
+        infos: [],
       }));
 
       try {
