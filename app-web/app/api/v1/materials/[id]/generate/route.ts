@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { runMaterialTask, type MaterialEvent } from "@/lib/server/ai/materials";
-import { providersForStudent, studyLabAccess } from "@/lib/server/materials/access";
+import { providersOnlineFirst, studyLabAccess } from "@/lib/server/materials/access";
+import { curriculumReference } from "@/lib/server/materials/reference";
 import { getMaterial, saveOutputs } from "@/lib/server/materials/store";
 
-const bodySchema = z.object({ task: z.enum(["explain", "questions", "both"]) });
+const bodySchema = z.object({ task: z.enum(["explain", "questions", "both", "topic"]) });
 
 /**
  * Runs a task on a material and streams progress as newline-delimited JSON. The result is saved when the run ends,
@@ -19,9 +20,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!material) return NextResponse.json({ error: "That material was not found." }, { status: 404 });
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Choose explain, questions or both." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Choose explain, questions, both or topic." }, { status: 400 });
 
-  const { providers } = await providersForStudent();
+  const task = parsed.data.task;
+  if (task === "topic" && !material.topic) return NextResponse.json({ error: "This material has no topic to write about." }, { status: 400 });
+  if (task !== "topic" && !material.text.trim()) return NextResponse.json({ error: "Write the study guide first." }, { status: 409 });
+
+  // The online model goes first when there is one: it writes better, and a laptop with no local model never has to fail first.
+  const { providers } = await providersOnlineFirst();
+  const reference = task === "topic" && material.topic ? curriculumReference(material.topic.topic) : null;
   const encoder = new TextEncoder();
   const profileId = access.profileId;
 
@@ -37,8 +44,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         }
       };
       try {
-        const result = await runMaterialTask({ title: material.title, text: material.text, task: parsed.data.task, providers, emit });
-        if (result.explanation !== undefined || result.questions !== undefined) saveOutputs(profileId, id, result);
+        if (reference) emit({ type: "info", text: `Built from your course content: ${reference.from}.` });
+        const result = await runMaterialTask({ title: material.title, text: material.text, topic: material.topic, reference: reference?.text, task, providers, emit });
+        if (result.explanation !== undefined || result.questions !== undefined || result.guide !== undefined) saveOutputs(profileId, id, result);
       } catch (error) {
         console.warn("[study-lab] run failed", error instanceof Error ? error.message : error);
         emit({ type: "error", message: "Something went wrong while working on that. Try again." });

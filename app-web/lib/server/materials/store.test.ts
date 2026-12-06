@@ -94,3 +94,44 @@ describe("extracting text", () => {
     await expect(extract.fromUpload("binary.txt", new Uint8Array([97, 0, 98, 0]))).rejects.toThrow(/text file/);
   });
 });
+
+describe("topic materials and conversations", () => {
+  let profile: string;
+  beforeEach(() => {
+    profile = `profile-${Math.random().toString(36).slice(2)}`;
+  });
+  const topic = { topic: "How enzymes work", depth: "standard" as const, difficulty: "mixed" as const, questionCount: 10 };
+
+  it("creates a topic material with no text, then fills it in when the guide is saved", () => {
+    const created = store.createMaterial(profile, { title: "How enzymes work", source: "topic", text: "", totalChars: 0, usedChars: 0, truncated: false, topic });
+    expect(created.ok && created.material.topic?.topic).toBe("How enzymes work");
+    const id = created.ok ? created.material.id : "";
+
+    const guide = "## What you will learn\nEnzymes speed up reactions.";
+    const saved = store.saveOutputs(profile, id, { guide, questions: [question("q1")] });
+    expect(saved?.text).toBe(guide);
+    expect(saved?.totalChars).toBe(guide.length);
+    expect(saved?.questions).toHaveLength(1);
+    // Writing the guide again must not wipe what the student asked, only the guide and questions it replaces.
+    store.appendChat(profile, id, [{ role: "student", text: "Why?" }, { role: "tutor", text: "Because." }]);
+    store.saveOutputs(profile, id, { guide: "## New\nText." });
+    expect(store.getMaterial(profile, id)?.chat).toHaveLength(2);
+  });
+
+  it("keeps the conversation, trims it to the most recent messages, and clears it on request", () => {
+    const created = store.createMaterial(profile, base);
+    const id = created.ok ? created.material.id : "";
+    for (let i = 0; i < 15; i++) store.appendChat(profile, id, [{ role: "student", text: `q${i}` }, { role: "tutor", text: `a${i}` }]);
+    const chat = store.getMaterial(profile, id)?.chat ?? [];
+    expect(chat).toHaveLength(20);
+    expect(chat.at(-1)?.text).toBe("a14");
+    expect(chat[0]?.text).toBe("q5");
+
+    store.clearChat(profile, id);
+    expect(store.getMaterial(profile, id)?.chat).toEqual([]);
+  });
+
+  it("ignores a conversation for a material that does not exist", () => {
+    expect(() => store.appendChat(profile, "m-missing", [{ role: "student", text: "hi" }])).not.toThrow();
+  });
+});
