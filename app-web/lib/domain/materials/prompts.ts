@@ -36,7 +36,7 @@ export function explainPrompt(section: string, info: SectionInfo): { system: str
   };
 }
 
-export function questionPrompt(section: string, info: SectionInfo, count = QUESTIONS_PER_SECTION): { system: string; prompt: string } {
+export function questionPrompt(section: string, info: SectionInfo, count = QUESTIONS_PER_SECTION, extra?: string): { system: string; prompt: string } {
   return {
     system:
       "You write exam-style multiple choice questions for a university student. " +
@@ -45,7 +45,8 @@ export function questionPrompt(section: string, info: SectionInfo, count = QUEST
       "and three plausible but wrong ones. Reply with JSON only, in this shape: " +
       '{"questions":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"why the answer is right",' +
       '"evidence":"a short sentence copied word for word from the material that supports the answer"}]}. ' +
-      "`answer` is the 0-based position of the correct option. The evidence must be copied from the material, not invented.",
+      "`answer` is the 0-based position of the correct option. The evidence must be copied from the material, not invented." +
+      (extra ? ` ${extra}` : ""),
     prompt: `Material title: ${info.title}\nPart ${info.index} of ${info.total}.\n\n${fenced(section)}`,
   };
 }
