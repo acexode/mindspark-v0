@@ -180,7 +180,7 @@ function Segmented({ values, value, onChange, label }: { values: number[]; value
     <div className="segmented" role="radiogroup" aria-label={label}>
       {values.map((v) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} className="segmented__btn" onClick={() => onChange(v)}>
-          {v < 60 ? `${v} min` : `${v / 60}${v % 60 ? `.${(v % 60) / 6}` : ""} h`}
+          {v < 60 ? `${v} min` : `${v / 60} h`}
         </button>
       ))}
     </div>
