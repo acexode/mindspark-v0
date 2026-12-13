@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { MathText } from "@/components/ui/math-text";
+import { QuestionFigure } from "@/components/ui/question-figure";
+import type { InlineMedia } from "@/lib/content/schema";
 
 export interface ReviewItem {
   id: string;
   number: number;
   stem: string;
+  media?: InlineMedia;
   yours: string | null;
   correctAnswer: string;
   correct: boolean;
@@ -48,6 +51,7 @@ export function ReviewQuestions({ subjects, showAll, reviewHref }: Props) {
                     <div className="utme-review-item__stem">
                       <MathText text={item.stem} />
                     </div>
+                    {item.media && <QuestionFigure media={item.media} />}
                     <dl className="utme-review-item__answers">
                       <div data-k={item.correct ? "right" : "wrong"}>
                         <dt>Your answer</dt>

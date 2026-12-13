@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
+import { QuestionFigure } from "@/components/ui/question-figure";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { submitAnswer, type AnswerResult } from "@/features/learning/server/actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
@@ -73,10 +74,7 @@ export function QuestionCard({
         <MathText text={question.stem} />
       </p>
 
-      {question.media && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="question-media" src={question.media.src} alt={question.media.alt} loading="lazy" />
-      )}
+      {question.media && <QuestionFigure media={question.media} />}
 
       {hasOptions ? (
         <div className="option-list" role="radiogroup" aria-label="Answer options">

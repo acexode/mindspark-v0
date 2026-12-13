@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { MathText } from "@/components/ui/math-text";
+import { QuestionFigure } from "@/components/ui/question-figure";
 import type { Passage } from "@/lib/content/schema";
 import type { PublicPaperQuestion } from "@/lib/server/utme/bank";
 
@@ -31,6 +32,7 @@ export function QuestionView({ question, passage, number, total, selected, onSel
       <div className="qv__stem">
         <MathText text={question.stem} />
       </div>
+      {question.media && <QuestionFigure media={question.media} />}
       <div className="qv__options" role="radiogroup" aria-label={`Options for question ${number}`}>
         {(question.options ?? []).map((option, i) => {
           const state = reveal

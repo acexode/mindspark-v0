@@ -125,7 +125,10 @@ const inlineMediaSchema = z.object({
   src: z.string().min(1),
   alt: z.string().min(3, "Images must have descriptive alt text"),
   caption: z.string().optional(),
+  /** "ink" line drawings are inverted in dark mode; "color" illustrations keep a light panel. */
+  tone: z.enum(["ink", "color"]).optional(),
 });
+export type InlineMedia = z.infer<typeof inlineMediaSchema>;
 
 export const contentBlockSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hook"), text: z.string().min(20) }),

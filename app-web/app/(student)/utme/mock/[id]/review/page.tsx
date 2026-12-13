@@ -47,6 +47,7 @@ export default async function MockReviewPage({ params, searchParams }: { params:
           id: qid,
           number: i + 1,
           stem: q.stem,
+          media: q.media,
           yours: label(session.answers[qid]) ?? null,
           correctAnswer: label(q.correctOptionId) ?? "",
           correct: marks[qid] ?? false,
