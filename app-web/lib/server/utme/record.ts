@@ -1,11 +1,9 @@
 import "server-only";
 import type { Question } from "@/lib/content/schema";
-import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
-import { recordActivity } from "@/lib/domain/student/activity";
-import { recordAnswered } from "@/lib/domain/student/coverage";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { recordEvidence, scheduleReview } from "@/lib/domain/utme/evidence";
 import type { EvidenceSource } from "@/lib/domain/utme/types";
+import { applyCourseEvidence } from "@/lib/server/exams/record";
 import { lineForQuestion } from "./bank";
 
 /**
@@ -23,21 +21,9 @@ export function applyGradedAnswer(
   const utme = profile.utme;
   if (!utme) return profile;
   const lineId = lineForQuestion(question.id);
-  const mastery = applyEvidence(getRecord(profile.mastery, question.subtopicId), {
-    subtopicId: question.subtopicId,
-    correct,
-    difficulty: question.difficulty,
-    attempts: 1,
-    hintsUsed: 0,
-  });
-
+  const next = applyCourseEvidence(profile, question, correct, today);
   return {
-    ...profile,
-    xp: profile.xp + mastery.xpAwarded,
-    mastery: { ...profile.mastery, [question.subtopicId]: mastery.record },
-    answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
-    activity: recordActivity(profile.activity, today, { answered: { correct } }),
-    lastActiveDate: today,
+    ...next,
     utme: {
       ...utme,
       lineStats: lineId ? recordEvidence(utme.lineStats, lineId, correct, today, source) : utme.lineStats,

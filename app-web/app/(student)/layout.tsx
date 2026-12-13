@@ -5,6 +5,7 @@ import { getProgramme, getSubject } from "@/lib/content/loader";
 import { DRAFTING_COURSE_ID } from "@/lib/domain/drafting/prompt";
 import { experienceFor } from "@/lib/domain/student/experience";
 import { readProfile } from "@/lib/server/profile/store";
+import { ssceEligible } from "@/lib/server/ssce/access";
 import { utmeEligible } from "@/lib/server/utme/access";
 
 function academicSummaryFor(profile: NonNullable<Awaited<ReturnType<typeof readProfile>>>): AcademicSummary | undefined {
@@ -34,6 +35,8 @@ export default async function StudentLayout({ children }: { children: React.Reac
     : experience.nav;
   // UTME prep sits right after Today for SS2 and SS3; guests see it too and are asked to sign up there.
   if (utmeEligible(profile)) nav = [nav[0], { href: "/utme", label: "UTME", icon: "Target" }, ...nav.slice(1)];
+  // WAEC/NECO prep follows UTME for the same students.
+  if (ssceEligible(profile)) nav = [...nav.slice(0, 2), { href: "/ssce", label: "WAEC/NECO", icon: "Certificate" }, ...nav.slice(2)];
 
   return (
     <StudentShell

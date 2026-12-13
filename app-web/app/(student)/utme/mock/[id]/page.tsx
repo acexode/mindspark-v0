@@ -1,11 +1,14 @@
 import { notFound, redirect } from "next/navigation";
 import { MockExam } from "@/features/utme/components/exam/mock-exam";
+import { saveMockProgress, submitMock } from "@/features/utme/server/mock-actions";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { publicQuestions } from "@/lib/server/utme/bank";
 import { getMock, GRACE_MS } from "@/lib/server/utme/mock-store";
 import { subjectMeta } from "@/lib/server/utme/service";
 
 export const metadata = { title: "Mock exam — Mindspark" };
+
+const TITLES = { full: "Full UTME mock", subject: "Subject mock", diagnostic: "Diagnostic" } as const;
 
 export default async function MockExamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,7 +29,11 @@ export default async function MockExamPage({ params }: { params: Promise<{ id: s
   return (
     <MockExam
       id={session.id}
-      kind={session.kind}
+      title={TITLES[session.kind]}
+      examName="the UTME"
+      save={saveMockProgress}
+      submit={submitMock}
+      reviewHref={`/utme/mock/${id}/review`}
       candidate={access.profile.preferredName}
       sections={sections}
       deadline={session.deadline}

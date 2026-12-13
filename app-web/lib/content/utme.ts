@@ -32,7 +32,7 @@ export interface UtmeContent {
 let cached: UtmeContent | null = null;
 let cachedAt = 0;
 
-function load<T>(file: string, schema: { safeParse(v: unknown): { success: true; data: T } | { success: false; error: { issues: Array<{ path: (string | number)[]; message: string }> } } }, errors: UtmeContent["errors"]): T | null {
+export function loadExamFile<T>(file: string, schema: { safeParse(v: unknown): { success: true; data: T } | { success: false; error: { issues: Array<{ path: (string | number)[]; message: string }> } } }, errors: UtmeContent["errors"]): T | null {
   const rel = path.relative(CONTENT_ROOT, file);
   if (!existsSync(file)) return null;
   let raw: unknown;
@@ -52,14 +52,14 @@ function load<T>(file: string, schema: { safeParse(v: unknown): { success: true;
 
 export function buildUtmeContent(): UtmeContent {
   const errors: UtmeContent["errors"] = [];
-  const exam = load(path.join(UTME_DIR, "exam.json"), utmeExamSchema, errors);
-  const combinations = load(path.join(UTME_DIR, "combinations.json"), utmeCombinationsSchema, errors);
+  const exam = loadExamFile(path.join(UTME_DIR, "exam.json"), utmeExamSchema, errors);
+  const combinations = loadExamFile(path.join(UTME_DIR, "combinations.json"), utmeCombinationsSchema, errors);
   const syllabi = new Map<string, UtmeSyllabus>();
   const lineById: UtmeContent["lineById"] = new Map();
   const lineBySubtopicId = new Map<string, string>();
 
   for (const subject of exam?.subjects ?? []) {
-    const syllabus = load(path.join(UTME_DIR, "syllabus", `${subject.syllabus}.json`), utmeSyllabusSchema, errors);
+    const syllabus = loadExamFile(path.join(UTME_DIR, "syllabus", `${subject.syllabus}.json`), utmeSyllabusSchema, errors);
     if (!syllabus) continue;
     if (syllabus.subjectId !== subject.subjectId) {
       errors.push({ file: `exams/utme/syllabus/${subject.syllabus}.json`, message: `subjectId ${syllabus.subjectId} does not match exam.json (${subject.subjectId})` });
@@ -75,7 +75,7 @@ export function buildUtmeContent(): UtmeContent {
     }
   }
 
-  const novel = exam?.setNovel ? load(path.join(UTME_DIR, "novels", `${exam.setNovel}.json`), utmeNovelSchema, errors) : null;
+  const novel = exam?.setNovel ? loadExamFile(path.join(UTME_DIR, "novels", `${exam.setNovel}.json`), utmeNovelSchema, errors) : null;
   if (exam?.setNovel && !novel && !errors.some((e) => e.file.includes("novels"))) {
     errors.push({ file: "exams/utme/exam.json", message: `Set novel pack novels/${exam.setNovel}.json is missing` });
   }

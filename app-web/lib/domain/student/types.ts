@@ -1,4 +1,5 @@
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
+import type { SsceState } from "@/lib/domain/ssce/types";
 import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
 
@@ -61,6 +62,8 @@ export interface StudentProfile {
   accessibilityPreferences: AccessibilityPreferences;
   /** SS2/SS3 with an account only. Absent until the student sets up UTME prep. */
   utme?: UtmeState;
+  /** SS2/SS3 with an account only. Created the first time the student practises for WAEC/NECO. */
+  ssce?: SsceState;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {

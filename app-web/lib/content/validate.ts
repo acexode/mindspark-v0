@@ -1,6 +1,7 @@
 import { buildContentIndex, type ContentIndex } from "./loader";
 import { isPlaceholderExplanation } from "./explanations";
 import { ID_PATTERNS } from "./schema";
+import { validateSsce } from "./ssce";
 import { validateUtme } from "./utme";
 
 export interface ValidationIssue {
@@ -165,7 +166,7 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
     }
   }
 
-  for (const issue of validateUtme(index)) {
+  for (const issue of [...validateUtme(index), ...validateSsce(index)]) {
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 

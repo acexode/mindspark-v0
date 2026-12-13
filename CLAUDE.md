@@ -135,6 +135,18 @@ A subject is offered only once its syllabus file exists. Schemas are in `lib/con
 
 **Styles** are in `src/utme.css`. The hero and summary panels use the sidebar ink (`--sb-*`).
 
+### WAEC/NECO prep (SS2 and SS3 with an account)
+
+`/ssce` prepares secondary students for the SSCE: objective papers and theory. Design is in [docs/ssce-design.md](docs/ssce-design.md).
+
+- **Access** is `ssceAccess()` ([lib/server/ssce/access.ts](app-web/lib/server/ssce/access.ts)); it and `utmeAccess()` share `examAccess()` in `lib/server/exams/`. Guests see a sign-up gate.
+- **Content** is in `content/exams/ssce/`: `exam.json` (grade bands, credit grade, each subject's objective and theory paper layout, `layoutChecked: false` until a person confirms it against the current WAEC syllabus) and `syllabus/<subject>.json` (lines `ssce.<subject>.<slug>` mapped to subtopic ids, same shape as UTME).
+- **Objective pool**: 4-option WAEC/NECO MCQs from the mapped subtopics; a line with fewer than 8 also takes its JAMB 4-option MCQs. Papers are built with the UTME `buildPaper`.
+- **Theory pool**: WAEC/NECO `type: "theory"` questions with 3+ marking-guide points. Each guide point is one mark. The guide and model answer leave the server only after the student has written an answer (`revealTheoryKey`); the score is computed on the server from the ticked points.
+- **AI marking** is optional and online-only (student key, `CLOUD_AI_*` or `OPENAI_API_KEY`); it only pre-ticks points, labelled as a suggestion. The local model is not used for marking.
+- **State** is `StudentProfile.ssce`, written through `lib/server/ssce/record.ts`, which applies course mastery through the same `applyCourseEvidence()` UTME uses. A theory answer counts as correct at 60%. Objective paper sessions live in `.dev-data/ssce-mocks/` (shared `createMockStore`).
+- **Styles** are in `src/ssce.css`, on top of the UTME layer.
+
 ### Auth and persistence — intentionally deferred
 
 Clerk auth, PostgreSQL (Drizzle + Neon), and deployment wiring are **not yet active**. [middleware.ts](app-web/middleware.ts) is a no-op placeholder. The profile store ([lib/server/profile/store.ts](app-web/lib/server/profile/store.ts)) sits behind a narrow read/write interface (`readProfile`/`writeProfile`/`updateProfile`) specifically so swapping the dev file store for a database touches no page or feature code — preserve that boundary when working here. Don't wire up Clerk or a DB unless explicitly asked.

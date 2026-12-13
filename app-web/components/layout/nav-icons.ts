@@ -1,5 +1,6 @@
 import {
   CalendarBlank,
+  Certificate,
   ChartBar,
   ChatsCircle,
   Books,
@@ -28,6 +29,7 @@ export const NAV_ICONS: Record<string, Icon> = {
   GraduationCap,
   PencilRuler,
   Target,
+  Certificate,
 };
 
 export function navIcon(name: string): Icon {
