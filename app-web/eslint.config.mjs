@@ -12,6 +12,11 @@ const eslintConfig = [
     ignores: ["node_modules/**", ".next/**", "dist/**", "dist-test/**"],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
+  {
+    // One-off CommonJS maintenance scripts run with plain `node`, so require() is correct there.
+    files: ["**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
 ];
 
 export default eslintConfig;
