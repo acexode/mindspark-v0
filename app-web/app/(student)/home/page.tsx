@@ -9,6 +9,8 @@ import { UndergradDashboard } from "@/features/undergrad/dashboard/undergrad-das
 import { NextUp } from "@/features/home/components/next-up";
 import { SubjectRows } from "@/features/home/components/subject-rows";
 import { TodayAside } from "@/features/home/components/today-aside";
+import { MistakesDueStrip } from "@/features/mistakes/components/mistakes-due-strip";
+import { dueMistakeCount } from "@/lib/server/mistakes/view";
 
 export const metadata = { title: "Today — Mindspark" };
 
@@ -62,6 +64,8 @@ export default async function HomePage() {
           </div>
         </dl>
       </header>
+
+      <MistakesDueStrip due={dueMistakeCount(profile)} />
 
       {subjects.length === 0 ? (
         <EmptyState

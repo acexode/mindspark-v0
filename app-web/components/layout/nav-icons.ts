@@ -7,6 +7,7 @@ import {
   Exam,
   Gauge,
   GraduationCap,
+  Notebook,
   PencilRuler,
   PencilSimpleLine,
   Target,
@@ -26,6 +27,7 @@ export const NAV_ICONS: Record<string, Icon> = {
   User,
   Gauge,
   GraduationCap,
+  Notebook,
   PencilRuler,
   Target,
 };

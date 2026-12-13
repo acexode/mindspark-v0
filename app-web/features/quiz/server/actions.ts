@@ -3,6 +3,8 @@
 import { getQuestionById } from "@/lib/content/loader";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
+import { recordInNotebook } from "@/lib/domain/mistakes/notebook";
+import { localDate } from "@/lib/domain/student/activity";
 import { readProfileOrDefault, writeProfile } from "@/lib/server/profile/store";
 
 export interface QuizReviewItem {
@@ -30,6 +32,8 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
   const profile = await readProfileOrDefault();
   const mastery = { ...profile.mastery };
   const items: QuizReviewItem[] = [];
+  const today = localDate();
+  let mistakes = profile.mistakes;
   let xpEarned = 0;
 
   for (const submission of submissions) {
@@ -52,6 +56,8 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
 
       mastery[question.subtopicId] = update.record;
       xpEarned += update.xpAwarded;
+      // A question left blank is not a mistake to re-ask; one answered wrong is.
+      if (answered) mistakes = recordInNotebook(mistakes, question.id, correct, today).notebook;
     }
 
     items.push({
@@ -69,6 +75,7 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
     ...profile,
     xp: profile.xp + xpEarned,
     mastery,
+    mistakes,
     lastActiveDate: new Date().toISOString().slice(0, 10),
   });
 

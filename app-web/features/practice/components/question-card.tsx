@@ -144,6 +144,9 @@ export function QuestionCard({
               {result.xpAwarded > 0 && ` · +${result.xpAwarded} XP`}
             </p>
           )}
+          {result.notebookNote && (
+            <p className={`feedback-notebook is-${result.notebookOutcome ?? "unchanged"}`}>{result.notebookNote}</p>
+          )}
           <QuestionHelp
             questionId={question.id}
             subtopicId={question.subtopicId}
