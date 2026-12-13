@@ -1,4 +1,5 @@
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
+import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
 
 export type EducationLevel = "secondary" | "undergraduate";
@@ -58,6 +59,8 @@ export interface StudentProfile {
   /** Questions answered and lessons opened per day, for the weekly chart and the dashboard. */
   activity: ActivityLog;
   accessibilityPreferences: AccessibilityPreferences;
+  /** SS2/SS3 with an account only. Absent until the student sets up UTME prep. */
+  utme?: UtmeState;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {

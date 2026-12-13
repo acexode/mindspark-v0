@@ -1,0 +1,77 @@
+"use server";
+
+import { getQuestionById } from "@/lib/content/loader";
+import type { Passage } from "@/lib/content/schema";
+import { gradeAnswer } from "@/lib/domain/assessment/grading";
+import type { PlanFocus } from "@/lib/domain/utme/plan";
+import { writeProfile } from "@/lib/server/profile/store";
+import { utmeAccess } from "@/lib/server/utme/access";
+import { publicQuestions, type PublicPaperQuestion } from "@/lib/server/utme/bank";
+import { applyGradedAnswer } from "@/lib/server/utme/record";
+import { buildToday, todayIso } from "@/lib/server/utme/service";
+
+export interface TodayPayload {
+  date: string;
+  questions: PublicPaperQuestion[];
+  passages: Record<string, Passage>;
+  reviewCount: number;
+  /** Questions in today's set already answered today, so a reload resumes where the student was. */
+  doneIds: string[];
+  focus: PlanFocus[];
+}
+
+/** Today's set, built once per day and then frozen so it does not reshuffle while the student works. */
+export async function openToday(): Promise<{ ok: true; today: TodayPayload } | { ok: false; message: string }> {
+  const access = await utmeAccess();
+  if (!access.ok) return { ok: false, message: access.message };
+  const state = access.profile.utme;
+  if (!state?.targets) return { ok: false, message: "Take the diagnostic first so the plan knows where to start." };
+
+  const date = todayIso();
+  let set = state.todaySet?.date === date ? state.todaySet : null;
+  if (!set) {
+    const built = buildToday(access.profile, date);
+    if (!built) return { ok: false, message: "No plan yet." };
+    set = { date, ...built };
+    await writeProfile({
+      ...access.profile,
+      utme: { ...state, todaySet: set, planDays: { ...state.planDays, [date]: { assigned: built.questionIds.length, done: state.planDays[date]?.done ?? 0 } } },
+    });
+  }
+
+  const answeredToday = new Set(Object.values(access.profile.answeredQuestionIds).flat());
+  const doneIds = set.questionIds.slice(0, state.planDays[date]?.done ?? 0).filter((id) => answeredToday.has(id));
+  const { questions, passages } = publicQuestions(set.questionIds);
+  return { ok: true, today: { date, questions, passages, reviewCount: set.reviewCount, doneIds, focus: set.focus } };
+}
+
+export interface PracticeFeedback {
+  correct: boolean;
+  correctOptionId: string;
+  explanation: string;
+  distractorNote?: string;
+}
+
+/** Grades one practice answer. Only questions in today's set count toward the plan. */
+export async function answerPractice(questionId: string, optionId: string): Promise<{ ok: true; feedback: PracticeFeedback } | { ok: false; message: string }> {
+  const access = await utmeAccess();
+  if (!access.ok) return { ok: false, message: access.message };
+  const question = getQuestionById(questionId);
+  if (!question || question.type !== "mcq" || !question.correctOptionId) return { ok: false, message: "Question not found." };
+  if (!/^[a-h]$/.test(optionId)) return { ok: false, message: "Invalid answer." };
+
+  const date = todayIso();
+  const grade = gradeAnswer(question, { optionId });
+  let profile = applyGradedAnswer(access.profile, question, grade.correct, "p", date);
+  const utme = profile.utme!;
+  if (utme.todaySet?.date === date && utme.todaySet.questionIds.includes(questionId)) {
+    const day = utme.planDays[date] ?? { assigned: utme.todaySet.questionIds.length, done: 0 };
+    profile = { ...profile, utme: { ...utme, planDays: { ...utme.planDays, [date]: { ...day, done: Math.min(day.assigned, day.done + 1) } } } };
+  }
+  await writeProfile(profile);
+
+  return {
+    ok: true,
+    feedback: { correct: grade.correct, correctOptionId: question.correctOptionId, explanation: grade.explanation, distractorNote: grade.distractorNote },
+  };
+}

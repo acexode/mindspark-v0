@@ -5,6 +5,7 @@ import { getProgramme, getSubject } from "@/lib/content/loader";
 import { DRAFTING_COURSE_ID } from "@/lib/domain/drafting/prompt";
 import { experienceFor } from "@/lib/domain/student/experience";
 import { readProfile } from "@/lib/server/profile/store";
+import { utmeEligible } from "@/lib/server/utme/access";
 
 function academicSummaryFor(profile: NonNullable<Awaited<ReturnType<typeof readProfile>>>): AcademicSummary | undefined {
   if (profile.educationLevel !== "undergraduate") return undefined;
@@ -28,9 +29,11 @@ export default async function StudentLayout({ children }: { children: React.Reac
 
   const experience = experienceFor(profile);
   // The drafting studio belongs to the AutoCAD course, so only students enrolled in it see it.
-  const nav = profile.selectedSubjectIds.includes(DRAFTING_COURSE_ID)
+  let nav = profile.selectedSubjectIds.includes(DRAFTING_COURSE_ID)
     ? [...experience.nav.slice(0, -2), { href: "/drafting", label: "Drafting", icon: "PencilRuler" }, ...experience.nav.slice(-2)]
     : experience.nav;
+  // UTME prep sits right after Today for SS2 and SS3; guests see it too and are asked to sign up there.
+  if (utmeEligible(profile)) nav = [nav[0], { href: "/utme", label: "UTME", icon: "Target" }, ...nav.slice(1)];
 
   return (
     <StudentShell

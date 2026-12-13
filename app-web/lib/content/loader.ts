@@ -2,11 +2,13 @@ import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
 import {
   lessonSchema,
+  passageFileSchema,
   programmeSchema,
   questionFileSchema,
   subjectSchema,
   type EducationLevel,
   type Lesson,
+  type Passage,
   type Programme,
   type Question,
   type Subject,
@@ -27,6 +29,7 @@ export interface ContentIndex {
   lessonBySubtopicId: Map<string, Lesson>;
   questionsBySubtopicId: Map<string, Question[]>;
   questionById: Map<string, Question>;
+  passageById: Map<string, Passage>;
   programmes: Programme[];
   programmeBySlug: Map<string, Programme>;
   errors: ContentError[];
@@ -72,6 +75,7 @@ export function buildContentIndex(): ContentIndex {
     lessonBySubtopicId: new Map(),
     questionsBySubtopicId: new Map(),
     questionById: new Map(),
+    passageById: new Map(),
     programmes: [],
     programmeBySlug: new Map(),
     errors: [],
@@ -130,6 +134,15 @@ export function buildContentIndex(): ContentIndex {
         for (const question of parsed.data.questions) {
           index.questionById.set(question.id, question);
         }
+      }
+
+      for (const file of listFiles(tDir, ".passages.json")) {
+        const parsed = passageFileSchema.safeParse(readJson(file, index));
+        if (!parsed.success) {
+          index.errors.push({ file: relative(file), message: formatZod(parsed.error) });
+          continue;
+        }
+        for (const passage of parsed.data.passages) index.passageById.set(passage.id, passage);
       }
     }
   }
@@ -291,6 +304,10 @@ export function getQuestionsForSubject(subjectId: string): Question[] {
 
 export function getQuestionById(id: string): Question | null {
   return getContentIndex().questionById.get(id) ?? null;
+}
+
+export function getPassage(id: string): Passage | null {
+  return getContentIndex().passageById.get(id) ?? null;
 }
 
 /** Resolves a URL slug (last ID segment) to a full entity within its parent scope. */

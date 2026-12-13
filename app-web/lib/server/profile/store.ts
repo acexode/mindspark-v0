@@ -3,6 +3,7 @@ import path from "node:path";
 import { cookies } from "next/headers";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
 import { clearMaterialsFor } from "@/lib/server/materials/store";
+import { clearMocksFor } from "@/lib/server/utme/mock-store";
 import { clearTutorKeyFor } from "./tutor-key-store";
 
 /**
@@ -129,5 +130,6 @@ export async function resetProfile(): Promise<void> {
   writeAll(store);
   clearTutorKeyFor(sessionId); // a reset student must not leave their key behind
   clearMaterialsFor(sessionId); // ...or their documents
+  clearMocksFor(sessionId); // ...or their mock exams
   jar.delete(SESSION_COOKIE);
 }

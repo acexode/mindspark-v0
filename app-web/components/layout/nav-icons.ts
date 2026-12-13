@@ -9,6 +9,7 @@ import {
   GraduationCap,
   PencilRuler,
   PencilSimpleLine,
+  Target,
   User,
   type Icon,
 } from "@phosphor-icons/react";
@@ -26,6 +27,7 @@ export const NAV_ICONS: Record<string, Icon> = {
   Gauge,
   GraduationCap,
   PencilRuler,
+  Target,
 };
 
 export function navIcon(name: string): Icon {

@@ -1,0 +1,139 @@
+"use server";
+
+import { getQuestionById } from "@/lib/content/loader";
+import { getUtmeContent, utmeSubject } from "@/lib/content/utme";
+import { gradeAnswer } from "@/lib/domain/assessment/grading";
+import { buildPaper } from "@/lib/domain/utme/blueprint";
+import { seededRng } from "@/lib/domain/utme/random";
+import { minutesFor, scorePaper } from "@/lib/domain/utme/scoring";
+import type { MockKind, MockSummary } from "@/lib/domain/utme/types";
+import { writeProfile } from "@/lib/server/profile/store";
+import { utmeAccess } from "@/lib/server/utme/access";
+import { subjectPool } from "@/lib/server/utme/bank";
+import { activeMock, getMock, GRACE_MS, saveMock, type MockSession } from "@/lib/server/utme/mock-store";
+import { applyGradedAnswer } from "@/lib/server/utme/record";
+import { answeredSet, refreshTargets, todayIso } from "@/lib/server/utme/service";
+
+const DIAGNOSTIC_PER_SUBJECT = 15;
+
+export type StartResult = { ok: true; id: string } | { ok: false; message: string };
+
+/** Starts a mock. A session already in progress is resumed instead, so a double click cannot start two. */
+export async function startMock(kind: MockKind, subjectId?: string): Promise<StartResult> {
+  const access = await utmeAccess();
+  if (!access.ok) return { ok: false, message: access.message };
+  const state = access.profile.utme;
+  if (!state) return { ok: false, message: "Set up UTME prep first." };
+
+  const running = activeMock(access.profileId);
+  if (running) return { ok: true, id: running.id };
+
+  const subjectIds = kind === "subject" ? (subjectId && state.subjectIds.includes(subjectId) ? [subjectId] : []) : state.subjectIds;
+  if (subjectIds.length === 0) return { ok: false, message: "That subject is not one of yours." };
+
+  const content = getUtmeContent();
+  const answered = answeredSet(access.profile);
+  const id = crypto.randomUUID();
+  const rng = seededRng(id);
+  const sections: MockSession["sections"] = [];
+  const shortfall: MockSession["shortfall"] = [];
+
+  for (const sid of subjectIds) {
+    const subject = utmeSubject(sid, content);
+    const syllabus = content.syllabi.get(sid);
+    if (!subject || !syllabus) return { ok: false, message: `${sid} is not ready for mocks yet.` };
+    const paper = buildPaper({
+      subject,
+      syllabus,
+      pool: subjectPool(sid),
+      count: kind === "diagnostic" ? DIAGNOSTIC_PER_SUBJECT : undefined,
+      answered,
+      rng,
+      gentle: kind === "diagnostic",
+    });
+    sections.push({ subjectId: sid, questionIds: paper.questionIds });
+    shortfall.push(...paper.shortfall.map((s) => ({ subjectId: sid, ...s })));
+  }
+
+  const questionCount = sections.reduce((n, s) => n + s.questionIds.length, 0);
+  const minutes = kind === "full" ? (content.exam?.durationMinutes ?? 120) : minutesFor(questionCount, content.exam?.durationMinutes);
+  const now = new Date();
+  saveMock(access.profileId, {
+    id,
+    kind,
+    sections,
+    startedAt: now.toISOString(),
+    deadline: new Date(now.getTime() + minutes * 60_000).toISOString(),
+    answers: {},
+    flagged: [],
+    shortfall,
+  });
+  return { ok: true, id };
+}
+
+function acceptAnswers(session: MockSession, answers: Record<string, string>, flagged: string[]): void {
+  const ids = new Set(session.sections.flatMap((s) => s.questionIds));
+  session.answers = Object.fromEntries(Object.entries(answers).filter(([q, o]) => ids.has(q) && /^[a-h]$/.test(o)));
+  session.flagged = flagged.filter((q) => ids.has(q));
+}
+
+/** Autosave. Refused once time is up (after a short grace for a slow connection). */
+export async function saveMockProgress(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean }> {
+  const access = await utmeAccess();
+  if (!access.ok) return { ok: false };
+  const session = getMock(access.profileId, id);
+  if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
+  acceptAnswers(session, answers, flagged);
+  saveMock(access.profileId, session);
+  return { ok: true };
+}
+
+/**
+ * Grades the whole paper on the server. Answers sent after the deadline are ignored and the last
+ * autosave is marked instead. Every answer feeds mastery, prediction and the review queue.
+ */
+export async function submitMock(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
+  const access = await utmeAccess();
+  if (!access.ok) return { ok: false, message: access.message };
+  const session = getMock(access.profileId, id);
+  if (!session) return { ok: false, message: "Mock not found." };
+  if (session.submittedAt) return { ok: true };
+
+  const now = Date.now();
+  if (now <= Date.parse(session.deadline) + GRACE_MS) acceptAnswers(session, answers, flagged);
+
+  const today = todayIso();
+  const source = session.kind === "diagnostic" ? "d" : "m";
+  const marks: Record<string, boolean> = {};
+  let profile = access.profile;
+
+  for (const qid of session.sections.flatMap((s) => s.questionIds)) {
+    const question = getQuestionById(qid);
+    if (!question) continue;
+    const optionId = session.answers[qid];
+    const correct = Boolean(optionId) && gradeAnswer(question, { optionId }).correct;
+    marks[qid] = correct;
+    profile = applyGradedAnswer(profile, question, correct, source, today);
+  }
+
+  const score = scorePaper(session.sections, new Set(Object.keys(marks).filter((q) => marks[q])), new Set(Object.keys(session.answers)));
+  session.marks = marks;
+  session.submittedAt = new Date(now).toISOString();
+  saveMock(access.profileId, session);
+
+  const summary: MockSummary = {
+    id: session.id,
+    kind: session.kind,
+    at: session.submittedAt,
+    perSubject: Object.fromEntries(Object.entries(score.perSubject).map(([k, v]) => [k, { correct: v.correct, total: v.total }])),
+    score: score.total,
+    secondsUsed: Math.round((Math.min(now, Date.parse(session.deadline)) - Date.parse(session.startedAt)) / 1000),
+  };
+
+  const utme = profile.utme!;
+  const next = { ...utme, mocks: [summary, ...utme.mocks].slice(0, 40) };
+  if (session.kind === "diagnostic") next.diagnosticAt = summary.at;
+  if (session.kind === "diagnostic" || session.kind === "full" || !next.targets) next.targets = refreshTargets(next, today);
+  await writeProfile({ ...profile, utme: next });
+  return { ok: true };
+}

@@ -1,6 +1,7 @@
 import { buildContentIndex, type ContentIndex } from "./loader";
 import { isPlaceholderExplanation } from "./explanations";
 import { ID_PATTERNS } from "./schema";
+import { validateUtme } from "./utme";
 
 export interface ValidationIssue {
   severity: "error" | "warning";
@@ -136,7 +137,12 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
             }
           }
 
-          const normalisedStem = question.stem.trim().toLowerCase().replace(/\s+/g, " ");
+          if (question.passageId && !index.passageById.has(question.passageId)) {
+            issues.push({ severity: "error", scope: question.id, message: `Question references unknown passage: ${question.passageId}` });
+          }
+
+          // Questions on different passages may share a stem ("Choose the option that best fills gap 3.").
+          const normalisedStem = `${question.passageId ?? ""}|${question.stem.trim().toLowerCase().replace(/\s+/g, " ")}`;
           if (stems.has(normalisedStem)) {
             issues.push({ severity: "error", scope: question.id, message: "Duplicate question stem within subtopic" });
           }
@@ -157,6 +163,10 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
     if (!index.subtopicById.has(subtopicId)) {
       issues.push({ severity: "error", scope: subtopicId, message: "Question file references a subtopic that does not exist in any subject.json" });
     }
+  }
+
+  for (const issue of validateUtme(index)) {
+    issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 
   if (options.enforceTiers) {

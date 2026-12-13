@@ -22,6 +22,7 @@ export const ID_PATTERNS = {
   objective: new RegExp(`^(sec|ug)\\.${SLUG}\\.${SLUG}\\.${SLUG}\\.o\\d+$`),
   lesson: new RegExp(`^(sec|ug)\\.${SLUG}\\.${SLUG}\\.${SLUG}\\.lesson$`),
   question: new RegExp(`^(sec|ug)\\.${SLUG}\\.${SLUG}\\.${SLUG}\\.q\\d{3,}$`),
+  passage: new RegExp(`^(sec|ug)\\.${SLUG}\\.${SLUG}\\.${SLUG}\\.p\\d{2,}$`),
 } as const;
 
 const subjectId = z.string().regex(ID_PATTERNS.subject, "Invalid subject id");
@@ -209,7 +210,8 @@ export const optionSchema = z.object({
 
 export const examMetaSchema = z.object({
   board: examBoardSchema,
-  year: z.number().int().min(1990).max(2030).optional(),
+  /** JAMB papers go back to 1978. */
+  year: z.number().int().min(1978).max(2030).optional(),
   paper: z.number().int().positive().optional(),
   number: z.number().int().positive().optional(),
   /**
@@ -227,6 +229,8 @@ export const questionSchema = z
     type: questionTypeSchema,
     difficulty: difficultySchema,
     stem: z.string().min(5),
+    /** Comprehension, cloze and set-text questions share a passage, shown beside the question. */
+    passageId: z.string().regex(ID_PATTERNS.passage, "Invalid passage id").optional(),
     media: inlineMediaSchema.optional(),
     options: z.array(optionSchema).optional(),
     correctOptionId: z.string().optional(),
@@ -286,6 +290,30 @@ export const questionFileSchema = z.object({
   questions: z.array(questionSchema).min(1),
 });
 
+/* ------------------------------------------------------------------ passage */
+
+export const passageSchema = z.object({
+  id: z.string().regex(ID_PATTERNS.passage, "Invalid passage id"),
+  title: z.string().min(2),
+  /** Plain text or light markdown. Cloze gaps are written as numbered blanks, e.g. "__1__". */
+  text: z.string().min(80),
+  kind: z.enum(["comprehension", "cloze", "reading-text"]),
+  provenance: provenanceSchema,
+});
+
+export const passageFileSchema = z
+  .object({
+    subtopicId,
+    passages: z.array(passageSchema).min(1),
+  })
+  .superRefine((file, ctx) => {
+    file.passages.forEach((p, i) => {
+      if (!p.id.startsWith(`${file.subtopicId}.p`)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Passage id must be namespaced under its subtopicId", path: ["passages", i, "id"] });
+      }
+    });
+  });
+
 /* ---------------------------------------------------------------- programme */
 
 export const programmeSchema = z.object({
@@ -316,6 +344,7 @@ export type QuestionOption = z.infer<typeof optionSchema>;
 export type Question = z.infer<typeof questionSchema>;
 export type QuestionFile = z.infer<typeof questionFileSchema>;
 export type Programme = z.infer<typeof programmeSchema>;
+export type Passage = z.infer<typeof passageSchema>;
 
 /** Question with the answer key stripped — the only shape sent to clients. */
 export type PublicQuestion = Omit<

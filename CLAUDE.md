@@ -101,6 +101,40 @@ tests/
 - **Create from a topic**: a student with no notes types a topic and picks depth, question count and difficulty (`lib/domain/materials/topic.ts`). `POST /api/v1/materials/topic` saves an empty `source: "topic"` material; the generate route's `topic` task then writes the guide part by part (`lib/server/ai/topic-guide.ts`) and questions from it. Topic runs try the online model first (`providersOnlineFirst()`); with none configured, a dialog tells the student the local model gives simpler results. If the topic matches a lesson in the curriculum (`lib/server/materials/reference.ts`), that lesson is the source for the guide. Guides are labelled AI-written, not checked against a textbook.
 - **Ask about a material**: `POST /api/v1/materials/[id]/ask` streams plain text, answered from the most relevant parts of the material (`lib/domain/materials/chat.ts`); anything outside it is labelled general knowledge. The last 20 messages are kept on the material.
 
+### UTME prep (SS2 and SS3 with an account)
+
+`/utme` gets a secondary student to 220+ in the JAMB UTME. Design and decisions are in [docs/utme-design.md](docs/utme-design.md).
+
+**Access.** `utmeAccess()` ([lib/server/utme/access.ts](app-web/lib/server/utme/access.ts)) is checked in every UTME page and action. Guests see a sign-up gate.
+
+**Content** lives in `content/exams/utme/`:
+- `exam.json`: the layout. 2 hours, and Use of English's fixed 60-question parts.
+- `combinations.json`: course to subjects.
+- `syllabus/<subject>.json`: JAMB syllabus lines, each mapped to subtopic ids, with `pastPaperCount` as the topic weight.
+
+A subject is offered only once its syllabus file exists. Schemas are in `lib/content/utme-schema.ts`; `content:validate` checks every reference.
+
+**Questions.**
+- The pool is `examMeta.board: "JAMB"` MCQs from the mapped subtopics. A line with fewer than 8 falls back to WAEC/NECO MCQs.
+- Mocks and the daily set use 4-option questions only. Old 5-option papers are practice-only.
+- Questions sharing a passage carry `passageId`, which points to a `*.passages.json` file. A passage's questions stay together and in id order, so number them in reading order (cloze gap 1 first; the stem names the gap: "…fills gap 3.").
+- English's comprehension, cloze and reading-text lines draw only on the passage subtopics `passage-comprehension`, `cloze-passages` and `narrative-reading`. The narrative extracts are original practice, not JAMB's set novel.
+- The set novel is named by `setNovel` in `exam.json`; its pack is `novels/<slug>.json` (`utmeNovelSchema`), shown at `/utme/novel` with chapter practice. Packs are our own notes, never the book's text. While `checkedAgainstBook` is false its questions are practice only: they stay out of mocks and the daily set, and answering them records nothing. Set it to true only after a person has checked the pack against a copy.
+- New questions are `style: "exam-pattern"` with no `year`. Never label generated questions as a real paper.
+- Bulk question writing runs in subagents on Sonnet, not Opus (cost).
+
+**Logic** is pure, in `lib/domain/utme/`:
+- `blueprint.ts`: builds a paper.
+- `prediction.ts`: the score range, from per-line accuracy shrunk toward subject accuracy and weighted by frequency.
+- `targets.ts`: easy and hard bands with base targets 72/68/42/42, and the phases.
+- `plan.ts`: the daily set, ranked by marks per hour, plus spaced review.
+- `promise.ts`: the conditional 210+ promise.
+- `scoring.ts`: no deduction for wrong answers.
+
+**State.** It is kept in `StudentProfile.utme` and written through `lib/server/utme/record.ts`, so every answer also updates course mastery. Mock sessions live in `.dev-data/utme-mocks/`. The server owns the deadline; answers autosave and are graded only on the server.
+
+**Styles** are in `src/utme.css`. The hero and summary panels use the sidebar ink (`--sb-*`).
+
 ### Auth and persistence — intentionally deferred
 
 Clerk auth, PostgreSQL (Drizzle + Neon), and deployment wiring are **not yet active**. [middleware.ts](app-web/middleware.ts) is a no-op placeholder. The profile store ([lib/server/profile/store.ts](app-web/lib/server/profile/store.ts)) sits behind a narrow read/write interface (`readProfile`/`writeProfile`/`updateProfile`) specifically so swapping the dev file store for a database touches no page or feature code — preserve that boundary when working here. Don't wire up Clerk or a DB unless explicitly asked.
