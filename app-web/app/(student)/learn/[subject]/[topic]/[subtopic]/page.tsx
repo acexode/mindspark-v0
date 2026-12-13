@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import {
   getLesson,
   getQuestionById,
+  getRevisionCard,
   idSlug,
   resolveSubjectSlug,
   resolveSubtopicSlug,
@@ -94,6 +95,7 @@ export default async function LessonPage({
         subtopicName={subtopic.name}
         fullTutorHref={`/tutor?subtopic=${encodeURIComponent(subtopic.id)}`}
         practiceHref={`/practice/${subjectSlug}/${topicSlug}?subtopic=${idSlug(subtopic.id)}`}
+        reviseHref={getRevisionCard(topic.id) ? `/revise/${subjectSlug}/${topicSlug}` : null}
         catalogueLabel={experienceFor(profile).copy.catalogue}
         breadcrumb={{
           subjectHref: `/library/${subjectSlug}`,

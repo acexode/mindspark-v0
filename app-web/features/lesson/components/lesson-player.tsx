@@ -14,6 +14,7 @@ import { recordLessonVisit } from "@/features/learning/server/actions";
 import { useEffect } from "react";
 import { LessonTutor } from "@/features/tutor/components/lesson-tutor";
 import { ReadingBar } from "./reading-bar";
+import { ReviseLink } from "@/features/revision/components/revise-link";
 
 interface AdjacentUnit {
   name: string;
@@ -28,6 +29,8 @@ interface LessonPlayerProps {
   topicName: string;
   subtopicName: string;
   practiceHref: string;
+  /** The topic's revision card, when it has one. */
+  reviseHref?: string | null;
   breadcrumb: { subjectHref: string; topicHref: string };
   /** "Library" for secondary, "Courses" for undergraduates — matches the sidebar. */
   catalogueLabel?: string;
@@ -47,6 +50,7 @@ export function LessonPlayer({
   topicName,
   subtopicName,
   practiceHref,
+  reviseHref,
   breadcrumb,
   catalogueLabel = "Library",
   unitPosition,
@@ -80,12 +84,15 @@ export function LessonPlayer({
       <article className="lesson">
         <header className="lesson-header">
           <h1>{lesson.title}</h1>
-          <p className="lesson-meta">
-            {lesson.estimatedMinutes} min read · {lesson.objectiveIds.length}{" "}
-            objectives
-            {checkCount > 0 &&
-              ` · ${completedChecks.length}/${checkCount} checks done`}
-          </p>
+          <div className="lesson-meta-row">
+            <p className="lesson-meta">
+              {lesson.estimatedMinutes} min read · {lesson.objectiveIds.length}{" "}
+              objectives
+              {checkCount > 0 &&
+                ` · ${completedChecks.length}/${checkCount} checks done`}
+            </p>
+            {reviseHref && <ReviseLink href={reviseHref} label={`Revise ${topicName}`} />}
+          </div>
         </header>
 
         <div className="lesson-body">

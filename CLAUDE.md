@@ -135,6 +135,10 @@ A subject is offered only once its syllabus file exists. Schemas are in `lib/con
 
 **Styles** are in `src/utme.css`. The hero and summary panels use the sidebar ink (`--sb-*`).
 
+### Revision cards
+
+`/revise/[subject]/[topic]` is a one-screen, printable summary of a topic, reached from the topic page and its lessons. Cards are content: `topics/<topic>/<topic>.revision.json` (schema `lib/content/revision-schema.ts`, contract in the authoring guide §8a). A card summarises our lessons only; every item cites the subtopic it came from, and `content:validate` checks those, the 48-point cap, diagram files and KaTeX. Print styles are in `src/revision.css`; the two columns are split in `lib/domain/revision/columns.ts` because browsers don't balance CSS columns across printed pages. Cards exist for the six UTME secondary subjects so far.
+
 ### Auth and persistence — intentionally deferred
 
 Clerk auth, PostgreSQL (Drizzle + Neon), and deployment wiring are **not yet active**. [middleware.ts](app-web/middleware.ts) is a no-op placeholder. The profile store ([lib/server/profile/store.ts](app-web/lib/server/profile/store.ts)) sits behind a narrow read/write interface (`readProfile`/`writeProfile`/`updateProfile`) specifically so swapping the dev file store for a database touches no page or feature code — preserve that boundary when working here. Don't wire up Clerk or a DB unless explicitly asked.
