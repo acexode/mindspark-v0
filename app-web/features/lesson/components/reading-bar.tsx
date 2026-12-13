@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CaretRight, ChatsCircle } from "@phosphor-icons/react";
 
 export interface Crumb {
@@ -14,7 +14,7 @@ export interface Crumb {
  * Sticky bar above the lesson: where you are, how far through the page you have read, and the tutor.
  * The tutor drawer lives in LessonTutor, so this asks it to open by event.
  */
-export function ReadingBar({ crumbs, position }: { crumbs: Crumb[]; position?: string }) {
+export function ReadingBar({ crumbs, position, actions }: { crumbs: Crumb[]; position?: string; actions?: ReactNode }) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -47,6 +47,7 @@ export function ReadingBar({ crumbs, position }: { crumbs: Crumb[]; position?: s
       </nav>
       <div className="reading-bar__tools">
         {position && <span className="reading-bar__position">{position}</span>}
+        {actions}
         <button
           type="button"
           className="btn btn--secondary btn--sm"

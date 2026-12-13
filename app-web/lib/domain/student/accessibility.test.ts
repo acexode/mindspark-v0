@@ -10,11 +10,12 @@ describe("accessibilityAttributes", () => {
 
   it("maps each preference onto its attribute", () => {
     expect(
-      accessibilityAttributes({ dyslexiaFriendlyFont: true, reducedMotion: true, highContrast: true, textScale: 1.25 }),
+      accessibilityAttributes({ dyslexiaFriendlyFont: true, reducedMotion: true, highContrast: true, textScale: 1.25, readAloud: false }),
     ).toEqual({
       "data-dyslexia": "on",
       "data-contrast": "high",
       "data-motion": "reduce",
+      "data-read-aloud": "off",
       style: { "--text-scale": "1.25" },
     });
   });

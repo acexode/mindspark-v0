@@ -12,6 +12,8 @@ export interface AccessibilityPreferences {
   reducedMotion: boolean;
   highContrast: boolean;
   textScale: number;
+  /** Shows the Listen button on lessons. On unless the student turns it off. */
+  readAloud: boolean;
 }
 
 export interface StudentProfile {
@@ -68,6 +70,7 @@ export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {
   reducedMotion: false,
   highContrast: false,
   textScale: 1,
+  readAloud: true,
 };
 
 export const DEFAULT_STUDENT_PROFILE: StudentProfile = {

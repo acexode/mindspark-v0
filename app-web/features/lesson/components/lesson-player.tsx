@@ -14,6 +14,7 @@ import { recordLessonVisit } from "@/features/learning/server/actions";
 import { useEffect } from "react";
 import { LessonTutor } from "@/features/tutor/components/lesson-tutor";
 import { ReadingBar } from "./reading-bar";
+import { ReadAloud } from "./read-aloud/read-aloud";
 
 interface AdjacentUnit {
   name: string;
@@ -76,6 +77,7 @@ export function LessonPlayer({
             ? `Unit ${unitPosition.index} of ${unitPosition.total}`
             : undefined
         }
+        actions={<ReadAloud key={lesson.subtopicId} lesson={lesson} checkQuestions={checkQuestions} />}
       />
       <article className="lesson">
         <header className="lesson-header">
@@ -90,16 +92,18 @@ export function LessonPlayer({
 
         <div className="lesson-body">
           {lesson.blocks.map((block, index) => (
-            <LessonBlock
-              key={index}
-              block={block}
-              checkQuestions={checkQuestions}
-              onCheckAnswered={(id) =>
-                setCompletedChecks((current) =>
-                  current.includes(id) ? current : [...current, id],
-                )
-              }
-            />
+            // Read aloud finds each block by its index; the wrapper is display: contents.
+            <div key={index} className="speak-block" data-speak-block={index}>
+              <LessonBlock
+                block={block}
+                checkQuestions={checkQuestions}
+                onCheckAnswered={(id) =>
+                  setCompletedChecks((current) =>
+                    current.includes(id) ? current : [...current, id],
+                  )
+                }
+              />
+            </div>
           ))}
         </div>
 
