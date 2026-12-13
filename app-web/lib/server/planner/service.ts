@@ -1,0 +1,45 @@
+import "server-only";
+import { getSubject, idSlug } from "@/lib/content/loader";
+import { buildCandidates } from "@/lib/content/navigation";
+import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
+import { localDate } from "@/lib/domain/student/activity";
+import type { StudentProfile } from "@/lib/domain/student/types";
+import { buildWeekPlan } from "@/lib/domain/planner/schedule";
+import type { PlannerSubject, WeekPlan } from "@/lib/domain/planner/types";
+
+/**
+ * The student's enrolled subjects as the planner sees them: only subtopics they can open now
+ * (class-scoped, and inside unlocked topics for sequential learners), in curriculum order.
+ */
+export function plannerSubjects(profile: StudentProfile): PlannerSubject[] {
+  const ctx = progressionContextFor(profile);
+  return profile.selectedSubjectIds.flatMap((id) => {
+    const subject = getSubject(id);
+    if (!subject) return [];
+    const progression = subjectProgression(subject, ctx);
+    const topicOrder = new Map(progression.subject.topics.map((t, i) => [t.id, i]));
+    const candidates = buildCandidates([id], profile.classLevel)
+      .filter((c) => progression.unlockedSubtopicIds.has(c.subtopicId) && (c.hasLesson || c.questionCount > 0))
+      .map((c, i) => ({ c, i }))
+      .sort((a, b) => (topicOrder.get(a.c.topicId) ?? 0) - (topicOrder.get(b.c.topicId) ?? 0) || a.i - b.i)
+      .map(({ c }) => c);
+    return [{ id, name: subject.name, slug: idSlug(id), accent: subject.accentColor, candidates }];
+  });
+}
+
+export function plannerToday(): string {
+  return localDate();
+}
+
+/** Null until the student has set the planner up. */
+export function weekPlanFor(profile: StudentProfile, today = plannerToday(), weekOf?: string): WeekPlan | null {
+  if (!profile.planner) return null;
+  return buildWeekPlan({
+    today,
+    settings: profile.planner.settings,
+    subjects: plannerSubjects(profile),
+    mastery: profile.mastery,
+    marks: profile.planner.marks,
+    weekOf,
+  });
+}

@@ -1,5 +1,6 @@
 import {
   CalendarBlank,
+  CalendarCheck,
   ChartBar,
   ChatsCircle,
   Books,
@@ -17,6 +18,7 @@ import {
 /** Nav items name a Phosphor icon as a string (lib/domain stays framework-free); this resolves it. */
 export const NAV_ICONS: Record<string, Icon> = {
   CalendarBlank,
+  CalendarCheck,
   Books,
   Flask,
   PencilSimpleLine,

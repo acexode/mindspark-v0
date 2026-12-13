@@ -9,6 +9,8 @@ import { greeting, localDate, localHour, previousWeekAnswered, weekDays, weekTot
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { courseCompletion, relativeStudyLabel, weakUnits } from "../lib/course-stats";
 import { CourseList, type CourseRow } from "./course-list";
+import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
+import { weekPlanFor } from "@/lib/server/planner/service";
 
 function programmeLine(profile: StudentProfile): string {
   return [profile.programme, profile.classLevel.replace("Year", "Year "), `Semester ${profile.currentSemester ?? 1}`].filter(Boolean).join(" · ");
@@ -151,6 +153,10 @@ export function UndergradDashboard({ profile }: { profile: StudentProfile }) {
             </>
           )}
         </section>
+      </div>
+
+      <div className="dashboard-plan">
+        <TodayPlanCard plan={weekPlanFor(profile)} />
       </div>
 
       <section className="dashboard-courses" aria-labelledby="semester-title">

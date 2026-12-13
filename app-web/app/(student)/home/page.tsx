@@ -9,6 +9,8 @@ import { UndergradDashboard } from "@/features/undergrad/dashboard/undergrad-das
 import { NextUp } from "@/features/home/components/next-up";
 import { SubjectRows } from "@/features/home/components/subject-rows";
 import { TodayAside } from "@/features/home/components/today-aside";
+import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
+import { weekPlanFor } from "@/lib/server/planner/service";
 
 export const metadata = { title: "Today — Mindspark" };
 
@@ -84,7 +86,7 @@ export default async function HomePage() {
               <SubjectRows subjects={subjects} />
             </section>
           </div>
-          <TodayAside subjects={subjects} casual />
+          <TodayAside subjects={subjects} casual lead={<TodayPlanCard plan={weekPlanFor(profile)} />} />
         </div>
       )}
     </section>

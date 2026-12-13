@@ -1,4 +1,5 @@
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
+import type { PlannerState } from "@/lib/domain/planner/types";
 import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
 
@@ -61,6 +62,8 @@ export interface StudentProfile {
   accessibilityPreferences: AccessibilityPreferences;
   /** SS2/SS3 with an account only. Absent until the student sets up UTME prep. */
   utme?: UtmeState;
+  /** Study planner settings and marked sessions. Absent until the student sets it up; the plan itself is derived. */
+  planner?: PlannerState;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {
