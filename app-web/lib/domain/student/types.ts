@@ -1,5 +1,6 @@
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
+import type { PlannerState } from "@/lib/domain/planner/types";
 import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
 
@@ -66,6 +67,8 @@ export interface StudentProfile {
   utme?: UtmeState;
   /** Questions answered wrong anywhere, re-asked until right twice on separate days. Absent until the first miss. */
   mistakes?: MistakeNotebook;
+  /** Study planner settings and marked sessions. Absent until the student sets it up; the plan itself is derived. */
+  planner?: PlannerState;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {

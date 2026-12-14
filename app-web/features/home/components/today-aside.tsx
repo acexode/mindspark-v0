@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Route } from "next";
 import type { SubjectOverview } from "@/lib/content/study-overview";
 
@@ -8,7 +9,7 @@ const FIRST_GOAL_QUESTIONS = 10;
  * First steps until the student has done each once, then the lessons they left open.
  * Every tick is read from their real activity, never assumed.
  */
-export function TodayAside({ subjects, casual }: { subjects: SubjectOverview[]; casual: boolean }) {
+export function TodayAside({ subjects, casual, lead }: { subjects: SubjectOverview[]; casual: boolean; lead?: ReactNode }) {
   const answered = subjects.reduce((sum, s) => sum + s.answeredCount, 0);
   const steps = [
     { label: "Open your first lesson", done: subjects.some((s) => s.continueUnit), detail: null },
@@ -24,6 +25,7 @@ export function TodayAside({ subjects, casual }: { subjects: SubjectOverview[]; 
 
   return (
     <aside className="today-aside">
+      {lead}
       {showSteps && (
         <section className="today-panel">
           <h2>{casual ? "Your first steps" : "Getting started"}</h2>

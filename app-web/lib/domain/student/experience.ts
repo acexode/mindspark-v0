@@ -40,6 +40,7 @@ export interface ExperienceConfig {
 
 const SECONDARY_NAV: NavItem[] = [
   { href: "/home", label: "Today", icon: "CalendarBlank" },
+  { href: "/planner", label: "Planner", icon: "CalendarCheck" },
   { href: "/library", label: "Library", icon: "Books" },
   { href: "/practice", label: "Practice", icon: "PencilSimpleLine" },
   { href: "/quiz", label: "Quiz", icon: "Exam" },
@@ -50,6 +51,7 @@ const SECONDARY_NAV: NavItem[] = [
 
 const UNDERGRADUATE_NAV: NavItem[] = [
   { href: "/home", label: "Dashboard", icon: "Gauge" },
+  { href: "/planner", label: "Planner", icon: "CalendarCheck" },
   { href: "/library", label: "Courses", icon: "GraduationCap" },
   { href: "/practice", label: "Practice", icon: "PencilSimpleLine" },
   { href: "/quiz", label: "Assessments", icon: "Exam" },

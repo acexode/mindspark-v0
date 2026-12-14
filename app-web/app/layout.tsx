@@ -16,6 +16,7 @@ import "@/src/utme.css";
 import "@/src/mistakes.css";
 import "@/src/revision.css";
 import "@/src/read-aloud.css";
+import "@/src/planner.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";
