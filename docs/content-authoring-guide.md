@@ -38,6 +38,7 @@ content/subjects/<subject-dir>/
     <topic-slug>/
       <subtopic-slug>.lesson.json
       <subtopic-slug>.questions.json
+      <topic-slug>.revision.json      # optional: the topic's revision card (§8a)
 ```
 
 `<subject-dir>`, `<topic-slug>` and `<subtopic-slug>` are lowercase kebab-case and must match the last segment of the corresponding ID.
@@ -54,6 +55,7 @@ content/subjects/<subject-dir>/
 | Objective | `{subtopicId}.o{n}` | `sec.biology.cell-biology.cell-structure.o1` |
 | Lesson | `{subtopicId}.lesson` | `sec.biology.cell-biology.cell-structure.lesson` |
 | Question | `{subtopicId}.q{nnn}` | `sec.biology.cell-biology.cell-structure.q001` |
+| Revision card | `{topicId}.revision` | `sec.biology.cell-biology.revision` |
 
 `level` is `sec` (secondary) or `ug` (undergraduate). Slugs are lowercase, hyphen-separated, letters and digits only. Question numbers are zero-padded to three digits.
 
@@ -237,6 +239,57 @@ Good: each option is the result of a real, identifiable error.
 ### Maths notation
 
 Wrap inline maths in single `$`: `"Solve for $x$: $3x + 5 = 20$"`. Escape backslashes in JSON: `"$\\frac{a}{b}$"`. For non-mathematical subjects, plain text is fine — do not force LaTeX.
+
+---
+
+## 8a. Revision cards
+
+A revision card is a one-screen summary of a **whole topic** for revising the night before an exam: key definitions, formulas, facts, exam tips and, where it truly helps, one diagram. Students reach it from the topic page and every lesson in the topic ("Revise"), and it prints cleanly on A4.
+
+**A card summarises our lessons. It never adds new claims.** Every item cites the subtopic whose lesson it came from, and the validator checks the subtopic belongs to the topic and has a lesson. If a fact is not in the lesson, leave it out.
+
+File: `topics/<topic-slug>/<topic-slug>.revision.json`. Schema: `lib/content/revision-schema.ts`.
+
+```jsonc
+{
+  "id": "sec.mathematics.algebra.revision",
+  "topicId": "sec.mathematics.algebra",
+  "title": "Algebra",
+  "summary": "One line (10–220 chars) on what the topic covers.",
+  "sections": [
+    { "kind": "definitions", "title": "Key definitions",
+      "items": [{ "term": "Coefficient", "text": "The number multiplying a variable, e.g. 3 in $3x$.", "subtopicId": "sec.mathematics.algebra.expressions" }] },
+    { "kind": "formulas", "title": "Formulas",
+      "items": [{ "label": "Quadratic formula", "latex": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", "note": "For $ax^2 + bx + c = 0$", "subtopicId": "sec.mathematics.algebra.quadratic-equations" }] },
+    { "kind": "facts", "title": "Must-know facts", "items": [{ "text": "…", "subtopicId": "…" }] },
+    { "kind": "table", "title": "…", "headers": ["…", "…"], "rows": [["…", "…"]], "subtopicId": "…" },
+    { "kind": "diagram", "title": "…", "src": "/figures/revision/<subject>/<name>.svg", "alt": "…", "caption": "…", "subtopicId": "…" },
+    { "kind": "tips", "title": "Exam tips", "items": [{ "text": "…", "subtopicId": "…" }] }
+  ],
+  "provenance": {
+    "sources": [{ "id": "mindspark-lessons", "title": "Mindspark lessons for this topic", "type": "authored" }],
+    "reviewStatus": "published",
+    "verified": false
+  }
+}
+```
+
+| Section `kind` | Fields | Limits |
+|----------------|--------|--------|
+| `definitions` | `items[]` of `{term, text, subtopicId}` | 1–14 items, text ≤320 chars |
+| `formulas` | `items[]` of `{label, latex, note?, subtopicId}` | 1–14 items; `latex` without `$` |
+| `facts` | `items[]` of `{text, subtopicId}` | 1–14 items |
+| `tips` | `items[]` of `{text, subtopicId}` | 1–8 items; from exam-tip and warning callouts |
+| `table` | `headers[]`, `rows[][]`, `subtopicId` | 2–5 columns, ≤12 rows, rows match headers |
+| `diagram` | `src`, `alt` (≥10), `caption?`, `subtopicId` | file must exist under `public/figures/revision/` |
+
+Rules:
+
+- 2–10 sections, in the order a student would revise. Omit a kind that does not apply (no `formulas` in English).
+- Terse. A card fits on one or two printed pages: aim for 30–40 points (list items plus table rows, one per diagram). More than 48 fails validation. Each item is one line of thought, ideally under 25 words.
+- Inline maths uses `$…$` in any text field, exactly like lessons; `formulas[].latex` is bare LaTeX. All maths must render in KaTeX or validation fails.
+- Diagrams are ink line drawings (`#161B26` strokes and text on a transparent background, `viewBox` set, a `<title>`), so dark mode can invert them. Add one only where a picture beats words (a ray diagram, a circuit, a supply and demand graph), and only of what the lesson describes.
+- `provenance.verified` stays `false`: cards are generated from lessons and not yet checked by a teacher.
 
 ---
 

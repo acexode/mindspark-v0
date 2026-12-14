@@ -16,6 +16,7 @@ import {
   type Topic,
 } from "./schema";
 import { listDocs, openContentDb, type DocRow } from "./db";
+import { revisionCardSchema, type RevisionCard } from "./revision-schema";
 
 export const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SUBJECTS_DIR = path.join(CONTENT_ROOT, "subjects");
@@ -30,6 +31,7 @@ export interface ContentIndex {
   questionsBySubtopicId: Map<string, Question[]>;
   questionById: Map<string, Question>;
   passageById: Map<string, Passage>;
+  revisionByTopicId: Map<string, RevisionCard>;
   programmes: Programme[];
   programmeBySlug: Map<string, Programme>;
   errors: ContentError[];
@@ -76,6 +78,7 @@ export function buildContentIndex(): ContentIndex {
     questionsBySubtopicId: new Map(),
     questionById: new Map(),
     passageById: new Map(),
+    revisionByTopicId: new Map(),
     programmes: [],
     programmeBySlug: new Map(),
     errors: [],
@@ -143,6 +146,15 @@ export function buildContentIndex(): ContentIndex {
           continue;
         }
         for (const passage of parsed.data.passages) index.passageById.set(passage.id, passage);
+      }
+
+      for (const file of listFiles(tDir, ".revision.json")) {
+        const parsed = revisionCardSchema.safeParse(readJson(file, index));
+        if (!parsed.success) {
+          index.errors.push({ file: relative(file), message: formatZod(parsed.error) });
+          continue;
+        }
+        index.revisionByTopicId.set(parsed.data.topicId, parsed.data);
       }
     }
   }
@@ -304,6 +316,10 @@ export function getQuestionsForSubject(subjectId: string): Question[] {
 
 export function getQuestionById(id: string): Question | null {
   return getContentIndex().questionById.get(id) ?? null;
+}
+
+export function getRevisionCard(topicId: string): RevisionCard | null {
+  return getContentIndex().revisionByTopicId.get(topicId) ?? null;
 }
 
 export function getPassage(id: string): Passage | null {

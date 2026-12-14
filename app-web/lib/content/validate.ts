@@ -2,6 +2,7 @@ import { buildContentIndex, type ContentIndex } from "./loader";
 import { isPlaceholderExplanation } from "./explanations";
 import { ID_PATTERNS } from "./schema";
 import { validateUtme } from "./utme";
+import { validateRevisionCards } from "./revision-validate";
 
 export interface ValidationIssue {
   severity: "error" | "warning";
@@ -166,6 +167,10 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
   }
 
   for (const issue of validateUtme(index)) {
+    issues.push({ severity: "error", scope: issue.scope, message: issue.message });
+  }
+
+  for (const issue of validateRevisionCards(index)) {
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 

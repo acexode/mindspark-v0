@@ -1,0 +1,180 @@
+/* =====================================================================
+   REVISION CARDS — one topic on one screen, and a clean A4 sheet in print.
+   Role tokens only; the subject hue arrives as --accent on .rev-page.
+   ===================================================================== */
+
+.rev-page {
+  --rev-ink: color-mix(in srgb, var(--accent, var(--brand)) var(--subj-mix-shade), var(--mix-deep));
+  --rev-tint: color-mix(in srgb, var(--accent, var(--brand)) var(--subj-mix-tint), var(--mix-base));
+  --rev-rule: color-mix(in srgb, var(--accent, var(--brand)) 40%, var(--line));
+  max-width: 1240px;
+}
+
+/* ------------------------------------------------------------- header */
+
+.rev-head {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: var(--sp-6); flex-wrap: wrap;
+  padding-bottom: var(--sp-5); margin-bottom: var(--sp-6);
+  border-bottom: 2px solid var(--rev-rule);
+}
+.rev-head__text { min-width: 0; max-width: 72ch; }
+.rev-head__eyebrow {
+  display: flex; gap: var(--sp-2); margin: 0 0 var(--sp-2);
+  font: 600 var(--fs-xs)/1 var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--rev-ink);
+}
+.rev-head h1 { font: 600 var(--fs-3xl)/1.1 var(--font-ui); letter-spacing: -0.02em; margin: 0 0 var(--sp-2); color: var(--text); }
+.rev-head__summary { margin: 0; font: var(--fs-md)/var(--lh-ui) var(--font-read); color: var(--text-2); }
+.rev-head__meta { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rev-head__actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+/* --------------------------------------------------------------- grid */
+
+/* Two flows in reading order (see lib/domain/revision/columns.ts); one on narrow screens. */
+.rev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); align-items: start; }
+.rev-col { display: grid; gap: var(--sp-5); min-width: 0; }
+.rev-col:empty { display: none; }
+@media (max-width: 899px) { .rev-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.rev-section {
+  min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+}
+.rev-section__title {
+  display: flex; align-items: baseline; gap: var(--sp-3); margin: 0 0 var(--sp-3);
+  font: 600 var(--fs-sm)/var(--lh-snug) var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--text-2);
+}
+.rev-section__num { font: 600 var(--fs-xs)/1 var(--font-ui); color: var(--rev-ink); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+/* Shared reading type for every item. */
+.rev-section dd, .rev-points li, .rev-formula__note, .rev-table td {
+  font-family: var(--font-read); font-size: var(--fs-md); line-height: var(--lh-ui); color: var(--text-2);
+}
+
+/* Definitions: term over meaning, separated by hairlines. */
+.rev-defs { margin: 0; }
+.rev-defs__row { padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.rev-defs__row:first-child { border-top: 0; padding-top: 0; }
+.rev-defs dt { font: 600 var(--fs-md)/var(--lh-snug) var(--font-ui); color: var(--text); margin-bottom: 2px; }
+.rev-defs dd { margin: 0; }
+
+/* Formulas: label, the equation, then what the symbols mean. */
+.rev-formulas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.rev-formula { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--rev-tint); }
+.rev-formula__label { display: block; font: 600 var(--fs-xs)/1.3 var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--rev-ink); }
+.rev-formula .math-block { font-size: 1.1em; padding: 4px 0 2px; color: var(--text); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.rev-formula .katex-display { margin: 0; text-align: left; }
+.rev-formula .katex-display > .katex { text-align: left; }
+.rev-formula__note { display: block; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* Facts and tips: short lines with a small square marker in the subject hue. */
+.rev-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.rev-points li { position: relative; padding-left: var(--sp-5); }
+.rev-points li::before {
+  content: ""; position: absolute; left: 3px; top: .62em; width: 6px; height: 6px; border-radius: 1.5px; background: var(--rev-ink);
+}
+.rev-section[data-kind="tips"] { background: var(--warning-tint); border-color: color-mix(in srgb, var(--warning) 35%, var(--line)); }
+.rev-section[data-kind="tips"] .rev-section__title, .rev-section[data-kind="tips"] .rev-section__num { color: var(--warning); }
+.rev-section[data-kind="tips"] .rev-points li { color: var(--text); }
+.rev-section[data-kind="tips"] .rev-points li::before { background: var(--warning); border-radius: 50%; }
+
+/* Tables. */
+.rev-table { overflow-x: auto; }
+.rev-table table { width: 100%; border-collapse: collapse; }
+.rev-table th { text-align: left; font: 600 var(--fs-sm)/1.3 var(--font-ui); color: var(--text); padding: 0 var(--sp-3) var(--sp-2) 0; border-bottom: 1px solid var(--line-strong); }
+.rev-table td { font-size: var(--fs-sm); padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rev-table tr:last-child td { border-bottom: 0; }
+
+/* Diagrams are ink on transparent; dark mode inverts the ink, as question figures do. */
+.rev-diagram { margin: 0; }
+.rev-diagram img { display: block; width: 100%; height: auto; max-height: 300px; object-fit: contain; }
+.rev-diagram figcaption { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); }
+[data-theme="dark"] .rev-diagram img { filter: invert(1) hue-rotate(180deg) brightness(0.92); }
+
+/* ------------------------------------------------------------- footer */
+
+.rev-foot { margin-top: var(--sp-2); padding-top: var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-muted); }
+.rev-foot__label { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs)/1 var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; }
+.rev-foot__sources { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.rev-foot__sources a {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--sp-3); border-radius: var(--r-pill);
+  border: 1px solid var(--line); background: var(--surface); color: var(--text-2); text-decoration: none; font: 500 var(--fs-sm)/1 var(--font-ui);
+  transition: border-color var(--dur-1), color var(--dur-1);
+}
+.rev-foot__sources a:hover { border-color: var(--rev-rule); color: var(--rev-ink); }
+.rev-foot__sources a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rev-foot__note { margin: 0; max-width: 72ch; }
+
+/* --------------------------------------------- "Revise" entry elsewhere */
+
+.revise-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 var(--sp-3);
+  border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface);
+  font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--text-2); text-decoration: none; white-space: nowrap;
+  transition: border-color var(--dur-1), color var(--dur-1), background var(--dur-1);
+}
+.revise-link svg { color: var(--brand); }
+.revise-link:hover { border-color: var(--line-strong); color: var(--text); background: var(--surface-2); }
+.revise-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lesson-meta-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.header-actions .revise-link { min-height: 44px; padding: 0 var(--sp-4); align-self: center; }
+
+@media (max-width: 759px) {
+  .rev-head h1 { font-size: var(--fs-2xl); }
+  .rev-section { padding: var(--sp-4); }
+}
+
+/* ============================================================== PRINT
+   Only the sheet prints: no shell, no buttons. Ink on white, two columns
+   of A4, items kept whole. Scoped with :has so other pages are untouched. */
+
+@media print {
+  @page { size: A4; margin: 12mm 12mm 14mm; }
+
+  html:has(.rev-sheet) {
+    --bg: #fff; --surface: #fff; --surface-2: #fff; --line: #c9ced8; --line-strong: #6b7385;
+    --text: #000; --text-2: #1a1f2b; --text-muted: #4a5263; --mix-base: #fff; --mix-deep: #000;
+    --subj-mix-shade: 62%; --subj-mix-tint: 8%; --warning: #6b4600; --warning-tint: #fff;
+    --text-scale: 1;
+    font-size: 9.5pt;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  html:has(.rev-sheet) body { background: #fff; }
+  html:has(.rev-sheet) .sidebar-slot,
+  html:has(.rev-sheet) .topbar,
+  html:has(.rev-sheet) .tab-bar,
+  html:has(.rev-sheet) .menu-sheet,
+  html:has(.rev-sheet) .tutor-launcher,
+  .rev-head__actions,
+  .rev-foot__note { display: none !important; }
+  html:has(.rev-sheet) .app-shell, html:has(.rev-sheet) .app-main { display: block; min-height: 0; background: #fff; }
+  html:has(.rev-sheet) .app-content { padding: 0; }
+
+  .rev-page { padding: 0; max-width: none; margin: 0; }
+  .rev-head { padding-bottom: 3mm; margin-bottom: 4mm; border-bottom-width: 1.5pt; }
+  .rev-head h1 { font-size: 20pt; }
+  .rev-head__summary { font-size: 10pt; }
+  .rev-head__meta { margin-top: 1.5mm; font-size: 8.5pt; }
+
+  .rev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6mm; }
+  .rev-col { display: block; }
+  /* Sections may run on into the next column or page; their items and titles stay whole. */
+  .rev-section { display: block; break-inside: auto; margin-bottom: 4mm; padding: 2.5mm 3.5mm 3mm; border-radius: 2mm; box-shadow: none; }
+  .rev-section__title { font-size: 8.5pt; margin-bottom: 2mm; break-after: avoid; }
+  .rev-table, .rev-diagram { break-inside: avoid; }
+  .rev-section dd, .rev-points li, .rev-formula__note, .rev-table td, .rev-defs dt { font-size: 9.5pt; line-height: 1.38; }
+  .rev-defs dt { font-size: 9.5pt; }
+  .rev-formula { padding: 1.5mm 2.5mm; }
+  .rev-formula .math-block { overflow: visible; font-size: 1.05em; }
+  .rev-points { gap: 1.2mm; }
+  .rev-defs__row { padding: 1.2mm 0; }
+  .rev-defs__row, .rev-points li, .rev-formula, .rev-table tr { break-inside: avoid; }
+  .rev-section[data-kind="tips"] { border-style: dashed; }
+  .rev-diagram img { max-height: 55mm; filter: none !important; }
+
+  .rev-foot { margin-top: 0; padding-top: 1.5mm; font-size: 8pt; display: flex; gap: 3mm; align-items: baseline; break-inside: avoid; }
+  .rev-foot__label { margin: 0; white-space: nowrap; font-size: 7pt; }
+  .rev-foot__sources { margin: 0; gap: 0 3mm; }
+  .rev-foot__sources a { display: inline; min-height: 0; padding: 0; border: 0; color: #4a5263; font-size: 8pt; }
+  .rev-foot__sources li + li::before { content: "· "; }
+}

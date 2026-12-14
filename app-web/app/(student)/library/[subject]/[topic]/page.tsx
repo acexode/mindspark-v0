@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
-import { getLesson, getQuestions, idSlug, resolveSubjectSlug, resolveTopicSlug } from "@/lib/content/loader";
+import { getLesson, getQuestions, getRevisionCard, idSlug, resolveSubjectSlug, resolveTopicSlug } from "@/lib/content/loader";
 import { filterTopicsForClass, isYearGated } from "@/lib/content/class-visibility";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
 import { getRecord, isUnlocked, lockReason } from "@/lib/domain/mastery/mastery";
@@ -10,6 +10,7 @@ import { LessonList, type LessonListItem } from "@/features/library/components/l
 import { EmptyState } from "@/components/ui/empty-state";
 import { LessonTutor } from "@/features/tutor/components/lesson-tutor";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
+import { ReviseLink } from "@/features/revision/components/revise-link";
 
 export default async function TopicPage({
   params,
@@ -88,6 +89,7 @@ export default async function TopicPage({
           </p>
         </div>
         <div className="header-actions">
+          {getRevisionCard(topic.id) && <ReviseLink href={`/revise/${subjectSlug}/${topicSlug}`} />}
           {nextUp?.learnHref && (
             <Link className="primary-action" href={nextUp.learnHref as Route}>
               {reachedCount === 0 ? "Start" : "Next"}: {nextUp.name}
