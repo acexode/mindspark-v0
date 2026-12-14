@@ -2,20 +2,22 @@
 
 import { useState, useTransition } from "react";
 import { saveAccessibility } from "@/features/profile/server/accessibility-actions";
-import { TEXT_SCALES } from "@/lib/domain/student/accessibility";
+import { TEXT_SCALES, normalisePreferences } from "@/lib/domain/student/accessibility";
 import type { AccessibilityPreferences } from "@/lib/domain/student/types";
 
-type BooleanKey = "dyslexiaFriendlyFont" | "highContrast" | "reducedMotion";
+type BooleanKey = "dyslexiaFriendlyFont" | "highContrast" | "reducedMotion" | "readAloud";
 
 const SWITCHES: { key: BooleanKey; label: string; hint: string }[] = [
   { key: "dyslexiaFriendlyFont", label: "Dyslexia-friendly font", hint: "Wider letter and word spacing, and a steadier line height." },
   { key: "highContrast", label: "High contrast", hint: "Black text on white, thicker outlines, a yellow focus ring." },
   { key: "reducedMotion", label: "Reduce motion", hint: "No animation, and celebrations show as a still." },
+  { key: "readAloud", label: "Read aloud", hint: "A Listen button on lessons, using this computer's own voices. Works offline; Alt+R starts and pauses." },
 ];
 
 /** Applies to <html> through the root layout, so a change is saved to the profile and shown on every page. */
 export function AccessibilityCard({ initial }: { initial: AccessibilityPreferences }) {
-  const [prefs, setPrefs] = useState(initial);
+  // Normalised so a profile saved before a setting existed shows that setting's default.
+  const [prefs, setPrefs] = useState(() => normalisePreferences(initial));
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
 

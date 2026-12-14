@@ -16,6 +16,8 @@ export function normalisePreferences(input: Partial<AccessibilityPreferences> | 
     reducedMotion: input?.reducedMotion === true,
     highContrast: input?.highContrast === true,
     textScale: normaliseTextScale(input?.textScale),
+    // Older profiles have no value: read-aloud is on until the student turns it off.
+    readAloud: input?.readAloud !== false,
   };
 }
 
@@ -23,6 +25,7 @@ export interface AccessibilityAttributes {
   "data-dyslexia"?: "on";
   "data-contrast"?: "high";
   "data-motion"?: "reduce";
+  "data-read-aloud"?: "off";
   style?: Record<string, string>;
 }
 
@@ -33,6 +36,7 @@ export function accessibilityAttributes(prefs: AccessibilityPreferences | undefi
   if (p.dyslexiaFriendlyFont) attrs["data-dyslexia"] = "on";
   if (p.highContrast) attrs["data-contrast"] = "high";
   if (p.reducedMotion) attrs["data-motion"] = "reduce";
+  if (!p.readAloud) attrs["data-read-aloud"] = "off";
   if (p.textScale !== 1) attrs.style = { "--text-scale": String(p.textScale) };
   return attrs;
 }

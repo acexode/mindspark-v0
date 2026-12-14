@@ -81,6 +81,7 @@ export function QuestionCard({
           {options.map((option, index) => (
             <button
               key={option.id}
+              data-option-id={option.id}
               type="button"
               role="radio"
               aria-checked={selected === option.id}
