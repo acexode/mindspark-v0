@@ -9,13 +9,10 @@ import { UndergradDashboard } from "@/features/undergrad/dashboard/undergrad-das
 import { NextUp } from "@/features/home/components/next-up";
 import { SubjectRows } from "@/features/home/components/subject-rows";
 import { TodayAside } from "@/features/home/components/today-aside";
-<<<<<<< HEAD
 import { MistakesDueStrip } from "@/features/mistakes/components/mistakes-due-strip";
 import { dueMistakeCount } from "@/lib/server/mistakes/view";
-=======
 import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
 import { weekPlanFor } from "@/lib/server/planner/service";
->>>>>>> claude/study-planner-d07e15
 
 export const metadata = { title: "Today — Mindspark" };
 

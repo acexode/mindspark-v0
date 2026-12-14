@@ -25,5 +25,6 @@ export function applyCourseEvidence(profile: StudentProfile, question: Question,
     answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
     activity: recordActivity(profile.activity, today, { answered: { correct } }),
     lastActiveDate: today,
+    mistakes: answered ? recordInNotebook(profile.mistakes, question.id, correct, today).notebook : profile.mistakes,
   };
 }

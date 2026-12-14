@@ -1,7 +1,6 @@
 import "server-only";
 import type { Question } from "@/lib/content/schema";
 import type { StudentProfile } from "@/lib/domain/student/types";
-import { recordInNotebook } from "@/lib/domain/mistakes/notebook";
 import { recordEvidence, scheduleReview } from "@/lib/domain/utme/evidence";
 import type { EvidenceSource } from "@/lib/domain/utme/types";
 import { applyCourseEvidence } from "@/lib/server/exams/record";
