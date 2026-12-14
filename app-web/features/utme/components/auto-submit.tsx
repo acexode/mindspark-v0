@@ -5,14 +5,14 @@ import { useEffect, useRef } from "react";
 import { submitMock } from "@/features/utme/server/mock-actions";
 
 /** Time ran out with the tab closed: mark the last saved answers, then show the result. */
-export function AutoSubmit({ id }: { id: string }) {
+export function AutoSubmit({ id, submit = submitMock }: { id: string; submit?: (id: string, answers: Record<string, string>, flagged: string[]) => Promise<unknown> }) {
   const router = useRouter();
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void submitMock(id, {}, []).then(() => router.refresh());
-  }, [id, router]);
+    void submit(id, {}, []).then(() => router.refresh());
+  }, [id, router, submit]);
   return (
     <section className="page utme">
       <div className="card utme-card" style={{ alignItems: "center", textAlign: "center", padding: 48 }}>

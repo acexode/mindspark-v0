@@ -4,8 +4,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Calculator as CalcIcon, Flag } from "@phosphor-icons/react";
-import { saveMockProgress, submitMock } from "@/features/utme/server/mock-actions";
-import type { MockKind } from "@/lib/domain/utme/types";
 import { LogoMark } from "@/components/layout/sidebar";
 import { Calculator } from "./calculator";
 import { Palette } from "./palette";
@@ -13,9 +11,19 @@ import { QuestionView } from "./question-view";
 import type { Cursor, ExamSection } from "./types";
 import { formatClock, useExamClock } from "./use-exam-clock";
 
+type SaveAction = (id: string, answers: Record<string, string>, flagged: string[]) => Promise<{ ok: boolean }>;
+
 interface Props {
   id: string;
-  kind: MockKind;
+  /** Shown in the bar, e.g. "Full UTME mock". */
+  title: string;
+  /** Named in the submit dialog's no-penalty advice: "the UTME", "WAEC". */
+  examName: string;
+  /** Server actions: UTME and SSCE each pass their own. */
+  save: SaveAction;
+  submit: SaveAction;
+  /** Where the student lands after submitting. */
+  reviewHref: string;
   candidate: string;
   sections: ExamSection[];
   deadline: string;
@@ -24,10 +32,9 @@ interface Props {
   initialFlagged: string[];
 }
 
-const TITLES: Record<MockKind, string> = { full: "Full UTME mock", subject: "Subject mock", diagnostic: "Diagnostic" };
 const KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
 
-export function MockExam({ id, kind, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
+export function MockExam({ id, title, examName, save: saveAction, submit, reviewHref, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
   const router = useRouter();
   const [cursor, setCursor] = useState<Cursor>({ section: 0, index: 0 });
   const [answers, setAnswers] = useState(initialAnswers);
@@ -48,9 +55,9 @@ export function MockExam({ id, kind, candidate, sections, deadline, serverNow, i
   const finish = useCallback(async () => {
     setSubmitting(true);
     const { answers: a, flagged: f } = latest.current;
-    await submitMock(id, a, [...f]);
-    router.replace(`/utme/mock/${id}/review`);
-  }, [id, router]);
+    await submit(id, a, [...f]);
+    router.replace(reviewHref);
+  }, [id, reviewHref, router, submit]);
 
   const seconds = useExamClock(deadline, serverNow, finish);
 
@@ -60,10 +67,10 @@ export function MockExam({ id, kind, candidate, sections, deadline, serverNow, i
     dirty.current = false;
     setSaveState("saving");
     const { answers: a, flagged: f } = latest.current;
-    const result = await saveMockProgress(id, a, [...f]).catch(() => ({ ok: false }));
+    const result = await saveAction(id, a, [...f]).catch(() => ({ ok: false }));
     setSaveState(result.ok ? "saved" : "offline");
     if (!result.ok) dirty.current = true;
-  }, [id]);
+  }, [id, saveAction]);
   useEffect(() => {
     const t = window.setTimeout(save, 1200);
     return () => window.clearTimeout(t);
@@ -131,7 +138,7 @@ export function MockExam({ id, kind, candidate, sections, deadline, serverNow, i
             <LogoMark size={18} />
           </span>
           <div>
-            <b>{TITLES[kind]}</b>
+            <b>{title}</b>
             <span>{candidate || "Candidate"} · {total} questions</span>
           </div>
         </div>
@@ -216,7 +223,7 @@ export function MockExam({ id, kind, candidate, sections, deadline, serverNow, i
         <h2 id="submit-title">{unanswered > 0 ? `${unanswered} question${unanswered === 1 ? "" : "s"} still unanswered` : "Ready to submit?"}</h2>
         <p>
           {unanswered > 0
-            ? "A wrong answer costs nothing in the UTME. Guess every one of them before you submit; a blank can only ever score zero."
+            ? `A wrong answer costs nothing in ${examName}. Guess every one of them before you submit; a blank can only ever score zero.`
             : `You have answered all ${total} questions${flagged.size > 0 ? `, with ${flagged.size} flagged to check` : ""}.`}
         </p>
         <ul className="exam-dialog__subjects">

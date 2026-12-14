@@ -18,7 +18,7 @@ const MENTIONS_SOURCE = /\b(the|this) (passage|extract|excerpt|poem)\b|\b(in|fro
 const INLINE_SOURCE_MIN = 220;
 
 /** Refers to a passage or diagram it doesn't carry: unanswerable in a mock. Stems that quote their extract are kept. */
-function standsAlone(q: Question): boolean {
+export function standsAlone(q: Question): boolean {
   return Boolean(q.passageId) || q.stem.length >= INLINE_SOURCE_MIN || !MENTIONS_SOURCE.test(q.stem);
 }
 

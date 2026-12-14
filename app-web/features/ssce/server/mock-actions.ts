@@ -1,0 +1,113 @@
+"use server";
+
+import { getQuestionById } from "@/lib/content/loader";
+import { getSsceContent, ssceSubject } from "@/lib/content/ssce";
+import { gradeAnswer } from "@/lib/domain/assessment/grading";
+import type { SsceMockSummary } from "@/lib/domain/ssce/types";
+import type { StudentProfile } from "@/lib/domain/student/types";
+import { buildPaper } from "@/lib/domain/utme/blueprint";
+import { seededRng } from "@/lib/domain/utme/random";
+import { writeProfile } from "@/lib/server/profile/store";
+import { ssceAccess } from "@/lib/server/ssce/access";
+import { objectivePool } from "@/lib/server/ssce/bank";
+import { activeSsceMock, getSsceMock, GRACE_MS, saveSsceMock, type SsceMockSession } from "@/lib/server/ssce/mock-store";
+import { applySsceAnswer, ssceStateOf } from "@/lib/server/ssce/record";
+import { answeredSet, todayIso } from "@/lib/server/utme/service";
+
+export type StartResult = { ok: true; id: string } | { ok: false; message: string };
+
+/** Starts a timed objective paper for one subject. A paper already running is resumed instead. */
+export async function startSsceMock(subjectId: string): Promise<StartResult> {
+  const access = await ssceAccess();
+  if (!access.ok) return { ok: false, message: access.message };
+  const running = activeSsceMock(access.profileId);
+  if (running) return { ok: true, id: running.id };
+
+  const content = getSsceContent();
+  const subject = ssceSubject(subjectId, content);
+  const syllabus = content.syllabi.get(subjectId);
+  if (!subject || !syllabus) return { ok: false, message: "That subject is not ready for mocks yet." };
+
+  const id = crypto.randomUUID();
+  // The UTME blueprint builds any paper from syllabus lines; SSCE lines have no fixed parts, so they weigh by frequency.
+  const paper = buildPaper({
+    subject: { subjectId, displayName: subject.displayName, syllabus: subject.syllabus, questionCount: subject.objective.questionCount },
+    syllabus,
+    pool: objectivePool(subjectId),
+    answered: answeredSet(access.profile),
+    rng: seededRng(id),
+  });
+  if (paper.questionIds.length === 0) return { ok: false, message: "There are no questions for this paper yet." };
+
+  const now = new Date();
+  // A short bank gives a shorter paper; its time shrinks in proportion so the pace stays the exam's.
+  const minutes = Math.max(5, Math.round((subject.objective.minutes * paper.questionIds.length) / subject.objective.questionCount));
+  saveSsceMock(access.profileId, {
+    id,
+    kind: "objective",
+    sections: [{ subjectId, questionIds: paper.questionIds }],
+    startedAt: now.toISOString(),
+    deadline: new Date(now.getTime() + minutes * 60_000).toISOString(),
+    answers: {},
+    flagged: [],
+    shortfall: paper.shortfall.map((s) => ({ subjectId, ...s })),
+  });
+  return { ok: true, id };
+}
+
+function acceptAnswers(session: SsceMockSession, answers: Record<string, string>, flagged: string[]): void {
+  const ids = new Set(session.sections.flatMap((s) => s.questionIds));
+  session.answers = Object.fromEntries(Object.entries(answers).filter(([q, o]) => ids.has(q) && /^[a-h]$/.test(o)));
+  session.flagged = flagged.filter((q) => ids.has(q));
+}
+
+/** Autosave. Refused once time is up (after a short grace for a slow connection). */
+export async function saveSsceMockProgress(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean }> {
+  const access = await ssceAccess();
+  if (!access.ok) return { ok: false };
+  const session = getSsceMock(access.profileId, id);
+  if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
+  acceptAnswers(session, answers, flagged);
+  saveSsceMock(access.profileId, session);
+  return { ok: true };
+}
+
+/** Grades the paper on the server. Late answers are ignored and the last autosave is marked instead. */
+export async function submitSsceMock(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
+  const access = await ssceAccess();
+  if (!access.ok) return { ok: false, message: access.message };
+  const session = getSsceMock(access.profileId, id);
+  if (!session) return { ok: false, message: "Mock not found." };
+  if (session.submittedAt) return { ok: true };
+
+  const now = Date.now();
+  if (now <= Date.parse(session.deadline) + GRACE_MS) acceptAnswers(session, answers, flagged);
+
+  const today = todayIso();
+  const marks: Record<string, boolean> = {};
+  let profile: StudentProfile = { ...access.profile, ssce: ssceStateOf(access.profile) };
+  for (const qid of session.sections.flatMap((s) => s.questionIds)) {
+    const question = getQuestionById(qid);
+    if (!question) continue;
+    const optionId = session.answers[qid];
+    const correct = Boolean(optionId) && gradeAnswer(question, { optionId }).correct;
+    marks[qid] = correct;
+    profile = applySsceAnswer(profile, question, correct, "m", today);
+  }
+  session.marks = marks;
+  session.submittedAt = new Date(now).toISOString();
+  saveSsceMock(access.profileId, session);
+
+  const section = session.sections[0];
+  const summary: SsceMockSummary = {
+    id: session.id,
+    subjectId: section.subjectId,
+    at: session.submittedAt,
+    correct: section.questionIds.filter((q) => marks[q]).length,
+    total: section.questionIds.length,
+    secondsUsed: Math.round((Math.min(now, Date.parse(session.deadline)) - Date.parse(session.startedAt)) / 1000),
+  };
+  const ssce = ssceStateOf(profile);
+  await writeProfile({ ...profile, ssce: { ...ssce, mocks: [summary, ...ssce.mocks].slice(0, 40) } });
+  return { ok: true };
+}

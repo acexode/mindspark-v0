@@ -1,6 +1,7 @@
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlannerState } from "@/lib/domain/planner/types";
+import type { SsceState } from "@/lib/domain/ssce/types";
 import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
 
@@ -69,6 +70,8 @@ export interface StudentProfile {
   mistakes?: MistakeNotebook;
   /** Study planner settings and marked sessions. Absent until the student sets it up; the plan itself is derived. */
   planner?: PlannerState;
+  /** SS2/SS3 with an account only. Created the first time the student practises for WAEC/NECO. */
+  ssce?: SsceState;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {

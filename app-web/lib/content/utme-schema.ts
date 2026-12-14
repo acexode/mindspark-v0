@@ -65,23 +65,28 @@ export const utmeCombinationsSchema = z.object({
     .min(1),
 });
 
-export const utmeSyllabusLineSchema = z.object({
-  id: lineId,
-  title: z.string().min(2),
-  objectives: z.array(z.string().min(2)).default([]),
-  subtopicIds: z.array(subtopicId).min(1),
-  /** How many questions in the imported past papers fall under this line. Drives topic weights. */
-  pastPaperCount: z.number().int().min(0),
-});
+/** Syllabus files share one shape across exams; only the line-id prefix differs (utme., ssce.). */
+export function examSyllabusSchemas(linePattern: RegExp) {
+  const line = z.object({
+    id: z.string().regex(linePattern, "Invalid syllabus line id"),
+    title: z.string().min(2),
+    objectives: z.array(z.string().min(2)).default([]),
+    subtopicIds: z.array(subtopicId).min(1),
+    /** How many questions in the imported past papers fall under this line. Drives topic weights. */
+    pastPaperCount: z.number().int().min(0),
+  });
+  const syllabus = z.object({
+    subjectId,
+    name: z.string().min(2),
+    source: z.object({ title: z.string(), url: z.string().url() }),
+    sections: z.array(z.object({ id: slug, name: z.string().min(2), lines: z.array(line).min(1) })).min(1),
+  });
+  return { line, syllabus };
+}
 
-export const utmeSyllabusSchema = z.object({
-  subjectId,
-  name: z.string().min(2),
-  source: z.object({ title: z.string(), url: z.string().url() }),
-  sections: z
-    .array(z.object({ id: slug, name: z.string().min(2), lines: z.array(utmeSyllabusLineSchema).min(1) }))
-    .min(1),
-});
+const utmeSyllabus = examSyllabusSchemas(UTME_LINE_ID);
+export const utmeSyllabusLineSchema = utmeSyllabus.line;
+export const utmeSyllabusSchema = utmeSyllabus.syllabus;
 
 /**
  * The set novel's study pack (content/exams/utme/novels/<slug>.json). Our own summaries and notes,

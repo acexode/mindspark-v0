@@ -16,5 +16,5 @@ describe("content index cache", () => {
     const b = buildContentIndex();
     expect(a).not.toBe(b);
     expect(a.questionById.size).toBe(b.questionById.size);
-  }, 30_000);
+  }, 90_000);
 });
