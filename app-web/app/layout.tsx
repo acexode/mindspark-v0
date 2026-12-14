@@ -13,6 +13,7 @@ import "@/src/tokens.css";
 import "@/src/design.css";
 import "@/src/styles.css";
 import "@/src/utme.css";
+import "@/src/mistakes.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";

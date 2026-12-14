@@ -33,6 +33,9 @@ export default async function StudentLayout({ children }: { children: React.Reac
     ? [...experience.nav.slice(0, -2), { href: "/drafting", label: "Drafting", icon: "PencilRuler" }, ...experience.nav.slice(-2)]
     : experience.nav;
   // UTME prep sits right after Today for SS2 and SS3; guests see it too and are asked to sign up there.
+  // The mistakes notebook sits right after Quiz (Assessments), where most mistakes are made.
+  const afterQuiz = nav.findIndex((item) => item.href === "/quiz") + 1;
+  nav = [...nav.slice(0, afterQuiz), { href: "/mistakes", label: "Mistakes", icon: "Notebook" }, ...nav.slice(afterQuiz)];
   if (utmeEligible(profile)) nav = [nav[0], { href: "/utme", label: "UTME", icon: "Target" }, ...nav.slice(1)];
 
   return (

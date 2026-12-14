@@ -9,6 +9,8 @@ import { greeting, localDate, localHour, previousWeekAnswered, weekDays, weekTot
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { courseCompletion, relativeStudyLabel, weakUnits } from "../lib/course-stats";
 import { CourseList, type CourseRow } from "./course-list";
+import { MistakesDueStrip } from "@/features/mistakes/components/mistakes-due-strip";
+import { dueMistakeCount } from "@/lib/server/mistakes/view";
 
 function programmeLine(profile: StudentProfile): string {
   return [profile.programme, profile.classLevel.replace("Year", "Year "), `Semester ${profile.currentSemester ?? 1}`].filter(Boolean).join(" · ");
@@ -81,6 +83,8 @@ export function UndergradDashboard({ profile }: { profile: StudentProfile }) {
           <h1>{title}</h1>
         </div>
       </header>
+
+      <MistakesDueStrip due={dueMistakeCount(profile)} />
 
       <div className="dashboard-top">
         {continueEntry ? (

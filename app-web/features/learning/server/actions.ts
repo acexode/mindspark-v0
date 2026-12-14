@@ -6,6 +6,7 @@ import { requestGenerationIfNeeded } from "@/lib/content/generation-requests";
 import { filterSubjectForClass } from "@/lib/content/class-visibility";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
+import { describeOutcome, recordInNotebook, type MistakeOutcome } from "@/lib/domain/mistakes/notebook";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { recordAnswered } from "@/lib/domain/student/coverage";
@@ -139,6 +140,9 @@ export interface AnswerResult {
   masteryState: string;
   xpAwarded: number;
   reason: string;
+  /** What happened in the mistakes notebook, in plain words; absent when nothing changed. */
+  notebookNote?: string;
+  notebookOutcome?: MistakeOutcome;
 }
 
 /**
@@ -180,12 +184,16 @@ export async function submitAnswer(
     hintsUsed: context.hintsUsed ?? 0,
   });
 
+  const today = localDate();
+  const notebook = recordInNotebook(profile.mistakes, question.id, grade.correct, today);
+
   await writeProfile({
     ...profile,
+    mistakes: notebook.notebook,
     xp: profile.xp + update.xpAwarded,
     mastery: { ...profile.mastery, [question.subtopicId]: update.record },
     answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
-    activity: recordActivity(profile.activity, localDate(), { answered: { correct: grade.correct } }),
+    activity: recordActivity(profile.activity, today, { answered: { correct: grade.correct } }),
     lastActiveDate: new Date().toISOString().slice(0, 10),
   });
 
@@ -200,6 +208,8 @@ export async function submitAnswer(
     masteryState: update.record.state,
     xpAwarded: update.xpAwarded,
     reason: update.reason,
+    notebookNote: describeOutcome(notebook.outcome) ?? undefined,
+    notebookOutcome: notebook.outcome,
   };
 }
 

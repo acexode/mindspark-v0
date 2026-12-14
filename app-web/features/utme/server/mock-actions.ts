@@ -113,7 +113,7 @@ export async function submitMock(id: string, answers: Record<string, string>, fl
     const optionId = session.answers[qid];
     const correct = Boolean(optionId) && gradeAnswer(question, { optionId }).correct;
     marks[qid] = correct;
-    profile = applyGradedAnswer(profile, question, correct, source, today);
+    profile = applyGradedAnswer(profile, question, correct, source, today, Boolean(optionId));
   }
 
   const score = scorePaper(session.sections, new Set(Object.keys(marks).filter((q) => marks[q])), new Set(Object.keys(session.answers)));

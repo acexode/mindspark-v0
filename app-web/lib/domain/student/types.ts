@@ -1,4 +1,5 @@
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
+import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
 
@@ -61,6 +62,8 @@ export interface StudentProfile {
   accessibilityPreferences: AccessibilityPreferences;
   /** SS2/SS3 with an account only. Absent until the student sets up UTME prep. */
   utme?: UtmeState;
+  /** Questions answered wrong anywhere, re-asked until right twice on separate days. Absent until the first miss. */
+  mistakes?: MistakeNotebook;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {
