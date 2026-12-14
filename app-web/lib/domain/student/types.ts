@@ -1,6 +1,7 @@
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlannerState } from "@/lib/domain/planner/types";
+import type { SchoolBranding } from "@/lib/domain/report/types";
 import type { SsceState } from "@/lib/domain/ssce/types";
 import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
@@ -72,6 +73,8 @@ export interface StudentProfile {
   planner?: PlannerState;
   /** SS2/SS3 with an account only. Created the first time the student practises for WAEC/NECO. */
   ssce?: SsceState;
+  /** Name and logo printed on the progress report. Set by the student or a parent; absent until then. */
+  school?: SchoolBranding;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {

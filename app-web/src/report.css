@@ -1,0 +1,154 @@
+/* =====================================================================
+   PROGRESS REPORT — a one-page sheet on screen, the same sheet on A4 in print.
+   Role tokens only; each subject's hue arrives as --s on its bar.
+   ===================================================================== */
+
+.rpt-page { max-width: 920px; }
+
+.rpt-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.rpt-toggle { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-sunk); border: 1px solid var(--line); border-radius: 999px; }
+.rpt-toggle a {
+  min-height: 40px; display: inline-flex; align-items: center; padding: 0 var(--sp-4); border-radius: 999px;
+  font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--text-2); text-decoration: none;
+}
+.rpt-toggle a[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 14%, transparent); }
+.rpt-toggle a:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+/* ----------------------------------------------------------- the sheet */
+
+.rpt-sheet {
+  --rpt-rule: color-mix(in srgb, var(--brand) 38%, var(--line));
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+  padding: var(--sp-6); display: grid; gap: var(--sp-5);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent), 0 12px 32px -16px color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+.rpt-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-4); flex-wrap: wrap; padding-bottom: var(--sp-4); border-bottom: 2px solid var(--rpt-rule); }
+.rpt-school-id { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.rpt-logo { height: 44px; width: auto; max-width: 120px; object-fit: contain; }
+.rpt-school-name { font: 600 var(--fs-md)/1.2 var(--font-ui); color: var(--text); }
+.rpt-head__kind { margin: 0; font: 600 var(--fs-xs)/1 var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--text-muted); }
+
+.rpt-who h1 { margin: 0; font: 600 var(--fs-3xl)/1.1 var(--font-ui); letter-spacing: -0.02em; color: var(--text); }
+.rpt-who__meta { margin: var(--sp-1) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.rpt-lead { margin: var(--sp-3) 0 0; max-width: 60ch; font: var(--fs-lg)/1.35 var(--font-read); color: var(--text-2); }
+
+.rpt-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+.rpt-kpi { padding: var(--sp-3) var(--sp-4); background: var(--surface-2); }
+.rpt-kpi + .rpt-kpi { border-left: 1px solid var(--line); }
+.rpt-kpi dt { font: 600 var(--fs-2xs)/1.2 var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--text-muted); }
+.rpt-kpi dd { margin: var(--sp-1) 0 0; font: 600 var(--fs-2xl)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text); }
+.rpt-kpi dd span { margin-left: 2px; font-size: var(--fs-sm); font-weight: 500; color: var(--text-muted); }
+
+.rpt-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+.rpt-side { display: grid; gap: var(--sp-5); }
+.rpt-block h2 { margin: 0 0 var(--sp-3); font: 600 var(--fs-xs)/1 var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--brand-strong); }
+.rpt-empty, .rpt-more { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.rpt-more { margin-top: var(--sp-2); }
+
+/* mastery bars */
+.rpt-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.rpt-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: baseline; }
+.rpt-bars__name { font: 500 var(--fs-sm)/1.2 var(--font-ui); color: var(--text); }
+.rpt-bars__pct { font: 600 var(--fs-sm)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text); }
+.rpt-bars__track { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: var(--surface-sunk); overflow: hidden; }
+.rpt-bars__track span { display: block; height: 100%; border-radius: 999px; background: var(--s, var(--brand)); }
+.rpt-bars__note { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--text-muted); }
+
+/* notes */
+.rpt-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.rpt-notes li { padding-left: var(--sp-3); border-left: 3px solid var(--line-strong); font: var(--fs-sm)/1.45 var(--font-read); color: var(--text-2); }
+.rpt-notes li[data-kind="strength"] { border-left-color: var(--success); }
+.rpt-notes li[data-kind="focus"] { border-left-color: var(--warning); }
+.rpt-notes li[data-kind="note"] { border-left-style: dashed; color: var(--text-muted); }
+
+.rpt-focus { list-style: none; margin: 0; padding: 0; display: grid; }
+.rpt-focus li { display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.rpt-focus li:last-child { border-bottom: 0; }
+.rpt-focus b { display: block; font: 500 var(--fs-sm)/1.3 var(--font-ui); color: var(--text); }
+.rpt-focus i { font-style: normal; font-size: var(--fs-xs); color: var(--text-muted); }
+.rpt-focus__pct { font: 600 var(--fs-sm)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text-2); }
+
+/* weekly bars */
+.rpt-weeks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); align-items: end; height: 96px; }
+.rpt-weeks li { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; height: 100%; gap: 2px; }
+.rpt-weeks__bar { align-self: end; width: 100%; max-width: 44px; min-height: 3px; border-radius: 4px 4px 0 0; background: var(--brand); }
+.rpt-weeks b { font: 600 var(--fs-xs)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text); }
+.rpt-weeks i { font-style: normal; font-size: var(--fs-2xs); color: var(--text-muted); text-align: center; }
+
+/* exam readiness */
+.rpt-exams { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.rpt-exam__figure { margin: 0 0 var(--sp-3); }
+.rpt-exam__figure b { font: 600 var(--fs-2xl)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text); }
+.rpt-exam__figure span { font-size: var(--fs-sm); color: var(--text-muted); }
+.rpt-range { position: relative; height: 10px; border-radius: 999px; background: var(--surface-sunk); margin-bottom: var(--sp-4); }
+.rpt-range__band { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: color-mix(in srgb, var(--brand) 45%, var(--surface-sunk)); }
+.rpt-range__mid { position: absolute; top: -3px; width: 3px; height: 16px; margin-left: -1px; border-radius: 2px; background: var(--brand-strong); }
+.rpt-exam__subjects { list-style: none; margin: 0; padding: 0; display: grid; }
+.rpt-exam__subjects li { display: flex; gap: var(--sp-2); align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-2); }
+.rpt-exam__subjects li span { flex: 1; min-width: 0; }
+.rpt-exam__subjects b { font-variant-numeric: tabular-nums; color: var(--text); }
+.rpt-exam__subjects i { font-style: normal; font-size: var(--fs-xs); color: var(--text-muted); }
+.rpt-exam__note { margin: var(--sp-3) 0 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--text-muted); }
+
+.rpt-foot { display: flex; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; padding-top: var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--text-muted); }
+
+/* school branding form */
+.rpt-school { margin-top: var(--sp-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+.rpt-school summary { display: flex; align-items: center; gap: var(--sp-2); min-height: 48px; padding: 0 var(--sp-4); cursor: pointer; font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--text-2); }
+.rpt-school__form { display: grid; gap: var(--sp-4); padding: 0 var(--sp-4) var(--sp-4); max-width: 480px; }
+.rpt-school__logo { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.rpt-school__logo img, .rpt-school__logo > span { height: 56px; min-width: 56px; max-width: 140px; object-fit: contain; border: 1px dashed var(--line-strong); border-radius: var(--r-xs); padding: 4px; display: inline-grid; place-items: center; font-size: var(--fs-xs); color: var(--text-muted); }
+.rpt-school__actions { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+
+@media (max-width: 759px) {
+  .rpt-sheet { padding: var(--sp-4); }
+  .rpt-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rpt-kpi:nth-child(3) { border-left: 0; }
+  .rpt-kpi:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .rpt-cols { grid-template-columns: minmax(0, 1fr); }
+  .rpt-who h1 { font-size: var(--fs-2xl); }
+}
+
+/* ============================================================== PRINT
+   One A4 page: no shell, no controls, ink on white. Scoped with :has so other pages are untouched. */
+
+@media print {
+  @page { size: A4; margin: 11mm 12mm; }
+
+  html:has(.rpt-sheet) {
+    --bg: #fff; --surface: #fff; --surface-2: #f6f7f9; --surface-sunk: #e9ebf0; --line: #c9ced8; --line-strong: #6b7385;
+    --text: #000; --text-2: #1a1f2b; --text-muted: #4a5263; --brand-strong: #1c1f8f; --success: #1d6b3a; --warning: #8a5a00;
+    --text-scale: 1; font-size: 9.5pt;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  html:has(.rpt-sheet) body { background: #fff; }
+  html:has(.rpt-sheet) .sidebar-slot,
+  html:has(.rpt-sheet) .topbar,
+  html:has(.rpt-sheet) .tab-bar,
+  html:has(.rpt-sheet) .menu-sheet,
+  html:has(.rpt-sheet) .tutor-launcher,
+  .no-print { display: none !important; }
+  html:has(.rpt-sheet) .app-shell, html:has(.rpt-sheet) .app-main { display: block; min-height: 0; background: #fff; }
+  html:has(.rpt-sheet) .app-content { padding: 0; }
+
+  .rpt-page { padding: 0; max-width: none; margin: 0; }
+  .rpt-sheet { border: 0; box-shadow: none; padding: 0; gap: 3.5mm; border-radius: 0; }
+  .rpt-head { padding-bottom: 3mm; border-bottom-width: 1.5pt; }
+  .rpt-logo { height: 12mm; }
+  .rpt-who h1 { font-size: 22pt; }
+  .rpt-lead { font-size: 11.5pt; margin-top: 2mm; }
+  .rpt-kpi { padding: 2.5mm 3.5mm; }
+  .rpt-kpi dd { font-size: 17pt; }
+  .rpt-cols { gap: 7mm; }
+  .rpt-side { gap: 4mm; }
+  .rpt-bars { gap: 2.4mm; }
+  .rpt-bars li, .rpt-focus li, .rpt-notes li, .rpt-exam__subjects li { break-inside: avoid; }
+  .rpt-weeks { height: 18mm; }
+  .rpt-focus li { padding: 1.2mm 0; }
+  .rpt-exam__subjects li { padding: 1mm 0; }
+  .rpt-exam__figure { margin-bottom: 2mm; }
+  .rpt-range { margin-bottom: 3mm; }
+  .rpt-exams { gap: 7mm; padding-top: 3mm; break-inside: avoid; }
+  .rpt-foot { font-size: 7.5pt; padding-top: 2mm; break-inside: avoid; }
+}

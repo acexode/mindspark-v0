@@ -151,6 +151,14 @@ A subject is offered only once its syllabus file exists. Schemas are in `lib/con
 - **State** is `StudentProfile.ssce`, written through `lib/server/ssce/record.ts`, which applies course mastery through the same `applyCourseEvidence()` UTME uses. A theory answer counts as correct at 60%. Objective paper sessions live in `.dev-data/ssce-mocks/` (shared `createMockStore`).
 - **Styles** are in `src/ssce.css`, on top of the UTME layer.
 
+### Progress report
+
+`/report` is a one-page, printable summary for every level (JSS, SSS, university), reached from Progress. The student and parent views share the same data and differ only in wording (`?for=parent`).
+- `lib/server/report/view.ts::buildReport(profile)` derives everything on read (nothing stored), so the future parent view can call it once per linked child. Pure helpers and tone are in `lib/domain/report/`.
+- UTME and WAEC/NECO sections appear only when the student has that state; a range is shown only after about 20 answers.
+- The school name and logo are `StudentProfile.school`, saved by `features/report/server/school-actions.ts` (the logo is shrunk to a small png in the browser and re-validated on the server). Move it to a school account when those exist.
+- Print styles are in `src/report.css`, scoped with `:has(.rpt-sheet)`; the sheet fits one A4 page for a typical student.
+
 ### Auth and persistence — intentionally deferred
 
 Clerk auth, PostgreSQL (Drizzle + Neon), and deployment wiring are **not yet active**. [middleware.ts](app-web/middleware.ts) is a no-op placeholder. The profile store ([lib/server/profile/store.ts](app-web/lib/server/profile/store.ts)) sits behind a narrow read/write interface (`readProfile`/`writeProfile`/`updateProfile`) specifically so swapping the dev file store for a database touches no page or feature code — preserve that boundary when working here. Don't wire up Clerk or a DB unless explicitly asked.

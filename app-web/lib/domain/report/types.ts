@@ -1,0 +1,74 @@
+import type { MasteryState } from "@/lib/domain/mastery/mastery";
+
+/** Who the page is written for. The numbers are identical; only the wording and a few labels change. */
+export type Audience = "student" | "parent";
+
+export interface SchoolBranding {
+  name: string;
+  /** A small image as a data URL (png, jpeg or webp). Absent when the school has not set one. */
+  logo?: string;
+}
+
+export interface ReportSubject {
+  id: string;
+  name: string;
+  accent: string;
+  mastery: number;
+  state: MasteryState;
+  answered: number;
+  practised: number;
+  total: number;
+}
+
+export interface FocusTopic {
+  subjectName: string;
+  topicName: string;
+  mastery: number;
+}
+
+export interface ReportActivity {
+  /** Days in the last 30 with at least one answer or lesson. */
+  activeDays: number;
+  answered: number;
+  /** Percent right over the last 30 days, or null when nothing was answered. */
+  accuracy: number | null;
+  /** Questions answered in each of the last four weeks, oldest first. */
+  weeks: Array<{ label: string; answered: number }>;
+}
+
+export interface UtmeReport {
+  enough: boolean;
+  evidence: number;
+  low: number;
+  mid: number;
+  high: number;
+  outOf: number;
+  daysToExam: number;
+  subjects: Array<{ name: string; low: number; mid: number; high: number }>;
+}
+
+export interface SsceReport {
+  subjects: Array<{ name: string; percent: number; grade: string; credit: boolean; answered: number; enough: boolean }>;
+}
+
+export interface ReportData {
+  studentName: string;
+  classLabel: string;
+  /** "Secondary school", "University", with the programme or institution when known. */
+  levelLabel: string;
+  undergraduate: boolean;
+  today: string;
+  subjects: ReportSubject[];
+  /** Mean mastery over every subject, started or not. */
+  overall: number;
+  startedCount: number;
+  answeredTotal: number;
+  streak: number;
+  /** Undergraduates only: hours of study logged. */
+  studyHours: number | null;
+  activity: ReportActivity;
+  focus: FocusTopic[];
+  mistakesOpen: number;
+  utme: UtmeReport | null;
+  ssce: SsceReport | null;
+}

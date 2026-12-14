@@ -1,4 +1,5 @@
-import { Lightning, Lock, Medal, TrendUp } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
+import { Lightning, Lock, Medal, Printer, TrendUp } from "@phosphor-icons/react/dist/ssr";
 import { getSubject, getSubjects, idSlug } from "@/lib/content/loader";
 import { practiceHref } from "@/lib/content/navigation";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
@@ -85,6 +86,11 @@ export default async function ProgressPage() {
           <span className="eyebrow">Progress</span>
           <h1>{headline}</h1>
           <p>Mastery is earned from correct reasoning, not time on screen.</p>
+        </div>
+        <div className="header-actions">
+          <Link className="btn btn--secondary" href="/report">
+            <Printer size={18} aria-hidden /> Progress report
+          </Link>
         </div>
       </header>
 
