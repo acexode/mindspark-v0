@@ -18,7 +18,7 @@ export default async function MaterialPage({ params, searchParams }: { params: P
 
   const { id } = await params;
   const { run } = await searchParams;
-  const material = getMaterial(access.profileId, id);
+  const material = await getMaterial(access.profileId, id);
   if (!material) notFound();
 
   const isTopic = material.source === "topic";

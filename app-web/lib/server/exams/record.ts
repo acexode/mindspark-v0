@@ -1,4 +1,6 @@
 import type { Question } from "@/lib/content/schema";
+import { answerEvent } from "@/lib/domain/evidence/log";
+import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
 import { recordInNotebook } from "@/lib/domain/mistakes/notebook";
 import { recordActivity } from "@/lib/domain/student/activity";
@@ -6,11 +8,30 @@ import { recordAnswered } from "@/lib/domain/student/coverage";
 import type { StudentProfile } from "@/lib/domain/student/types";
 
 /**
- * The course-side effect of one graded exam-prep answer (UTME or SSCE): subtopic mastery and XP, so the
- * work shows in Progress, plus coverage and the activity log. Returns a new profile; the caller adds its
- * own exam state and writes once.
+ * Where a graded exam-prep answer leaves its evidence event. The caller collects the events in `into` and logs
+ * them (`logEvidence`) after the profile is written, so this stays free of I/O and an event is never written for
+ * an answer whose profile write failed.
  */
-export function applyCourseEvidence(profile: StudentProfile, question: Question, correct: boolean, today: string, answered = true): StudentProfile {
+export interface AnswerTrail {
+  src: "utme" | "ssce";
+  /** The chosen option id; absent for a blank or a written (theory) answer. */
+  opt?: string;
+  into: EvidenceEvent[];
+}
+
+/**
+ * The course-side effect of one graded exam-prep answer (UTME or SSCE): subtopic mastery and XP, so the
+ * work shows in Progress, plus coverage, the activity log and exactly one evidence event. Returns a new profile;
+ * the caller adds its own exam state and writes once.
+ */
+export function applyCourseEvidence(
+  profile: StudentProfile,
+  question: Question,
+  correct: boolean,
+  today: string,
+  trail: AnswerTrail,
+  answered = true,
+): StudentProfile {
   const mastery = applyEvidence(getRecord(profile.mastery, question.subtopicId), {
     subtopicId: question.subtopicId,
     correct,
@@ -18,6 +39,7 @@ export function applyCourseEvidence(profile: StudentProfile, question: Question,
     attempts: 1,
     hintsUsed: 0,
   });
+  trail.into.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: trail.src, optionId: trail.opt }));
   return {
     ...profile,
     xp: profile.xp + mastery.xpAwarded,

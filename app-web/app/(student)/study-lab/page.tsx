@@ -13,7 +13,7 @@ export default async function StudyLabPage() {
   // Secondary students have no study lab; anyone without a profile is sent to set one up.
   if (!access.ok) redirect(access.status === 401 ? "/signup" : "/home");
 
-  const materials = listMaterials(access.profileId);
+  const materials = await listMaterials(access.profileId);
   const [online, audience, profile] = await Promise.all([textMayLeaveThisLaptop(), studentAudience(), readProfile()]);
 
   const questions = materials.reduce((n, m) => n + m.questions.length, 0);

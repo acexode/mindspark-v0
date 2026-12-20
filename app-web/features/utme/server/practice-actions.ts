@@ -4,6 +4,8 @@ import { getQuestionById } from "@/lib/content/loader";
 import type { Passage } from "@/lib/content/schema";
 import { gradeAnswer } from "@/lib/domain/assessment/grading";
 import type { PlanFocus } from "@/lib/domain/utme/plan";
+import type { EvidenceEvent } from "@/lib/domain/evidence/types";
+import { logEvidence } from "@/lib/server/evidence/store";
 import { writeProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { publicQuestions, type PublicPaperQuestion } from "@/lib/server/utme/bank";
@@ -62,13 +64,15 @@ export async function answerPractice(questionId: string, optionId: string): Prom
 
   const date = todayIso();
   const grade = gradeAnswer(question, { optionId });
-  let profile = applyGradedAnswer(access.profile, question, grade.correct, "p", date);
+  const trail: EvidenceEvent[] = [];
+  let profile = applyGradedAnswer(access.profile, question, grade.correct, "p", date, { opt: optionId, into: trail });
   const utme = profile.utme!;
   if (utme.todaySet?.date === date && utme.todaySet.questionIds.includes(questionId)) {
     const day = utme.planDays[date] ?? { assigned: utme.todaySet.questionIds.length, done: 0 };
     profile = { ...profile, utme: { ...utme, planDays: { ...utme.planDays, [date]: { ...day, done: Math.min(day.assigned, day.done + 1) } } } };
   }
   await writeProfile(profile);
+  await logEvidence(access.profileId, trail);
 
   return {
     ok: true,

@@ -13,6 +13,7 @@ import {
   PencilRuler,
   PencilSimpleLine,
   Target,
+  Toolbox,
   User,
   type Icon,
 } from "@phosphor-icons/react";
@@ -34,6 +35,7 @@ export const NAV_ICONS: Record<string, Icon> = {
   PencilRuler,
   Target,
   Certificate,
+  Toolbox,
 };
 
 export function navIcon(name: string): Icon {

@@ -13,7 +13,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!access.ok) return NextResponse.json({ error: access.message }, { status: access.status });
 
   const { id } = await params;
-  const material = getMaterial(access.profileId, id);
+  const material = await getMaterial(access.profileId, id);
   if (!material) return NextResponse.json({ error: "That material was not found." }, { status: 404 });
   if (!material.text.trim()) return NextResponse.json({ error: "Write the study guide first, then ask about it." }, { status: 409 });
 
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (!answer.trim()) {
         send("Sorry, I could not answer that just now. Check that a model is available, then try again.");
       } else {
-        appendChat(profileId, id, [
+        await appendChat(profileId, id, [
           { role: "student", text: question },
           { role: "tutor", text: answer.trim() },
         ]);

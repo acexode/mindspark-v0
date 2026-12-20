@@ -31,7 +31,7 @@ export default async function UtmeHubPage() {
   const frozen = view.state.todaySet?.date === today ? view.state.todaySet : null;
   const preview = frozen ?? (view.targets ? buildToday(access.profile, today) : null);
   const minutes = minutesOn(view.state, today);
-  const running = activeMock(access.profileId);
+  const running = await activeMock(access.profileId);
   const year = view.state.examDate.slice(0, 4);
 
   return (

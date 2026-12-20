@@ -23,7 +23,7 @@ export default async function SsceSubjectPage({ params }: { params: Promise<{ su
 
   const view = subjectView(access.profile, meta);
   const { objective, theory } = meta.exam;
-  const running = activeSsceMock(access.profileId);
+  const running = await activeSsceMock(access.profileId);
   const stats = ssceStateOf(access.profile).lineStats;
   const syllabus = getSsceContent().syllabi.get(meta.subjectId);
   const counts = new Map<string, number>();

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import {
   getLesson,
   getQuestionById,
+  preparedSkillIdsFor,
   getRevisionCard,
   idSlug,
   resolveSubjectSlug,
@@ -17,6 +18,8 @@ import { experienceFor } from "@/lib/domain/student/experience";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DraftBadge } from "@/components/ui/draft-badge";
 import { isDraftContent } from "@/lib/content/availability";
+import { lessonSkills } from "@/lib/domain/skills/catalogue";
+import { skillLevelFor } from "@/lib/domain/skills/levels";
 
 export default async function LessonPage({
   params,
@@ -82,6 +85,14 @@ export default async function LessonPage({
   const prevUnit = unitIndex > 0 ? orderedUnits[unitIndex - 1] : null;
   const nextUnit = unitIndex >= 0 && unitIndex < orderedUnits.length - 1 ? orderedUnits[unitIndex + 1] : null;
   const unitHref = (unit: (typeof orderedUnits)[number]) => `/learn/${subjectSlug}/${topicSlug}/${idSlug(unit.id)}`;
+  const preparedSkills = new Set(preparedSkillIdsFor(subtopic.id));
+  const studyTools = lessonSkills(skillLevelFor(profile)).map((skill) => ({
+    id: skill.id,
+    name: skill.name,
+    icon: skill.icon,
+    href: `${unitHref(subtopic)}/skills/${skill.id}`,
+    ready: preparedSkills.has(skill.id),
+  }));
 
   return (
     <div className="lesson-page" style={{ ["--accent" as string]: subject.accentColor }}>
@@ -96,6 +107,7 @@ export default async function LessonPage({
         fullTutorHref={`/tutor?subtopic=${encodeURIComponent(subtopic.id)}`}
         practiceHref={`/practice/${subjectSlug}/${topicSlug}?subtopic=${idSlug(subtopic.id)}`}
         reviseHref={getRevisionCard(topic.id) ? `/revise/${subjectSlug}/${topicSlug}` : null}
+        studyTools={studyTools}
         catalogueLabel={experienceFor(profile).copy.catalogue}
         breadcrumb={{
           subjectHref: `/library/${subjectSlug}`,

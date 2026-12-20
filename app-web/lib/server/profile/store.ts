@@ -1,38 +1,26 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import { cookies } from "next/headers";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
+import { byMode } from "@/lib/server/db/by-mode";
+import { getDb } from "@/lib/server/db/client";
+import { fileDataDir } from "@/lib/server/db/config";
+import { clearEvidenceFor } from "@/lib/server/evidence/store";
 import { clearMaterialsFor } from "@/lib/server/materials/store";
 import { clearSsceMocksFor } from "@/lib/server/ssce/mock-store";
 import { clearMocksFor } from "@/lib/server/utme/mock-store";
+import { createDbProfileRepo, createFileProfileRepo } from "./profile-repo";
 import { clearTutorKeyFor } from "./tutor-key-store";
 
 /**
- * Development persistence. File-backed so a profile survives dev-server
- * restarts, and keyed by a session cookie so the shape already matches the
- * per-user model the database adapter will use later.
- *
- * Swapping to PostgreSQL means replacing readAll/writeAll only.
+ * The student profile, keyed by a session cookie. Storage is chosen by `MINDSPARK_STORE` (see
+ * lib/server/db/config.ts): JSON in `.dev-data/profiles.json` by default, or a database. Pages and features
+ * only see the functions below, so switching storage never touches them.
  */
-const DATA_DIR = path.join(process.cwd(), ".dev-data");
-const DATA_FILE = path.join(DATA_DIR, "profiles.json");
 const SESSION_COOKIE = "mindspark-session";
 
-type ProfileStore = Record<string, StudentProfile>;
-
-function readAll(): ProfileStore {
-  if (!existsSync(DATA_FILE)) return {};
-  try {
-    return JSON.parse(readFileSync(DATA_FILE, "utf-8")) as ProfileStore;
-  } catch {
-    return {};
-  }
-}
-
-function writeAll(store: ProfileStore): void {
-  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(DATA_FILE, `${JSON.stringify(store, null, 2)}\n`);
-}
+const repo = byMode({
+  file: () => createFileProfileRepo(fileDataDir),
+  db: () => createDbProfileRepo(getDb),
+});
 
 const SESSION_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -46,50 +34,55 @@ async function getSessionId(): Promise<string | null> {
   return jar.get(SESSION_COOKIE)?.value ?? null;
 }
 
+/** Fills fields added after a profile was first saved, so older profiles read like new ones. */
+function withDefaults(profile: StudentProfile): StudentProfile {
+  return {
+    ...DEFAULT_STUDENT_PROFILE,
+    ...profile,
+    topicPracticeBest: profile.topicPracticeBest ?? {},
+    answeredQuestionIds: profile.answeredQuestionIds ?? {},
+    visitedSubtopicIds: profile.visitedSubtopicIds ?? {},
+    studyMinutes: profile.studyMinutes ?? {},
+    lastStudiedAt: profile.lastStudiedAt ?? {},
+    activity: profile.activity ?? {},
+  };
+}
+
 /** Server Components cannot set cookies, so reads never create a session. */
 export async function readProfile(): Promise<StudentProfile | null> {
   const sessionId = await getSessionId();
   if (!sessionId) return null;
-  const profile = readAll()[sessionId];
-  return profile
-    ? {
-        ...DEFAULT_STUDENT_PROFILE,
-        ...profile,
-        topicPracticeBest: profile.topicPracticeBest ?? {},
-        answeredQuestionIds: profile.answeredQuestionIds ?? {},
-        visitedSubtopicIds: profile.visitedSubtopicIds ?? {},
-        studyMinutes: profile.studyMinutes ?? {},
-        lastStudiedAt: profile.lastStudiedAt ?? {},
-        activity: profile.activity ?? {},
-      }
-    : null;
+  const profile = await repo().get(sessionId);
+  return profile ? withDefaults(profile) : null;
 }
 
 export async function readProfileOrDefault(): Promise<StudentProfile> {
   return (await readProfile()) ?? { ...DEFAULT_STUDENT_PROFILE };
 }
 
-/** Only callable from Server Actions and Route Handlers, which may set cookies. */
-export async function writeProfile(profile: StudentProfile): Promise<StudentProfile> {
+async function ensureSessionId(): Promise<string> {
   const jar = await cookies();
   let sessionId = jar.get(SESSION_COOKIE)?.value;
-
   if (!sessionId) {
     sessionId = crypto.randomUUID();
     jar.set(SESSION_COOKIE, sessionId, SESSION_COOKIE_OPTIONS);
   }
+  return sessionId;
+}
 
-  const store = readAll();
-  store[sessionId] = profile;
-  writeAll(store);
+/** Only callable from Server Actions and Route Handlers, which may set cookies. */
+export async function writeProfile(profile: StudentProfile): Promise<StudentProfile> {
+  const sessionId = await ensureSessionId();
+  await repo().put(sessionId, profile);
   return profile;
 }
 
+/** Read-change-write as one unit, so two requests from the same student cannot overwrite each other's change. */
 export async function updateProfile(
   updater: (current: StudentProfile) => StudentProfile,
 ): Promise<StudentProfile> {
-  const current = (await readProfile()) ?? { ...DEFAULT_STUDENT_PROFILE };
-  return writeProfile(updater(current));
+  const sessionId = await ensureSessionId();
+  return repo().update(sessionId, (current) => updater(current ? withDefaults(current) : { ...DEFAULT_STUDENT_PROFILE }));
 }
 
 /** The profile session the request belongs to, if any. Accounts point at one of these. */
@@ -110,28 +103,25 @@ export async function endSession(): Promise<void> {
 }
 
 /** Reads a profile by id, for the moment before the cookie points at it. */
-export function readProfileById(sessionId: string): StudentProfile | null {
-  const profile = readAll()[sessionId];
+export async function readProfileById(sessionId: string): Promise<StudentProfile | null> {
+  const profile = await repo().get(sessionId);
   return profile ? { ...DEFAULT_STUDENT_PROFILE, ...profile } : null;
 }
 
 /** Writes a profile under an explicit id (sign-up creates it before the cookie exists). */
-export function writeProfileById(sessionId: string, profile: StudentProfile): void {
-  const store = readAll();
-  store[sessionId] = profile;
-  writeAll(store);
+export async function writeProfileById(sessionId: string, profile: StudentProfile): Promise<void> {
+  await repo().put(sessionId, profile);
 }
 
 export async function resetProfile(): Promise<void> {
   const jar = await cookies();
   const sessionId = jar.get(SESSION_COOKIE)?.value;
   if (!sessionId) return;
-  const store = readAll();
-  delete store[sessionId];
-  writeAll(store);
-  clearTutorKeyFor(sessionId); // a reset student must not leave their key behind
-  clearMaterialsFor(sessionId); // ...or their documents
-  clearMocksFor(sessionId); // ...or their mock exams
-  clearSsceMocksFor(sessionId);
+  await repo().remove(sessionId);
+  await clearTutorKeyFor(sessionId); // a reset student must not leave their key behind
+  await clearMaterialsFor(sessionId); // ...or their documents
+  await clearMocksFor(sessionId); // ...or their mock exams
+  await clearSsceMocksFor(sessionId);
+  await clearEvidenceFor(sessionId); // ...or their learning history
   jar.delete(SESSION_COOKIE);
 }

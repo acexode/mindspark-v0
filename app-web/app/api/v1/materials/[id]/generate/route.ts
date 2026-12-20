@@ -16,7 +16,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!access.ok) return NextResponse.json({ error: access.message }, { status: access.status });
 
   const { id } = await params;
-  const material = getMaterial(access.profileId, id);
+  const material = await getMaterial(access.profileId, id);
   if (!material) return NextResponse.json({ error: "That material was not found." }, { status: 404 });
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       try {
         if (reference) emit({ type: "info", text: `Built from your course content: ${reference.from}.` });
         const result = await runMaterialTask({ title: material.title, text: material.text, topic: material.topic, reference: reference?.text, task, providers, emit });
-        if (result.explanation !== undefined || result.questions !== undefined || result.guide !== undefined) saveOutputs(profileId, id, result);
+        if (result.explanation !== undefined || result.questions !== undefined || result.guide !== undefined) await saveOutputs(profileId, id, result);
       } catch (error) {
         console.warn("[study-lab] run failed", error instanceof Error ? error.message : error);
         emit({ type: "error", message: "Something went wrong while working on that. Try again." });

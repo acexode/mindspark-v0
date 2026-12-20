@@ -27,16 +27,16 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
   if (Object.keys(errors).length > 0) return { errors, values };
 
   const email = normaliseEmail(input.email);
-  if (findAccount(email)) return { errors: { email: "That email already has an account. Log in instead." }, values };
+  if (await findAccount(email)) return { errors: { email: "That email already has an account. Log in instead." }, values };
   if (!isAccountLevel(input.level)) return { errors: { level: "Choose how you study." }, values };
 
   // Progress made as a guest on this browser carries over, unless that profile already belongs to someone else.
   const existingId = await currentSessionId();
-  const adoptedId = existingId && !accountForProfile(existingId) ? existingId : null;
+  const adoptedId = existingId && !(await accountForProfile(existingId)) ? existingId : null;
   const profileId = adoptedId ?? crypto.randomUUID();
-  const base = (adoptedId ? readProfileById(adoptedId) : null) ?? { ...DEFAULT_STUDENT_PROFILE };
+  const base = (adoptedId ? await readProfileById(adoptedId) : null) ?? { ...DEFAULT_STUDENT_PROFILE };
 
-  writeProfileById(profileId, {
+  await writeProfileById(profileId, {
     ...base,
     preferredName: input.name.trim(),
     // Only a profile that has not been onboarded takes its level from sign-up; otherwise the student's real setup wins.
@@ -44,7 +44,7 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
       ? {}
       : { educationLevel: input.level, classLevel: input.level === "undergraduate" ? "Year1" : DEFAULT_STUDENT_PROFILE.classLevel }),
   });
-  createAccount({ email, name: input.name.trim(), password: input.password, profileId });
+  await createAccount({ email, name: input.name.trim(), password: input.password, profileId });
   await startSession(profileId);
   redirect(base.onboarded ? "/home" : "/onboarding");
 }
@@ -79,7 +79,7 @@ export async function logIn(_previous: AuthState, formData: FormData): Promise<A
     return { errors: { form: "Too many attempts. Wait a few minutes and try again." }, values };
   }
 
-  const account = checkLogin(email, password);
+  const account = await checkLogin(email, password);
   if (!account) {
     recordFailure(email);
     // One message for "no such account" and "wrong password", so the form cannot be used to find out who has an account.
@@ -88,7 +88,7 @@ export async function logIn(_previous: AuthState, formData: FormData): Promise<A
 
   failures.delete(email);
   await startSession(account.profileId);
-  redirect(readProfileById(account.profileId)?.onboarded ? "/home" : "/onboarding");
+  redirect((await readProfileById(account.profileId))?.onboarded ? "/home" : "/onboarding");
 }
 
 export async function logOut(): Promise<void> {
