@@ -5,6 +5,8 @@ import { validateSsce } from "./ssce";
 import { validateUtme } from "./utme";
 import { validateRevisionCards } from "./revision-validate";
 import { validatePreparedSkills } from "./skills-validate";
+import { validateMisconceptions } from "./misconception-validate";
+import { validatePrerequisites } from "./prerequisite-validate";
 
 export interface ValidationIssue {
   severity: "error" | "warning";
@@ -84,6 +86,9 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
 
       if (!topic.id.startsWith(`${subject.id}.`)) {
         issues.push({ severity: "error", scope: topic.id, message: `Topic id must be namespaced under ${subject.id}` });
+      }
+      if (topic.id === `${subject.id}.mc`) {
+        issues.push({ severity: "error", scope: topic.id, message: "Topic slug \"mc\" is reserved for misconception ids" });
       }
 
       for (const subtopic of topic.subtopics) {
@@ -172,9 +177,11 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 
-  for (const issue of [...validateRevisionCards(index), ...validatePreparedSkills(index)]) {
+  for (const issue of [...validateRevisionCards(index), ...validatePreparedSkills(index), ...validateMisconceptions(index)]) {
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
+
+  issues.push(...validatePrerequisites(index));
 
   if (options.enforceTiers) {
     for (const requirement of TIER_REQUIREMENTS) {
