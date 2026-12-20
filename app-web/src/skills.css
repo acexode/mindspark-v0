@@ -157,7 +157,7 @@
 .ns-point[data-emphasis="underline"] .ns-point__text {
   text-decoration: underline; text-decoration-color: var(--pen-red); text-decoration-thickness: 2px; text-underline-offset: 0.24em; text-decoration-skip-ink: none;
 }
-.ns-point[data-emphasis="circle"] .ns-point__text { display: inline-block; padding: 0.1em 0.8em 0.2em 0.65em; margin: 0.2em 0 0.25em -0.65em; }
+.ns-point[data-emphasis="circle"] .ns-point__text { display: inline-block; padding: 0.1em 0.8em 0.2em 0.65em; margin: 0.55em 0 0.3em -0.65em; } /* room above, so the loop never crosses the line before */
 .pen-loop { position: absolute; inset: -0.15em -0.25em -0.2em -0.2em; width: calc(100% + 0.45em); height: calc(100% + 0.35em); color: var(--pen-red); overflow: visible; pointer-events: none; }
 
 /* Formulas: boxed in blue pen, the KaTeX in ink. */
@@ -270,7 +270,8 @@ button.sn-note:active { transform: rotate(0deg) translateY(-1px); }
 .sn-note__text { overflow-wrap: anywhere; }
 .sn-note__text strong { font-weight: 400; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; text-decoration-color: color-mix(in srgb, var(--note-ink) 55%, transparent); }
 .sn-frame[data-font="clear"] .sn-note__text strong, [data-dyslexia="on"] .sn-note__text strong { font-weight: 700; text-decoration: none; }
-.sn-note .katex { font-size: 0.86em; }
+/* A formula on a note never breaks across lines: "ax² +" on one line and "bx + c = 0" on the next reads as two things. */
+.sn-note .katex { font-size: 0.86em; white-space: nowrap; }
 .sn-note__back { margin-top: auto; padding-top: var(--sp-3); border-top: 1px dashed color-mix(in srgb, var(--note-ink) 30%, transparent); font-size: 0.8em; }
 
 .sn-frame[data-font="clear"] .sn-note { font: 500 var(--fs-md)/1.45 var(--font-read); }
@@ -466,23 +467,14 @@ button.sn-note:active { transform: rotate(0deg) translateY(-1px); }
 @media print {
   @page { size: A4; margin: 12mm 12mm 14mm; }
 
-  html:has(.sk-page) {
-    --bg: #fff; --surface: #fff; --surface-2: #fff; --line: #c9ced8; --line-strong: #6b7385;
-    --text: #000; --text-2: #1a1f2b; --text-muted: #4a5263; --mix-base: #fff; --mix-deep: #000; --subj-mix-shade: 62%;
-    --paper-sheet: #fff; --paper-band: #fff; --paper-rule: #dfe7f1; --paper-grid: #e6ecf3; --paper-margin: #f0c2bf;
-    --pen-ink: #111a3d; --pen-blue: #1f3d9c; --pen-red: #b1342b;
-    --highlighter-1: rgba(255, 214, 0, .45); --highlighter-2: rgba(96, 222, 120, .35);
-    --text-scale: 1;
-    print-color-adjust: exact; -webkit-print-color-adjust: exact;
-  }
-  html:has(.sk-page) body { background: #fff; }
+  html:has(.sk-page) body { background: var(--bg); }
   html:has(.sk-page) .sidebar-slot,
   html:has(.sk-page) .topbar,
   html:has(.sk-page) .tab-bar,
   html:has(.sk-page) .menu-sheet,
   html:has(.sk-page) .tutor-launcher,
   .sk-page .no-print { display: none !important; }
-  html:has(.sk-page) .app-shell, html:has(.sk-page) .app-main { display: block; min-height: 0; background: #fff; }
+  html:has(.sk-page) .app-shell, html:has(.sk-page) .app-main { display: block; min-height: 0; background: var(--bg); }
   html:has(.sk-page) .app-content { padding: 0; }
 
   .sk-page { padding: 0; max-width: none; margin: 0; }
