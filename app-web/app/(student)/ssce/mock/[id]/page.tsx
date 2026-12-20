@@ -13,7 +13,7 @@ export default async function SsceMockPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const access = await ssceAccess();
   if (!access.ok) redirect("/ssce");
-  const session = getSsceMock(access.profileId, id);
+  const session = await getSsceMock(access.profileId, id);
   if (!session) notFound();
   if (session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) redirect(`/ssce/mock/${id}/review`);
 

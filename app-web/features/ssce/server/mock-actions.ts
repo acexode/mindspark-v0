@@ -20,7 +20,7 @@ export type StartResult = { ok: true; id: string } | { ok: false; message: strin
 export async function startSsceMock(subjectId: string): Promise<StartResult> {
   const access = await ssceAccess();
   if (!access.ok) return { ok: false, message: access.message };
-  const running = activeSsceMock(access.profileId);
+  const running = await activeSsceMock(access.profileId);
   if (running) return { ok: true, id: running.id };
 
   const content = getSsceContent();
@@ -42,7 +42,7 @@ export async function startSsceMock(subjectId: string): Promise<StartResult> {
   const now = new Date();
   // A short bank gives a shorter paper; its time shrinks in proportion so the pace stays the exam's.
   const minutes = Math.max(5, Math.round((subject.objective.minutes * paper.questionIds.length) / subject.objective.questionCount));
-  saveSsceMock(access.profileId, {
+  await saveSsceMock(access.profileId, {
     id,
     kind: "objective",
     sections: [{ subjectId, questionIds: paper.questionIds }],
@@ -65,10 +65,10 @@ function acceptAnswers(session: SsceMockSession, answers: Record<string, string>
 export async function saveSsceMockProgress(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean }> {
   const access = await ssceAccess();
   if (!access.ok) return { ok: false };
-  const session = getSsceMock(access.profileId, id);
+  const session = await getSsceMock(access.profileId, id);
   if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
   acceptAnswers(session, answers, flagged);
-  saveSsceMock(access.profileId, session);
+  await saveSsceMock(access.profileId, session);
   return { ok: true };
 }
 
@@ -76,7 +76,7 @@ export async function saveSsceMockProgress(id: string, answers: Record<string, s
 export async function submitSsceMock(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
   const access = await ssceAccess();
   if (!access.ok) return { ok: false, message: access.message };
-  const session = getSsceMock(access.profileId, id);
+  const session = await getSsceMock(access.profileId, id);
   if (!session) return { ok: false, message: "Mock not found." };
   if (session.submittedAt) return { ok: true };
 
@@ -96,7 +96,7 @@ export async function submitSsceMock(id: string, answers: Record<string, string>
   }
   session.marks = marks;
   session.submittedAt = new Date(now).toISOString();
-  saveSsceMock(access.profileId, session);
+  await saveSsceMock(access.profileId, session);
 
   const section = session.sections[0];
   const summary: SsceMockSummary = {

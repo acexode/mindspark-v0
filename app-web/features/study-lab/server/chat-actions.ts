@@ -8,6 +8,6 @@ import { clearChat } from "@/lib/server/materials/store";
 export async function clearChatAction(materialId: string): Promise<void> {
   const access = await studyLabAccess();
   if (!access.ok) return;
-  clearChat(access.profileId, materialId);
+  await clearChat(access.profileId, materialId);
   revalidatePath(`/study-lab/${materialId}`);
 }

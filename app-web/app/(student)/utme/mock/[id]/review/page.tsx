@@ -16,7 +16,7 @@ export default async function MockReviewPage({ params, searchParams }: { params:
   const [{ id }, { show }] = await Promise.all([params, searchParams]);
   const access = await utmeAccess();
   if (!access.ok) redirect("/utme");
-  const session = getMock(access.profileId, id);
+  const session = await getMock(access.profileId, id);
   if (!session) notFound();
   if (!session.submittedAt || !session.marks) return <AutoSubmit id={id} />;
 

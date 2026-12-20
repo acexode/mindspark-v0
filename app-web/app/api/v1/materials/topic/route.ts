@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Check the topic and try again." }, { status: 400 });
 
   const spec = { ...parsed.data, audience: await studentAudience() };
-  const created = createMaterial(access.profileId, {
+  const created = await createMaterial(access.profileId, {
     title: topicTitle(spec.topic).slice(0, 120),
     source: "topic",
     text: "",

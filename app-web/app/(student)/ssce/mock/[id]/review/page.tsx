@@ -23,7 +23,7 @@ export default async function SsceReviewPage({ params, searchParams }: { params:
   const [{ id }, { show }] = await Promise.all([params, searchParams]);
   const access = await ssceAccess();
   if (!access.ok) redirect("/ssce");
-  const session = getSsceMock(access.profileId, id);
+  const session = await getSsceMock(access.profileId, id);
   if (!session) notFound();
   if (!session.submittedAt || !session.marks) return <AutoSubmit id={id} submit={submitSsceMock} />;
 
