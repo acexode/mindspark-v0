@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
+import { currentProfileId, ensureProfileId, signOut } from "@/lib/server/auth";
 import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
@@ -11,28 +11,18 @@ import { createDbProfileRepo, createFileProfileRepo } from "./profile-repo";
 import { clearTutorKeyFor } from "./tutor-key-store";
 
 /**
- * The student profile, keyed by a session cookie. Storage is chosen by `MINDSPARK_STORE` (see
+ * The student profile. Which profile a request works on is decided by lib/server/auth (the signed-in account's
+ * profile, or a guest's); this module never reads a cookie itself. Storage is chosen by `MINDSPARK_STORE` (see
  * lib/server/db/config.ts): JSON in `.dev-data/profiles.json` by default, or a database. Pages and features
- * only see the functions below, so switching storage never touches them.
+ * only see the functions below, so switching storage or sign-in never touches them.
  */
-const SESSION_COOKIE = "mindspark-session";
 
 const repo = byMode({
   file: () => createFileProfileRepo(fileDataDir),
   db: () => createDbProfileRepo(getDb),
 });
 
-const SESSION_COOKIE_OPTIONS = {
-  httpOnly: true,
-  sameSite: "lax" as const,
-  path: "/",
-  maxAge: 60 * 60 * 24 * 365,
-};
-
-async function getSessionId(): Promise<string | null> {
-  const jar = await cookies();
-  return jar.get(SESSION_COOKIE)?.value ?? null;
-}
+const getSessionId = currentProfileId;
 
 /** Fills fields added after a profile was first saved, so older profiles read like new ones. */
 function withDefaults(profile: StudentProfile): StudentProfile {
@@ -60,15 +50,7 @@ export async function readProfileOrDefault(): Promise<StudentProfile> {
   return (await readProfile()) ?? { ...DEFAULT_STUDENT_PROFILE };
 }
 
-async function ensureSessionId(): Promise<string> {
-  const jar = await cookies();
-  let sessionId = jar.get(SESSION_COOKIE)?.value;
-  if (!sessionId) {
-    sessionId = crypto.randomUUID();
-    jar.set(SESSION_COOKIE, sessionId, SESSION_COOKIE_OPTIONS);
-  }
-  return sessionId;
-}
+const ensureSessionId = ensureProfileId;
 
 /** Only callable from Server Actions and Route Handlers, which may set cookies. */
 export async function writeProfile(profile: StudentProfile): Promise<StudentProfile> {
@@ -85,21 +67,9 @@ export async function updateProfile(
   return repo().update(sessionId, (current) => updater(current ? withDefaults(current) : { ...DEFAULT_STUDENT_PROFILE }));
 }
 
-/** The profile session the request belongs to, if any. Accounts point at one of these. */
+/** The profile id the request belongs to, if any (the name predates accounts: it is the profile id). */
 export async function currentSessionId(): Promise<string | null> {
   return getSessionId();
-}
-
-/** Makes this browser the owner of a profile (logging in, or signing up). Server Actions and Route Handlers only. */
-export async function startSession(sessionId: string): Promise<void> {
-  const jar = await cookies();
-  jar.set(SESSION_COOKIE, sessionId, SESSION_COOKIE_OPTIONS);
-}
-
-/** Logs out: the browser forgets the profile, but the profile itself stays for the next log-in. */
-export async function endSession(): Promise<void> {
-  const jar = await cookies();
-  jar.delete(SESSION_COOKIE);
 }
 
 /** Reads a profile by id, for the moment before the cookie points at it. */
@@ -114,8 +84,7 @@ export async function writeProfileById(sessionId: string, profile: StudentProfil
 }
 
 export async function resetProfile(): Promise<void> {
-  const jar = await cookies();
-  const sessionId = jar.get(SESSION_COOKIE)?.value;
+  const sessionId = await getSessionId();
   if (!sessionId) return;
   await repo().remove(sessionId);
   await clearTutorKeyFor(sessionId); // a reset student must not leave their key behind
@@ -123,5 +92,5 @@ export async function resetProfile(): Promise<void> {
   await clearMocksFor(sessionId); // ...or their mock exams
   await clearSsceMocksFor(sessionId);
   await clearEvidenceFor(sessionId); // ...or their learning history
-  jar.delete(SESSION_COOKIE);
+  await signOut(); // the browser starts again from nothing, as before
 }

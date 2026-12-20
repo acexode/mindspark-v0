@@ -1,5 +1,7 @@
-import { sql } from "drizzle-orm";
-import { bigint, check, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, index, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { authAccounts, authLockouts, authRateLimits, authSessions, authUsers, authVerifications } from "./auth-schema";
+
+export * from "./auth-schema";
 
 /**
  * One Postgres schema for every run mode: Neon when hosted, PGlite (Postgres in WebAssembly, one folder) on a
@@ -22,44 +24,6 @@ export const profiles = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("profiles_updated_at_idx").on(t.updatedAt)],
-);
-
-/**
- * Sign-in identities. Today: email plus a scrypt hash, pointing at one profile. `username` is reserved for
- * secondary students (sign in with a username, recovery through a parent or school); it is unused until auth lands.
- */
-export const accounts = pgTable(
-  "accounts",
-  {
-    id: text("id").primaryKey(),
-    profileId: text("profile_id").notNull(),
-    name: text("name").notNull(),
-    email: text("email"),
-    username: text("username"),
-    passwordHash: text("password_hash").notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    uniqueIndex("accounts_email_idx").on(t.email),
-    uniqueIndex("accounts_username_idx").on(t.username),
-    index("accounts_profile_id_idx").on(t.profileId),
-    check("accounts_identifier_present", sql`${t.email} is not null or ${t.username} is not null`),
-  ],
-);
-
-/** Placeholder for app-owned sessions (see docs/database-design.md). Nothing reads or writes it yet. */
-export const authSessions = pgTable(
-  "auth_sessions",
-  {
-    /** Store a hash of the session token here, never the token itself. */
-    id: text("id").primaryKey(),
-    accountId: text("account_id").notNull(),
-    profileId: text("profile_id").notNull(),
-    createdAt: createdAt(),
-    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "string" }).notNull(),
-    userAgent: text("user_agent"),
-  },
-  (t) => [index("auth_sessions_account_idx").on(t.accountId), index("auth_sessions_expires_idx").on(t.expiresAt)],
 );
 
 /** Timed exam sessions (UTME, SSCE). `store` is the mock store's name, e.g. "utme-mocks". */
@@ -117,5 +81,17 @@ export const evidenceEvents = pgTable(
   (t) => [index("evidence_profile_at_idx").on(t.profileId, t.at), index("evidence_kind_idx").on(t.profileId, t.kind)],
 );
 
-export const schema = { profiles, accounts, authSessions, mockSessions, materials, tutorKeys, evidenceEvents };
+export const schema = {
+  profiles,
+  authUsers,
+  authSessions,
+  authAccounts,
+  authVerifications,
+  authRateLimits,
+  authLockouts,
+  mockSessions,
+  materials,
+  tutorKeys,
+  evidenceEvents,
+};
 export type Schema = typeof schema;

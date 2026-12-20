@@ -1,22 +1,42 @@
 /** Pure sign-up and log-in rules, shared by the forms (instant hints) and the server actions (the authority). */
+import { isCommonPassword } from "./common-passwords";
 
 export type AccountLevel = "secondary" | "undergraduate";
 
+/** How someone signs in: secondary students with a username (many have no email), university students with email. */
+export type SignInKind = "username" | "email";
+
 export interface SignUpInput {
   name: string;
-  email: string;
-  password: string;
   level: string;
+  /** Read when the level is secondary. */
+  username?: string;
+  /** Read when the level is undergraduate. */
+  email?: string;
+  password: string;
   terms: boolean;
 }
 
-export type SignUpField = "name" | "email" | "password" | "level" | "terms";
+export type SignUpField = "name" | "username" | "email" | "password" | "level" | "terms";
 export type SignUpErrors = Partial<Record<SignUpField, string>>;
 
 export const MIN_PASSWORD_LENGTH = 8;
+/** Long passphrases are welcome; this only stops absurd inputs from costing hashing time. */
+export const MAX_PASSWORD_LENGTH = 128;
+export const MIN_USERNAME_LENGTH = 3;
+export const MAX_USERNAME_LENGTH = 30;
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const USERNAME = /^[a-z0-9._]+$/;
+/** Our never-mailed placeholder addresses use this domain; nobody may sign up with one. */
+const RESERVED_EMAIL = /\.invalid$/;
 
 export function normaliseEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/** Usernames are case-blind: "Ada.Obi" and "ada.obi" are the same person. */
+export function normaliseUsername(value: string): string {
   return value.trim().toLowerCase();
 }
 
@@ -24,12 +44,57 @@ export function isAccountLevel(value: string): value is AccountLevel {
   return value === "secondary" || value === "undergraduate";
 }
 
+export function signInKindFor(level: AccountLevel): SignInKind {
+  return level === "secondary" ? "username" : "email";
+}
+
+/** A log-in field may hold either; an @ means an email. */
+export function signInKindOf(identifier: string): SignInKind {
+  return identifier.includes("@") ? "email" : "username";
+}
+
+export function usernameError(raw: string): string | undefined {
+  const username = normaliseUsername(raw);
+  if (username.length === 0) return "Choose a username. You will use it to log in.";
+  if (username.length < MIN_USERNAME_LENGTH || username.length > MAX_USERNAME_LENGTH) {
+    return `Use ${MIN_USERNAME_LENGTH} to ${MAX_USERNAME_LENGTH} letters or numbers.`;
+  }
+  if (!USERNAME.test(username)) return "Use only letters, numbers, dots and underscores. No spaces.";
+  return undefined;
+}
+
+export function emailError(raw: string): string | undefined {
+  const email = normaliseEmail(raw);
+  if (!EMAIL.test(email) || RESERVED_EMAIL.test(email)) return "Enter a valid email address.";
+  return undefined;
+}
+
+/** Length and the common-password list are the only rules: no "add a symbol" puzzles. */
+export function passwordError(password: string, identifier?: string): string | undefined {
+  if (password.length < MIN_PASSWORD_LENGTH) return `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+  if (password.length > MAX_PASSWORD_LENGTH) return `Use at most ${MAX_PASSWORD_LENGTH} characters.`;
+  if (isCommonPassword(password)) return "That password is too easy to guess. Try a short phrase you will remember.";
+  if (identifier && password.trim().toLowerCase() === identifier.trim().toLowerCase()) {
+    return "Don't use your username as your password.";
+  }
+  return undefined;
+}
+
 export function validateSignUp(input: SignUpInput): SignUpErrors {
   const errors: SignUpErrors = {};
   if (input.name.trim().length < 2) errors.name = "Enter the name you want us to call you.";
-  if (!EMAIL.test(normaliseEmail(input.email))) errors.email = "Enter a valid email address.";
-  if (input.password.length < MIN_PASSWORD_LENGTH) errors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
-  if (!isAccountLevel(input.level)) errors.level = "Choose how you study.";
+  if (!isAccountLevel(input.level)) {
+    errors.level = "Choose how you study.";
+  } else if (input.level === "secondary") {
+    const problem = usernameError(input.username ?? "");
+    if (problem) errors.username = problem;
+  } else {
+    const problem = emailError(input.email ?? "");
+    if (problem) errors.email = problem;
+  }
+  const identifier = input.level === "secondary" ? input.username : undefined;
+  const password = passwordError(input.password, identifier);
+  if (password) errors.password = password;
   if (!input.terms) errors.terms = "Please accept the terms to continue.";
   return errors;
 }
