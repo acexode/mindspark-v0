@@ -34,6 +34,8 @@ Never leave a subtopic with questions but no lesson if you can avoid it. A subto
 ```
 content/subjects/<subject-dir>/
   subject.json
+  misconceptions.json               # optional: the subject's misconception catalogue (§8c)
+  prerequisites.review.json         # optional: reasons for prerequisites; a review sidecar, never loaded
   topics/
     <topic-slug>/
       <subtopic-slug>.lesson.json
@@ -56,8 +58,9 @@ content/subjects/<subject-dir>/
 | Lesson | `{subtopicId}.lesson` | `sec.biology.cell-biology.cell-structure.lesson` |
 | Question | `{subtopicId}.q{nnn}` | `sec.biology.cell-biology.cell-structure.q001` |
 | Revision card | `{topicId}.revision` | `sec.biology.cell-biology.revision` |
+| Misconception | `{subjectId}.mc.{slug}` | `sec.mathematics.mc.square-of-sum-as-sum-of-squares` |
 
-`level` is `sec` (secondary) or `ug` (undergraduate). Slugs are lowercase, hyphen-separated, letters and digits only. Question numbers are zero-padded to three digits.
+`level` is `sec` (secondary) or `ug` (undergraduate). `mc` is reserved: no topic may use it as its slug. Slugs are lowercase, hyphen-separated, letters and digits only. Question numbers are zero-padded to three digits.
 
 ---
 
@@ -121,7 +124,7 @@ The authoritative schema is `lib/content/schema.ts`. When in doubt, read it.
 
 - `accentColor` must be a six-digit hex code. Pick a colour that suits the subject and differs from sibling subjects.
 - `icon` must be a valid Phosphor icon name (e.g. `Plant`, `Atom`, `Flask`, `BookOpen`, `Scales`, `ChartLine`, `MathOperations`, `Code`).
-- `prerequisites` reference **subtopic IDs that exist** — within this subject or another already-published one. An unresolvable prerequisite fails validation. Leave the array empty when unsure.
+- `prerequisites` reference **subtopic IDs that exist** — within this subject or another subject **at the same level** (Physics `motion` may need Mathematics `graphs`; a `ug` subtopic may not need a `sec` one). An unresolvable prerequisite, a cross-level one or a cycle fails validation. List the closest direct needs, not everything upstream, and at most four. Every subtopic after the first in its topic should list at least one; `content:validate` warns (does not fail) when one does not, and `content:report` shows the coverage per subject. Keep a one-line reason for each in `<subject-dir>/prerequisites.review.json` (`{ subjectId, subtopics: [{ subtopicId, prerequisites: [{ id, status, reason }] }] }`), which reviewers read and the app ignores.
 - `order` starts at 1 and follows the teaching sequence.
 
 ---
@@ -225,6 +228,8 @@ Include **at least one `check` block** in every lesson, referencing a real quest
 - **`difficulty`**: `1` recall/straightforward, `2` application, `3` multi-step or analytical. Aim for roughly 30% / 50% / 20%.
 - **`explanation`**: minimum 20 characters, but write 2–3 sentences. Explain the reasoning, not just the answer.
 - **`distractorRationale`**: strongly encouraged on `mcq`. Map each wrong option id to the specific error that would produce it.
+- **`optionMisconceptions`** (optional): wrong option id → misconception id from the subject's `misconceptions.json` (§8c), e.g. `{ "b": "sec.mathematics.mc.square-of-sum-as-sum-of-squares" }`. Map an option only when its rationale clearly shows that misconception; leave the rest out. Never map the correct option. Like the answer key, it is stripped by `toPublicQuestion()` and never reaches the browser before grading.
+- **`misconceptionTags`** are free-text authoring notes. They are not used for detection; use `optionMisconceptions` for that.
 - **`examMeta.style`**: use `"exam-pattern"` for questions you author. Use `"past-paper"` only for verbatim transcriptions from a real paper you were given.
 - **`examMeta.board`**: `WAEC`, `NECO`, `JAMB`, `NERDC` or `internal`. Spread these across the bank realistically.
 - **No duplicate stems** within a subtopic.
@@ -327,6 +332,38 @@ File: `topics/<topic-slug>/skills/<subtopic-slug>.<skill-id>.json`. Schema: `lib
 **Card set** (`kind: "cards"`, skill `sticky-notes`): `title` and 6–12 `cards` of `{ id: "c1"…, front, tag?, colour?, sourceRef }`. `front` is at most 25 words (each `$…$` counts as one), one idea per note. `tag` is `definition`, `formula`, `fact`, `tip`, `warning` (shown as "Watch out") or `mnemonic`; `colour` 1–6 picks the note colour (1 yellow, 2 pink, 3 blue, 4 green, 5 orange, 6 lilac), defaulting by tag. Include one `warning` drawn from the lesson's warning or exam-tip callouts where there is one.
 
 All maths must render in KaTeX. `provenance.verified` stays `false` until a teacher has checked the output.
+
+---
+
+## 8c. Misconception catalogue
+
+One file per subject: `content/subjects/<subject-dir>/misconceptions.json`. Schema: `lib/content/misconception-schema.ts`. Reference: `content/subjects/mathematics/misconceptions.json`.
+
+```jsonc
+{
+  "subjectId": "sec.mathematics",
+  "misconceptions": [
+    {
+      "id": "sec.mathematics.mc.square-of-sum-as-sum-of-squares",
+      "name": "Squaring a sum term by term",                      // ≤80 chars, for teachers and reports
+      "description": "Treats $(a+b)^2$ as $a^2+b^2$, losing the middle term.",   // for teachers
+      "studentWording": "You sometimes square each term in a bracket separately, so the middle term is lost.",
+      "subtopicIds": ["sec.mathematics.indices-and-logarithms.surds"],
+      "remedy": {
+        "lessonIds": ["sec.mathematics.indices-and-logarithms.surds.lesson"],
+        "probeQuestionIds": ["sec.mathematics.indices-and-logarithms.surds.q008"]
+      }
+    }
+  ]
+}
+```
+
+- A misconception is a specific, recurring wrong belief or procedure ("adds the numbers under the root signs"), never "careless error" or "misread the question". Aim for 30–80 per subject, each backed by several mapped options.
+- `studentWording` is one kind, second-person sentence, starting "You sometimes …". It is shown to the student, so no blame.
+- `subtopicIds`: every subtopic whose questions map an option to it. A question's mapping is rejected if its subtopic is not listed here.
+- `remedy.lessonIds` point at whole lessons: lesson blocks have no stable ids (they are an ordered array), so a block reference would break when a block is added.
+- `remedy.probeQuestionIds`: up to three existing bank questions with a wrong option mapped to this misconception, from the listed subtopics. Reuse the bank; write new probe questions only where fewer than three exist, marked `style: "exam-pattern"`.
+- `content:validate` checks: the id grammar and namespace, that every subtopic, lesson and probe exists, that probes belong to a listed subtopic and map to the misconception, and that every `optionMisconceptions` value is in the same subject's catalogue, names a real option, and is never the correct one.
 
 ---
 

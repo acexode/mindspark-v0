@@ -172,6 +172,8 @@ Full contract: [docs/content-authoring-guide.md](docs/content-authoring-guide.md
 - ID grammar is strict and regex-enforced: `{level}.{subject}.{topic}.{subtopic}` etc., where `level` is `sec` or `ug`. See `docs/content-authoring-guide.md` §4 for the full table.
 - Write `subject.json` (full topic/subtopic tree) before any lesson file, so the app stays browsable.
 - Every question needs a real `explanation` (validator-enforced, not a restatement of the answer).
+- Misconceptions: `<subject>/misconceptions.json` (ids `{level}.{subject}.mc.{slug}`, schema `lib/content/misconception-schema.ts`, guide §8c). Questions map wrong options to them with `optionMisconceptions`, an answer-key field stripped by `toPublicQuestion()`. Mathematics is the pilot; the free-text `misconceptionTags` are not used for detection.
+- Prerequisites may cross subjects at the same level, never levels; cycles fail validation, and a later subtopic with none is a warning (coverage in `content:report`). Reasons live in the unloaded sidecar `<subject>/prerequisites.review.json`.
 - After writing content, run `npm run content:validate` and fix errors immediately.
 
 ## Drafting studio
