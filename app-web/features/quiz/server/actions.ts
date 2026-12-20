@@ -6,6 +6,7 @@ import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
 import { recordInNotebook } from "@/lib/domain/mistakes/notebook";
 import { localDate } from "@/lib/domain/student/activity";
 import { answerEvent } from "@/lib/domain/evidence/log";
+import { parseConfidence } from "@/lib/domain/confidence/confidence";
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { logEvidence } from "@/lib/server/evidence/store";
 import { currentSessionId, readProfileOrDefault, writeProfile } from "@/lib/server/profile/store";
@@ -24,6 +25,8 @@ export interface QuizReviewItem {
 export interface QuizSubmission {
   questionId: string;
   answer: SubmittedAnswer;
+  /** How sure the student said they were, on the questions that asked: 1, 2 or 3. */
+  confidence?: number;
 }
 
 /**
@@ -31,7 +34,9 @@ export interface QuizSubmission {
  * contributes the same kind of evidence as practice, at a lower weight since
  * no hints were available.
  */
-export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items: QuizReviewItem[] }> {
+export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items: QuizReviewItem[] } | { error: string }> {
+  // Checked before anything is graded, so a bad value never leaves half a paper recorded.
+  if (submissions.some((s) => !parseConfidence(s.confidence).ok)) return { error: "Confidence must be 1, 2 or 3" };
   const profile = await readProfileOrDefault();
   const mastery = { ...profile.mastery };
   const items: QuizReviewItem[] = [];
@@ -48,6 +53,9 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
     const grade = gradeAnswer(question, submission.answer);
     const pendingReview = grade.requiresManualReview;
     const correct = !pendingReview && answered && grade.correct;
+    // A rating on a blank answer means nothing, so it is dropped.
+    const parsed = parseConfidence(submission.confidence);
+    const confidence = answered && parsed.ok ? parsed.value : undefined;
 
     if (!pendingReview) {
       const update = applyEvidence(getRecord(mastery, question.subtopicId), {
@@ -56,13 +64,14 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
         difficulty: question.difficulty,
         attempts: 1,
         hintsUsed: 0,
+        confidence,
       });
 
       mastery[question.subtopicId] = update.record;
       xpEarned += update.xpAwarded;
       // A question left blank is not a mistake to re-ask; one answered wrong is.
-      if (answered) mistakes = recordInNotebook(mistakes, question.id, correct, today).notebook;
-      events.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: "quiz", optionId: submission.answer.optionId }));
+      if (answered) mistakes = recordInNotebook(mistakes, question.id, correct, today, confidence).notebook;
+      events.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: "quiz", optionId: submission.answer.optionId, conf: confidence }));
     }
 
     items.push({

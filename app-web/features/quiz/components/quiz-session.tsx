@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import type { Route } from "next";
 import { useEffect, useState, useTransition } from "react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
-import { ScoreCelebration } from "@/components/ui/score-celebration";
+import { ConfidenceChips } from "@/components/ui/confidence-chips";
+import { useAsksConfidence } from "@/features/learning/components/confidence-context";
+import type { Confidence } from "@/lib/domain/confidence/confidence";
 import { submitQuiz, type QuizReviewItem } from "@/features/quiz/server/actions";
-import { QuestionHelp } from "@/features/tutor/components/question-help";
+import { QuizReview, type QuizAnswers } from "./quiz-review";
 
 interface QuizSessionProps {
   title: string;
@@ -22,7 +22,6 @@ interface QuizSessionProps {
   gamified?: boolean;
 }
 
-type Answers = Record<string, { optionId?: string; value?: string }>;
 
 export function QuizSession({
   title,
@@ -45,13 +44,16 @@ export function QuizSession({
   }, [questions]);
   const paper = shuffled ?? [];
   const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Answers>({});
+  const [answers, setAnswers] = useState<QuizAnswers>({});
+  const [ratings, setRatings] = useState<Record<string, Confidence>>({});
   const [remaining, setRemaining] = useState(durationSeconds);
   const [review, setReview] = useState<QuizReviewItem[] | null>(null);
   const [pending, startTransition] = useTransition();
 
   const question = paper[index];
   const answeredCount = Object.keys(answers).length;
+  const asks = useAsksConfidence(question?.id, "quiz");
+  const isLast = index >= paper.length - 1;
 
   useEffect(() => {
     if (review) return;
@@ -64,6 +66,12 @@ export function QuizSession({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remaining]);
 
+  /** One tap rates the answer and moves on, as Next would; on the last question it only rates. */
+  function rate(level: Confidence) {
+    setRatings((prev) => ({ ...prev, [question.id]: level }));
+    if (!isLast) setIndex(index + 1);
+  }
+
   function record(answer: { optionId?: string; value?: string }) {
     setAnswers((prev) => ({ ...prev, [question.id]: answer }));
   }
@@ -71,9 +79,9 @@ export function QuizSession({
   function handleSubmit() {
     startTransition(async () => {
       const result = await submitQuiz(
-        paper.map((q) => ({ questionId: q.id, answer: answers[q.id] ?? {} })),
+        paper.map((q) => ({ questionId: q.id, answer: answers[q.id] ?? {}, confidence: answers[q.id] ? ratings[q.id] : undefined })),
       );
-      setReview(result.items);
+      if ("items" in result) setReview(result.items);
     });
   }
 
@@ -106,7 +114,7 @@ export function QuizSession({
         Question {index + 1} of {paper.length} · {answeredCount} answered
       </p>
 
-      <div className="quiz-question">
+      <div className="quiz-question" data-conf-scope>
         <p className="question-stem">
           <MathText text={question.stem} />
         </p>
@@ -139,13 +147,23 @@ export function QuizSession({
             />
           </label>
         )}
+
+        {asks && (
+          <ConfidenceChips
+            key={question.id}
+            waiting={!answers[question.id]}
+            chosen={ratings[question.id] ?? null}
+            actionLabel={isLast ? "keep your answer" : "go to the next question"}
+            onChoose={rate}
+          />
+        )}
       </div>
 
       <nav className="quiz-nav">
         <button type="button" className="secondary-action" disabled={index === 0} onClick={() => setIndex(index - 1)}>
           Previous
         </button>
-        {index < paper.length - 1 ? (
+        {!isLast ? (
           <button type="button" className="primary-action" onClick={() => setIndex(index + 1)}>
             Next
           </button>
@@ -170,69 +188,6 @@ export function QuizSession({
           </li>
         ))}
       </ol>
-    </section>
-  );
-}
-
-function QuizReview({
-  title,
-  items,
-  answers,
-  subjectSlug,
-  gamified,
-}: {
-  title: string;
-  items: QuizReviewItem[];
-  answers: Answers;
-  subjectSlug: string;
-  gamified: boolean;
-}) {
-  /** Manual-review questions carry no correctness signal, so the score excludes them. */
-  const scored = items.filter((i) => !i.pendingReview);
-  const correct = scored.filter((i) => i.correct).length;
-  const percentage = scored.length > 0 ? Math.round((correct / scored.length) * 100) : 0;
-
-  return (
-    <section className="quiz-review">
-      <header>
-        <span className="eyebrow">Results</span>
-        <h1>{title}</h1>
-        <p className="quiz-score">
-          {correct}/{scored.length} · {percentage}%
-        </p>
-        {gamified && <ScoreCelebration percent={percentage} />}
-      </header>
-
-      <ol className="review-list">
-        {items.map((item, i) => (
-          <li key={item.questionId} className={item.pendingReview ? "is-pending" : item.correct ? "is-correct" : "is-incorrect"}>
-            <p className="review-index">Question {i + 1}</p>
-            <p className="question-stem">
-              <MathText text={item.stem} />
-            </p>
-            <p className="review-verdict">
-              {item.pendingReview
-                ? "Needs manual review — compare your answer with the explanation below"
-                : item.correct
-                  ? "Correct"
-                  : `Your answer: ${item.yourAnswerLabel || "not answered"} · Correct: ${item.correctAnswerLabel}`}
-            </p>
-            <p className="review-explanation">
-              <MathText text={item.explanation} />
-            </p>
-            <QuestionHelp questionId={item.questionId} surface="quiz-review" answer={answers[item.questionId] ?? {}} />
-          </li>
-        ))}
-      </ol>
-
-      <div className="summary-actions">
-        <Link className="primary-action" href={`/practice/${subjectSlug}` as Route}>
-          Practise the weak areas
-        </Link>
-        <Link className="secondary-action" href="/progress">
-          See progress
-        </Link>
-      </div>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { calibrationSentence } from "@/lib/domain/confidence/calibration";
 import { evidenceLevel } from "./summary";
 import type { Audience, ReportData } from "./types";
 
@@ -52,6 +53,9 @@ export function narrate(data: ReportData, audience: Audience): Narrative {
   if (activity.activeDays > 0) {
     lines.push({ kind: "habit", text: `${who} ${have} studied on ${activity.activeDays} of the last 30 days${activity.accuracy !== null ? `, with ${activity.accuracy}% of answers right` : ""}.` });
   }
+
+  const calibration = calibrationSentence(data.calibration ?? null, parent ? name : undefined);
+  if (calibration) lines.push({ kind: "habit", text: calibration });
 
   if (data.mistakesOpen > 0) {
     lines.push({

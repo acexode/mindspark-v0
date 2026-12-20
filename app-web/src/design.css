@@ -243,3 +243,100 @@ a { color: inherit; text-underline-offset: 3px; }
 .segmented__btn { min-height: 36px; padding: 0 var(--sp-3); border: 0; background: none; border-radius: calc(var(--r-control) - 2px); font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--text-muted); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .segmented__btn[aria-pressed="true"], .segmented__btn[aria-checked="true"] { background: var(--surface); color: var(--text); box-shadow: var(--sh-1); }
 .gamified { display: var(--gamify); }
+
+/* ------------------------------------------------------- confidence chips
+   Guessing / Fairly sure / Very sure (components/ui/confidence-chips.tsx). They replace "Check answer" on the
+   questions that ask, so they sit where that button sat and weigh about the same. Before an answer is picked they
+   wait, dimmed; picking one wakes them left to right. One tap answers. Motion uses --dur-*, so reduce turns it off. */
+.conf { display: grid; gap: var(--sp-2); }
+.conf__prompt { font: 500 var(--fs-sm)/1.3 var(--font-ui); color: var(--text-muted); transition: color var(--dur-2) var(--ease-out); }
+.conf.is-ready .conf__prompt { color: var(--text-2); }
+.conf__chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.conf__chip {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; padding: 8px 14px; border: 1.5px solid var(--line-strong); border-radius: var(--r-control);
+  background: var(--surface); color: var(--text); font: 500 var(--fs-md)/1.2 var(--font-ui); cursor: pointer;
+  transition: opacity var(--dur-2) var(--ease-out), border-color var(--dur-1), background var(--dur-1), color var(--dur-1), transform var(--dur-1) var(--ease-out);
+}
+.conf__chip[data-level="2"] { transition-delay: calc(var(--dur-1) * .35), 0ms, 0ms, 0ms, 0ms; }
+.conf__chip[data-level="3"] { transition-delay: calc(var(--dur-1) * .7), 0ms, 0ms, 0ms, 0ms; }
+.conf__chip:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-tint); }
+.conf__chip:active:not(:disabled) { transform: scale(.97); }
+.conf__chip:disabled { cursor: default; }
+.conf.is-waiting .conf__chip { opacity: .45; }
+.conf__chip.is-chosen { background: var(--brand-fill); border-color: var(--brand-fill); color: var(--text-on-brand); opacity: 1; }
+.conf.is-pending .conf__chip:not(.is-chosen) { opacity: .4; }
+.conf.is-pending .conf__chip { cursor: progress; }
+.conf__key {
+  position: absolute; top: 5px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-xs);
+  border: 1px solid var(--line); font: 500 10px/14px var(--font-mono); color: var(--text-muted); text-align: center;
+}
+.conf__chip.is-chosen .conf__key { border-color: currentColor; color: inherit; opacity: .7; }
+@media (hover: none) { .conf__key { display: none; } }
+@media (max-width: 480px) {
+  .conf__chip { flex-direction: column; gap: 6px; min-height: 64px; padding: 10px 4px; font-size: var(--fs-sm); }
+}
+
+/* Three rising bars, as many lit as the level. Lit bars take the brand colour, or the chip's text colour when chosen. */
+.conf-meter { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; flex: none; color: var(--brand); }
+.conf-meter i { display: block; width: 4px; border-radius: 1px; background: var(--line-strong); }
+.conf-meter i:nth-child(1) { height: 6px; }
+.conf-meter i:nth-child(2) { height: 10px; }
+.conf-meter i:nth-child(3) { height: 14px; }
+.conf-meter[data-level="1"] i:nth-child(1),
+.conf-meter[data-level="2"] i:nth-child(-n+2),
+.conf-meter[data-level="3"] i { background: currentColor; }
+.conf__chip.is-chosen .conf-meter { color: inherit; }
+/* High contrast: unlit bars are outlines, so the level reads without relying on a shade of grey. */
+[data-contrast="high"] .conf-meter i { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+[data-contrast="high"] .conf-meter[data-level="1"] i:nth-child(1),
+[data-contrast="high"] .conf-meter[data-level="2"] i:nth-child(-n+2),
+[data-contrast="high"] .conf-meter[data-level="3"] i { background: currentColor; }
+.conf__chip.is-chosen .conf-meter i { background: color-mix(in srgb, currentColor 35%, transparent); }
+.conf__chip.is-chosen .conf-meter[data-level="1"] i:nth-child(1),
+.conf__chip.is-chosen .conf-meter[data-level="2"] i:nth-child(-n+2),
+.conf__chip.is-chosen .conf-meter[data-level="3"] i { background: currentColor; }
+
+/* After answering: what the student said, beside the verdict, then one line where it mattered. */
+.conf-echo {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 3px 9px; vertical-align: 2px;
+  border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface-2);
+  font: 500 var(--fs-xs)/1.2 var(--font-ui); color: var(--text-muted);
+}
+.conf-echo .conf-meter { height: 11px; }
+.conf-echo .conf-meter i { width: 3px; }
+.conf-echo .conf-meter i:nth-child(1) { height: 5px; }
+.conf-echo .conf-meter i:nth-child(2) { height: 8px; }
+.conf-echo .conf-meter i:nth-child(3) { height: 11px; }
+.conf-note {
+  font: 500 var(--fs-sm)/1.45 var(--font-ui); padding: 10px 14px; border-radius: var(--r-md);
+  background: var(--surface-2); color: var(--text-2); border-left: 3px solid var(--line-strong);
+  animation: conf-note-in var(--dur-3) var(--ease-out) both;
+}
+.conf-note.is-guess { border-left-color: var(--warning-line); background: var(--warning-tint); color: var(--text); }
+.conf-note.is-surprise { border-left-color: var(--brand); background: var(--brand-tint); color: var(--text); }
+@keyframes conf-note-in { from { opacity: 0; transform: translateY(4px); } }
+[data-contrast="high"] .conf-note { background: var(--surface); border: 2px solid var(--line-strong); border-left-width: 6px; }
+
+/* Progress: how sure, how right. */
+.calib { display: grid; gap: var(--sp-4); }
+.calib__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.calib__line { font: 500 var(--fs-lg)/1.4 var(--font-read); color: var(--text); max-width: 46ch; }
+.calib__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.calib__rows li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 3rem 7.5rem; align-items: center; gap: var(--sp-3); }
+.calib__level { display: inline-flex; align-items: center; gap: 8px; font: 500 var(--fs-sm)/1.2 var(--font-ui); color: var(--text-2); }
+.calib__track { height: 8px; border-radius: var(--r-pill); background: var(--ring-track); overflow: hidden; }
+.calib__track > span { display: block; height: 100%; border-radius: inherit; background: var(--brand-fill); }
+.calib__pct { font: 600 var(--fs-sm)/1 var(--font-ui); text-align: right; }
+[data-contrast="high"] .calib__track { border: 1px solid var(--line-strong); }
+@media (max-width: 560px) {
+  .calib__rows li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .calib__track { grid-column: 1 / -1; grid-row: 2; }
+  .calib__count { display: none; }
+}
+
+/* Profile: learning settings. */
+.learning-card { display: grid; gap: var(--sp-2); }
+.learning-card h2 { margin: 0 0 4px; }
+.learning-card .switch-row { border-bottom: 0; padding-bottom: 0; }
+.learning-card .a11y-status:empty { display: none; }

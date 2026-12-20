@@ -73,6 +73,8 @@ export interface AnswerFacts {
   ms?: unknown;
   hints?: unknown;
   tries?: unknown;
+  /** How sure the student said they were. Validated by the action before it gets here; anything else is dropped. */
+  conf?: unknown;
   at?: Date;
 }
 
@@ -89,6 +91,7 @@ export function answerEvent(facts: AnswerFacts): AnswerEvent {
     ok: facts.correct,
     ...(facts.optionId && /^[a-h]$/.test(facts.optionId) ? { opt: facts.optionId } : {}),
     src: facts.src,
+    ...(facts.conf === 1 || facts.conf === 2 || facts.conf === 3 ? { conf: facts.conf } : {}),
     ...(ms !== undefined ? { ms } : {}),
     ...(hints ? { hints } : {}),
     ...(tries ? { tries } : {}),

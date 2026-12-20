@@ -1,3 +1,6 @@
+import { localDate } from "@/lib/domain/student/activity";
+import { addDays } from "@/lib/domain/utme/evidence";
+
 export type MasteryState = "not_started" | "exploring" | "developing" | "proficient" | "mastered";
 
 export interface MasteryRecord {
@@ -6,6 +9,11 @@ export interface MasteryRecord {
   state: MasteryState;
   evidenceCount: number;
   lastPractisedAt: string | null;
+  /**
+   * yyyy-mm-dd: bring this subtopic back by then, sooner than its score alone would. Set when a guess turned out
+   * right or a "very sure" answer turned out wrong; cleared by the next confident right answer.
+   */
+  returnBy?: string;
 }
 
 export type MasteryMap = Record<string, MasteryRecord>;
@@ -16,6 +24,22 @@ export interface AttemptEvidence {
   difficulty: 1 | 2 | 3;
   attempts: number;
   hintsUsed: number;
+  /** How sure the student said they were (1 guessing, 2 fairly sure, 3 very sure). Absent when not asked. */
+  confidence?: 1 | 2 | 3;
+}
+
+/** Days until a subtopic returns after a right guess, and after a confident miss. */
+export const RETURN_AFTER_GUESS_DAYS = 3;
+export const RETURN_AFTER_CONFIDENT_MISS_DAYS = 1;
+
+/** The student's calendar day (Lagos), plus `days`: the same day the planner and notebook count in. */
+function dayPlus(now: Date, days: number): string {
+  return addDays(localDate(now), days);
+}
+
+/** The earlier of an existing return date and a new one: a closer return is never pushed back. */
+function earlier(existing: string | undefined, next: string): string {
+  return existing && existing < next ? existing : next;
 }
 
 export interface MasteryUpdate {
@@ -67,6 +91,7 @@ export function applyEvidence(current: MasteryRecord, evidence: AttemptEvidence,
 
   if (!evidence.correct) {
     const score = Math.max(0, current.score - 3);
+    const confidentMiss = evidence.confidence === 3;
     return {
       record: {
         ...current,
@@ -74,29 +99,41 @@ export function applyEvidence(current: MasteryRecord, evidence: AttemptEvidence,
         state: stateFor(score, current.evidenceCount + 1),
         evidenceCount: current.evidenceCount + 1,
         lastPractisedAt: timestamp,
+        // A confident miss is the strongest sign of a misunderstanding, so the subtopic comes back tomorrow.
+        ...(confidentMiss ? { returnBy: earlier(current.returnBy, dayPlus(now, RETURN_AFTER_CONFIDENT_MISS_DAYS)) } : {}),
       },
       delta: score - current.score,
       xpAwarded: 0,
-      reason: "Incorrect answer — mastery reduced slightly and this concept will return sooner.",
+      reason: confidentMiss
+        ? "Wrong, though you were very sure. Mastery reduced slightly, and this subtopic comes back tomorrow."
+        : "Incorrect answer — mastery reduced slightly and this concept will return sooner.",
     };
   }
 
   const independencePenalty = Math.min(9, (evidence.attempts - 1) * 3 + evidence.hintsUsed * 3);
-  const gain = Math.max(2, 7 + evidence.difficulty * 4 - independencePenalty);
+  const fullGain = Math.max(2, 7 + evidence.difficulty * 4 - independencePenalty);
+  const guessed = evidence.confidence === 1;
+  const gain = guessed ? Math.max(1, Math.round(fullGain / 2)) : fullGain;
   const score = Math.min(100, current.score + gain);
+  // A guess that came off proves little, so the subtopic returns in a few days; a confident right answer settles it.
+  const returnBy = guessed ? earlier(current.returnBy, dayPlus(now, RETURN_AFTER_GUESS_DAYS)) : evidence.confidence ? undefined : current.returnBy;
+  const record: MasteryRecord = {
+    ...current,
+    score,
+    state: scoreToState(score),
+    evidenceCount: current.evidenceCount + 1,
+    lastPractisedAt: timestamp,
+  };
+  if (returnBy) record.returnBy = returnBy;
+  else delete record.returnBy;
 
   return {
-    record: {
-      ...current,
-      score,
-      state: scoreToState(score),
-      evidenceCount: current.evidenceCount + 1,
-      lastPractisedAt: timestamp,
-    },
+    record,
     delta: score - current.score,
     xpAwarded: calculateXp(evidence),
-    reason:
-      evidence.hintsUsed > 0
+    reason: guessed
+      ? "Correct, but you were guessing, so it counts for less."
+      : evidence.hintsUsed > 0
         ? "Correct with help — mastery gained with a reduced independence bonus."
         : "Correct and independent — strong evidence of understanding.",
   };

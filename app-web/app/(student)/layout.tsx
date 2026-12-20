@@ -4,6 +4,8 @@ import type { AcademicSummary } from "@/components/layout/sidebar";
 import { getProgramme, getSubject } from "@/lib/content/loader";
 import { DRAFTING_COURSE_ID } from "@/lib/domain/drafting/prompt";
 import { experienceFor } from "@/lib/domain/student/experience";
+import { localDate } from "@/lib/domain/student/activity";
+import { asksConfidence } from "@/lib/domain/student/types";
 import { readProfile } from "@/lib/server/profile/store";
 import { ssceEligible } from "@/lib/server/ssce/access";
 import { utmeEligible } from "@/lib/server/utme/access";
@@ -49,6 +51,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       streak={profile.streak}
       name={profile.preferredName}
       summary={academicSummaryFor(profile)}
+      confidence={{ enabled: asksConfidence(profile), today: localDate() }}
     >
       {children}
     </StudentShell>

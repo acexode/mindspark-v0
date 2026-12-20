@@ -171,6 +171,18 @@ describe("priorities", () => {
     expect(items[0]).toMatchObject({ kind: "review" });
     expect(items[0].reason).toContain("26 days ago");
   });
+
+  it("brings a well-known subtopic back early when a guess or a confident miss asked for it", () => {
+    const maths = subject("maths", 1);
+    const id = maths.candidates[0].subtopicId;
+    const due = { ...record(id, 90), returnBy: TODAY };
+    const items = subjectQueue({ subject: maths, mastery: { [id]: due }, today: TODAY, daysToExam: null, count: 1 });
+    expect(items[0]).toMatchObject({ kind: "review" });
+    expect(items[0].reason).toContain("a guess or a surprise miss");
+    const later = { ...record(id, 90), returnBy: "2026-12-19" };
+    const notYet = subjectQueue({ subject: maths, mastery: { [id]: later }, today: TODAY, daysToExam: null, count: 1 });
+    expect(notYet[0].kind).not.toBe("review");
+  });
 });
 
 describe("settings", () => {

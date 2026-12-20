@@ -1,3 +1,4 @@
+import type { Calibration } from "@/lib/domain/confidence/calibration";
 import type { MasteryState } from "@/lib/domain/mastery/mastery";
 
 /** Who the page is written for. The numbers are identical; only the wording and a few labels change. */
@@ -71,4 +72,6 @@ export interface ReportData {
   mistakesOpen: number;
   utme: UtmeReport | null;
   ssce: SsceReport | null;
+  /** How often the student is right when they say they are very sure (and so on). Absent below 30 rated answers. */
+  calibration?: Calibration | null;
 }

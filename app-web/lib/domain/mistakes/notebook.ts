@@ -14,7 +14,7 @@ export interface MistakeItem {
   rightInARow: 0 | 1;
   /** yyyy-mm-dd of the last right answer, so a second right answer the same day does not count. */
   lastRightOn?: string;
-  /** Times answered wrong, including the first. */
+  /** Times answered wrong, including the first. 0 for a question that is here because a guess came off. */
   misses: number;
 }
 
@@ -34,18 +34,22 @@ export const GAP_AFTER_MISS = 1;
 export const GAP_AFTER_RIGHT = 3;
 export const RIGHTS_TO_CLEAR = 2;
 
-export type MistakeOutcome = "added" | "missed-again" | "progressed" | "cleared" | "unchanged";
+export type MistakeOutcome = "added" | "missed-again" | "progressed" | "cleared" | "guessed" | "unchanged";
 
 /**
  * Applies one graded answer. A wrong answer goes in (or starts over) and comes back tomorrow.
  * A right answer to a notebook question counts once per day; the second on a later day clears it.
  * A right answer to a question that was never missed changes nothing.
+ *
+ * A right answer the student said was a guess (`confidence` 1) proves nothing: it never counts toward clearing,
+ * and the question comes back in a few days to check, whether or not it was in the notebook before.
  */
 export function recordInNotebook(
   notebook: MistakeNotebook | undefined,
   questionId: string,
   correct: boolean,
   today: string,
+  confidence?: 1 | 2 | 3,
 ): { notebook: MistakeNotebook; outcome: MistakeOutcome } {
   const current = notebook ?? EMPTY_NOTEBOOK;
   const existing = current.items.find((item) => item.questionId === questionId);
@@ -60,6 +64,13 @@ export function recordInNotebook(
       misses: (existing?.misses ?? 0) + 1,
     };
     return { notebook: { ...current, items: [...rest, item] }, outcome: existing ? "missed-again" : "added" };
+  }
+
+  if (confidence === 1) {
+    const item: MistakeItem = existing
+      ? { ...existing, dueOn: addDays(today, GAP_AFTER_RIGHT) }
+      : { questionId, addedOn: today, dueOn: addDays(today, GAP_AFTER_RIGHT), rightInARow: 0, misses: 0 };
+    return { notebook: { ...current, items: [...rest, item] }, outcome: "guessed" };
   }
 
   if (!existing || existing.lastRightOn === today) return { notebook: current, outcome: "unchanged" };
@@ -84,7 +95,10 @@ export function nextDueDate(notebook: MistakeNotebook | undefined, today: string
   return later[0] ?? null;
 }
 
-/** What the student sees after answering a notebook question: always a plain-words reason. */
+/**
+ * What the student sees after answering a notebook question: always a plain-words reason. "guessed" has none here:
+ * the confidence line ("Right, but you were guessing...") already says it.
+ */
 export function describeOutcome(outcome: MistakeOutcome): string | null {
   switch (outcome) {
     case "cleared":

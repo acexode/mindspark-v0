@@ -1,0 +1,74 @@
+"use client";
+
+import Link from "next/link";
+import type { Route } from "next";
+import { MathText } from "@/components/ui/math-text";
+import { ScoreCelebration } from "@/components/ui/score-celebration";
+import type { QuizReviewItem } from "@/features/quiz/server/actions";
+import { QuestionHelp } from "@/features/tutor/components/question-help";
+
+export type QuizAnswers = Record<string, { optionId?: string; value?: string }>;
+
+/** The marked paper: score, then every question with its verdict and explanation. */
+export function QuizReview({
+  title,
+  items,
+  answers,
+  subjectSlug,
+  gamified,
+}: {
+  title: string;
+  items: QuizReviewItem[];
+  answers: QuizAnswers;
+  subjectSlug: string;
+  gamified: boolean;
+}) {
+  /** Manual-review questions carry no correctness signal, so the score excludes them. */
+  const scored = items.filter((i) => !i.pendingReview);
+  const correct = scored.filter((i) => i.correct).length;
+  const percentage = scored.length > 0 ? Math.round((correct / scored.length) * 100) : 0;
+
+  return (
+    <section className="quiz-review">
+      <header>
+        <span className="eyebrow">Results</span>
+        <h1>{title}</h1>
+        <p className="quiz-score">
+          {correct}/{scored.length} · {percentage}%
+        </p>
+        {gamified && <ScoreCelebration percent={percentage} />}
+      </header>
+
+      <ol className="review-list">
+        {items.map((item, i) => (
+          <li key={item.questionId} className={item.pendingReview ? "is-pending" : item.correct ? "is-correct" : "is-incorrect"}>
+            <p className="review-index">Question {i + 1}</p>
+            <p className="question-stem">
+              <MathText text={item.stem} />
+            </p>
+            <p className="review-verdict">
+              {item.pendingReview
+                ? "Needs manual review — compare your answer with the explanation below"
+                : item.correct
+                  ? "Correct"
+                  : `Your answer: ${item.yourAnswerLabel || "not answered"} · Correct: ${item.correctAnswerLabel}`}
+            </p>
+            <p className="review-explanation">
+              <MathText text={item.explanation} />
+            </p>
+            <QuestionHelp questionId={item.questionId} surface="quiz-review" answer={answers[item.questionId] ?? {}} />
+          </li>
+        ))}
+      </ol>
+
+      <div className="summary-actions">
+        <Link className="primary-action" href={`/practice/${subjectSlug}` as Route}>
+          Practise the weak areas
+        </Link>
+        <Link className="secondary-action" href="/progress">
+          See progress
+        </Link>
+      </div>
+    </section>
+  );
+}

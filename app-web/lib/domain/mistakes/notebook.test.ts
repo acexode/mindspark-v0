@@ -80,3 +80,39 @@ describe("nextDueDate", () => {
     expect(nextDueDate(nb, "2027-01-06")).toBeNull();
   });
 });
+
+describe("recordInNotebook with confidence", () => {
+  it("a right guess on a notebook question does not count toward clearing", () => {
+    let nb = recordInNotebook(undefined, "q1", false, "2027-01-01").notebook;
+    const guess = recordInNotebook(nb, "q1", true, "2027-01-02", 1);
+    expect(guess.outcome).toBe("guessed");
+    expect(guess.notebook.items[0]).toMatchObject({ rightInARow: 0, dueOn: "2027-01-05", misses: 1 });
+    // A second guess on a later day still does not clear it.
+    nb = recordInNotebook(guess.notebook, "q1", true, "2027-01-05", 1).notebook;
+    expect(nb.items).toHaveLength(1);
+    expect(nb.cleared).toBe(0);
+  });
+
+  it("a right guess halfway does not finish the job", () => {
+    let nb = recordInNotebook(undefined, "q1", false, "2027-01-01").notebook;
+    nb = recordInNotebook(nb, "q1", true, "2027-01-02", 2).notebook;
+    const guess = recordInNotebook(nb, "q1", true, "2027-01-05", 1);
+    expect(guess.outcome).toBe("guessed");
+    expect(guess.notebook.items[0]).toMatchObject({ rightInARow: 1 });
+    expect(guess.notebook.cleared).toBe(0);
+  });
+
+  it("a right guess on a new question brings it back in a few days, with no misses counted", () => {
+    const { notebook, outcome } = recordInNotebook(EMPTY_NOTEBOOK, "q9", true, "2027-01-01", 1);
+    expect(outcome).toBe("guessed");
+    expect(notebook.items).toEqual([{ questionId: "q9", addedOn: "2027-01-01", dueOn: "2027-01-04", rightInARow: 0, misses: 0 }]);
+  });
+
+  it("fairly sure and very sure count as before", () => {
+    let nb = recordInNotebook(undefined, "q1", false, "2027-01-01").notebook;
+    nb = recordInNotebook(nb, "q1", true, "2027-01-02", 2).notebook;
+    const second = recordInNotebook(nb, "q1", true, "2027-01-05", 3);
+    expect(second.outcome).toBe("cleared");
+    expect(recordInNotebook(EMPTY_NOTEBOOK, "q2", true, "2027-01-01", 3).outcome).toBe("unchanged");
+  });
+});
