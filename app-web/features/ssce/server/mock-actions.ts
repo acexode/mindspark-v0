@@ -3,10 +3,12 @@
 import { getQuestionById } from "@/lib/content/loader";
 import { getSsceContent, ssceSubject } from "@/lib/content/ssce";
 import { gradeAnswer } from "@/lib/domain/assessment/grading";
+import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import type { SsceMockSummary } from "@/lib/domain/ssce/types";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { buildPaper } from "@/lib/domain/utme/blueprint";
 import { seededRng } from "@/lib/domain/utme/random";
+import { logEvidence } from "@/lib/server/evidence/store";
 import { writeProfile } from "@/lib/server/profile/store";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { objectivePool } from "@/lib/server/ssce/bank";
@@ -86,13 +88,14 @@ export async function submitSsceMock(id: string, answers: Record<string, string>
   const today = todayIso();
   const marks: Record<string, boolean> = {};
   let profile: StudentProfile = { ...access.profile, ssce: ssceStateOf(access.profile) };
+  const trail: EvidenceEvent[] = [];
   for (const qid of session.sections.flatMap((s) => s.questionIds)) {
     const question = getQuestionById(qid);
     if (!question) continue;
     const optionId = session.answers[qid];
     const correct = Boolean(optionId) && gradeAnswer(question, { optionId }).correct;
     marks[qid] = correct;
-    profile = applySsceAnswer(profile, question, correct, "m", today);
+    profile = applySsceAnswer(profile, question, correct, "m", today, { opt: optionId, into: trail });
   }
   session.marks = marks;
   session.submittedAt = new Date(now).toISOString();
@@ -109,5 +112,6 @@ export async function submitSsceMock(id: string, answers: Record<string, string>
   };
   const ssce = ssceStateOf(profile);
   await writeProfile({ ...profile, ssce: { ...ssce, mocks: [summary, ...ssce.mocks].slice(0, 40) } });
+  await logEvidence(access.profileId, [...trail, { k: "exam", at: summary.at, session: session.id, kind: "ssce-objective" }]);
   return { ok: true };
 }

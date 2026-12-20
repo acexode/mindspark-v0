@@ -11,7 +11,9 @@ import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression"
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { recordAnswered } from "@/lib/domain/student/coverage";
 import { localDate, recordActivity } from "@/lib/domain/student/activity";
-import { readProfileOrDefault, resetProfile, updateProfile, writeProfile } from "@/lib/server/profile/store";
+import { answerEvent } from "@/lib/domain/evidence/log";
+import { logEvidence } from "@/lib/server/evidence/store";
+import { currentSessionId, readProfileOrDefault, resetProfile, updateProfile, writeProfile } from "@/lib/server/profile/store";
 
 export interface OnboardingInput {
   preferredName: string;
@@ -145,6 +147,18 @@ export interface AnswerResult {
   notebookOutcome?: MistakeOutcome;
 }
 
+/** Where a single answer was given. Only a label for the evidence log: it changes nothing about grading. */
+export type AnswerSurface = "lesson" | "practice" | "notebook";
+const SURFACES: readonly AnswerSurface[] = ["lesson", "practice", "notebook"];
+
+export interface AnswerContext {
+  hintsUsed?: number;
+  attempts?: number;
+  surface?: AnswerSurface;
+  /** Time on the question, measured in the browser; cleaned before it is stored. */
+  ms?: number;
+}
+
 /**
  * The only place an answer is graded. The client never receives an answer key
  * before submitting, and never computes mastery or XP itself.
@@ -152,7 +166,7 @@ export interface AnswerResult {
 export async function submitAnswer(
   questionId: string,
   answer: SubmittedAnswer,
-  context: { hintsUsed?: number; attempts?: number } = {},
+  context: AnswerContext = {},
 ): Promise<AnswerResult | { error: string }> {
   const question = getQuestionById(questionId);
   if (!question) return { error: "Question not found" };
@@ -196,6 +210,18 @@ export async function submitAnswer(
     activity: recordActivity(profile.activity, today, { answered: { correct: grade.correct } }),
     lastActiveDate: new Date().toISOString().slice(0, 10),
   });
+  await logEvidence(await currentSessionId(), [
+    answerEvent({
+      questionId: question.id,
+      subtopicId: question.subtopicId,
+      correct: grade.correct,
+      src: context.surface && SURFACES.includes(context.surface) ? context.surface : "practice",
+      optionId: answer.optionId,
+      ms: context.ms,
+      hints: context.hintsUsed,
+      tries: context.attempts,
+    }),
+  ]);
 
   return {
     correct: grade.correct,
@@ -222,6 +248,7 @@ export async function recordLessonVisit(subjectId: string, subtopicId: string): 
     activity: recordActivity(current.activity, localDate(), { lesson: true }),
     lastActiveDate: new Date().toISOString().slice(0, 10),
   }));
+  await logEvidence(await currentSessionId(), [{ k: "lesson", at: new Date().toISOString(), sub: subtopicId }]);
 }
 
 export interface TopicPracticeRecordResult {

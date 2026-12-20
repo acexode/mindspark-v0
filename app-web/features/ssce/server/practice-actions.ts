@@ -8,6 +8,8 @@ import { writeProfile } from "@/lib/server/profile/store";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { objectivePool, publicSsceQuestions } from "@/lib/server/ssce/bank";
 import { applySsceAnswer } from "@/lib/server/ssce/record";
+import { logEvidence } from "@/lib/server/evidence/store";
+import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { answeredSet, todayIso } from "@/lib/server/utme/service";
 import type { PublicPaperQuestion } from "@/lib/server/utme/bank";
 
@@ -46,7 +48,9 @@ export async function answerObjective(questionId: string, optionId: string): Pro
   if (!/^[a-h]$/.test(optionId)) return { ok: false, message: "Invalid answer." };
 
   const grade = gradeAnswer(question, { optionId });
-  await writeProfile(applySsceAnswer(access.profile, question, grade.correct, "p", todayIso()));
+  const trail: EvidenceEvent[] = [];
+  await writeProfile(applySsceAnswer(access.profile, question, grade.correct, "p", todayIso(), { opt: optionId, into: trail }));
+  await logEvidence(access.profileId, trail);
   return {
     ok: true,
     feedback: { correct: grade.correct, correctOptionId: question.correctOptionId, explanation: grade.explanation, distractorNote: grade.distractorNote },

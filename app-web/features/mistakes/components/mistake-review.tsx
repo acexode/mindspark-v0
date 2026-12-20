@@ -22,7 +22,7 @@ export function MistakeReview({ items }: { items: ReviewQuestion[] }) {
   const current = items[index];
   const last = index + 1 >= items.length;
   const card = (
-    <QuestionCard key={current.question.id} question={current.question} onAnswered={(r) => setResults((prev) => [...prev, r])} />
+    <QuestionCard key={current.question.id} question={current.question} surface="notebook" onAnswered={(r) => setResults((prev) => [...prev, r])} />
   );
 
   return (
