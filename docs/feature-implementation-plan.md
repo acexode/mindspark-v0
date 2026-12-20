@@ -1,0 +1,905 @@
+# Feature implementation plan: intelligent tutoring and beyond
+
+Status: **draft for review** (20 December 2026; deployment strategy and recommendations added the same day). Nothing here is built yet.
+
+This plan turns fourteen feature recommendations into buildable work for Mindspark. Every feature serves both secondary (JSS1 to SS3) and university students unless a section says otherwise. Where a feature does not fit one level as described, the section proposes a version for that level.
+
+The plan is grounded in the code as it stands at commit `c2929b8`. Section 1 lists the facts it relies on. Section 9 answers the open questions with recommendations, and section 11 sets the deployment strategy (hosted first, offline kept), which changes the build order.
+
+---
+
+## Contents
+
+0. [Principles that hold for every feature](#0-principles-that-hold-for-every-feature)
+1. [What the codebase gives us today](#1-what-the-codebase-gives-us-today)
+2. [Phase 0: shared foundations](#2-phase-0-shared-foundations)
+3. [Phase 1: make Mindspark smarter](#3-phase-1-make-mindspark-smarter)
+4. [Phase 2: make learning more engaging](#4-phase-2-make-learning-more-engaging)
+5. [Phase 3: university depth (with secondary versions)](#5-phase-3-university-depth-with-secondary-versions)
+6. [Phase 4: schools, devices and competition](#6-phase-4-schools-devices-and-competition)
+7. [Order, dependencies and rough sizes](#7-order-dependencies-and-rough-sizes)
+8. [Cross-cutting work](#8-cross-cutting-work)
+9. [Open questions, with recommendations](#9-open-questions-with-recommendations)
+10. [Where the recommendations were changed, and why](#10-where-the-recommendations-were-changed-and-why)
+11. [Deployment strategy: hosted first, offline kept](#11-deployment-strategy-hosted-first-offline-kept)
+
+---
+
+## 0. Principles that hold for every feature
+
+These come from `CLAUDE.md` and decisions we have already made. Every section below assumes them.
+
+1. **Hosted first, offline kept** (see section 11). The main product is the hosted app, used in a browser on a phone or laptop. Offline stays available in three forms: lessons and practice cached in the browser, a school hub on the local network, and the full desktop install. Every feature therefore has a version that works with no model at all (deterministic), and says which of its parts need the internet. Online models make a feature better; they are never the only way its core works.
+2. **Deterministic first, AI second.** Grading, scheduling, mastery, detection rules and scores are pure functions in `lib/domain/`. AI is used for explanation, conversation, interpreting free text, and feedback wording. A result the AI produced is labelled as AI-written.
+3. **Learning state is server-only.** The browser may ask for an action. It never assigns mastery, XP, scores, badges or misconception status.
+4. **Content is JSON, never code.** New content kinds (misconceptions, labs, challenges, worked examples, grading scales) get a Zod schema, a folder under `content/`, a `content:validate` check, and a section in `docs/content-authoring-guide.md`. Guard tests keep question banks and answer keys out of `.ts` files. Simulation *engines* are code; what a lab asks and expects is content.
+5. **Explainable.** Every judgement shown to a student or parent carries a plain-words reason, as mastery updates already do.
+6. **Honest labels.** Generated questions are never labelled as real papers. AI-written guides say so. Unreviewed content does not move mastery.
+7. **No negative marking**, in any exam, game or challenge.
+8. **Premium design.** Each feature gets a design pass before it ships: role tokens only (`--bg`, `--surface`, `--text`, `--brand`, `--sb-*`), checked in light and dark mode, high contrast, dyslexia font, text scale, reduced motion and a 375px phone width. No generic dashboard look.
+9. **Bulk content goes to Sonnet subagents**, never Opus. Every batch runs `content:validate` and the `content-reviewer` agent before it is merged.
+10. **Children's data.** Secondary students are minors. Anything that remembers, records voice or images, or shows a student to others is opt-in where it can be, editable, deletable, and never sent to an online model without the student's own key or an operator setting.
+11. **Swappable storage.** New per-student data lives behind a narrow read/write interface, like `readProfile`/`writeProfile` and `createMockStore`, so the move to a database later touches no page.
+12. **Small files.** Under about 250 lines each, split by responsibility, as the engineering guidelines require.
+
+---
+
+## 1. What the codebase gives us today
+
+Facts checked in the repository, and what each means for this plan.
+
+| Fact | Where | Consequence for the plan |
+|---|---|---|
+| Mastery is per subtopic. `AttemptEvidence` carries `correct`, `difficulty`, `attempts`, `hintsUsed`. | `lib/domain/mastery/mastery.ts` | Confidence becomes one more optional field on the evidence. Topic and subject scores stay derived. |
+| The mistakes notebook stores question ids only, with spaced return (1 day, then 3; cleared after two right answers on different days). | `lib/domain/mistakes/notebook.ts` | Misconception detection builds on the same recording point and the same "ids only, look up content" rule. |
+| Answers are recorded in three places: `features/learning/server/actions.ts`, `features/quiz/server/actions.ts` and `lib/server/exams/record.ts` (`applyCourseEvidence`, shared by UTME and WAEC/NECO). | as named | These are the three choke points where a new evidence log is written. No other code needs to change to start collecting. |
+| All profiles live in one file, `.dev-data/profiles.json`, rewritten on every save. | `lib/server/profile/store.ts` | Anything that grows with every answer (an event log, tutor memory) must **not** go on `StudentProfile`. It gets its own per-profile store, like mocks and materials do. |
+| Exam sessions store `answers`, `flagged`, `startedAt`, `deadline`, `marks`. They do not store time per question or answer changes. | `lib/server/exams/mock-store.ts` | The exam coach needs a per-question event trail added to the session. |
+| 23,306 subject questions. 18,334 have `distractorRationale` (why each wrong option is wrong). 2,322 have `misconceptionTags`, but these are free text with 1,920 distinct values. | `content/subjects/**` and `lib/content/schema.ts` | The rationales are a rich source for mapping wrong options to misconceptions. The existing tags are too scattered to reuse as they are: we need a small, controlled catalogue per subject. |
+| 907 subtopics; 310 list prerequisites. | `subject.json` files | The knowledge graph has a real start, but two thirds of subtopics need prerequisites added, including links across subjects (Physics needing Mathematics). |
+| The tutor has surfaces (`general`, `lesson`, `practice`, `quiz-review`) and modes (`explain`, `hint`, `check-my-thinking`), tries providers in order (Ollama, then online), and falls back to deterministic replies. | `lib/domain/tutor/`, `lib/server/ai/tutor.ts`, `providers.ts` | Teach Me Back, the homework assistant and the viva simulator reuse this provider chain and streaming, with new prompts. |
+| The Study Lab already extracts text from PDF/DOCX, splits sections, grounds generated questions with a checked quote, matches a topic to a curriculum lesson (`lib/server/materials/reference.ts`), and has per-material chat. | `lib/domain/materials/`, `lib/server/materials/`, `lib/server/ai/materials.ts` | The homework assistant and viva simulator reuse extraction, grounding and the curriculum matcher. |
+| Theory answers are marked against guide points on the server; online AI may pre-tick points as a suggestion only. | `lib/server/ai/theory-marking.ts`, SSCE | Teach Me Back marking follows the same pattern: key points, server-side scoring, AI as a labelled suggestion. |
+| A Python venv already exists for the drafting studio (AST-allowlisted, time-limited). | `drafting/`, `lib/server/drafting/` | Available for SymPy if we want it, but it is installed only for AutoCAD students. The whiteboard should not depend on it (see 4.3). |
+| Read-aloud uses the browser's speech synthesis. | `lib/domain/read-aloud/` | Text to speech works offline. Speech *recognition* (for spoken answers) does not: Chrome and Edge send audio to an online service. |
+| Undergraduate courses carry `courseCode`, `creditUnits`, `semester`, `programmes`; programmes are in `content/programmes/`. | `lib/content/schema.ts` | The GPA simulator has the credit units it needs. |
+| Progress report, study planner and recommendations are derived on read. | `lib/server/report/`, `lib/domain/planner/`, `lib/domain/recommendations/` | New signals (misconceptions, root causes, confidence calibration, exam behaviour) feed these as extra inputs; they keep deriving on read. |
+| Dependencies are light: Next 15, React 19, `ai` SDK 4, KaTeX, Zod, unpdf, mammoth. No canvas, graph or CAS library. | `app-web/package.json` | Whiteboard, labs and graphs add libraries. Each choice below is checked for licence and offline use. |
+
+---
+
+## 2. Phase 0: shared foundations
+
+Four pieces that several features need. Building them once, first, keeps the features small and consistent.
+
+### 2.1 Learning evidence log
+
+**Why.** Misconception detection, the exam coach, learning memory, confidence calibration, the knowledge graph and future device sync all need a history of what the student did, not just the current mastery score. Today that history is thrown away after mastery is updated.
+
+**Design.**
+- An append-only log, one JSON line per event, per profile: `.dev-data/evidence/<profileId>.jsonl`. Behind an interface in `lib/server/evidence/store.ts`:
+  - `appendEvidence(profileId, events)`
+  - `readEvidence(profileId, { since?, kinds?, subjectId? })`
+  - `clearEvidenceFor(profileId)` (called from `resetProfile`, like `clearMocksFor`)
+- Events are small and carry ids, never question text:
+
+```ts
+// lib/domain/evidence/types.ts
+type EvidenceEvent =
+  | { k: "answer"; at: string; q: string; sub: string; ok: boolean; opt?: string; // chosen option id
+      src: "lesson" | "practice" | "quiz" | "utme" | "ssce" | "notebook" | "lab" | "challenge" | "arena";
+      conf?: 1 | 2 | 3; ms?: number; hints?: number; tries?: number }
+  | { k: "lesson"; at: string; sub: string }
+  | { k: "tutor"; at: string; sub?: string; mode: string; helpful?: boolean }
+  | { k: "teachback"; at: string; sub: string; score: number; missing: string[] }
+  | { k: "misconception"; at: string; id: string; status: "suspected" | "confirmed" | "resolved" }
+  | { k: "exam"; at: string; session: string; kind: string };
+```
+
+- Written at the three choke points (learning, quiz, exam record) plus each new feature. A write failure is logged and never blocks the student's answer.
+- Compaction: when a file passes a size limit (say 5 MB), events older than 18 months are summarised into per-subtopic counts and dropped. The rule is a pure function, tested.
+- Derived summaries that pages read often (for example per-subtopic recent accuracy) are computed on read and cached in memory per request, not stored.
+
+**Tests.** Append and read round trip; filtering; compaction keeps counts exact; a corrupt line is skipped and reported, not fatal; reset clears it.
+
+**Done when.** Every graded answer anywhere in the app produces exactly one `answer` event (checked by an integration test per surface), and nothing on screen changes.
+
+**Size.** S (2 to 3 days).
+
+### 2.2 Misconception catalogue (content)
+
+**Why.** Detection needs a fixed, reviewed list of misconceptions per subject, and a way to know which wrong option points to which misconception. The existing `misconceptionTags` are free text and almost never repeat.
+
+**Content shape.** One file per subject: `content/subjects/<subject>/misconceptions.json`.
+
+```json
+{
+  "subjectId": "sec.mathematics",
+  "misconceptions": [
+    {
+      "id": "sec.mathematics.mc.distribute-first-term-only",
+      "name": "Multiplying only the first term in a bracket",
+      "description": "Treats 2(x + 3) as 2x + 3.",
+      "subtopicIds": ["sec.mathematics.algebra.expansion"],
+      "studentWording": "You sometimes multiply the first term inside a bracket and leave the second one unchanged.",
+      "remedy": {
+        "lessonBlockRefs": ["sec.mathematics.algebra.expansion#block-3"],
+        "workedExampleId": "optional, see 4.2",
+        "probeQuestionIds": ["...", "...", "..."]
+      }
+    }
+  ]
+}
+```
+
+- A new optional field on questions: `optionMisconceptions: Record<optionId, misconceptionId>`. It sits beside `distractorRationale` and is stripped by `toPublicQuestion()` like the other answer-key fields.
+- `content:validate` checks: ids follow the grammar (new segment `mc`), every referenced subtopic, question and block exists, every probe question belongs to a listed subtopic, every `optionMisconceptions` value is in the catalogue.
+- The old free-text `misconceptionTags` stay as they are (authoring notes) and are not used for detection.
+
+**Authoring work.**
+1. Start with the six UTME secondary subjects (Mathematics, English, Physics, Chemistry, Biology, Economics), then university CS and engineering courses with question banks.
+2. Sonnet subagents, one subject per agent: read the subject's `distractorRationale` texts, cluster them, propose 30 to 80 misconceptions per subject, and map options to them. Then a second pass by the `content-reviewer` agent. A person spot-checks 20 per subject before it is merged.
+3. Probe questions: reuse existing bank questions whose wrong options map to the misconception. Write new ones only where fewer than three exist, marked `style: "exam-pattern"`.
+
+**Size.** M for the schema and validation (2 to 3 days); content is the larger cost, about one agent batch per subject.
+
+### 2.3 Prerequisite graph backfill (content)
+
+**Why.** The knowledge graph and root-cause search depend on prerequisites. Today 310 of 907 subtopics list any.
+
+**Work.**
+- Allow prerequisites that cross subjects within the same level (Physics `motion` needing Mathematics `graphs`). Check the schema and validator accept that; add a cycle check to `content:validate` if there is none.
+- Sonnet subagents propose prerequisites per subject, at most four per subtopic, each with a one-line reason kept in a sidecar review file (not shipped). `content-reviewer` checks them.
+- A new validator warning (not an error) for subtopics above the first in a topic with no prerequisites, so coverage can be tracked in `content:report`.
+
+**Size.** S for code (1 day); content in batches.
+
+### 2.4 Structured AI task helper
+
+**Why.** Teach Me Back marking, misconception explanations, homework extraction, viva questions and exam-coach wording all need "ask a model, get validated JSON back, fall back cleanly". Today each AI feature writes its own loop.
+
+**Design.** `lib/server/ai/structured.ts`:
+
+```ts
+runStructuredTask<T>({
+  task: "teachback-mark" | "homework-extract" | ...,
+  schema: z.ZodType<T>,
+  system: string,
+  prompt: string,
+  order?: "local-first" | "online-first",
+  needsVision?: boolean,
+  timeoutMs?: number,
+}): Promise<{ ok: true; value: T; source: ProviderName } | { ok: false; reason: string }>
+```
+
+- Uses the same provider chain as the tutor (`tutorProviders`), skips a provider that fails once in a run (as `materials.ts` does), parses and validates with Zod, retries once with the validation error, then gives up with a plain reason.
+- `needsVision` filters to providers that accept images (online only, see 4.6).
+- Every caller has a deterministic fallback for `ok: false`.
+- Prompt injection: student text and uploaded documents are fenced and described as data, as the Study Lab already does.
+
+**Size.** S (1 to 2 days), with tests using a fake provider.
+
+---
+
+## 3. Phase 1: make Mindspark smarter
+
+### 3.1 Confidence-based learning (feature 7)
+
+**Levels.** All. Same behaviour; wording adapts to age band.
+
+**Experience.**
+- On some questions, before the answer is submitted, three chips appear: *Guessing*, *Fairly sure*, *Very sure*. One tap; the answer then submits. Keyboard: 1, 2, 3.
+- Asked on about one question in five in practice and quizzes, on every notebook question, and never inside timed mocks (it would cost time). A setting in Profile turns it off ("Ask how sure I am").
+- After answering: a short line where it matters. "Right, but you were guessing. It will come back in a few days to make sure." / "You were very sure, but this one is wrong. That is worth a closer look." (the second links to misconception checking, 3.2).
+- On Progress and the report: a calibration line, "When you say you're very sure, you're right 84% of the time." Shown after 30 rated answers.
+
+**Data.**
+- `conf?: 1 | 2 | 3` on the `answer` evidence event and on `AttemptEvidence`.
+- `StudentProfile.accessibilityPreferences` is the wrong home; add `StudentProfile.preferences?.askConfidence: boolean` (default true), or reuse an existing settings object if one fits.
+
+**Logic** (`lib/domain/confidence/`):
+- `shouldAskConfidence(context, seed)`: deterministic sampling from the question id and date, so a reload does not change it.
+- `applyEvidence` changes, behind the optional field so old callers are unaffected:
+  - correct + guessing: gain halved, reason "Correct, but you were guessing, so it counts for less."
+  - wrong + very sure: same small loss as now, plus the subtopic is marked for an earlier return and the event is a strong signal for 3.2.
+  - correct + very sure: unchanged.
+- `calibration(events)`: accuracy per confidence level with counts; returns null below 30 rated answers.
+- Notebook: a correct-but-guessing answer does not count toward clearing.
+
+**Server and UI.** The three recording actions accept `confidence`. A shared `ConfidenceChips` client component in `components/ui/` (used by practice, quiz, lesson checks, notebook). Styles in `design.css` with role tokens.
+
+**Tests.** Sampling is stable; mastery gain table for all six combinations; notebook rule; calibration thresholds; actions reject a confidence value outside 1 to 3.
+
+**Done when.** Confidence is asked, stored, changes mastery as above, shows on Progress and the report, and can be turned off.
+
+**Size.** S (3 to 4 days). **Depends on** 2.1.
+
+### 3.2 Misconception detection (feature 1)
+
+**Levels.** All. Secondary first (catalogue for six subjects), then university courses as their catalogues are written.
+
+**Experience.**
+1. A student picks a wrong option that maps to a misconception. Nothing visible changes yet beyond the normal explanation.
+2. When the same misconception is hit on two *different* questions within 14 days (or once with "Very sure"), it becomes **suspected**. The student sees a calm card at the end of the session, not mid-question: "We may have spotted a pattern: *you sometimes multiply only the first term in a bracket.* Three quick questions will tell us. (2 minutes)"
+3. The check uses probe questions. Two or more of three wrong in the pattern's way: **confirmed**. Otherwise: dismissed, with "False alarm. You've got this one."
+4. A confirmed misconception opens a short **fix-it** pathway: the student wording, the lesson blocks named in `remedy`, a worked example if one exists (4.2), the tutor available in `explain` mode with the misconception in its context, then three targeted questions.
+5. **Follow-up** three and then seven days later (one probe question each, via the planner and the home page). Two right on separate days: **resolved**. Wrong again: back to confirmed.
+6. A *Patterns* tab in the mistakes notebook lists suspected, confirmed and resolved misconceptions. Resolved ones stay as encouragement.
+
+**Free-text and theory answers.** Offline: no detection (the catalogue works on options). Online, optional: after an SSCE theory answer is marked, `runStructuredTask` may suggest a misconception id from the subtopic's catalogue, with a quote from the answer. A suggestion only becomes *suspected*, never confirmed, and still needs the probe check.
+
+**Data.**
+- `StudentProfile.misconceptions?: Record<misconceptionId, MisconceptionState>` (small: one entry per misconception ever suspected).
+
+```ts
+interface MisconceptionState {
+  status: "suspected" | "checking" | "confirmed" | "resolved" | "dismissed";
+  hits: Array<{ q: string; on: string; conf?: 1 | 2 | 3 }>; // last 5 only
+  since: string;
+  nextCheckOn?: string;
+  rightInARow?: 0 | 1;
+}
+```
+
+- Every status change is also written to the evidence log.
+
+**Logic** (`lib/domain/misconceptions/`):
+- `detect.ts`: `recordHit(state, misconceptionId, questionId, today, conf)`; the thresholds (two distinct questions in 14 days, or one very-sure hit) are named constants.
+- `check.ts`: builds the three-question probe set (unanswered first, never the questions that triggered it), scores it, and moves the status.
+- `followup.ts`: due dates, same spacing helpers as the notebook (`addDays`).
+- `explain.ts`: the plain-words reason for every status change.
+- Dismissed misconceptions need three new hits to be suspected again, so a student is not nagged.
+
+**Server and UI.**
+- `lib/server/misconceptions/record.ts` called from the three answer choke points after the evidence write, when the chosen option maps to a misconception.
+- Route `/mistakes/patterns` and `/mistakes/patterns/[id]` (fix-it pathway). End-of-session card component in `features/mistakes/components/`.
+- Planner: confirmed misconceptions and due follow-ups become items in `lib/domain/planner/priorities.ts`, ranked above ordinary review.
+- Tutor: `TutorContext` gets an optional `misconception` field so the system prompt can address it directly.
+- Report: a "Patterns we're working on" line (student) / "Common mistakes being corrected" (parent), counts and names only.
+
+**Tests.** Hit thresholds and windows; very-sure shortcut; probe set selection excludes triggers and respects the subtopic; status transitions table; dismissed cool-off; follow-up dates; `toPublicQuestion` strips `optionMisconceptions`; guard test that no misconception text lives in source.
+
+**Done when.** For Mathematics, a scripted student who repeatedly makes the bracket mistake is suspected, checked, confirmed, guided, followed up and resolved, end to end in a Playwright test.
+
+**Size.** M to L (7 to 10 days of code) plus catalogue content. **Depends on** 2.1, 2.2; better with 3.1.
+
+### 3.3 Teach Me Back (feature 2)
+
+**Levels.** All. Wording and expectations follow `ageBand` and level: "Explain it to a JSS1 student" for SS students, "Explain it to a first-year who missed the lecture" for university, "Explain it to a younger cousin" for JSS.
+
+**Experience.**
+1. Offered at the end of a lesson (after its last check), and from the topic page for any visited subtopic. Never forced.
+2. The prompt is built from the subtopic's objectives: "In your own words, explain how a plant makes its food. Include where each ingredient comes from."
+3. The student types (with KaTeX preview for maths) into a large text box, with a hint that they can speak their answer through their keyboard's microphone (phone keyboards do voice typing, on Android offline too). No speech model of our own (9, question 6).
+4. Feedback arrives in three parts: what they explained well, what is missing, and anything incorrect, each tied to a key point. Then **one follow-up question** on the biggest gap. The student answers; the result updates.
+5. Result: a coverage ring (key points covered out of total), not a grade. Badge *Teaching Mastery* for a subtopic when coverage is 80%+ with no incorrect statements, earned at most once per subtopic.
+
+**Key points (content).** A new optional lesson field `teachBack`:
+
+```json
+"teachBack": {
+  "prompt": "Explain how a green plant makes its food...",
+  "keyPoints": [
+    { "id": "kp1", "text": "Light energy is absorbed by chlorophyll", "accept": ["chlorophyll", "light energy", "sunlight"] },
+    { "id": "kp2", "text": "Carbon dioxide enters through the stomata", "accept": ["carbon dioxide", "co2", "stomata"] }
+  ],
+  "commonErrors": [{ "text": "Plants get food from the soil", "detect": ["food from the soil"] }]
+}
+```
+
+- Written by Sonnet subagents from each lesson's own `summary` and `text` blocks (so it only asks for what we taught), 3 to 6 key points each, reviewed like other content. UTME subjects first.
+- Where a lesson has no `teachBack`, the prompt is built from objectives and only AI marking is available (see below); with no model either, the feature is hidden for that lesson.
+
+**Marking.**
+- **Deterministic baseline** (always runs, offline): normalise the answer, check `accept` phrases and simple stems per key point, check `commonErrors`. It is generous by design and labelled "quick check".
+- **AI marking** (`runStructuredTask`, local model first, online if the student chose it): given the lesson text, key points and the answer, return per key point `covered | partly | missing`, a quote from the answer as evidence, and any incorrect statements with a correction. A claimed `covered` without a quote that appears in the answer is downgraded to `partly`. Labelled "AI feedback".
+- The final coverage is computed on the server from the per-point results. The AI does not produce a score.
+
+**Effect on mastery.** None at first. Teach-back results go to the evidence log, the learning memory (3.4) and the report. A later decision may give a small mastery bonus once we have seen how reliable the marking is (9, question 2).
+
+**Data.** `StudentProfile.teachBack?: Record<subtopicId, { best: number; badgeOn?: string; lastOn: string }>`. Full answers are not kept on the profile; the last answer per subtopic may be kept in a per-profile store so the student can reread it.
+
+**Logic** (`lib/domain/teach-back/`): prompt building, the deterministic matcher, merging AI and baseline results, coverage, badge rule, follow-up selection (largest missing key point).
+
+**Server and UI.** `features/teach-back/` with a server action for each step; route `/learn/[subject]/[topic]/[subtopic]/teach-back`. The writing surface reuses the tutor message styles so it feels like a conversation, not a form.
+
+**Tests.** Matcher on accepted phrases, stems, negation ("not chlorophyll" must not count); quote check; coverage maths; badge once; feature hidden when no key points and no model.
+
+**Done when.** A student can teach back any lesson that has key points, offline, and gets sensible feedback and a follow-up question; online marking adds nuance.
+
+**Size.** M (6 to 8 days) plus content. **Depends on** 2.4.
+
+### 3.4 AI learning memory (feature 10)
+
+**Levels.** All.
+
+**What it remembers.** Only learning facts, in a fixed shape. Never personal life, health, family or free text the student did not write as a learning goal.
+
+```ts
+interface LearningMemory {
+  goals: Array<{ id: string; text: string; setOn: string }>;          // the student's own words, max 5
+  struggles: Array<{ subtopicId: string; since: string; reason: string }>; // derived
+  misconceptions: string[];                                              // ids, derived from 3.2
+  whatHelped: Array<{ subtopicId: string; strategy: "worked-example" | "analogy" | "diagram" | "hint" | "alternate"; on: string }>;
+  preferences: { explanationStyle?: "short" | "step-by-step" | "examples-first"; pace?: "slow" | "normal" };
+  lastSession?: { on: string; subtopicId: string; note: string };       // derived
+  hidden: string[];                                                      // facts the student removed, never re-derived
+}
+```
+
+**How it is built.** Mostly derived, on read, from the evidence log and profile:
+- *Struggles*: subtopics with three or more recent wrong answers or low mastery after repeated practice.
+- *What helped*: a tutor turn with a strategy, followed within the same session by a right answer on that subtopic.
+- *Last session*: the most recent subtopic and what happened.
+- Goals and preferences are set by the student (onboarding's goal is the first entry).
+- The AI never writes to memory directly. It may *propose* a preference ("You seem to like examples first. Remember that?") which the student accepts or ignores.
+
+**Experience.**
+- **Welcome back** card on Home after three or more days away: "Last time you worked on simultaneous equations and found elimination tricky. One quick question before we move on?" The question is a reviewed bank question from that subtopic.
+- **"What Mindspark remembers"** page under Profile: every fact listed in plain words, each with *Remove* (adds to `hidden`) and *Edit* for goals and preferences. A *Forget everything* button.
+- The tutor's system prompt receives a compact memory summary (at most about 120 words) so replies can refer to it. Memory text is built by code, never copied from a model reply.
+
+**Data and storage.** Goals, preferences and `hidden` live on `StudentProfile.memory`. Everything else is derived, so it cannot drift and needs no migration.
+
+**Logic** (`lib/domain/learning-memory/`): `deriveMemory(profile, events, today)`, `memoryPrompt(memory)` (length-capped, tested), `welcomeBack(memory, today)`.
+
+**Tests.** Derivation rules; hidden facts never return; prompt summary cap and content filter; welcome back only after the gap.
+
+**Done when.** The tutor greets a returning student with an accurate, useful line, and the student can see and remove everything remembered.
+
+**Size.** M (5 to 7 days). **Depends on** 2.1, uses 3.2 and 3.3 when present.
+
+### 3.5 Exam performance coach (feature 6)
+
+**Levels.** Secondary: UTME mocks and WAEC/NECO objective papers. University: timed course quizzes (and course exams when they exist). Same engine.
+
+**What is recorded.** The session gains an event trail, written by the server as it receives autosaves and navigation pings:
+
+```ts
+interface MockEvent { t: string; q: string; e: "view" | "answer" | "change" | "flag" | "unflag"; opt?: string }
+// on MockSessionOf: events?: MockEvent[]
+```
+
+- Server time is used for every event. The browser only reports *which* question is on screen when it changes; it never sends times. This keeps the clock server-owned and means analytics cannot be gamed to change a score (they never change a score anyway).
+- Cap at about 2,000 events per session; a full UTME mock is 180 questions.
+
+**Analysis** (`lib/domain/exam-analytics/`, pure, all tested):
+- Time per question (sum of view spans), per subject section and per quarter of the paper.
+- *Rushed*: wrong answers given in under a third of the student's median time for that subject.
+- *Changed answers*: right to wrong, wrong to right, wrong to wrong. "You changed 7 answers; 5 of those changes made them wrong" is one of the most useful lines a coach can say.
+- *Fatigue*: accuracy in the last quarter compared with the first, with a minimum count before it is reported.
+- *Time sinks*: questions that took over three times the median, and what they cost.
+- *Skipped strengths*: unanswered questions in subtopics where mastery is proficient or better.
+- *Avoidable errors*: wrong answers on subtopics with mastery 65+ that were also rushed or changed.
+- *Time plan*: given the paper layout, a suggested minutes-per-subject split for next time, from the student's own speed and accuracy.
+
+**Experience.**
+- A *Coach* tab on the mock review page: score and target, then four to six findings ranked by marks at stake, each with one action ("Practise 10 timed Physics questions at 45 seconds each"). A timeline strip shows where time went.
+- Wording is deterministic (templates, like the report narrative). Online AI may rewrite the summary paragraph more naturally, labelled, with the numbers fixed by code.
+- Trends across mocks on the UTME and SSCE home pages once three coached mocks exist.
+- *Timed drill* mode: a short set with a per-question timer, built from the coach's suggestions. No negative marking.
+
+**Tests.** Each metric on hand-built event trails; minimum-count thresholds; event cap; browser cannot set times (action test); analysis runs on sessions with no events (old sessions) and says so.
+
+**Done when.** After a mock, the student sees accurate, specific findings with actions, and the planner picks up the timed drill.
+
+**Size.** M (6 to 8 days). **Depends on** the existing mock store; better with 2.1.
+
+---
+
+## 4. Phase 2: make learning more engaging
+
+### 4.1 Personalised knowledge graph (feature 5)
+
+**Levels.** All. Secondary graphs span a subject and its cross-subject prerequisites; university graphs span a course and the courses before it in the programme.
+
+**Experience.**
+- A *Map* view on each subject page (and a programme map for university): subtopics as nodes coloured by mastery state (role tokens per state, not raw colours), arrows for prerequisites, grouped by topic. Tap a node: mastery, last practised, *Learn* and *Practise* buttons.
+- Accessible alternative: the same graph as an indented list ("Linear equations, 38%, needs Algebra basics"), which is also what a screen reader gets.
+- **Root-cause suggestions**: when a student is weak in a subtopic, the app looks back through prerequisites for a weaker or untested ancestor: "Before differentiation, spend 15 minutes on algebraic simplification. Your recent answers there were 40%." With a reason, as the rule requires.
+- A *Why am I stuck?* button on any low-mastery subtopic runs the same search on demand.
+
+**Logic** (`lib/domain/knowledge-graph/`):
+- `buildGraph(index, level)`: nodes and edges from `subject.json` prerequisites, including cross-subject ones; cached with the content index.
+- `rootCauses(graph, mastery, subtopicId)`: breadth-first through ancestors up to depth 3, scoring each by weakness and evidence; returns at most two, with reasons. Untested ancestors count only if the student has never seen them.
+- `layout(graph, scope)`: a simple layered layout (topological layers, then order within a layer to reduce crossings). Written in house to avoid a heavy graph library; if it proves poor, `elkjs` (EPL-2.0) or `dagre` (MIT) are the fallbacks.
+- Recommendations and the planner take root causes as an extra input.
+
+**Rendering.** SVG, server-rendered layout, client only for pan, zoom and the node panel. Large subjects (100+ subtopics) render one topic cluster at a time with a mini-map.
+
+**Tests.** Graph build with cross-subject edges; cycle rejection (also in `content:validate`); root-cause ranking cases; layout is deterministic; list view matches the graph.
+
+**Done when.** Every subject has a usable map and the home page can show a root-cause suggestion with a correct reason.
+
+**Size.** M to L (8 to 10 days). **Depends on** 2.3.
+
+### 4.2 Worked-example walkthroughs (already agreed; supports 3.2 and 4.3)
+
+**Levels.** All. Mathematics first (secondary), then Physics, Chemistry, and university maths-heavy courses.
+
+**Content.** A new lesson block type `walkthrough`, or standalone files `topics/<topic>/<topic>.examples.json`:
+
+```json
+{
+  "id": "sec.mathematics.algebra.quadratics.we-01",
+  "subtopicId": "sec.mathematics.algebra.quadratics",
+  "problem": "Solve $x^2 - 5x + 6 = 0$.",
+  "steps": [
+    { "latex": "x^2 - 2x - 3x + 6 = 0", "why": "Split -5x into two terms whose product is +6x²." },
+    { "latex": "x(x - 2) - 3(x - 2) = 0", "why": "Factor each pair." }
+  ],
+  "pauseAt": [2],
+  "misconceptionIds": ["sec.mathematics.mc.sign-error-factorising"]
+}
+```
+
+- Steps reveal one at a time; at `pauseAt` the student is asked to predict the next step (a multiple-choice step check) before it is shown.
+- `content:validate` renders every KaTeX string and checks ids.
+
+**Size.** S for the code (3 to 4 days); content by Sonnet subagents, reviewed.
+
+### 4.3 Interactive AI whiteboard (feature 3)
+
+**Levels.** All. Secondary: algebra, geometry constructions, graphs, circuits, biology diagrams. University: engineering sketches, proofs, calculus, CS diagrams (trees, state machines). Complements the drafting studio (which outputs DXF) rather than replacing it.
+
+**Two surfaces, built in order.**
+
+**A. Step-by-step maths workspace (first; offline).**
+- The student solves a problem line by line using a maths input field (**MathLive**, MIT, works offline). Each line is checked as they go.
+- Checking is **deterministic** with the **Cortex Compute Engine** (MIT, pairs with MathLive, runs in Node): each new line must be equivalent to the previous one (same solution set for equations, same value for expressions, checked symbolically and by evaluating at random points). The first non-equivalent line is highlighted: "Line 3 doesn't follow from line 2. Check the sign when you moved −3x."
+- The tutor (in `hint` mode) gets the problem, the student's lines and the failing line, and gives one nudge without solving the rest. Offline with no model: a deterministic hint from the type of error found (sign change, dropped term, wrong operation on one side), using the misconception catalogue where a pattern matches.
+- Problems come from bank questions with a `correctValue` or a known final form, and from worked examples (4.2), so the student can "try it yourself" after a walkthrough.
+- Grades nothing into mastery unless the problem is a bank question, in which case the final answer is graded like any other answer.
+- **Why not SymPy:** it needs Python, which is installed only for drafting students. Compute Engine runs in the same Node process. SymPy stays an option for university maths later through the existing sandbox.
+
+**B. Free-form board (second).**
+- A drawing canvas (**Excalidraw**, MIT; tldraw needs a commercial licence key for production use, which we should avoid unless we decide to pay) with a maths text tool and a graph tool (**JSXGraph**, LGPL/MIT dual licence) for plotting functions and geometry constructions with exact points.
+- Geometry constructions are checked deterministically: the task defines required objects and relations (for example "perpendicular bisector of AB passes through the midpoint and is at 90°"), and JSXGraph's object model is checked against them.
+- Free drawings (diagrams, circuits) are reviewed by AI only with an **online vision model**; offline, the student can label the diagram and ask the tutor in text. The board says which is available.
+- Boards are saved per profile in a store like the materials store, with a size cap.
+
+**Annotation.** The AI returns annotations as structured data (`{ target: lineIndex | shapeId, kind: "error" | "hint" | "good", text }`), validated, and the app draws them. The model never draws directly.
+
+**Data.** `lib/server/whiteboard/store.ts` for saved boards; `answer` evidence events for graded problems.
+
+**Tests.** Equivalence checker on a table of correct and incorrect steps (including tricky ones: dividing by a variable, squaring both sides, ± roots); error-type classifier; annotation schema; construction checker.
+
+**Done when.** A student can solve a quadratic line by line offline, get the exact wrong line highlighted with a useful hint, and finish it.
+
+**Size.** A: L (10 to 12 days). B: L (10 to 15 days). **Depends on** 2.4; better with 4.2.
+
+### 4.4 Virtual practical laboratory (feature 4; replaces "interactive science simulations")
+
+**Levels.** Secondary: Physics, Chemistry, Biology practicals that WAEC and NECO examine. University: engineering and CS labs (beam deflection, logic gates, digital circuits, fluid flow), first-year physics and chemistry.
+
+**Structure.** Every lab is an **assessed experiment**: objective, prediction, manipulate variables, record observations in a results table, plot, conclude.
+
+- **Engines (code)** in `features/labs/engines/`, each a self-contained React component with a pure model in `lib/domain/simulations/<engine>/` (the physics or chemistry maths, unit-tested). Draw in SVG or Canvas; no network.
+- **Experiments (content)** in `content/labs/<subject>/<lab-id>.json`: which engine, starting values, allowed ranges, the prediction question, the table columns the student must fill, the expected relationship (for checking the plot), conclusion questions with marking-guide points, and links to subtopics.
+
+**First engines** (trial set, chosen for exam relevance and reuse):
+
+| Engine | Experiments it can host | Levels |
+|---|---|---|
+| Simple pendulum | g from period vs length; period independent of mass | SS, university physics |
+| DC circuit builder | Ohm's law, series and parallel, potentiometer, meter bridge | SS, university |
+| Titration | Acid–base titres, indicator choice, concentration from mean titre | SS, university chemistry |
+| Ray optics bench | Lenses and mirrors, focal length by graph | SS |
+| Projectile motion | Range vs angle, time of flight | SS, university |
+| Osmosis and diffusion | Potato strip mass change, concentration gradient | SS biology |
+| Virtual microscope | Prepared slides (images we own or are licensed), magnification calculations | JSS, SS biology |
+| Logic gates and digital circuits | Truth tables, half adder, flip-flops | SS computer studies, university CS and EE |
+| Beam loading | Deflection vs load and span, shear and moment diagrams | University civil and mechanical |
+
+Molecular 3D models (**3Dmol.js**, BSD) come after the first set. Human anatomy needs licensed or commissioned art; it is listed but not scheduled (9, question 7).
+
+**Assessment.**
+- Recorded values are checked against the model with realistic tolerance (the engine adds small, seeded measurement noise so results are not copied from a book).
+- Graph checks: gradient and intercept within tolerance of the true relationship.
+- Conclusion questions are MCQs or short answers with guide points, marked like SSCE theory (server-side, AI suggestion optional).
+- Results feed mastery for the linked subtopics through `applyCourseEvidence`, and the evidence log with `src: "lab"`.
+- WAEC/NECO alternative-to-practical questions in the bank link to the matching lab ("Try this experiment").
+
+**Tests.** Each engine's model against known values (pendulum period, titration end point, equivalent resistance); tolerance checks; seeded noise is reproducible; lab content validated (`content:validate` checks engine names, variable names, subtopic ids).
+
+**Done when.** Five labs from the trial set run offline, are marked, and show on the subject pages; teachers could use them in a school with no laboratory.
+
+**Size.** Framework M (5 to 7 days); each engine S to M (2 to 6 days); each experiment file is content.
+
+### 4.5 Real-world learning challenges (feature 9)
+
+**Levels.** All, with separate challenge sets. Secondary examples: tiling a room (area, cost, waste), budgeting a school trip, a market stall under inflation (Economics), planning a road between towns (Geography), a household solar setup (Physics). University: bridge within a budget (civil), a results management system design (CS), a small firm's financial statements (accounting), dosage calculations (MBBS).
+
+**Structure (content)** in `content/challenges/<level>/<id>.json`:
+- A scenario with data (tables, a map image, prices).
+- Three to eight **stages**, each a question of a known type: numeric with tolerance and units, MCQ, ordering, short answer with guide points, or a lab engine run.
+- Concepts used (subtopic ids) and a recommended class level.
+- Optional *choice* stages with several defensible answers scored by a rubric (for example cost vs quality), so the challenge rewards reasoning.
+
+**Experience.** A challenges page per level, each card showing the subjects it mixes and the time it takes. Stages unlock in order, hints cost XP but never marks, a final summary shows the concepts used with links to their lessons. Optional "explain your approach" box at the end, marked like Teach Me Back.
+
+**Scoring.** Deterministic for every stage except explanations. XP for accuracy, a bonus for no hints, a smaller bonus for the explanation. Mastery evidence for each concept used.
+
+**Tests.** Numeric checking with units and tolerance; stage flow; scoring; content validation.
+
+**Size.** Framework M (5 to 6 days); challenges are content (Sonnet subagents with careful review, since numbers must be right).
+
+### 4.6 AI homework assistant (feature 8)
+
+**Levels.** All. Secondary homework and university assignments. Kept separate from verified curriculum mastery, like the Study Lab.
+
+**Input.**
+- Typed or pasted (with MathLive for maths), **always available**.
+- PDF or DOCX of an assignment, using the Study Lab's extraction.
+- **Photo** of a worksheet: online vision model only. A 3B local model cannot read handwriting or printed maths reliably on a typical laptop; offline, the app asks the student to type the question and says why.
+
+**Flow.**
+1. **Extract** questions (`runStructuredTask`, vision when it is a photo). The student confirms or edits the extracted text before anything else happens.
+2. **Map** each question to subtopics with the existing curriculum matcher (`lib/server/materials/reference.ts`) plus a model check. Shown as "This looks like: Simultaneous equations (SS2)".
+3. **Check understanding**: if the student's mastery for that subtopic is low or untested, offer two quick bank questions first.
+4. **Help** in three modes, mapped to tutor modes:
+
+| Mode | Behaviour | Tutor mode |
+|---|---|---|
+| Hint me | One small clue, never the next full step | `hint` |
+| Guide me | Socratic questions, one step at a time; the student does each step | `check-my-thinking` |
+| Teach me | The concept, with a **similar** worked example (from 4.2 or the bank), not their exact question | `explain` |
+
+5. **Review an attempt**: the student enters their working; the step checker from 4.3 finds the first wrong line where it can; otherwise the tutor reviews it.
+6. **Practise**: similar *reviewed* bank questions from the mapped subtopic first; generated ones only if the bank has too few, labelled AI-written and recorded nowhere.
+
+**Integrity.** The assistant never gives the final answer to the student's own question in Hint or Guide mode, and Teach mode works a different example. This is stated on the page, so parents and teachers can trust it.
+
+**Data.** Homework sessions in a per-profile store (like materials), with the last 20 kept. Bank questions answered from here count as normal practice; everything else does not touch mastery.
+
+**Size.** M to L (8 to 10 days). **Depends on** 2.4, 4.3 A for attempt review.
+
+---
+
+## 5. Phase 3: university depth (with secondary versions)
+
+### 5.1 Semester and GPA simulator (feature 13)
+
+**University version.**
+- Record results per semester: course (from the programme, so credit units fill in), grade or score.
+- **Grading scales are content**: `content/grading-scales/*.json`. Nigerian universities commonly use a 5-point scale (A 70+ = 5, B 60–69 = 4, C 50–59 = 3, D 45–49 = 2, E 40–44 = 1, F = 0), some use 4-point scales, and polytechnics differ. The student picks their institution's scale; a custom scale can be entered.
+- GPA, CGPA, class of degree (First Class, Second Class Upper, and so on, per scale).
+- **Target solver**: "To graduate with 4.50 you need an average of 4.36 over your remaining 3 semesters (60 units)." Says plainly when a target is out of reach.
+- **What-if**: drag grades on upcoming courses; CGPA updates live.
+- **Priorities**: courses ranked by credit units times room to improve, fed into the planner so heavier, weaker courses get more study time.
+
+**Secondary version: term results and exam grade targets.**
+- Record school term results per subject (score out of 100) and see the average and trend.
+- WAEC/NECO grade targets: "To get B3 or better in Physics you need about 65% on the objective paper and X marks in theory", using the SSCE grade bands already in `content/exams/ssce/exam.json` and the current predictions.
+- UTME: the existing 220+ promise and prediction already cover this; link to it rather than duplicate.
+
+**Data.** `StudentProfile.academics?: { scaleId: string; semesters: Array<{ id: string; label: string; results: Array<{ courseId?: string; title: string; units: number; grade: string }> }>; targetCgpa?: number }`; secondary: `termResults`.
+
+**Logic** (`lib/domain/academic-planning/`): GPA and CGPA, class of degree, target solver (exact, handles impossible targets), what-if, priority ranking. All pure and table-tested.
+
+**Size.** M (5 to 6 days).
+
+### 5.2 Interview and viva simulator (feature 12)
+
+**University version.**
+- Sessions: final-year project defence, SIWES presentation, seminar, research proposal, oral examination on a course, technical interview.
+- The student uploads their project report or proposal (reusing Study Lab extraction and section splitting), or picks a course for an oral exam.
+- A **panel** of two or three personas (supervisor, external examiner, industry assessor), each a system prompt with a focus (methods, originality, practical value). Questions are grounded: each must reference a section of the uploaded document, checked like Study Lab quotes.
+- Follow-up questions depend on the student's answers. Typed answers always; voice where available (same caveat as 3.3).
+- A **timer** per answer, optional.
+- **Report**: per-question rubric (clarity, accuracy, depth, handling of challenge), strongest and weakest answers, questions they should prepare for, and three things to fix in the document. Rubric scores come from structured AI output and are labelled as AI feedback.
+- Online model recommended (the setup dialog says so, as topic runs do); the local model can run a simpler panel with fewer follow-ups.
+
+**Secondary version: oral and interview practice.** Scholarship and school admission interviews, science fair and project presentations, and English oral practice (WAEC oral English topics: speaking on a set topic). Panel personas suited to the age band, gentler tone, shorter sessions.
+
+**Data.** Sessions in a per-profile store; transcripts kept until the student deletes them; nothing goes to mastery.
+
+**Size.** M to L (7 to 10 days). **Depends on** 2.4 and Study Lab extraction.
+
+### 5.3 Research and practical workspaces (from the roadmap's phase 3)
+
+Not detailed here: the drafting studio already covers AutoCAD students; research assistance overlaps the Study Lab. Listed so it is not lost; plan it after 5.1 and 5.2 based on what university students ask for.
+
+---
+
+## 6. Phase 4: schools, devices and competition
+
+### 6.1 Offline content packs, profile export and device sync (feature 14)
+
+Split into three parts with very different costs.
+
+**A. Profile export and import (early; can ship in Phase 1).**
+- Export: one `.mindspark` file (zip) with the profile, evidence log, notebook, materials and saved boards, plus a manifest with version and checksum. Optional password encryption (AES-GCM via Web Crypto on the server side with Node's crypto).
+- Import: validates the schema and version, migrates old versions, and either restores into the current account or creates one.
+- Uses: moving to a new laptop, backing up before a reinstall, and later, moving to the hosted app.
+- Size: S to M (3 to 5 days).
+
+**B. Content packs.**
+- Today all content ships with the app. A pack is a zip of a content subtree (for example `subjects/physics` plus its labs and syllabus lines) with a manifest: id, version, level, size, depends-on packs, and a checksum.
+- `content/packs.json` lists installed packs; the loader indexes only installed ones; uninstalling hides a subject without deleting progress.
+- Incremental updates: a pack update replaces files of that pack only, then `content:validate` runs on it before it is activated; a failed pack is rolled back.
+- Packs can be installed from a USB stick or a school machine (C), and later from the hosted app.
+- Signed manifests (Ed25519) once packs come from anywhere other than our own build, so a tampered pack is refused.
+- Size: M to L (8 to 10 days).
+
+**C. School server on the local network, and sync.**
+- One laptop runs Mindspark as the school server; students connect over Wi-Fi by its address. The app already runs as a Next server, so the technical step is small, **but** local accounts are not a security boundary today (`CLAUDE.md`, Accounts). This needs real authentication, and that work is shared with hosting.
+- Sync between a student laptop and the school server (or the hosted app later): the append-only evidence log makes this tractable. Events carry a device id and a sequence number, merging is a union, and profile summaries are recomputed. Settings use last-writer-wins per field.
+- **Scheduled with hosting** (end of January 2027 at the earliest), together with the parent portal and classroom mode already in `docs/future-plans.md`.
+- Size: XL.
+
+Section 11 replaces the order of A, B and C: hosting comes first, and A becomes "move my progress online".
+
+### 6.2 MindSpark Arena (feature 11)
+
+**Offline first (Phase 2 or 3).**
+- **Duels against a computer opponent.** The bot's accuracy and speed are drawn from a skill rating near the student's own mastery for the chosen topic, so matches are close. Questions from the reviewed bank, no negative marking, a few seconds' grace for reading.
+- **Personal best** runs: beat your own score and time on a topic.
+- **Weekly tournament** (offline): a fixed seeded question set per week per subject, so students on different laptops face the same set and can compare scores by hand or on a printed board.
+- Ratings per subject (Elo-style, pure and tested), shown privately by default.
+
+**Online and classroom (Phase 4, after hosting and classroom mode).**
+- Class competitions, team challenges, school-versus-school events.
+- **Safety for minors**: private class groups only, display names chosen from a generated list (no free text), no chat (preset reactions only), teacher-controlled visibility, no public leaderboards of named children.
+
+**Size.** Offline: M (6 to 8 days). Online: L, part of the schools work.
+
+### 6.3 Classroom mode and parent portal
+
+Already planned in `docs/future-plans.md`. This plan adds inputs to them: misconception counts per class (which patterns are most common), exam-coach findings across a class, lab results, and teach-back coverage. No new design here.
+
+---
+
+## 7. Order, dependencies and rough sizes
+
+Sizes assume one developer working with Claude: S is up to 4 days, M 5 to 8, L 9 to 15, XL more. They cover code, tests and a design pass, not bulk content.
+
+```mermaid
+flowchart LR
+  subgraph P0["Phase 0: foundations"]
+    E[2.1 Evidence log]
+    MC[2.2 Misconception catalogue]
+    PR[2.3 Prerequisite backfill]
+    AI[2.4 Structured AI helper]
+  end
+  subgraph P1["Phase 1: smarter"]
+    CF[3.1 Confidence]
+    MD[3.2 Misconception detection]
+    TB[3.3 Teach Me Back]
+    LM[3.4 Learning memory]
+    XC[3.5 Exam coach]
+    EX[6.1A Profile export]
+  end
+  subgraph P2["Phase 2: engaging"]
+    KG[4.1 Knowledge graph]
+    WE[4.2 Worked examples]
+    WB[4.3 Whiteboard]
+    LAB[4.4 Virtual lab]
+    CH[4.5 Challenges]
+    HW[4.6 Homework assistant]
+    AR[6.2 Arena offline]
+  end
+  subgraph P3["Phase 3: university depth"]
+    GPA[5.1 GPA and grade targets]
+    VIVA[5.2 Viva and interviews]
+  end
+  subgraph P4["Phase 4: with hosting"]
+    PK[6.1B Content packs]
+    SY[6.1C School server and sync]
+    ARO[6.2 Arena online]
+    CL[Classroom and parents]
+  end
+  E --> CF & MD & LM & XC & KG
+  MC --> MD
+  CF --> MD
+  AI --> TB & HW & VIVA & WB
+  MD --> LM
+  TB --> LM
+  PR --> KG
+  WE --> WB
+  WB --> HW
+  E --> SY
+  SY --> ARO & CL
+```
+
+**Suggested sequence of the features** (stage 1 of section 11.6, the hosting foundation, now comes before all of it, and the stages there set the final order).
+
+| Step | Work | Size | Notes |
+|---:|---|:-:|---|
+| 1 | 2.1 Evidence log, 2.4 AI helper | S + S | Invisible to students; everything after depends on them. |
+| 2 | 3.1 Confidence | S | Quick, visible win; starts collecting signal early. |
+| 3 | 2.2 Catalogue for Mathematics, then 3.2 Misconception detection | M + M/L | Catalogue for the other five UTME subjects runs in parallel as content work. |
+| 4 | 3.5 Exam coach | M | Strong value for SS3 before UTME (usually April to May). |
+| 5 | 3.3 Teach Me Back | M | Key-point content in parallel. |
+| 6 | 3.4 Learning memory | M | Draws on everything above. |
+| 7 | 6.1A Profile export and import | S/M | Protects students' progress before more data accumulates. |
+| 8 | 4.2 Worked examples, then 4.3 A Maths workspace | S + L | |
+| 9 | 2.3 Prerequisite backfill, then 4.1 Knowledge graph | S + M/L | |
+| 10 | 4.4 Virtual lab: framework and five engines | M + 5×S/M | |
+| 11 | 5.1 GPA and grade targets | M | Can move earlier; it is independent. |
+| 12 | 4.6 Homework assistant | M/L | |
+| 13 | 4.5 Challenges, 6.2 Arena offline | M + M | |
+| 14 | 5.2 Viva and interviews, 4.3 B Free-form board | M/L + L | |
+| 15 | Phase 4 with hosting | XL | Content packs, school server, sync, online Arena, classroom, parent portal. |
+
+JSS content (planned for the week of 14 December 2026 and not yet started, beginning with Mathematics and English) is content work and runs alongside, through Sonnet subagents. Each new content kind above (misconceptions, key points, examples, labs, challenges) should include JSS once JSS lessons exist.
+
+---
+
+## 8. Cross-cutting work
+
+### 8.1 Content contracts
+Each new content kind gets: a Zod schema under `lib/content/`, validation in `content:validate` (references, KaTeX, ids, cycles), coverage in `content:report`, a section in `docs/content-authoring-guide.md`, and a guard test so none of it ends up in source. New id segments: `mc` (misconceptions), `we` (worked examples), `lab`, `ch` (challenges).
+
+### 8.2 Profile growth and migration
+- New `StudentProfile` fields are optional, so old profiles load unchanged.
+- Anything that grows without bound goes into its own per-profile store (evidence, boards, homework, viva sessions, teach-back answers), each with a `clearXFor(profileId)` called from `resetProfile`.
+- If `profiles.json` becomes slow, split it one file per profile behind the same interface. Measure first.
+
+### 8.3 AI cost, speed and safety
+- Every AI call goes through the provider chain, with a timeout, a fallback and a log line without the prompt or the response.
+- Local model first for short structured tasks (marking, classification); online first only where quality clearly needs it (viva, topic guides, vision), with the setup dialog the Study Lab already uses.
+- Student text and documents are always fenced as data. Outputs are validated with Zod and checked against source text where they claim to quote it.
+- A per-task prompt version string, like `PROMPT_VERSION`, so results can be traced to the prompt that produced them.
+
+### 8.4 Privacy and children
+- Learning memory, voice input, photos and boards are each explained the first time they are used, in plain words, and each can be deleted.
+- Nothing about a student is sent to an online model unless the student saved their own key or the operator configured one, as today.
+- Arena never shows a minor's real name to students outside their class.
+
+### 8.5 Testing
+- Pure logic: Vitest, table-driven, in `lib/domain/**`.
+- Each choke-point change: an integration test that an answer produces exactly one evidence event and the right side effects.
+- New journeys in Playwright: misconception lifecycle, teach-back offline, exam coach after a mock, maths workspace, a lab run, GPA target.
+- Accessibility: axe checks on every new page (the project already has `@axe-core/playwright`).
+- AI paths tested with a fake provider; no test needs a live model.
+
+### 8.6 Design
+- A short design brief per feature before building its UI (layout, states, empty and error states, the printable form where relevant), reviewed against the premium bar.
+- Charts follow one consistent system (the report and progress pages already set the tone).
+- Every new page is checked in light and dark mode, high contrast, dyslexia font, large text, reduced motion and at phone width.
+
+### 8.7 Documentation
+- Each feature adds a short section to `CLAUDE.md` when it ships (as UTME, WAEC/NECO and the report did) and, where it has real design decisions, its own `docs/<feature>-design.md`.
+- `docs/future-plans.md` is updated as items move from planned to built.
+
+---
+
+## 9. Open questions, with recommendations
+
+Each question has a recommendation based on how the app works today and on the deployment strategy in section 11. Decisions marked **Decide** need your answer; the rest are my default unless you disagree.
+
+1. **Order.** *Recommendation: change it.* Hosting moves to the front (section 11.6). Every new feature in this plan adds per-student data; building those on the current file stores and then migrating them doubles the work. Within the features, keep the exam coach early: SS3 students sit UTME around April to May 2027, so it is most useful by March. Move the GPA tools earlier only if university students are a large share of the first hosted users; otherwise they stay in stage 4.
+
+2. **Teach Me Back and mastery.** *Recommendation: no effect on mastery, for now.* The deterministic matcher is deliberately generous, and the local 3B model marks free text unreliably. Mastery must stay trustworthy because the planner, report and UTME prediction all read it. Show teach-back results beside mastery (on Progress and the report) instead. Revisit after we have reviewed about 200 real student answers against the AI's marks; if agreement is high, allow a small bonus (at most +5, once per subtopic, online marking only).
+
+3. **Confidence frequency.** *Recommendation: keep the plan, start at one in five.* Every extra tap slows practice, and students on phones feel it more. One in five in practice and quizzes, every notebook question (where it matters most), never in timed papers, and off with one setting. Raise to one in four if calibration data is too thin after a month.
+
+4. **Misconception scope.** *Recommendation: Mathematics first, alone.* Build the catalogue and detection for SS Mathematics, run it with real students for two to three weeks, and check that suspected patterns are real before spending content budget on five more subjects. JSS Mathematics misconceptions should be written *while* the JSS Mathematics content is written, not afterwards: it is much cheaper to tag options as they are authored. Then Physics and Chemistry (calculation-heavy, where misconceptions are clearest), then Biology, Economics and English.
+
+5. **Learning memory and parents.** *Recommendation: parents see the report-level summary only.* The memory is what the tutor knows to help the student; if a teenager knows a parent reads it, they will hide struggles from it, and it stops working. Parents get what the report already shows plus "patterns being worked on" by name. The student can choose to share more later. Teachers (classroom mode) get class-level patterns, not individual memory.
+
+6. **Offline voice.** *Recommendation: no local speech model.* Most students will use phones, and Android and iOS keyboards already have voice typing that works into any text box (on Android, offline once the language is downloaded). The app just needs a large, comfortable text box and a hint: "You can speak your answer with your keyboard's microphone." This costs nothing and needs no download. A built-in voice button can come later for the hosted app only.
+
+7. **Anatomy and microscope images.** *Recommendation: leave them out of the first lab set.* Start with engines we can draw ourselves (pendulum, circuits, titration, optics, logic gates). For the microscope later, openly licensed collections (for example Servier Medical Art, CC BY 4.0, and Wikimedia Commons with per-image licence checks) avoid a budget; record each image's licence and attribution in the lab content file.
+
+8. **Whiteboard licence.** *Recommendation: Excalidraw, and build the free-form board last.* The step-by-step maths workspace (MathLive and Compute Engine) gives most of the value and is easier to make excellent. The free-form board is the most expensive item in the plan with the least checkable output.
+
+9. **Homework integrity.** *Recommendation: keep the rule, with one release valve.* Never the full solution to the student's own question in any mode. After two genuine attempts (each reviewed by the step checker or the tutor), Teach mode works a *parallel* question: the same structure with different numbers, generated by code where the bank has the template, so the student can follow every step and still do their own. This protects the trust of parents and schools, which is a selling point once schools sign up.
+
+10. **Grading scales.** *Recommendation: ship two named scales plus custom.* The university 5-point scale (A 70+ = 5, B 60–69 = 4, C 50–59 = 3, D 45–49 = 2, E 40–44 = 1, F below 40 = 0) and the polytechnic 4-point scale (A 75+ = 4.0, AB 70–74 = 3.5, B 65–69 = 3.25, BC 60–64 = 3.0, C 55–59 = 2.75, CD 50–54 = 2.5, D 45–49 = 2.25, E 40–44 = 2.0, F = 0). Both must be checked against a current university and polytechnic handbook before they ship. A custom scale covers the rest. **Decide:** if you know which institutions your university students attend, name them and we add those as presets.
+
+11. **Arena before hosting.** *Recommendation: no.* Arena is about other people; offline bot duels are a thin version of it, and hosting is close. Build personal-best runs (small, useful) with the challenges, and the full Arena after classroom mode, when class groups and teacher controls exist.
+
+12. **Content budget.** *Recommendation: content follows the feature being built, and each new kind is piloted before it is scaled.* Every new content kind (misconceptions, teach-back key points, worked examples, labs, challenges) starts with one subject, is used by real students, and is extended only after it proves useful. JSS Mathematics and English keep their place as the main content work. **Decide:** a monthly cap on subagent batches, if you want one.
+
+13. **Sign-in for students without email.** *New question from section 11.* Many secondary students have no email of their own. **Decide:** allow sign-in by username or phone number, with a parent's email or phone for recovery? **Decided (20 December 2026):** username plus password for secondary students, with recovery through a linked parent or school account; email for university students.
+
+14. **Which auth library.** *New question from section 11.* `CLAUDE.md` names Clerk. Clerk needs the internet at every sign-in and cannot run on a school hub. **Decided (20 December 2026):** replace Clerk with app-owned authentication (Auth.js or Better Auth, chosen in stage 1; sessions in our own database), so one sign-in system runs in all three modes.
+
+## 10. Where the recommendations were changed, and why
+
+| Recommendation | Change | Reason |
+|---|---|---|
+| Misconception detection | Built on a reviewed per-subject catalogue and option mapping, not on existing tags or on AI guessing | The existing tags are free text (1,920 distinct values on 2,322 questions); deterministic detection works offline and can be explained. |
+| Teach Me Back by voice | Typed first; voice only when online, offline voice is an open question | Browser speech recognition sends audio online; a local speech model is a large download. |
+| Whiteboard with tldraw and SymPy | MathLive + Compute Engine for the maths workspace, Excalidraw + JSXGraph for the free board | Offline in Node with no Python dependency; tldraw needs a paid licence for production. |
+| Handwriting via a vision model | Online only, with a typed path offline | The local 3B model cannot read handwriting or printed maths reliably on student laptops. |
+| Knowledge graph | Needs prerequisite backfill first | Only 310 of 907 subtopics list prerequisites today. |
+| Exam coach | Server-timed event trail added to mock sessions | Sessions do not record time per question or answer changes, and the clock must stay on the server. |
+| AI learning memory | Mostly derived from evidence; AI may only propose, the student accepts | Keeps memory accurate, editable and free of anything personal. |
+| Offline packs and sync | Split into export/import (now), packs (mid), school server and sync (with hosting) | Export is cheap and protects progress today; a school server needs real authentication first. |
+| Homework assistant | Reuses bank questions for practice; never solves the student's own question in Hint or Guide | Reviewed content first; trust from parents and teachers. |
+| Arena | Offline bot duels first; social features only with classroom controls | Works without hosting and keeps minors safe. |
+| GPA simulator for secondary | Term results and WAEC/NECO grade targets instead | GPA does not apply to secondary; the same idea of "what do I need to reach my target" does. |
+| Viva for secondary | Interview, presentation and oral English practice | The same engine serves a real need at that level. |
+| "Slow down content" | Not adopted as a pause; content runs in parallel through Sonnet subagents | JSS content is already planned, and most features here need new content to work. |
+
+---
+
+## 11. Deployment strategy: hosted first, offline kept
+
+### 11.1 The problem
+
+Mindspark was designed to be hosted, then installed on laptops for a few nearby students, which showed real advantages: it works with no internet, costs the student no data, and runs a local AI tutor. But installing it on each laptop does not scale to thousands of students: every machine needs Node, the app, the content (53 MB), and Ollama with a 2 GB model; updates are manual; support is per machine; and progress on one laptop is lost if the laptop is.
+
+### 11.2 What the app assumes today
+
+| Today | Effect on hosting |
+|---|---|
+| All profiles in one `profiles.json`, rewritten on every save; mocks, materials and keys in more files | Fine for a handful of students on one laptop. Not safe for many users writing at once on a server. Needs a database. |
+| Local accounts (email and a scrypt hash in `accounts.json`) are explicitly not a security boundary | Needs real authentication before anyone signs in over a network. |
+| Clerk, Drizzle and Neon are installed but not wired | Drizzle and Neon stay the plan. Clerk is dropped for app-owned sign-in (section 9, question 14, decided). |
+| Storage sits behind narrow interfaces (`readProfile`/`writeProfile`, `createMockStore`, the materials store) | The move to a database touches the stores, not the pages. This was the right call. |
+| Answer keys and grading never leave the server (`toPublicQuestion`) | Good for hosting. For offline use in a browser, practice needs keys on the device (11.4). |
+| The tutor tries Ollama first, then the online model | When hosted, the operator pays for online calls by default; Ollama is only on hubs and desktops. |
+| A web manifest and a service worker exist; the worker caches pages the student has visited (and is turned off on localhost) | A starting point for offline in the browser, not a real offline mode yet. |
+
+### 11.3 Options compared
+
+| | A. Install per laptop (today) | B. Hosted only | C. Hosted, with offline in the browser | D. School hub on the local network | E. Desktop installer |
+|---|---|---|---|---|---|
+| Reach | Laptops only, one at a time | Any phone or laptop with a browser | Same as B | One install per school | Individuals who download it |
+| Setup per student | High | None | None ("Save for offline" per subject) | None for students; one machine per school | One installer |
+| Works with no internet | Fully | No | Lessons, revision cards, practice; not mocks or AI | Fully on the school network | Fully |
+| AI tutor | Local model (slow on CPU) | Online model, good | Online when connected; deterministic hints offline | Online via the hub's connection when available, local model otherwise | Local model, online if a key is saved |
+| Updates | Manual | Instant | Instant, cached content refreshes | Automatic when the hub is online | Automatic when online |
+| Progress if a device is lost | Lost | Safe | Safe (synced) | Safe on the hub, backed up to the cloud | Safe once synced |
+| Cost to us | Our time | Hosting plus AI calls | Same as B | A machine per school (often the school's own) | Our time to package |
+| Data cost to students | None | Every page | First visit only, then little | None | Updates only |
+
+### 11.4 Recommendation
+
+**One codebase with three run modes: hosted (B and C together), school hub (D) and desktop (E).** A configuration value (`MINDSPARK_MODE=hosted|hub|desktop`) chooses the storage, sign-in options and AI order; pages and features are the same everywhere.
+
+- **Hosted, phone-first, is the main product.** It reaches students who have only a phone, which is most secondary students; it needs nothing installed; progress is safe; and parents, teachers and classroom mode only make sense here.
+- **Offline in the browser is how most students get offline.** A student chooses *Save for offline* on a subject or topic. The app caches its lessons, figures, revision cards and a practice pack. Answers given offline are queued on the device and sent when the connection returns.
+- **The school hub is how schools with poor internet get everything.** One machine on the school network runs Mindspark in hub mode; students connect from any device by Wi-Fi. It syncs to the cloud when it has internet (for example overnight). This replaces "install on every laptop" for schools.
+- **The desktop install stays** for individual students who want it, and for your current students until they move online. It is the hub mode for one person. Later it gets a proper one-click installer with automatic updates, so it is not a manual setup.
+
+### 11.5 What this means technically
+
+**Database.** Move every store (profiles, accounts, mocks, materials, tutor keys, and the new evidence log) to a database behind the existing interfaces, in one migration, before new stores are added. Hosted: Postgres (Neon, as planned). Hub and desktop: **PGlite** (Postgres compiled to WebAssembly, runs inside Node, stores to one folder), so there is one schema and one set of queries everywhere. Prove this with a short spike first; if PGlite falls short, the hub installs a normal Postgres and the desktop keeps a file store behind the same interface.
+
+**Authentication.** App-owned sign-in with sessions in the database (section 9, questions 13 and 14), working identically hosted and on a hub. Username and password for secondary students, recovery through a parent or school, email for university students; Google sign-in can be added for hosted use later. Rate limiting and lockout on sign-in.
+
+**Offline in the browser.**
+- The service worker caches content files with version hashes, so each lesson is downloaded once and refreshed only when it changes.
+- A practice pack for offline use includes answer keys and explanations for practice questions only, so the device can give instant feedback. **This relaxes the "keys never leave the server" rule for practice packs only.** A determined student could read the keys; that only cheats themselves, because:
+  - offline answers are queued as evidence events with the chosen option, and the **server re-grades every one from its own key** before mastery, XP or the notebook change. The server stays the authority;
+  - mocks, UTME and WAEC/NECO papers, the daily UTME set and anything a teacher sets are never available offline in the browser.
+- To limit bulk copying of the question bank, packs are per topic, tied to the signed-in account, and rate-limited.
+- Offline, the tutor gives the deterministic hints that already exist; Teach Me Back uses the deterministic quick check; everything else that needs a model says so.
+
+**AI when hosted.** The operator pays for every online call, so with thousands of students this needs control from day one:
+- deterministic answers first wherever they exist;
+- a low-cost default online model; students may still save their own key;
+- per-student daily limits, shown kindly ("You've used today's tutor time; it resets tomorrow");
+- caching of answers that are the same for everyone (for example "explain this bank question's answer", keyed by question and prompt version);
+- spending alerts for the operator.
+On a hub, the local model on an ordinary CPU serves one request at a time slowly, so a hub uses the online model through its own connection when it can and the local model as a fallback.
+
+**Sync (hub and desktop to the cloud).** The evidence log (2.1) is the unit of sync: append-only events with a device id and a sequence number, so merging is a union and summaries are recomputed on the server. Settings use last-writer-wins per field. This is why the evidence log is the first thing built.
+
+**Data cost and speed.** Target a lesson page under about 150 KB after the first visit, compressed figures, no large client libraries on pages that do not need them (the whiteboard and labs load their libraries only on their own pages).
+
+**Moving current students online.** An import that takes a desktop profile (6.1 A, export) and attaches it to a new hosted account, so no one loses progress.
+
+### 11.6 Revised build order
+
+| Stage | Work | Notes |
+|---|---|---|
+| 1. Hosting foundation (January 2027) | Database migration behind the existing interfaces; app-owned authentication; evidence log as a table; deploy; structured AI helper with cost limits; confidence ratings (small) | Nothing new for students except sign-in; everything after builds on it. |
+| 2. Smarter tutoring (February to March) | Misconception detection (Mathematics pilot), exam coach (before UTME), Teach Me Back, learning memory; "move my progress online" import | The core of the intelligent-tutoring plan. |
+| 3. Offline and family | Offline in the browser (save for offline, answer queue, server re-grading); parent portal and classroom mode (already planned) | Offline arrives once there are hosted users to serve. |
+| 4. Engaging learning | Worked examples, maths workspace, knowledge graph (after prerequisite backfill), first labs, GPA and grade targets, homework assistant | Order within the stage follows demand. |
+| 5. Schools and the rest | School hub mode and sync, desktop installer, challenges, viva and interview practice, Arena, free-form board | Hub mode once the first schools ask for it. |
+
+JSS Mathematics and English content runs alongside all stages.
+
+### 11.7 Risks
+
+- **Scope.** Stage 1 is the least visible and the most important. It should not be squeezed by feature work.
+- **AI spending** grows with students, not with us. Limits and caching are part of stage 1, not an afterthought.
+- **Children's data** becomes real personal data the moment it is hosted. Before launch: a privacy notice in plain words, parental consent for under-18s, data kept in a stated region, and a way for a student or parent to download and delete everything. Nigeria's Data Protection Act 2023 applies; get a short legal review before the first school signs up.
+- **Two kinds of offline** (browser and hub) mean two things to test. Keep them on one codebase and one test suite, with run-mode switches in the tests.

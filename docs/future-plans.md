@@ -54,5 +54,5 @@ Needs hosting, the internet, and Google's OAuth verification (weeks, and stricte
 
 ## Not planned yet
 
-- **Hosting online.** Mindspark runs offline on laptops for now. Real authentication and a database (Clerk, Postgres via Drizzle and Neon) wait until it is hosted; see `CLAUDE.md`, "Auth and persistence".
+- **Hosting online.** Mindspark runs offline on laptops for now. Real authentication (app-owned, not Clerk: decided 20 December 2026) and a database (Postgres via Drizzle and Neon) wait until it is hosted; the strategy is in `docs/feature-implementation-plan.md`, section 11; see `CLAUDE.md`, "Auth and persistence".
 - **Set novel pack.** It stays marked `checkedAgainstBook: false` until a person checks it against a copy of the book.
