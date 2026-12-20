@@ -8,6 +8,8 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 // Only used when the student switches on the dyslexia-friendly font; the browser downloads it on demand.
 import "@fontsource/opendyslexic/latin-400.css";
 import "@fontsource/opendyslexic/latin-700.css";
+// Handwritten notes and sticky notes (Skills). One weight: hierarchy comes from size, colour and pen marks.
+import "@fontsource/patrick-hand/latin-400.css";
 import "katex/dist/katex.min.css";
 import "@/src/tokens.css";
 import "@/src/design.css";
@@ -19,6 +21,7 @@ import "@/src/read-aloud.css";
 import "@/src/planner.css";
 import "@/src/ssce.css";
 import "@/src/report.css";
+import "@/src/skills.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";

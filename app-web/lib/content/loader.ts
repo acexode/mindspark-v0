@@ -17,6 +17,7 @@ import {
 } from "./schema";
 import { listDocs, openContentDb, type DocRow } from "./db";
 import { revisionCardSchema, type RevisionCard } from "./revision-schema";
+import { preparedSkillFileSchema, type PreparedSkill } from "./skills-schema";
 
 export const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SUBJECTS_DIR = path.join(CONTENT_ROOT, "subjects");
@@ -32,6 +33,8 @@ export interface ContentIndex {
   questionById: Map<string, Question>;
   passageById: Map<string, Passage>;
   revisionByTopicId: Map<string, RevisionCard>;
+  /** Prepared skill outputs, keyed by `{subtopicId}.{skillId}`. */
+  preparedSkillById: Map<string, PreparedSkill>;
   programmes: Programme[];
   programmeBySlug: Map<string, Programme>;
   errors: ContentError[];
@@ -79,6 +82,7 @@ export function buildContentIndex(): ContentIndex {
     questionById: new Map(),
     passageById: new Map(),
     revisionByTopicId: new Map(),
+    preparedSkillById: new Map(),
     programmes: [],
     programmeBySlug: new Map(),
     errors: [],
@@ -156,6 +160,8 @@ export function buildContentIndex(): ContentIndex {
         }
         index.revisionByTopicId.set(parsed.data.topicId, parsed.data);
       }
+
+      loadPreparedSkills(index, path.join(tDir, "skills"));
     }
   }
 
@@ -163,6 +169,23 @@ export function buildContentIndex(): ContentIndex {
 
   index.subjects.sort((a, b) => a.name.localeCompare(b.name));
   return index;
+}
+
+/** `skills/<subtopic-slug>.<skill-id>.json`: the name must agree with the ids inside. */
+function loadPreparedSkills(index: ContentIndex, dir: string): void {
+  for (const file of listFiles(dir, ".json")) {
+    const parsed = preparedSkillFileSchema.safeParse(readJson(file, index));
+    if (!parsed.success) {
+      index.errors.push({ file: relative(file), message: formatZod(parsed.error) });
+      continue;
+    }
+    const expected = `${idSlug(parsed.data.subtopicId)}.${parsed.data.skill}.json`;
+    if (path.basename(file) !== expected) {
+      index.errors.push({ file: relative(file), message: `File name must be ${expected}` });
+      continue;
+    }
+    index.preparedSkillById.set(parsed.data.id, parsed.data);
+  }
 }
 
 /** The database review_status is authoritative: human_verified rows are shown as verified (no draft label). */
@@ -320,6 +343,19 @@ export function getQuestionById(id: string): Question | null {
 
 export function getRevisionCard(topicId: string): RevisionCard | null {
   return getContentIndex().revisionByTopicId.get(topicId) ?? null;
+}
+
+export function getPreparedSkill(subtopicId: string, skillId: string): PreparedSkill | null {
+  return getContentIndex().preparedSkillById.get(`${subtopicId}.${skillId}`) ?? null;
+}
+
+/** Skill ids with a prepared output for this subtopic. */
+export function preparedSkillIdsFor(subtopicId: string): string[] {
+  const ids: string[] = [];
+  for (const prepared of getContentIndex().preparedSkillById.values()) {
+    if (prepared.subtopicId === subtopicId) ids.push(prepared.skill);
+  }
+  return ids;
 }
 
 export function getPassage(id: string): Passage | null {

@@ -16,6 +16,7 @@ import { LessonTutor } from "@/features/tutor/components/lesson-tutor";
 import { ReadingBar } from "./reading-bar";
 import { ReviseLink } from "@/features/revision/components/revise-link";
 import { ReadAloud } from "./read-aloud/read-aloud";
+import { StudyToolsMenu, type StudyTool } from "@/features/skills/components/study-tools-menu";
 
 interface AdjacentUnit {
   name: string;
@@ -32,6 +33,8 @@ interface LessonPlayerProps {
   practiceHref: string;
   /** The topic's revision card, when it has one. */
   reviseHref?: string | null;
+  /** Skills that work on this lesson (handwritten notes, sticky notes, …). */
+  studyTools?: StudyTool[];
   breadcrumb: { subjectHref: string; topicHref: string };
   /** "Library" for secondary, "Courses" for undergraduates — matches the sidebar. */
   catalogueLabel?: string;
@@ -52,6 +55,7 @@ export function LessonPlayer({
   subtopicName,
   practiceHref,
   reviseHref,
+  studyTools = [],
   breadcrumb,
   catalogueLabel = "Library",
   unitPosition,
@@ -93,7 +97,10 @@ export function LessonPlayer({
               {checkCount > 0 &&
                 ` · ${completedChecks.length}/${checkCount} checks done`}
             </p>
-            {reviseHref && <ReviseLink href={reviseHref} label={`Revise ${topicName}`} />}
+            <div className="lesson-tools">
+              {studyTools.length > 0 && <StudyToolsMenu tools={studyTools} />}
+              {reviseHref && <ReviseLink href={reviseHref} label={`Revise ${topicName}`} />}
+            </div>
           </div>
         </header>
 
