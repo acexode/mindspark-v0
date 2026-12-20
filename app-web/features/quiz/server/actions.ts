@@ -5,7 +5,10 @@ import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/gradi
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
 import { recordInNotebook } from "@/lib/domain/mistakes/notebook";
 import { localDate } from "@/lib/domain/student/activity";
-import { readProfileOrDefault, writeProfile } from "@/lib/server/profile/store";
+import { answerEvent } from "@/lib/domain/evidence/log";
+import type { EvidenceEvent } from "@/lib/domain/evidence/types";
+import { logEvidence } from "@/lib/server/evidence/store";
+import { currentSessionId, readProfileOrDefault, writeProfile } from "@/lib/server/profile/store";
 
 export interface QuizReviewItem {
   questionId: string;
@@ -35,6 +38,7 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
   const today = localDate();
   let mistakes = profile.mistakes;
   let xpEarned = 0;
+  const events: EvidenceEvent[] = [];
 
   for (const submission of submissions) {
     const question = getQuestionById(submission.questionId);
@@ -58,6 +62,7 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
       xpEarned += update.xpAwarded;
       // A question left blank is not a mistake to re-ask; one answered wrong is.
       if (answered) mistakes = recordInNotebook(mistakes, question.id, correct, today).notebook;
+      events.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: "quiz", optionId: submission.answer.optionId }));
     }
 
     items.push({
@@ -78,6 +83,7 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
     mistakes,
     lastActiveDate: new Date().toISOString().slice(0, 10),
   });
+  await logEvidence(await currentSessionId(), events);
 
   return { items };
 }

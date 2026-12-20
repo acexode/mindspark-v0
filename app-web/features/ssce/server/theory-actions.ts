@@ -7,6 +7,8 @@ import { markTheoryAnswer } from "@/lib/server/ai/theory-marking";
 import { writeProfile } from "@/lib/server/profile/store";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { applyTheoryAttempt } from "@/lib/server/ssce/record";
+import { logEvidence } from "@/lib/server/evidence/store";
+import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { todayIso } from "@/lib/server/utme/service";
 
 /** Fewer characters than this is not an attempt; the guide stays hidden. */
@@ -80,7 +82,9 @@ export async function saveTheoryMarks(
     method: method === "ai" ? ("ai" as const) : ("self" as const),
     answer: answer.trim(),
   };
-  await writeProfile(applyTheoryAttempt(access.profile, q, attempt, todayIso()));
+  const trail: EvidenceEvent[] = [];
+  await writeProfile(applyTheoryAttempt(access.profile, q, attempt, todayIso(), trail));
+  await logEvidence(access.profileId, trail);
   const score = theoryScore(attempt);
   return { ok: true, marks: score.marks, outOf: score.outOf };
 }

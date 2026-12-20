@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
-import { submitAnswer, type AnswerResult } from "@/features/learning/server/actions";
+import { submitAnswer, type AnswerResult, type AnswerSurface } from "@/features/learning/server/actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 
 interface QuestionCardProps {
@@ -16,6 +16,8 @@ interface QuestionCardProps {
   /** Quiz mode withholds feedback until the whole paper is submitted. */
   deferFeedback?: boolean;
   onSelectionChange?: (answer: { optionId?: string; value?: string }) => void;
+  /** Where the card is shown, recorded with the answer in the evidence log. Defaults to practice. */
+  surface?: AnswerSurface;
 }
 
 export function QuestionCard({
@@ -24,6 +26,7 @@ export function QuestionCard({
   compact = false,
   deferFeedback = false,
   onSelectionChange,
+  surface = "practice",
 }: QuestionCardProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [value, setValue] = useState("");
@@ -31,7 +34,10 @@ export function QuestionCard({
   const [pending, startTransition] = useTransition();
   // Shuffled after mount, not during render: a random order on the server and another on the client breaks hydration.
   const [options, setOptions] = useState(() => question.options ?? []);
+  // When the question appeared, so the time spent on it can be recorded with the answer.
+  const shownAt = useRef<number | null>(null);
   useEffect(() => {
+    shownAt.current = Date.now();
     if (question.options?.length) setOptions(shuffle(question.options));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question.id]);
@@ -57,7 +63,8 @@ export function QuestionCard({
     if (!answer.optionId && !answer.value) return;
 
     startTransition(async () => {
-      const response = await submitAnswer(question.id, answer);
+      const ms = shownAt.current === null ? undefined : Date.now() - shownAt.current;
+      const response = await submitAnswer(question.id, answer, { surface, ms });
       if ("error" in response) return;
       setResult(response);
       onAnswered?.(response);

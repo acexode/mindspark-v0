@@ -3,10 +3,12 @@
 import { getQuestionById } from "@/lib/content/loader";
 import { getUtmeContent, utmeSubject } from "@/lib/content/utme";
 import { gradeAnswer } from "@/lib/domain/assessment/grading";
+import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { buildPaper } from "@/lib/domain/utme/blueprint";
 import { seededRng } from "@/lib/domain/utme/random";
 import { minutesFor, scorePaper } from "@/lib/domain/utme/scoring";
 import type { MockKind, MockSummary } from "@/lib/domain/utme/types";
+import { logEvidence } from "@/lib/server/evidence/store";
 import { writeProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { subjectPool } from "@/lib/server/utme/bank";
@@ -106,6 +108,7 @@ export async function submitMock(id: string, answers: Record<string, string>, fl
   const source = session.kind === "diagnostic" ? "d" : "m";
   const marks: Record<string, boolean> = {};
   let profile = access.profile;
+  const trail: EvidenceEvent[] = [];
 
   for (const qid of session.sections.flatMap((s) => s.questionIds)) {
     const question = getQuestionById(qid);
@@ -113,7 +116,7 @@ export async function submitMock(id: string, answers: Record<string, string>, fl
     const optionId = session.answers[qid];
     const correct = Boolean(optionId) && gradeAnswer(question, { optionId }).correct;
     marks[qid] = correct;
-    profile = applyGradedAnswer(profile, question, correct, source, today, Boolean(optionId));
+    profile = applyGradedAnswer(profile, question, correct, source, today, { opt: optionId, into: trail }, Boolean(optionId));
   }
 
   const score = scorePaper(session.sections, new Set(Object.keys(marks).filter((q) => marks[q])), new Set(Object.keys(session.answers)));
@@ -135,5 +138,6 @@ export async function submitMock(id: string, answers: Record<string, string>, fl
   if (session.kind === "diagnostic") next.diagnosticAt = summary.at;
   if (session.kind === "diagnostic" || session.kind === "full" || !next.targets) next.targets = refreshTargets(next, today);
   await writeProfile({ ...profile, utme: next });
+  await logEvidence(access.profileId, [...trail, { k: "exam", at: summary.at, session: session.id, kind: `utme-${session.kind}` }]);
   return { ok: true };
 }

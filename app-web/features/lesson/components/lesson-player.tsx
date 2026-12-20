@@ -172,6 +172,7 @@ function LessonBlock({
         <QuestionCard
           question={question}
           onAnswered={() => onCheckAnswered(question.id)}
+          surface="lesson"
           compact
         />
       </section>
