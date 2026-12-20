@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDbAccountRepo } from "@/lib/server/accounts/account-repo";
+import { importedAccountFor } from "@/lib/server/auth/import-accounts";
 import { createDbMockRepo } from "@/lib/server/exams/mock-repo";
 import { createDbMaterialRepo } from "@/lib/server/materials/material-repo";
 import { createDbProfileRepo } from "@/lib/server/profile/profile-repo";
@@ -48,7 +48,7 @@ describe("importing .dev-data into the database", () => {
     const report = await importDevData({ sourceDir: path.join(work, "source"), db: handle.db, dryRun: true });
     expect(report).toEqual({
       profiles: { found: 2, imported: 2, skipped: 0 },
-      accounts: { found: 1, imported: 1, skipped: 0 },
+      accounts: { found: 2, imported: 2, skipped: 0 },
       tutorKeys: { found: 1, imported: 1, skipped: 0 },
       mockSessions: { found: 3, imported: 3, skipped: 0 },
       materials: { found: 1, imported: 1, skipped: 0 },
@@ -66,9 +66,15 @@ describe("importing .dev-data into the database", () => {
     const getDb = async () => handle.db;
     expect((await createDbProfileRepo(getDb).get(PROFILE))?.preferredName).toBe("Amaka");
     expect((await createDbProfileRepo(getDb).get(GUEST))?.preferredName).toBe("Guest");
-    const account = await createDbAccountRepo(getDb).findByEmail("amaka@example.com");
-    expect(account).toMatchObject({ profileId: PROFILE, name: "Amaka", createdAt: "2026-11-02T09:15:00.000Z" });
-    expect(account?.passwordHash).toMatch(/^[0-9a-f]{32}:[0-9a-f]{128}$/);
+    const account = await importedAccountFor(handle.db, PROFILE);
+    expect(account).toMatchObject({ name: "Amaka", email: "amaka@example.com", username: null });
+    expect(account?.createdAt.toISOString()).toBe("2026-11-02T09:15:00.000Z");
+    expect(account?.password).toBe(
+      "9a87a68603237e57791a7c753d4b697e:b896720173d1dc81f265a244cedb04bca8c6bd3794b9cf9497697f2780d4173bbb65f656b0b4c5dbe119388abf48b923d5bc866e50e38e867eb741e78fc872b5",
+    );
+    const student = await importedAccountFor(handle.db, "6c5d4e3f-2a1b-4c0d-9e8f-7a6b5c4d3e2f");
+    expect(student).toMatchObject({ name: "Tunde", username: "tunde.b" });
+    expect(student?.email).toMatch(/@no-email\.mindspark\.invalid$/);
     expect(await createDbTutorKeyRepo(getDb).get(PROFILE)).toBe("sk-fixture-not-a-real-key");
     expect((await createDbMockRepo(getDb, "utme-mocks").list(PROFILE)).map((s) => s.id)).toEqual(["mock-new", "mock-old"]);
     expect(await createDbMockRepo(getDb, "ssce-mocks").list(PROFILE)).toHaveLength(1);

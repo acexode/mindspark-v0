@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { createDbAccountRepo, createFileAccountRepo } from "@/lib/server/accounts/account-repo";
+import { createFileAccountRepo } from "@/lib/server/accounts/account-repo";
+import { importLocalAccount } from "@/lib/server/auth/import-accounts";
 import { createDbMockRepo, createFileMockRepo, type StoredMock } from "@/lib/server/exams/mock-repo";
 import { createDbMaterialRepo, createFileMaterialRepo } from "@/lib/server/materials/material-repo";
 import { createDbProfileRepo, createFileProfileRepo } from "@/lib/server/profile/profile-repo";
@@ -56,10 +57,10 @@ export async function importDevData({ sourceDir, db, dryRun = false, overwrite =
     if (tally(report.profiles, write)) await profilesTo.put(id, profile);
   }
 
-  const accountsTo = createDbAccountRepo(getDb);
+  // Accounts become Better Auth users with their scrypt hashes unchanged, so passwords keep working.
   for (const account of await createFileAccountRepo(source).list()) {
-    const write = !(await accountsTo.findByEmail(account.email));
-    if (tally(report.accounts, write)) await accountsTo.insert(account);
+    const write = await importLocalAccount(db, account, { dryRun: true });
+    if (tally(report.accounts, write)) await importLocalAccount(db, account);
   }
 
   const keysTo = createDbTutorKeyRepo(getDb);

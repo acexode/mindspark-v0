@@ -4,8 +4,8 @@ import { AccessibilityCard } from "@/features/profile/components/accessibility-c
 import { ProfileHeader } from "@/features/profile/components/profile-header";
 import { StudiesCard, type StudyFact } from "@/features/profile/components/studies-card";
 import { TutorKeyCard } from "@/features/profile/components/tutor-key-card";
-import { accountForProfile } from "@/lib/server/accounts/store";
-import { currentSessionId, readProfileOrDefault } from "@/lib/server/profile/store";
+import { currentAccount } from "@/lib/server/auth";
+import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { maskApiKey } from "@/lib/domain/tutor/cloud-key";
 import type { StudentProfile } from "@/lib/domain/student/types";
@@ -39,8 +39,7 @@ function studyFacts(profile: StudentProfile, courseCount: number, unitCount: num
 export default async function ProfilePage() {
   const profile = await readProfileOrDefault();
   const tutorKey = await getTutorKey();
-  const sessionId = await currentSessionId();
-  const account = sessionId ? await accountForProfile(sessionId) : null;
+  const account = await currentAccount();
   const subjects = toSelectableSubjects(getSubjects());
   const programmes = getProgrammes();
   const mySubjects = profile.selectedSubjectIds.map((id) => getSubject(id)).filter((s) => s !== null);
@@ -49,7 +48,7 @@ export default async function ProfilePage() {
 
   return (
     <section className="page profile-page">
-      <ProfileHeader name={profile.preferredName} email={account?.email ?? null} joinedAt={account?.createdAt ?? null} />
+      <ProfileHeader name={profile.preferredName} signInName={account ? (account.kind === "username" ? `@${account.signInName}` : account.signInName) : null} joinedAt={account?.createdAt ?? null} />
 
       <div className="profile-grid">
         <div className="profile-grid__main">

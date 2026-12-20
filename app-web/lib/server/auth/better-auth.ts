@@ -1,0 +1,124 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { username } from "better-auth/plugins/username";
+import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH, MIN_PASSWORD_LENGTH, MIN_USERNAME_LENGTH } from "@/lib/domain/auth/validation";
+import type { Db } from "@/lib/server/db/client";
+import { authAccounts, authRateLimits, authSessions, authUsers, authVerifications } from "@/lib/server/db/schema";
+import { hashPassword, verifyPassword } from "./password";
+
+/**
+ * Better Auth, configured for Mindspark (database mode only). Nothing outside lib/server/auth imports this file.
+ *
+ * Its HTTP handler is not mounted as a public route. Our server actions call it in-process (db-backend.ts) with the
+ * browser's address, Origin and cookies, so Better Auth's rate limiter and origin check run on every sign-up, sign-in
+ * and sign-out, and there is no public endpoint that could create a user pointing at someone else's profile.
+ */
+
+/** Per client address, per minute. Generous, because a whole class behind one school router may log in at once; the
+ * per-name lockout (lockout-store.ts) is what stops guessing at one account. */
+export const RATE_LIMITS = {
+  signIn: { window: 60, max: 30 },
+  signUp: { window: 60, max: 20 },
+} as const;
+
+export const SESSION_DAYS = 30;
+
+/** Placeholder domain for students with no email. `.invalid` is reserved (RFC 2606): nothing is ever delivered there. */
+export const NO_EMAIL_DOMAIN = "no-email.mindspark.invalid";
+
+/**
+ * Facts for the current call that must not come from the request body: the profile a new user points at, and the
+ * origin the browser should be on. Set by db-backend.ts around each call.
+ */
+export interface AuthCallContext {
+  profileId?: string;
+  expectedOrigin: string | null;
+}
+// One per process, on globalThis: the Better Auth instance is shared the same way (instance.ts), and Next can load
+// this module more than once (per bundle layer, and again on each dev reload); two copies would not see each other.
+const contextKey = Symbol.for("mindspark.authCallContext");
+type GlobalWithContext = typeof globalThis & { [contextKey]?: AsyncLocalStorage<AuthCallContext> };
+export const authCallContext = ((globalThis as GlobalWithContext)[contextKey] ??= new AsyncLocalStorage<AuthCallContext>());
+
+/** Internal base URL for in-process calls. Not a real host; cookies are copied onto the real response by hand. */
+export const AUTH_BASE_URL = "http://mindspark.internal";
+export const AUTH_BASE_PATH = "/api/auth";
+
+export function createMindsparkAuth(db: Db, secret: string) {
+  return betterAuth({
+    appName: "Mindspark",
+    baseURL: AUTH_BASE_URL,
+    basePath: AUTH_BASE_PATH,
+    secret,
+    telemetry: { enabled: false },
+    // Warnings name the reason a sign-in failed ("User not found"); keep logs to real errors.
+    logger: { level: "error" },
+    database: drizzleAdapter(db, {
+      provider: "pg",
+      schema: { user: authUsers, session: authSessions, account: authAccounts, verification: authVerifications, rateLimit: authRateLimits },
+    }),
+    emailAndPassword: {
+      enabled: true,
+      autoSignIn: true,
+      requireEmailVerification: false,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      maxPasswordLength: MAX_PASSWORD_LENGTH,
+      // Our scrypt format, so accounts imported from the local accounts file keep their passwords.
+      password: { hash: hashPassword, verify: ({ hash, password }) => verifyPassword(password, hash) },
+    },
+    user: {
+      additionalFields: {
+        // Set only by the hook below, never from the request body.
+        profileId: { type: "string", required: false, input: false },
+      },
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * SESSION_DAYS,
+      updateAge: 60 * 60 * 24,
+    },
+    plugins: [
+      username({
+        minUsernameLength: MIN_USERNAME_LENGTH,
+        maxUsernameLength: MAX_USERNAME_LENGTH,
+        usernameValidator: (value) => /^[a-z0-9._]+$/i.test(value),
+      }),
+    ],
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      window: 60,
+      max: 100,
+      customRules: {
+        "/sign-in/*": RATE_LIMITS.signIn,
+        "/sign-up/*": RATE_LIMITS.signUp,
+      },
+    },
+    trustedOrigins: async () => {
+      const expected = authCallContext.getStore()?.expectedOrigin;
+      return expected ? [expected] : [];
+    },
+    advanced: {
+      cookiePrefix: "mindspark",
+      // On everywhere, including under test (Better Auth turns it off in test runs unless told otherwise).
+      disableOriginCheck: false,
+      disableCSRFCheck: false,
+      useSecureCookies: (process.env.MINDSPARK_PUBLIC_URL ?? "").startsWith("https://"),
+      ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
+      database: { generateId: () => crypto.randomUUID() },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            const profileId = authCallContext.getStore()?.profileId;
+            if (!profileId) throw new Error("A user must be created with a profile id (lib/server/auth).");
+            return { data: { ...user, profileId } };
+          },
+        },
+      },
+    },
+  });
+}
+
+export type MindsparkAuth = ReturnType<typeof createMindsparkAuth>;

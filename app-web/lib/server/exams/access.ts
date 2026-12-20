@@ -1,6 +1,6 @@
 import "server-only";
 import type { StudentProfile } from "@/lib/domain/student/types";
-import { accountForProfile } from "@/lib/server/accounts/store";
+import { currentAccount } from "@/lib/server/auth";
 import { currentSessionId, readProfile } from "@/lib/server/profile/store";
 
 export type ExamAccess =
@@ -23,6 +23,6 @@ export async function examAccess(messages: { notEligible: string; noAccount: str
   const profile = profileId ? await readProfile() : null;
   if (!profileId || !profile) return { ok: false, status: 401, reason: "no-profile", message: "Set up your profile first." };
   if (!examPrepEligible(profile)) return { ok: false, status: 403, reason: "not-eligible", message: messages.notEligible };
-  if (!(await accountForProfile(profileId))) return { ok: false, status: 401, reason: "no-account", message: messages.noAccount };
+  if ((await currentAccount())?.profileId !== profileId) return { ok: false, status: 401, reason: "no-account", message: messages.noAccount };
   return { ok: true, profileId, profile };
 }

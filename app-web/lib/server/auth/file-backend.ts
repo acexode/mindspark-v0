@@ -1,0 +1,50 @@
+import { accountForProfile, checkLogin, createAccount, findAccount, type Account } from "@/lib/server/accounts/store";
+import { clearProfileCookie, readProfileCookie, setProfileCookie } from "./cookies";
+import type { AccountSummary, AuthBackend } from "./types";
+
+/**
+ * File mode (local development and, until the installer exists, a single laptop): local accounts in
+ * `.dev-data/accounts.json`, and the profile cookie is the session, exactly as before Better Auth. Not a security
+ * boundary for a hosted deployment; database mode is.
+ */
+function summary(account: Account): AccountSummary {
+  const kind = account.username ? "username" : "email";
+  return {
+    profileId: account.profileId,
+    name: account.name,
+    kind,
+    signInName: (kind === "username" ? account.username : account.email) ?? "",
+    createdAt: account.createdAt,
+  };
+}
+
+export function createFileAuthBackend(): AuthBackend {
+  const forProfile = async (profileId: string) => {
+    const account = await accountForProfile(profileId);
+    return account ? summary(account) : null;
+  };
+
+  return {
+    signedInAccount: async () => {
+      const profileId = await readProfileCookie();
+      return profileId ? forProfile(profileId) : null;
+    },
+    accountForProfile: forProfile,
+    isTaken: async (kind, identifier) => Boolean(await findAccount(kind, identifier)),
+    signUp: async ({ kind, identifier, name, password, profileId }) => {
+      const created = await createAccount({ kind, identifier, name, password, profileId });
+      if (!created.ok) return { ok: false, reason: "taken" };
+      await setProfileCookie(profileId);
+      return { ok: true };
+    },
+    signIn: async (kind, identifier, password) => {
+      const account = await checkLogin(kind, identifier, password);
+      if (!account) return { ok: false, reason: "mismatch" };
+      await setProfileCookie(account.profileId);
+      return { ok: true, profileId: account.profileId };
+    },
+    signOut: async () => {
+      await clearProfileCookie();
+    },
+  };
+}

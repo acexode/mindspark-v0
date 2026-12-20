@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_STUDENT_PROFILE } from "@/lib/domain/student/types";
 import { clearTestCookies, testCookies } from "@/tests/helpers/cookie-jar";
 import { newProfileId, STORE_MODES, useStoreMode } from "@/tests/helpers/store-modes";
-import * as accounts from "@/lib/server/accounts/store";
 import * as materials from "@/lib/server/materials/store";
 import * as utmeMocks from "@/lib/server/utme/mock-store";
 import * as profiles from "./store";
@@ -17,7 +16,7 @@ vi.mock("next/headers", async () => {
 
 const SESSION = "mindspark-session";
 
-describe.each(STORE_MODES)("profile, tutor key and account stores (%s)", (mode) => {
+describe.each(STORE_MODES)("profile and tutor key stores (%s)", (mode) => {
   useStoreMode(mode);
   beforeEach(() => clearTestCookies());
 
@@ -39,7 +38,7 @@ describe.each(STORE_MODES)("profile, tutor key and account stores (%s)", (mode) 
     delete older.activity;
     delete older.studyMinutes;
     await profiles.writeProfileById(id, older as typeof DEFAULT_STUDENT_PROFILE);
-    await profiles.startSession(id);
+    testCookies.set(SESSION, id); // a guest browser holding this profile
 
     const read = await profiles.readProfile();
     expect(read?.activity).toEqual({});
@@ -59,12 +58,12 @@ describe.each(STORE_MODES)("profile, tutor key and account stores (%s)", (mode) 
   it("logs out without losing the profile, and a reset removes the profile and everything that belongs to it", async () => {
     const id = newProfileId();
     await profiles.writeProfileById(id, { ...DEFAULT_STUDENT_PROFILE, preferredName: "Bayo" });
-    await profiles.startSession(id);
-    await profiles.endSession();
+    testCookies.set(SESSION, id); // a guest browser holding this profile
+    testCookies.delete(SESSION);
     expect(await profiles.readProfile()).toBeNull();
     expect((await profiles.readProfileById(id))?.preferredName).toBe("Bayo");
 
-    await profiles.startSession(id);
+    testCookies.set(SESSION, id); // a guest browser holding this profile
     expect(await keys.setTutorKey("sk-test")).toBe(true);
     expect(await keys.getTutorKey()).toBe("sk-test");
     await materials.createMaterial(id, { title: "Notes", source: "paste", text: "x".repeat(200), totalChars: 200, usedChars: 200, truncated: false });
@@ -73,7 +72,7 @@ describe.each(STORE_MODES)("profile, tutor key and account stores (%s)", (mode) 
     await profiles.resetProfile();
     expect(testCookies.get(SESSION)).toBeUndefined();
     expect(await profiles.readProfileById(id)).toBeNull();
-    await profiles.startSession(id);
+    testCookies.set(SESSION, id); // a guest browser holding this profile
     expect(await keys.getTutorKey()).toBeNull();
     expect(await materials.listMaterials(id)).toEqual([]);
     expect(await utmeMocks.listMocks(id)).toEqual([]);
@@ -82,30 +81,11 @@ describe.each(STORE_MODES)("profile, tutor key and account stores (%s)", (mode) 
   it("keeps tutor keys per session and refuses to save one without a session", async () => {
     expect(await keys.setTutorKey("sk-none")).toBe(false);
     expect(await keys.getTutorKey()).toBeNull();
-    await profiles.startSession(newProfileId());
+    testCookies.set(SESSION, newProfileId());
     await keys.setTutorKey("sk-one");
     await keys.setTutorKey("sk-two");
     expect(await keys.getTutorKey()).toBe("sk-two");
     await keys.clearTutorKey();
     expect(await keys.getTutorKey()).toBeNull();
-  });
-
-  it("creates accounts once per email, finds them by email and by profile, and checks passwords", async () => {
-    const profileId = newProfileId();
-    const email = `${profileId}@example.com`;
-    expect(await accounts.findAccount(email)).toBeNull();
-    expect(await accounts.createAccount({ email, name: "Chioma", password: "correct horse", profileId })).toEqual({ ok: true });
-    expect(await accounts.createAccount({ email, name: "Someone", password: "other", profileId: newProfileId() })).toEqual({ ok: false, reason: "exists" });
-
-    const found = await accounts.findAccount(email);
-    expect(found).toMatchObject({ email, name: "Chioma", profileId });
-    expect(found?.passwordHash).not.toContain("correct horse");
-    expect(Number.isNaN(Date.parse(found?.createdAt ?? ""))).toBe(false);
-    expect((await accounts.accountForProfile(profileId))?.email).toBe(email);
-    expect(await accounts.accountForProfile(newProfileId())).toBeNull();
-
-    expect((await accounts.checkLogin(email, "correct horse"))?.profileId).toBe(profileId);
-    expect(await accounts.checkLogin(email, "wrong")).toBeNull();
-    expect(await accounts.checkLogin("nobody@example.com", "correct horse")).toBeNull();
   });
 });
