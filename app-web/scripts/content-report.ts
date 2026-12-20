@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 import { buildContentIndex } from "../lib/content/loader";
 import { TIER_REQUIREMENTS, getSubjectStatsFromIndex } from "../lib/content/validate";
+import { prerequisiteCoverage } from "../lib/content/prerequisite-validate";
 
 const index = buildContentIndex();
 const tierBySubject = new Map(TIER_REQUIREMENTS.map((r) => [r.subjectId, r]));
@@ -66,6 +67,26 @@ if (gaps.length > 0) {
 } else if (index.subjects.length > 0) {
   console.log("\nNo gaps: every subtopic has a lesson and at least one question.");
 }
+
+const prerequisiteRows = index.subjects.map((subject) => {
+  const coverage = prerequisiteCoverage(subject);
+  const misconceptions = index.misconceptionsBySubjectId.get(subject.id)?.length ?? 0;
+  const mappedOptions = subject.topics
+    .flatMap((t) => t.subtopics)
+    .flatMap((s) => index.questionsBySubtopicId.get(s.id) ?? [])
+    .reduce((sum, q) => sum + Object.keys(q.optionMisconceptions ?? {}).length, 0);
+  return {
+    Id: subject.id,
+    Subtopics: coverage.subtopics,
+    "With prerequisites": `${coverage.withPrerequisites} (${Math.round((100 * coverage.withPrerequisites) / Math.max(coverage.subtopics, 1))}%)`,
+    "Later, none listed": coverage.missing.length,
+    Misconceptions: misconceptions,
+    "Mapped options": mappedOptions,
+  };
+});
+
+console.log("\nPrerequisite and misconception coverage\n");
+console.table(prerequisiteRows);
 
 if (index.errors.length > 0) {
   console.log(`\nLoad errors (${index.errors.length}) — run content:validate for detail`);
