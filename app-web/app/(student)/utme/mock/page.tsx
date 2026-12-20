@@ -16,7 +16,7 @@ export default async function MockStartPage() {
   if (!access.ok) redirect("/utme");
   const state = access.profile.utme;
   if (!state) redirect("/utme/setup");
-  const running = activeMock(access.profileId);
+  const running = await activeMock(access.profileId);
   const exam = getUtmeContent().exam;
   const subjects = state.subjectIds.map(subjectMeta);
   const total = subjects.reduce((n, s) => n + s.questionCount, 0);

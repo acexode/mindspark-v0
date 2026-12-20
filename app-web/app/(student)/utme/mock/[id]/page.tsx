@@ -14,7 +14,7 @@ export default async function MockExamPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const access = await utmeAccess();
   if (!access.ok) redirect("/utme");
-  const session = getMock(access.profileId, id);
+  const session = await getMock(access.profileId, id);
   if (!session) notFound();
   if (session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) {
     if (!session.submittedAt) redirect(`/utme/mock/${id}/review?expired=1`);

@@ -1,40 +1,24 @@
 import "server-only";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import { cookies } from "next/headers";
+import { byMode } from "@/lib/server/db/by-mode";
+import { getDb } from "@/lib/server/db/client";
+import { fileDataDir } from "@/lib/server/db/config";
+import { createDbTutorKeyRepo, createFileTutorKeyRepo } from "./tutor-key-repo";
 
 /**
- * A student's own online-tutor API key. Kept in its own server-only file, never in the profile:
- * the profile is sent to the browser and returned by the profile API, a key must not be.
+ * A student's own online-tutor API key. Kept apart from the profile: the profile is sent to the browser and
+ * returned by the profile API, a key must not be.
  *
- * Stored as plain text in app-web/.dev-data/tutor-keys.json (gitignored), keyed by the same session
- * cookie as the profile. Anyone who can read this machine's files can read it, so it suits a personal
- * laptop. Swap readAll/writeAll for an encrypted table when a real database is wired in.
+ * Stored as plain text, keyed by the same session cookie as the profile: in `.dev-data/tutor-keys.json`
+ * (gitignored) by default, or in the `tutor_keys` table with `MINDSPARK_STORE=db`. Anyone who can read the
+ * storage can read it, so it suits a personal laptop; encrypt it before hosting (docs/database-design.md).
  */
-const DATA_DIR = path.join(process.cwd(), ".dev-data");
-const KEY_FILE = path.join(DATA_DIR, "tutor-keys.json");
 const SESSION_COOKIE = "mindspark-session";
 
-type KeyStore = Record<string, string>;
-
-function readAll(): KeyStore {
-  if (!existsSync(KEY_FILE)) return {};
-  try {
-    return JSON.parse(readFileSync(KEY_FILE, "utf-8")) as KeyStore;
-  } catch {
-    return {};
-  }
-}
-
-function writeAll(store: KeyStore): void {
-  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(KEY_FILE, `${JSON.stringify(store, null, 2)}\n`);
-  try {
-    chmodSync(KEY_FILE, 0o600); // no effect on Windows; owner-only on macOS and Linux
-  } catch {
-    // Best effort.
-  }
-}
+const repo = byMode({
+  file: () => createFileTutorKeyRepo(fileDataDir),
+  db: () => createDbTutorKeyRepo(getDb),
+});
 
 async function sessionId(): Promise<string | null> {
   return (await cookies()).get(SESSION_COOKIE)?.value ?? null;
@@ -42,27 +26,22 @@ async function sessionId(): Promise<string | null> {
 
 export async function getTutorKey(): Promise<string | null> {
   const id = await sessionId();
-  return id ? (readAll()[id] ?? null) : null;
+  return id ? repo().get(id) : null;
 }
 
 /** Only for the signed-in student's own session; returns false when there is no session yet. */
 export async function setTutorKey(key: string): Promise<boolean> {
   const id = await sessionId();
   if (!id) return false;
-  const store = readAll();
-  store[id] = key;
-  writeAll(store);
+  await repo().set(id, key);
   return true;
 }
 
-export function clearTutorKeyFor(id: string): void {
-  const store = readAll();
-  if (!(id in store)) return;
-  delete store[id];
-  writeAll(store);
+export function clearTutorKeyFor(id: string): Promise<void> {
+  return repo().remove(id);
 }
 
 export async function clearTutorKey(): Promise<void> {
   const id = await sessionId();
-  if (id) clearTutorKeyFor(id);
+  if (id) await clearTutorKeyFor(id);
 }

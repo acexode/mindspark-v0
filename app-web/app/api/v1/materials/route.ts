@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
   }
 
   const plan = planSections(extracted.text);
-  const created = createMaterial(access.profileId, {
+  const created = await createMaterial(access.profileId, {
     // A named file keeps its name; pasted text is titled from its first line.
     title: (title || (fileName ? fileName.replace(/\.[^.]+$/, "") : guessTitle(extracted.text, "Pasted notes"))).slice(0, 120),
     source: extracted.source,

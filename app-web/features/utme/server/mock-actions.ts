@@ -25,7 +25,7 @@ export async function startMock(kind: MockKind, subjectId?: string): Promise<Sta
   const state = access.profile.utme;
   if (!state) return { ok: false, message: "Set up UTME prep first." };
 
-  const running = activeMock(access.profileId);
+  const running = await activeMock(access.profileId);
   if (running) return { ok: true, id: running.id };
 
   const subjectIds = kind === "subject" ? (subjectId && state.subjectIds.includes(subjectId) ? [subjectId] : []) : state.subjectIds;
@@ -58,7 +58,7 @@ export async function startMock(kind: MockKind, subjectId?: string): Promise<Sta
   const questionCount = sections.reduce((n, s) => n + s.questionIds.length, 0);
   const minutes = kind === "full" ? (content.exam?.durationMinutes ?? 120) : minutesFor(questionCount, content.exam?.durationMinutes);
   const now = new Date();
-  saveMock(access.profileId, {
+  await saveMock(access.profileId, {
     id,
     kind,
     sections,
@@ -81,10 +81,10 @@ function acceptAnswers(session: MockSession, answers: Record<string, string>, fl
 export async function saveMockProgress(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean }> {
   const access = await utmeAccess();
   if (!access.ok) return { ok: false };
-  const session = getMock(access.profileId, id);
+  const session = await getMock(access.profileId, id);
   if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
   acceptAnswers(session, answers, flagged);
-  saveMock(access.profileId, session);
+  await saveMock(access.profileId, session);
   return { ok: true };
 }
 
@@ -95,7 +95,7 @@ export async function saveMockProgress(id: string, answers: Record<string, strin
 export async function submitMock(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
   const access = await utmeAccess();
   if (!access.ok) return { ok: false, message: access.message };
-  const session = getMock(access.profileId, id);
+  const session = await getMock(access.profileId, id);
   if (!session) return { ok: false, message: "Mock not found." };
   if (session.submittedAt) return { ok: true };
 
@@ -119,7 +119,7 @@ export async function submitMock(id: string, answers: Record<string, string>, fl
   const score = scorePaper(session.sections, new Set(Object.keys(marks).filter((q) => marks[q])), new Set(Object.keys(session.answers)));
   session.marks = marks;
   session.submittedAt = new Date(now).toISOString();
-  saveMock(access.profileId, session);
+  await saveMock(access.profileId, session);
 
   const summary: MockSummary = {
     id: session.id,

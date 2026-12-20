@@ -23,6 +23,6 @@ export async function examAccess(messages: { notEligible: string; noAccount: str
   const profile = profileId ? await readProfile() : null;
   if (!profileId || !profile) return { ok: false, status: 401, reason: "no-profile", message: "Set up your profile first." };
   if (!examPrepEligible(profile)) return { ok: false, status: 403, reason: "not-eligible", message: messages.notEligible };
-  if (!accountForProfile(profileId)) return { ok: false, status: 401, reason: "no-account", message: messages.noAccount };
+  if (!(await accountForProfile(profileId))) return { ok: false, status: 401, reason: "no-account", message: messages.noAccount };
   return { ok: true, profileId, profile };
 }

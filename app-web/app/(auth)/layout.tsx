@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   // Someone already logged in has no business here; go to their app. A guest may still want to create an account.
   const sessionId = await currentSessionId();
-  if (sessionId && accountForProfile(sessionId)) redirect("/home");
+  if (sessionId && (await accountForProfile(sessionId))) redirect("/home");
 
   return (
     <div className="auth-split">

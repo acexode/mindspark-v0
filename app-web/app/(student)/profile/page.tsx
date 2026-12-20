@@ -40,7 +40,7 @@ export default async function ProfilePage() {
   const profile = await readProfileOrDefault();
   const tutorKey = await getTutorKey();
   const sessionId = await currentSessionId();
-  const account = sessionId ? accountForProfile(sessionId) : null;
+  const account = sessionId ? await accountForProfile(sessionId) : null;
   const subjects = toSelectableSubjects(getSubjects());
   const programmes = getProgrammes();
   const mySubjects = profile.selectedSubjectIds.map((id) => getSubject(id)).filter((s) => s !== null);
