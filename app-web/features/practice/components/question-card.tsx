@@ -151,7 +151,7 @@ export function QuestionCard({
               ? "Submitted — compare your answer with the explanation below"
               : result.correct
                 ? "Correct"
-                : `Not quite — the answer is ${result.correctAnswerLabel}`}
+                : <>Not quite — the answer is <MathText text={result.correctAnswerLabel} /></>}
             {confidence && !result.pendingReview && (
               <span className="conf-echo">
                 <ConfidenceMeter level={confidence} />
