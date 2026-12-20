@@ -3,6 +3,10 @@ import path from "node:path";
 import { COMPACT_AT_BYTES, compactEvents, compactionCutoff } from "@/lib/domain/evidence/compaction";
 import { filterEvents, parseLog, serialiseEvent } from "@/lib/domain/evidence/log";
 import type { EvidenceEvent, EvidenceQuery } from "@/lib/domain/evidence/types";
+import { byMode } from "@/lib/server/db/by-mode";
+import { getDb } from "@/lib/server/db/client";
+import { fileDataDir } from "@/lib/server/db/config";
+import { createDbEvidenceStore } from "./db-store";
 
 /**
  * The learning evidence log: append-only, one JSON line per event, one file per profile under
@@ -13,13 +17,13 @@ import type { EvidenceEvent, EvidenceQuery } from "@/lib/domain/evidence/types";
  * database can replace the file without touching a caller; the file implementation itself is synchronous.
  */
 export interface EvidenceStore {
-  append(profileId: string, events: readonly EvidenceEvent[]): void;
-  read(profileId: string, query?: EvidenceQuery): EvidenceEvent[];
-  clear(profileId: string): void;
+  append(profileId: string, events: readonly EvidenceEvent[]): void | Promise<void>;
+  read(profileId: string, query?: EvidenceQuery): EvidenceEvent[] | Promise<EvidenceEvent[]>;
+  clear(profileId: string): void | Promise<void>;
 }
 
 function dataDir(): string {
-  return path.join(process.env.MINDSPARK_DATA_DIR ?? path.join(process.cwd(), ".dev-data"), "evidence");
+  return path.join(fileDataDir(), "evidence");
 }
 
 function fileFor(profileId: string): string {
@@ -84,26 +88,36 @@ export function createFileEvidenceStore({ compactAtBytes = COMPACT_AT_BYTES, now
   };
 }
 
-let store: EvidenceStore = createFileEvidenceStore();
+/** File or database, chosen by MINDSPARK_STORE like every other store. */
+const byModeStore = byMode<EvidenceStore>({
+  file: () => createFileEvidenceStore(),
+  db: () => createDbEvidenceStore(getDb),
+});
 
-/** For tests, and later for the database adapter. Returns the previous store. */
+/** Set by tests to replace the store; when null, the store follows MINDSPARK_STORE. */
+let override: EvidenceStore | null = null;
+const current = (): EvidenceStore => override ?? byModeStore();
+
+/** For tests. Returns the previous store. */
 export function setEvidenceStore(next: EvidenceStore): EvidenceStore {
-  const previous = store;
-  store = next;
+  const previous = current();
+  override = next;
   return previous;
 }
 
 export async function appendEvidence(profileId: string, events: readonly EvidenceEvent[]): Promise<void> {
-  store.append(profileId, events);
+  await current().append(profileId, events);
 }
 
 export async function readEvidence(profileId: string, query: EvidenceQuery = {}): Promise<EvidenceEvent[]> {
-  return store.read(profileId, query);
+  // Oldest first in every store; the sort is stable, so events with the same time keep their append order.
+  const events = await current().read(profileId, query);
+  return [...events].sort((a, b) => a.at.localeCompare(b.at));
 }
 
 /** A student who resets their profile must not leave their history behind. */
 export async function clearEvidenceFor(profileId: string): Promise<void> {
-  store.clear(profileId);
+  await current().clear(profileId);
 }
 
 /**

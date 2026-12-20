@@ -3,6 +3,7 @@ import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/stude
 import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
+import { clearEvidenceFor } from "@/lib/server/evidence/store";
 import { clearMaterialsFor } from "@/lib/server/materials/store";
 import { clearSsceMocksFor } from "@/lib/server/ssce/mock-store";
 import { clearMocksFor } from "@/lib/server/utme/mock-store";
@@ -121,5 +122,6 @@ export async function resetProfile(): Promise<void> {
   await clearMaterialsFor(sessionId); // ...or their documents
   await clearMocksFor(sessionId); // ...or their mock exams
   await clearSsceMocksFor(sessionId);
+  await clearEvidenceFor(sessionId); // ...or their learning history
   jar.delete(SESSION_COOKIE);
 }
