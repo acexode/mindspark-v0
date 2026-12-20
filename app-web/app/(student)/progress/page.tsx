@@ -15,6 +15,8 @@ import { milestones, nextMilestoneHint } from "@/lib/domain/student/milestones";
 import { courseCompletion } from "@/features/undergrad/lib/course-stats";
 import { ProgressHighlights, type PractisedUnit } from "@/features/progress/components/progress-highlights";
 import { ProgressSubject } from "@/features/progress/components/progress-subject";
+import { CalibrationCard } from "@/features/progress/components/calibration-card";
+import { readCalibration } from "@/lib/server/confidence/calibration";
 
 export const metadata = { title: "Progress — Mindspark" };
 
@@ -71,6 +73,7 @@ export default async function ProgressPage() {
   const goals = milestones(goalInput);
   const hint = nextMilestoneHint(goals, goalInput);
   const level = levelProgress(profile.xp);
+  const calibration = await readCalibration();
   const unitWord = isUndergraduate ? "units" : "subtopics";
   const noun = isUndergraduate ? "course" : "subject";
 
@@ -163,6 +166,8 @@ export default async function ProgressPage() {
           </section>
         )}
       </div>
+
+      {calibration && <CalibrationCard data={calibration} />}
 
       <section className="card card--padded" aria-labelledby="rings-title">
         <h2 id="rings-title" className="heading-4">

@@ -113,3 +113,23 @@ describe("normaliseSchool", () => {
     expect(normaliseSchool({ name: "X", logo: `data:image/png;base64,${"A".repeat(170_000)}` })).toEqual({ name: "X" });
   });
 });
+
+describe("calibration on the report", () => {
+  const calibration = {
+    rated: 40,
+    levels: [
+      { level: 1 as const, label: "Guessing", count: 10, correct: 4, accuracy: 40 },
+      { level: 2 as const, label: "Fairly sure", count: 5, correct: 3, accuracy: 60 },
+      { level: 3 as const, label: "Very sure", count: 25, correct: 21, accuracy: 84 },
+    ],
+  };
+
+  it("adds one line for the student and one, by name, for a parent", () => {
+    expect(narrate({ ...base, calibration }, "student").lines.map((l) => l.text)).toContain("When you say you're very sure, you're right 84% of the time.");
+    expect(narrate({ ...base, calibration }, "parent").lines.map((l) => l.text)).toContain("When Amaka is very sure of an answer, the answer is right 84% of the time.");
+  });
+
+  it("adds nothing before there are enough rated answers", () => {
+    expect(narrate({ ...base, calibration: null }, "student").lines.some((l) => l.text.includes("sure"))).toBe(false);
+  });
+});

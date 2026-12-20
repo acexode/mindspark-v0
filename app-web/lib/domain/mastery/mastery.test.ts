@@ -173,3 +173,58 @@ describe("prerequisite gating", () => {
     expect(isUnlocked({}, [])).toBe(true);
   });
 });
+
+describe("applyEvidence with confidence", () => {
+  const NOW = new Date("2026-12-20T10:00:00.000Z");
+  const start = { ...emptyRecord(SUBTOPIC), score: 50, evidenceCount: 4 };
+  const attempt = (correct: boolean, confidence?: 1 | 2 | 3) =>
+    applyEvidence(start, { subtopicId: SUBTOPIC, correct, difficulty: 2, attempts: 1, hintsUsed: 0, confidence }, NOW);
+  const unrated = (correct: boolean) => attempt(correct);
+
+  // Full gain at difficulty 2 with no hints is 7 + 2 * 4 = 15; a loss is always 3.
+  it.each([
+    [true, 1, 8, "Correct, but you were guessing, so it counts for less."],
+    [true, 2, 15, "Correct and independent — strong evidence of understanding."],
+    [true, 3, 15, "Correct and independent — strong evidence of understanding."],
+    [false, 1, -3, "Incorrect answer — mastery reduced slightly and this concept will return sooner."],
+    [false, 2, -3, "Incorrect answer — mastery reduced slightly and this concept will return sooner."],
+    [false, 3, -3, "Wrong, though you were very sure. Mastery reduced slightly, and this subtopic comes back tomorrow."],
+  ] as const)("correct %s, confidence %i: delta %i", (correct, confidence, delta, reason) => {
+    const update = attempt(correct, confidence);
+    expect(update.delta).toBe(delta);
+    expect(update.reason).toBe(reason);
+  });
+
+  it("leaves old callers, with no rating, exactly as before", () => {
+    expect(unrated(true).delta).toBe(15);
+    expect(unrated(false).delta).toBe(-3);
+    expect(unrated(true).record).not.toHaveProperty("returnBy");
+    expect(unrated(false).record).not.toHaveProperty("returnBy");
+  });
+
+  it("marks the subtopic for an earlier return after a right guess or a confident miss", () => {
+    expect(attempt(true, 1).record.returnBy).toBe("2026-12-23");
+    expect(attempt(false, 3).record.returnBy).toBe("2026-12-21");
+    expect(attempt(true, 2).record).not.toHaveProperty("returnBy");
+    expect(attempt(false, 2).record).not.toHaveProperty("returnBy");
+  });
+
+  it("a confident right answer settles an earlier return; an unrated one leaves it", () => {
+    const marked = { ...start, returnBy: "2026-12-21" };
+    const rated = applyEvidence(marked, { subtopicId: SUBTOPIC, correct: true, difficulty: 2, attempts: 1, hintsUsed: 0, confidence: 3 }, NOW);
+    const plain = applyEvidence(marked, { subtopicId: SUBTOPIC, correct: true, difficulty: 2, attempts: 1, hintsUsed: 0 }, NOW);
+    expect(rated.record).not.toHaveProperty("returnBy");
+    expect(plain.record.returnBy).toBe("2026-12-21");
+  });
+
+  it("never pushes an earlier return further away", () => {
+    const marked = { ...start, returnBy: "2026-12-21" };
+    const guessed = applyEvidence(marked, { subtopicId: SUBTOPIC, correct: true, difficulty: 2, attempts: 1, hintsUsed: 0, confidence: 1 }, NOW);
+    expect(guessed.record.returnBy).toBe("2026-12-21");
+  });
+
+  it("a guess still gains something on the smallest gain", () => {
+    const update = applyEvidence(start, { subtopicId: SUBTOPIC, correct: true, difficulty: 1, attempts: 3, hintsUsed: 2, confidence: 1 }, NOW);
+    expect(update.delta).toBe(1);
+  });
+});

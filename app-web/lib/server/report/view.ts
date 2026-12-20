@@ -6,6 +6,7 @@ import { activitySummary, overallMastery, pickFocusTopics, type FocusCandidate }
 import type { ReportData, SsceReport, UtmeReport } from "@/lib/domain/report/types";
 import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
+import type { Calibration } from "@/lib/domain/confidence/calibration";
 import { hubView } from "@/lib/server/ssce/service";
 import { overview as utmeOverview } from "@/lib/server/utme/service";
 
@@ -49,9 +50,10 @@ function ssceSection(profile: StudentProfile): SsceReport | null {
 
 /**
  * Everything on the report, derived from the profile on read, never stored. Pure given the content on disk:
- * the parent view will call this once per linked child.
+ * the parent view will call this once per linked child. The confidence calibration comes from the evidence log,
+ * which the caller reads (`readCalibration`), so this stays free of I/O.
  */
-export function buildReport(profile: StudentProfile, today = localDate()): ReportData {
+export function buildReport(profile: StudentProfile, today = localDate(), calibration: Calibration | null = null): ReportData {
   const undergraduate = profile.educationLevel === "undergraduate";
   const chosen =
     profile.selectedSubjectIds.length > 0
@@ -92,5 +94,6 @@ export function buildReport(profile: StudentProfile, today = localDate()): Repor
     mistakesOpen: profile.mistakes?.items.length ?? 0,
     utme: utmeSection(profile, today),
     ssce: ssceSection(profile),
+    calibration,
   };
 }

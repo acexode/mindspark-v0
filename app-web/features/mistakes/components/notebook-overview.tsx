@@ -137,7 +137,7 @@ function MistakeRow({ entry, today }: { entry: NotebookEntry; today: string }) {
         <MathText text={entry.stem} />
       </p>
       <span className="mk-row__tags">
-        <span className="mk-tag">{entry.misses === 1 ? "Missed once" : `Missed ${entry.misses} times`}</span>
+        <span className="mk-tag">{entry.misses === 0 ? "Right, but a guess" : entry.misses === 1 ? "Missed once" : `Missed ${entry.misses} times`}</span>
         {entry.halfway && <span className="mk-tag is-halfway">Right once · one more to clear</span>}
         {overdue && <span className="mk-tag is-overdue">Waiting since {formatDay(entry.dueOn, true)}</span>}
       </span>
