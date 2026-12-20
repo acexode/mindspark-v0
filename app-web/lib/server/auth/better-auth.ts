@@ -35,7 +35,11 @@ export interface AuthCallContext {
   profileId?: string;
   expectedOrigin: string | null;
 }
-export const authCallContext = new AsyncLocalStorage<AuthCallContext>();
+// One per process, on globalThis: the Better Auth instance is shared the same way (instance.ts), and Next can load
+// this module more than once (per bundle layer, and again on each dev reload); two copies would not see each other.
+const contextKey = Symbol.for("mindspark.authCallContext");
+type GlobalWithContext = typeof globalThis & { [contextKey]?: AsyncLocalStorage<AuthCallContext> };
+export const authCallContext = ((globalThis as GlobalWithContext)[contextKey] ??= new AsyncLocalStorage<AuthCallContext>());
 
 /** Internal base URL for in-process calls. Not a real host; cookies are copied onto the real response by hand. */
 export const AUTH_BASE_URL = "http://mindspark.internal";

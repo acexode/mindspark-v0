@@ -19,6 +19,7 @@ function newBrowser(): void {
   browser += 1;
   testRequest.headers.set("x-forwarded-for", `203.0.113.${browser}`);
   testRequest.headers.set("origin", "http://localhost:3041");
+  testRequest.headers.delete("sec-fetch-site");
 }
 
 const unique = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 8)}`;
@@ -143,7 +144,12 @@ describe("Better Auth specifics (db)", () => {
   it("refuses a request whose Origin is another site", async () => {
     const { identifier, password } = await makeAccount("username");
     await auth.signOut();
-    testCookies.set("some-cookie", "1"); // a browser with cookies, as in a real cross-site attack
+    testCookies.set("some-cookie", "1"); // a browser with cookies, so the origin check always runs
+    testRequest.headers.set("sec-fetch-site", "same-origin");
+    expect(await auth.signIn(identifier, password)).toMatchObject({ ok: true }); // our own page is let through
+    await auth.signOut();
+    testCookies.set("some-cookie", "1");
+    testRequest.headers.set("sec-fetch-site", "cross-site");
     testRequest.headers.set("origin", "https://evil.example");
     expect(await auth.signIn(identifier, password)).toEqual({ ok: false, reason: "refused" });
     expect(await auth.currentAccount()).toBeNull();

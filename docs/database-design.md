@@ -21,7 +21,7 @@ app-web/
     migrations/                     generated SQL, checked in
   lib/server/profile/profile-repo.ts      profiles by id: file and database versions
   lib/server/profile/tutor-key-repo.ts    tutor keys by profile id
-  lib/server/accounts/account-repo.ts     accounts
+  lib/server/accounts/account-repo.ts     local accounts (file mode only; db mode uses lib/server/auth, §8)
   lib/server/exams/mock-repo.ts           timed exam sessions (UTME, SSCE)
   lib/server/materials/material-repo.ts   Study lab materials
   scripts/db-spike.ts               npm run db:spike      PGlite proof on this machine
@@ -40,8 +40,12 @@ which `byMode` resolves from `MINDSPARK_STORE`.
 | Table | Key | Holds | Notes |
 |---|---|---|---|
 | `profiles` | `id` (the session/profile id) | `data jsonb`: the whole `StudentProfile` | `updated_at` indexed. Not normalised yet: the profile type is unchanged and every read is by id. |
-| `accounts` | `id` (uuid) | `profile_id`, `name`, `email` (unique), `username` (unique, unused yet), `password_hash` (scrypt `salt:hash`), `created_at` | A check requires an email or a username. |
-| `auth_sessions` | `id` (hash of the token) | `account_id`, `profile_id`, `expires_at`, `user_agent` | Placeholder for app-owned sessions; nothing uses it yet. |
+| `auth_users` | `id` | `name`, `email` (unique; a never-mailed placeholder for username accounts), `username` (unique), `display_username`, `profile_id` (unique), `email_verified`, timestamps | Better Auth's user. `profile_id` links it to `profiles`. See §8. |
+| `auth_accounts` | `id` | `user_id` → `auth_users` (cascade), `provider_id` (`credential`), `account_id`, `password` (scrypt `salt:hash`), OAuth columns unused | Better Auth's credentials. |
+| `auth_sessions` | `id` | `token` (unique), `user_id` → `auth_users` (cascade), `expires_at`, `ip_address`, `user_agent` | One row per signed-in browser; deleted on sign-out. |
+| `auth_verifications` | `id` | `identifier`, `value`, `expires_at` | Required by Better Auth; unused (no email flows). |
+| `auth_rate_limits` | `id` | `key` (unique: ip + path), `count`, `last_request` | Better Auth's rate-limit counters, shared by every instance. |
+| `auth_lockouts` | `key` (`username:<name>` / `email:<address>`) | `failures`, `first_failure_at`, `locked_until` | Ours: the per-name lockout. |
 | `mock_sessions` | (`profile_id`, `store`, `id`) | `data jsonb`, `deadline`, `submitted_at`, `saved_at` | `store` is `utme-mocks` or `ssce-mocks`. Newest `saved_at` first; only 20 kept per profile and store, as before. |
 | `materials` | (`profile_id`, `id`) | `data jsonb`: the whole `StoredMaterial` | `created_at` indexed for listing. |
 | `tutor_keys` | `profile_id` | `key` | Plain text, as in the file. Encrypt before hosting (§7). |
@@ -173,7 +177,7 @@ These files use `// @vitest-environment node`; PGlite does not start under jsdom
 
 ## 7. Before hosting (not done here)
 
-- **Auth** (§8): sessions in `auth_sessions`, rate limiting stored in the database, then foreign keys.
+- **Auth**: built (§8). Still to do: foreign keys from the profile-keyed tables to `profiles`, and recovery through a parent or school.
 - **Tutor keys** are plain text. Encrypt with a server key (AES-GCM, key from the environment) or stop storing student
   keys when hosted.
 - **Neon**: run the migrations and the contract suite against a Neon branch once (`DATABASE_URL=… MINDSPARK_STORE=db`).
@@ -182,42 +186,98 @@ These files use `// @vitest-environment node`; PGlite does not start under jsdom
 - **Backups**: a hub's PGlite folder should be copied while the server is stopped, or dumped with `pg_dump`-style
   export from PGlite, until sync to the cloud exists.
 
-## 8. Authentication recommendation
+## 8. Authentication (built)
 
 Requirement recap (plan §11.5 and §9 Q13–14): app-owned sign-in, sessions in our own database, username and password
-for secondary students (recovery through a parent or school), email for university students, the same code working
-offline on a hub (PGlite) and hosted (Neon), rate limiting and lockout on sign-in, and parent and school accounts later.
+for secondary students (recovery through a parent or school, later), email for university students, the same code
+working offline on a hub (PGlite) and hosted (Neon), rate limiting and lockout on sign-in.
 
-| | Auth.js (NextAuth v5) | Better Auth (1.x) |
-|---|---|---|
-| Status | The Auth.js site now says the project "is now part of Better Auth" and links a migration guide. v5 has been beta for a long time. | Actively developed; stable 1.6 docs, 1.8 in beta at the time of writing. |
-| Password sign-in | Credentials provider only. Its docs recommend OAuth, magic links or passkeys where possible and leave hashing, rate limiting and reset to you. | Built in: `emailAndPassword` with hashing, reset and verification flows. |
-| Username sign-in | Do it yourself inside `authorize`. | `username()` plugin: `signIn.username`, normalisation, length and validator options, an option to switch off the availability check (prevents finding out who has an account). |
-| Sessions in our DB | Credentials sign-in is JWT-only by default; database sessions with Credentials need workarounds. | Database sessions are the default, stored through the adapter. |
-| Our database | Drizzle adapter, Postgres. | Drizzle adapter with `provider: "pg"`; it takes our Drizzle instance, so it is the same for PGlite and Neon. Its CLI generates the tables into our schema. |
-| Offline hub | Works (no external calls needed for Credentials). | Works: nothing calls out for email/username sign-in. |
-| Rate limiting | None; build it. | Built in, per path (sign-in paths are stricter by default), stored in memory, the database or secondary storage. Use database storage so hosted instances share the counters. |
-| Lockout | Build it. | Not a built-in account lockout; add it with a `before` hook on sign-in paths backed by a small table (we already lock after 5 failures for 10 minutes in memory). |
-| Parents and schools later | Build roles and links yourself. | `organization` plugin (schools as organisations with members and roles), `admin` plugin, and custom fields; a parent–child link is a small table of our own either way. |
+**Chosen: Better Auth 1.7** (Auth.js has folded into Better Auth and its Credentials provider is discouraged by its own
+docs), with its Drizzle adapter (`provider: "pg"`) on our existing Drizzle handle, so PGlite and Neon behave the same.
+`drizzle-orm` went from 0.44 to 0.45 for its peer range.
 
-**Recommendation: Better Auth**, with the Drizzle adapter (`provider: "pg"`), database sessions, the `username`
-plugin for secondary students, email and password for university students, and database-backed rate limiting plus a
-small lockout hook. Reasons: it covers our two sign-in styles and rate limiting out of the box, keeps sessions in our
-own tables on both PGlite and Neon through the Drizzle instance we already have, and has a path to schools as
-organisations. Auth.js would mean writing most of that ourselves on a Credentials provider its own docs discourage,
-and the project has folded into Better Auth.
+### Layout
 
-Points to check in the spike for auth:
-- Better Auth's user table requires an email. Secondary students without one need either an optional-email
-  configuration or a non-deliverable placeholder (for example `<username>@students.mindspark.invalid`) that is never
-  shown or mailed; decide before the first migration.
-- Map our existing scrypt hashes: Better Auth lets you supply custom `password.hash`/`password.verify`, so current
-  accounts can keep their hashes (our `salt:hash` format) and log in unchanged.
-- Our profile id must stay the key everything else uses. Keep `profiles` as is and link the auth `user` to it
-  (a `profile_id` field on the user), rather than re-keying profiles.
-- Run its rate limiter with `storage: "database"` and confirm it on PGlite.
+```
+app-web/lib/server/auth/
+  index.ts            the one interface: currentProfileId, ensureProfileId, currentAccount, accountForProfile,
+                      isTaken, signUp, signIn, signOut. Adds the lockout and the guest cookie to either backend.
+  types.ts            AuthBackend, AccountSummary, outcomes
+  file-backend.ts     file mode: local accounts (.dev-data/accounts.json), the profile cookie is the session
+  db-backend.ts       database mode: Better Auth, called in-process
+  better-auth.ts      the Better Auth configuration
+  instance.ts         one Better Auth per database handle; the cookie-signing secret
+  password.ts         scrypt salt:hash, async (used by both modes and by Better Auth)
+  lockout-store.ts    failed sign-ins: memory (file mode) or auth_lockouts (db mode)
+  cookies.ts, request-context.ts   cookie helpers; client address, Origin and cookies of the request
+  import-accounts.ts  local account → Better Auth tables, for db:import-dev
+app-web/lib/domain/auth/   validation (usernames, emails, passwords), common-passwords, lockout policy (pure)
+```
 
-Sources: [Better Auth username plugin](https://www.better-auth.com/docs/plugins/username),
-[Better Auth rate limit](https://www.better-auth.com/docs/concepts/rate-limit),
-[Better Auth Drizzle adapter](https://better-auth.com/docs/adapters/drizzle),
-[Auth.js Credentials provider](https://authjs.dev/getting-started/authentication/credentials).
+`lib/server/profile/store.ts` and `tutor-key-store.ts` ask `currentProfileId()` / `ensureProfileId()` and no longer
+read a cookie. Pages, features and the access checks use `currentAccount()`.
+
+### Decisions
+
+- **Tables.** Better Auth's four models plus its rate-limit model are mapped to `auth_users`, `auth_accounts`,
+  `auth_sessions`, `auth_verifications`, `auth_rate_limits` (property names are Better Auth's field names). The old
+  `accounts` table and the placeholder `auth_sessions` were **replaced**, not kept alongside: two tables of credentials
+  would drift. Migration `0001` creates the new tables and copies every row of `accounts` into `auth_users` and
+  `auth_accounts` (same ids, same hashes; a placeholder email if a row had none), `0002` drops the old tables, `0003`
+  creates the new `auth_sessions`. (Three files only because drizzle-kit asks interactively when one migration both
+  drops and creates a table of the same name.) Tested in `legacy-migration.test.ts`.
+- **Profile link.** `auth_users.profile_id` (unique) points at `profiles.id`; profiles were not re-keyed. It is set by a
+  `databaseHooks.user.create.before` hook from an AsyncLocalStorage value our server sets around the call, and is
+  `input: false`, so no request body can choose it.
+- **Usernames without email.** Better Auth requires an email. Username accounts get `u-<uuid>@no-email.mindspark.invalid`
+  (`.invalid` is reserved: nothing is ever delivered). It is never shown; sign-up refuses `.invalid` addresses and
+  sign-in refuses them before Better Auth sees them, so the placeholder is not a second way in.
+- **Passwords.** Better Auth is configured with our own `hash`/`verify` (scrypt N=16384, r=8, p=1, 64-byte key,
+  `salt:hash` hex), the format `.dev-data/accounts.json` always used. So imported and migrated accounts log in with the
+  same password with **no rehash step**, and both modes share one hashing module. Rules: 8–128 characters, not on a
+  short common-password list (`lib/domain/auth/common-passwords.ts`), not equal to the username. No composition rules.
+- **Handler not mounted.** There is no `/api/auth/*` route. Sign-up, sign-in and sign-out are Next server actions that
+  build a `Request` with the browser's address (`X-Forwarded-For`), Origin, Sec-Fetch-Site and cookies, call
+  `auth.handler()` in-process and copy the `Set-Cookie` headers onto the response. That keeps Better Auth's **rate
+  limiter and origin/CSRF check** in force (they run only in the handler, not in `auth.api.*`), and leaves no public
+  endpoint. The current session is read with `auth.api.getSession` (once per request, React `cache`).
+- **CSRF.** Two layers: Next's own Origin-vs-Host check on server actions, and Better Auth's origin check with the
+  trusted origin set per call to this server's own origin (`MINDSPARK_PUBLIC_URL`, else the Host header). Better Auth
+  turns its check off under test by default; we set `disableOriginCheck: false` so tests exercise it.
+- **Rate limiting** (Better Auth, `storage: "database"`): per client address and path, 30 sign-ins and 20 sign-ups per
+  minute. Deliberately generous: a whole class behind one school router can log in at once. Brute force against one
+  account is stopped by the **lockout**: 5 wrong passwords for a username or email within 10 minutes locks that name
+  for 10 minutes, counted for names that do not exist too, so it reveals nothing.
+- **Cookies.** Session cookie `mindspark.session_token`: httpOnly, SameSite=Lax, path `/`, 30 days (refreshed daily in
+  the database). Secure when the request came over https or `MINDSPARK_PUBLIC_URL` is https (then also the `__Secure-`
+  prefix). A hub on plain http on a LAN cannot use Secure cookies; that is expected.
+- **Guests.** The `mindspark-session` cookie still holds a guest's profile id in both modes. In database mode,
+  signing in clears it, and an id that belongs to an account is ignored if found there, so knowing a profile id is
+  not enough to use it. Sign-up adopts the guest profile, as before.
+- **Errors.** One message for wrong password and unknown name ("That username and password don't match."), one for a
+  lock, one for the rate limit. Sign-up does say when a username or email is taken (it has to); that is rate-limited.
+- **Recovery.** Not built. The login page says "Ask your teacher or the person who set up your account." No email is sent.
+
+### Settings
+
+| Setting | Meaning |
+|---|---|
+| `BETTER_AUTH_SECRET` | Signs session cookies. Required with `DATABASE_URL` (hosted). Without it, a hub or desktop creates `<MINDSPARK_DATA_DIR>/auth-secret` on first use. Losing it signs everyone out. |
+| `MINDSPARK_PUBLIC_URL` | The address students use. https turns on Secure cookies; it is also the trusted origin. |
+| `MINDSPARK_TRUSTED_PROXY_HOPS` | Proxies that append to `X-Forwarded-For` (default 1: the last entry is the client). |
+
+### Moving local accounts
+
+`npm run db:import-dev` now copies `.dev-data/accounts.json` into `auth_users` + `auth_accounts` with the hash
+unchanged (skipped if the email, username or profile already has a user). `import-dev-data.test.ts` and
+`auth-modes.test.ts` check that an imported account logs in with its old password.
+
+### Risks and follow-ups
+
+- Neon has still not been run for real; run the contract suite against a Neon branch before hosting.
+- scrypt parameters match the old file (N=2^14, r=8). Raising them needs a versioned hash format and rehash on login.
+- `getSession` extends a session in the database daily, but the cookie's own max-age is only re-sent on sign-in, so a
+  browser forgets the cookie 30 days after signing in even if active. Re-issue it from a route if that matters.
+- A school behind one public address shares the per-address limit (30 sign-ins a minute). Raise `RATE_LIMITS` in
+  `better-auth.ts` if classes report "Too many tries from this device".
+- Nothing deletes expired `auth_sessions` rows yet (Better Auth ignores them); add a periodic cleanup when hosting.
