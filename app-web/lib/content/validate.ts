@@ -4,6 +4,7 @@ import { ID_PATTERNS } from "./schema";
 import { validateSsce } from "./ssce";
 import { validateUtme } from "./utme";
 import { validateRevisionCards } from "./revision-validate";
+import { validatePreparedSkills } from "./skills-validate";
 
 export interface ValidationIssue {
   severity: "error" | "warning";
@@ -171,7 +172,7 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 
-  for (const issue of validateRevisionCards(index)) {
+  for (const issue of [...validateRevisionCards(index), ...validatePreparedSkills(index)]) {
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 

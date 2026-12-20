@@ -293,6 +293,43 @@ Rules:
 
 ---
 
+## 8b. Prepared skill outputs (handwritten notes, sticky notes)
+
+Some Mindspark Skills (`/skills`, registry in `lib/domain/skills/catalogue/`) are **prepared**: written once per subtopic from its lesson, reviewed, and stored as content so they work offline and cost nothing per student. Like revision cards, **a prepared output summarises one lesson and never adds to it.**
+
+File: `topics/<topic-slug>/skills/<subtopic-slug>.<skill-id>.json`. Schema: `lib/content/skills-schema.ts`. Id: `{subtopicId}.{skillId}`. Reference files: `content/subjects/mathematics/topics/algebra/skills/`.
+
+```jsonc
+{
+  "id": "sec.mathematics.algebra.quadratic-equations.handwritten",
+  "subtopicId": "sec.mathematics.algebra.quadratic-equations",
+  "skill": "handwritten",          // a skill id; its renderer must match "kind"
+  "kind": "notes",                 // "notes" (NotesSheet) or "cards" (CardSet)
+  "output": { /* NotesSheet or CardSet, below */ },
+  "provenance": { "sources": [{ "id": "mindspark-lessons", "title": "Mindspark lesson: …", "type": "authored" }], "reviewStatus": "published", "verified": false }
+}
+```
+
+**Grounding.** Lesson blocks have no ids, so every item that states something carries a `sourceRef`: a short quote (6–160 chars) that must appear in that subtopic's lesson. Matching ignores case, `*`, `` ` ``, `#`, `$`, backslashes, typographic dashes and quotes, and extra spaces, so you can quote across markdown and maths. Required on every `point`, `math`, `definition` and card; optional on `arrow-note`. If you cannot quote the lesson for it, leave the item out.
+
+**Notes sheet** (`kind: "notes"`, skill `handwritten`): `title`, then 1–7 `sections` of `{ heading, items[] }` (1–10 items each, at most 30 in all, so it prints on one or two A4 pages). Item kinds:
+
+| `kind` | Fields | Shown as |
+|---|---|---|
+| `point` | `text`, `emphasis?` (`highlight` \| `underline` \| `circle`) | a line; highlighted in green, underlined in red, or looped in red. Use emphasis on two or three lines per sheet, not every line |
+| `definition` | `term`, `meaning` | the term in blue pen, `=`, the meaning |
+| `math` | `latex` (bare), `note?` | boxed formula with a note beside it. Long chains of `\Rightarrow` wrap on phones |
+| `arrow-note` | `text` (≤60 chars) | a red margin note pointing back at the item **before** it ("worth a mark on its own"). Never first in a section |
+| `figure` | `figureId` (the `src` of an image block in the same lesson), `caption` | our own figures only |
+
+`**bold**` becomes a yellow highlighter stroke on key terms. Bold must not wrap maths (`**$x$ terms**` breaks); the validator rejects it.
+
+**Card set** (`kind: "cards"`, skill `sticky-notes`): `title` and 6–12 `cards` of `{ id: "c1"…, front, tag?, colour?, sourceRef }`. `front` is at most 25 words (each `$…$` counts as one), one idea per note. `tag` is `definition`, `formula`, `fact`, `tip`, `warning` (shown as "Watch out") or `mnemonic`; `colour` 1–6 picks the note colour (1 yellow, 2 pink, 3 blue, 4 green, 5 orange, 6 lilac), defaulting by tag. Include one `warning` drawn from the lesson's warning or exam-tip callouts where there is one.
+
+All maths must render in KaTeX. `provenance.verified` stays `false` until a teacher has checked the output.
+
+---
+
 ## 9. Validate
 
 ```bash
