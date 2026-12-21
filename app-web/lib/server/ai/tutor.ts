@@ -75,6 +75,18 @@ function logSkipped(provider: ProviderName, error: unknown, modelId?: string): s
   return note;
 }
 
+/**
+ * What the student is told about skipped models when a later one answered. An online model that failed is worth a
+ * line (the answer may be simpler); the laptop model being unreachable is not, once another model has answered.
+ */
+function answeredNote(notes: ReadonlyArray<{ provider: ProviderName; text: string }>): string | undefined {
+  return notes.filter((n) => n.provider !== "ollama").map((n) => n.text).join(" ") || undefined;
+}
+
+function allNotes(notes: ReadonlyArray<{ provider: ProviderName; text: string }>): string | undefined {
+  return notes.map((n) => n.text).join(" ") || undefined;
+}
+
 function singleChunkStream(text: string): ReadableStream<Uint8Array> {
   return new ReadableStream({
     start(controller) {
@@ -87,7 +99,7 @@ function singleChunkStream(text: string): ReadableStream<Uint8Array> {
 export async function generateTutorTurn(context: TutorContext): Promise<TutorReply> {
   if (!(await withinScope(context))) return scopeReply(context);
 
-  const notes: string[] = [];
+  const notes: Array<{ provider: ProviderName; text: string }> = [];
   for (const provider of tutorProviders(process.env, context.studentCloudKey, context.studentCloudModel)) {
     try {
       const { text } = await generateText({
@@ -103,16 +115,16 @@ export async function generateTutorTurn(context: TutorContext): Promise<TutorRep
       const response = text.trim();
       if (response) {
         const strategy = context.alternateExplanation ? "alternate-representation" : "socratic";
-        return { response, strategy, promptVersion: promptVersionFor(context), source: provider.name, note: notes.join(" ") || undefined };
+        return { response, strategy, promptVersion: promptVersionFor(context), source: provider.name, note: answeredNote(notes) };
       }
-      notes.push(logSkipped(provider.name, new Error("empty reply"), provider.modelId));
+      notes.push({ provider: provider.name, text: logSkipped(provider.name, new Error("empty reply"), provider.modelId) });
     } catch (error) {
       // Unreachable, model not pulled, or timed out — try the next provider.
-      notes.push(logSkipped(provider.name, error, provider.modelId));
+      notes.push({ provider: provider.name, text: logSkipped(provider.name, error, provider.modelId) });
     }
   }
 
-  return { ...fallbackReply(context), note: notes.join(" ") || undefined };
+  return { ...fallbackReply(context), note: allNotes(notes) };
 }
 
 /**
@@ -128,7 +140,7 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
 
   if (!(await withinScope(context))) return redirect();
 
-  const notes: string[] = [];
+  const notes: Array<{ provider: ProviderName; text: string }> = [];
   for (const provider of tutorProviders(process.env, context.studentCloudKey, context.studentCloudModel)) {
     // The SDK reports API errors (bad key, rate limit) through onError and then just ends the stream; keep the cause.
     let streamError: unknown;
@@ -157,7 +169,7 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
       clearTimeout(firstTokenTimer);
       if (first.done || !first.value) {
         controller.abort();
-        notes.push(logSkipped(provider.name, streamError ?? new Error("empty reply"), provider.modelId));
+        notes.push({ provider: provider.name, text: logSkipped(provider.name, streamError ?? new Error("empty reply"), provider.modelId) });
         continue;
       }
 
@@ -169,10 +181,10 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
         onEnd: () => clearTimeout(ceilingTimer),
       });
 
-      return { source: provider.name, promptVersion: promptVersionFor(context), stream, note: notes.join(" ") || undefined };
+      return { source: provider.name, promptVersion: promptVersionFor(context), stream, note: answeredNote(notes) };
     } catch (error) {
       // Unreachable, model not pulled, or no first token in time — fall through to the next provider.
-      notes.push(logSkipped(provider.name, streamError ?? error, provider.modelId));
+      notes.push({ provider: provider.name, text: logSkipped(provider.name, streamError ?? error, provider.modelId) });
       clearTimeout(firstTokenTimer);
       clearTimeout(ceilingTimer);
       controller.abort();
@@ -180,5 +192,5 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
   }
 
   const { response, promptVersion, skillState } = fallbackReply(context);
-  return { source: "fallback", promptVersion, skillState, stream: singleChunkStream(response), note: notes.join(" ") || undefined };
+  return { source: "fallback", promptVersion, skillState, stream: singleChunkStream(response), note: allNotes(notes) };
 }
