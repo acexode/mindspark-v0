@@ -28,7 +28,7 @@ vi.mock("@/lib/server/profile/store", () => ({
 }));
 
 const { setEvidenceStore } = await import("@/lib/server/evidence/store");
-const { submitAnswer } = await import("@/features/learning/server/actions");
+const { submitAnswer } = await import("@/features/learning/server/answer-actions");
 const { submitQuiz } = await import("@/features/quiz/server/actions");
 const { saveAskConfidence } = await import("@/features/profile/server/learning-actions");
 

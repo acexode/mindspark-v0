@@ -6,7 +6,7 @@ import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
-import { submitAnswer, type AnswerResult, type AnswerSurface } from "@/features/learning/server/actions";
+import { submitAnswer, type AnswerResult, type AnswerSurface } from "@/features/learning/server/answer-actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 import { ConfidenceChips, ConfidenceMeter } from "@/components/ui/confidence-chips";
 import { useAsksConfidence } from "@/features/learning/components/confidence-context";
