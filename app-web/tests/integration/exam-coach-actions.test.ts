@@ -40,8 +40,8 @@ const saveMock = async (_p: string, s: unknown) => {
   await tick();
   state.stored = JSON.stringify(s);
 };
-vi.mock("@/lib/server/utme/mock-store", () => ({ getMock, activeMock: () => null, saveMock, GRACE_MS: 30_000 }));
-vi.mock("@/lib/server/ssce/mock-store", () => ({ getSsceMock: getMock, activeSsceMock: () => null, saveSsceMock: saveMock, GRACE_MS: 30_000 }));
+vi.mock("@/lib/server/utme/mock-store", () => ({ getMock, activeMock: () => null, saveMock, updateMock: saveMock, GRACE_MS: 30_000 }));
+vi.mock("@/lib/server/ssce/mock-store", () => ({ getSsceMock: getMock, activeSsceMock: () => null, saveSsceMock: saveMock, updateSsceMock: saveMock, GRACE_MS: 30_000 }));
 
 const { saveMockProgress, markMockView, submitMock } = await import("@/features/utme/server/mock-actions");
 const { markSsceMockView, saveSsceMockProgress } = await import("@/features/ssce/server/mock-actions");

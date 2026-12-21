@@ -49,7 +49,10 @@ export interface MockStore<S extends StoredMock> {
   activeMock(profileId: string, now?: number): Promise<S | null>;
   /** Newest saved first. */
   listMocks(profileId: string): Promise<S[]>;
+  /** Adds a session as the newest (or replaces it and makes it the newest). For new sessions. */
   saveMock(profileId: string, session: S): Promise<void>;
+  /** Changes a stored session in place, keeping its position among the KEEP_MOCKS kept. False if it is gone. */
+  updateMock(profileId: string, session: S): Promise<boolean>;
   clearMocksFor(profileId: string): Promise<void>;
 }
 
@@ -61,6 +64,7 @@ export function mockStoreOver<S extends StoredMock>(repo: () => MockRepo<S>): Mo
       (await repo().list(profileId)).find((s) => !s.submittedAt && Date.parse(s.deadline) + GRACE_MS > now) ?? null,
     listMocks: (profileId) => repo().list(profileId),
     saveMock: (profileId, session) => repo().save(profileId, session),
+    updateMock: (profileId, session) => repo().update(profileId, session),
     clearMocksFor: (profileId) => repo().clear(profileId),
   };
 }

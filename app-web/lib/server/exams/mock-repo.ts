@@ -15,6 +15,11 @@ export interface MockRepo<S extends StoredMock> {
   list(profileId: string): Promise<S[]>;
   /** Inserts or replaces a session and makes it the newest. */
   save(profileId: string, session: S): Promise<void>;
+  /**
+   * Replaces a stored session without moving it: autosaves, view pings, marking and a written coach summary change
+   * a session, they do not make it newer. Returns false (and stores nothing) when the session is not there.
+   */
+  update(profileId: string, session: S): Promise<boolean>;
   clear(profileId: string): Promise<void>;
 }
 
@@ -44,6 +49,14 @@ export function createFileMockRepo<S extends StoredMock>(dataDir: () => string, 
       const next = [session, ...readAll(profileId).filter((s) => s.id !== session.id)].slice(0, KEEP_MOCKS);
       mkdirSync(dir(), { recursive: true });
       writeFileSync(fileFor(profileId), `${JSON.stringify(next)}\n`);
+    },
+    update: async (profileId, session) => {
+      const all = readAll(profileId);
+      const at = all.findIndex((s) => s.id === session.id);
+      if (at === -1) return false;
+      all[at] = session;
+      writeFileSync(fileFor(profileId), `${JSON.stringify(all)}\n`);
+      return true;
     },
     clear: async (profileId) => {
       const file = fileFor(profileId);
@@ -93,6 +106,15 @@ export function createDbMockRepo<S extends StoredMock>(getDb: () => Promise<Db>,
           .limit(KEEP_MOCKS);
         await tx.delete(mockSessions).where(and(scope(profileId), notInArray(mockSessions.id, kept)));
       });
+    },
+    update: async (profileId, session) => {
+      assertProfileId(profileId);
+      const updated = await (await getDb())
+        .update(mockSessions)
+        .set({ data: session, deadline: session.deadline, submittedAt: session.submittedAt ?? null })
+        .where(and(scope(profileId), eq(mockSessions.id, session.id)))
+        .returning({ id: mockSessions.id });
+      return updated.length > 0;
     },
     clear: async (profileId) => {
       assertProfileId(profileId);

@@ -35,6 +35,20 @@ describe.each(STORE_MODES)("mock store (%s)", (mode) => {
     expect(await utme.getMock(profile, "missing")).toBeNull();
   });
 
+  it("updates a session in place: changing the oldest of a full store keeps all of them, in the same order", async () => {
+    const profile = newProfileId();
+    for (let i = 0; i < KEEP_MOCKS; i++) await utme.saveMock(profile, session(`m${i}`, "2026-01-01T02:00:00.000Z"));
+    const before = (await utme.listMocks(profile)).map((s) => s.id);
+    expect(before).toHaveLength(KEEP_MOCKS);
+    const oldest = before[before.length - 1];
+    expect(await utme.updateMock(profile, session(oldest, "2026-01-01T02:00:00.000Z", { submittedAt: "2026-01-01T01:30:00.000Z", answers: { q1: "b" } }))).toBe(true);
+    const after = await utme.listMocks(profile);
+    expect(after.map((s) => s.id)).toEqual(before);
+    expect(after[after.length - 1]).toMatchObject({ answers: { q1: "b" }, submittedAt: "2026-01-01T01:30:00.000Z" });
+    expect(await utme.updateMock(profile, session("gone", "2026-01-01T02:00:00.000Z"))).toBe(false);
+    expect(await utme.getMock(profile, "gone")).toBeNull();
+  });
+
   it("finds the one active session: unsubmitted and inside its time plus grace", async () => {
     const profile = newProfileId();
     const now = Date.parse("2026-01-01T01:00:00.000Z");

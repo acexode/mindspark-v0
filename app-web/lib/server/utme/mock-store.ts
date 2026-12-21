@@ -7,4 +7,4 @@ export { GRACE_MS, type MockSection } from "@/lib/server/exams/mock-store";
 export type MockSession = MockSessionOf<MockKind>;
 
 const store = createMockStore<MockSession>("utme-mocks");
-export const { getMock, activeMock, listMocks, saveMock, clearMocksFor } = store;
+export const { getMock, activeMock, listMocks, saveMock, updateMock, clearMocksFor } = store;

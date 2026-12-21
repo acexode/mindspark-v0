@@ -927,4 +927,3 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 - [ ] **The planner does not know a drill was done.** The suggested timed drill stays in the plan until the next timed paper (which re-reads the pacing) or for 14 days. Drills are graded as ordinary practice and leave no record of their own; record a finished drill (date, subject, pace) and drop the suggestion for that day once it is done.
 - [ ] **Trend on the UTME and WAEC/NECO home pages.** §3.5 puts a small trend on the hubs once three coached mocks exist; for now it is only on the Coach tab.
-- [ ] **Saving a summary moves an old paper to the front of the store.** `saveMock` makes the saved session the newest, and only 20 are kept; writing an AI summary onto an old paper could push out a newer one. Give the repo an "update in place" or keep by `submittedAt`.

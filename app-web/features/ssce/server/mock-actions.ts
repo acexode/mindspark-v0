@@ -15,7 +15,7 @@ import { withSessionLock } from "@/lib/server/exams/session-lock";
 import { writeProfile } from "@/lib/server/profile/store";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { objectivePool } from "@/lib/server/ssce/bank";
-import { activeSsceMock, getSsceMock, GRACE_MS, saveSsceMock } from "@/lib/server/ssce/mock-store";
+import { activeSsceMock, getSsceMock, GRACE_MS, saveSsceMock, updateSsceMock } from "@/lib/server/ssce/mock-store";
 import { applySsceAnswer, ssceStateOf } from "@/lib/server/ssce/record";
 import { answeredSet, todayIso } from "@/lib/server/utme/service";
 
@@ -68,7 +68,7 @@ export async function saveSsceMockProgress(id: string, answers: Record<string, s
     const session = await getSsceMock(access.profileId, id);
     if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
     acceptProgress(session, answers, flagged, new Date());
-    await saveSsceMock(access.profileId, session);
+    await updateSsceMock(access.profileId, session);
     return { ok: true };
   });
 }
@@ -80,7 +80,7 @@ export async function markSsceMockView(id: string, questionId: string): Promise<
     if (!access.ok) return { ok: false };
     const session = await getSsceMock(access.profileId, id);
     if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
-    if (acceptView(session, questionId, new Date())) await saveSsceMock(access.profileId, session);
+    if (acceptView(session, questionId, new Date())) await updateSsceMock(access.profileId, session);
     return { ok: true };
   });
 }
@@ -115,7 +115,7 @@ async function submitLocked(id: string, answers: Record<string, string>, flagged
   }
   session.marks = marks;
   session.submittedAt = new Date(now).toISOString();
-  await saveSsceMock(access.profileId, session);
+  await updateSsceMock(access.profileId, session);
 
   const section = session.sections[0];
   const summary: SsceMockSummary = {

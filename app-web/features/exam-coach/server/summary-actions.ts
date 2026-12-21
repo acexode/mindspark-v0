@@ -6,10 +6,10 @@ import { isCurrentSummary, summaryFacts, writeCoachSummary } from "@/lib/server/
 import { withSessionLock } from "@/lib/server/exams/session-lock";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { ssceCoachTrend, ssceCoachView, ssceSessionMeta } from "@/lib/server/ssce/coach";
-import { getSsceMock, saveSsceMock } from "@/lib/server/ssce/mock-store";
+import { getSsceMock, updateSsceMock } from "@/lib/server/ssce/mock-store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { utmeCoachTrend, utmeCoachView, utmePaperName } from "@/lib/server/utme/coach";
-import { getMock, saveMock } from "@/lib/server/utme/mock-store";
+import { getMock, updateMock } from "@/lib/server/utme/mock-store";
 
 export type SummaryResult = { ok: true; summary: StoredCoachSummary } | { ok: false };
 
@@ -43,7 +43,7 @@ export async function requestUtmeCoachSummary(id: string): Promise<SummaryResult
     if (!summary) return { ok: false };
     await withSessionLock(`utme:${id}`, async () => {
       const fresh = await getMock(access.profileId, id);
-      if (fresh) await saveMock(access.profileId, { ...fresh, coachSummary: summary });
+      if (fresh) await updateMock(access.profileId, { ...fresh, coachSummary: summary });
     });
     return { ok: true, summary };
   });
@@ -65,7 +65,7 @@ export async function requestSsceCoachSummary(id: string): Promise<SummaryResult
     if (!summary) return { ok: false };
     await withSessionLock(`ssce:${id}`, async () => {
       const fresh = await getSsceMock(access.profileId, id);
-      if (fresh) await saveSsceMock(access.profileId, { ...fresh, coachSummary: summary });
+      if (fresh) await updateSsceMock(access.profileId, { ...fresh, coachSummary: summary });
     });
     return { ok: true, summary };
   });
