@@ -10,9 +10,7 @@ import { Palette } from "./palette";
 import { QuestionView } from "./question-view";
 import type { Cursor, ExamSection } from "./types";
 import { formatClock, useExamClock } from "./use-exam-clock";
-
-type SaveAction = (id: string, answers: Record<string, string>, flagged: string[]) => Promise<{ ok: boolean }>;
-type ViewAction = (id: string, questionId: string) => Promise<{ ok: boolean }>;
+import { useExamRecording, type SaveAction, type ViewAction } from "./use-exam-recording";
 
 interface Props {
   id: string;
@@ -43,10 +41,8 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
   const [answers, setAnswers] = useState(initialAnswers);
   const [flagged, setFlagged] = useState(() => new Set(initialFlagged));
   const [calc, setCalc] = useState(false);
-  const [saveState, setSaveState] = useState<"saved" | "saving" | "offline">("saved");
   const [submitting, setSubmitting] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const dirty = useRef(false);
   const latest = useRef({ answers, flagged });
   latest.current = { answers, flagged };
 
@@ -63,38 +59,14 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
   }, [id, reviewHref, router, submit]);
 
   const seconds = useExamClock(deadline, serverNow, finish);
-
-  // Autosave shortly after any change, and as a backstop every 20 seconds.
-  const save = useCallback(async () => {
-    if (!dirty.current) return;
-    dirty.current = false;
-    setSaveState("saving");
-    const { answers: a, flagged: f } = latest.current;
-    const result = await saveAction(id, a, [...f]).catch(() => ({ ok: false }));
-    setSaveState(result.ok ? "saved" : "offline");
-    if (!result.ok) dirty.current = true;
-  }, [id, saveAction]);
-  useEffect(() => {
-    const t = window.setTimeout(save, 1200);
-    return () => window.clearTimeout(t);
-  }, [answers, flagged, save]);
-  useEffect(() => {
-    const t = window.setInterval(save, 20_000);
-    return () => window.clearInterval(t);
-  }, [save]);
-
-  // The coach's trail: one ping each time a different question comes on screen. Failures are ignored; the
-  // time simply counts towards the previous question.
-  useEffect(() => {
-    view(id, question.id).catch(() => undefined);
-  }, [id, question.id, view]);
+  const { saveState, dirty } = useExamRecording({ id, questionId: question.id, answers, flagged, save: saveAction, view });
 
   const choose = useCallback(
     (optionId: string) => {
       dirty.current = true;
       setAnswers((cur) => ({ ...cur, [question.id]: optionId }));
     },
-    [question.id],
+    [dirty, question.id],
   );
   const toggleFlag = useCallback(() => {
     dirty.current = true;
@@ -104,7 +76,7 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
       else next.add(question.id);
       return next;
     });
-  }, [question.id]);
+  }, [dirty, question.id]);
   const move = useCallback(
     (step: 1 | -1) =>
       setCursor((c) => {

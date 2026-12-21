@@ -6,11 +6,17 @@ import { ssceSubject } from "@/lib/content/ssce";
 import { gradeFor, isCredit, pointsToCredit } from "@/lib/domain/ssce/grades";
 import { submitSsceMock } from "@/features/ssce/server/mock-actions";
 import { CoachPanel } from "@/features/exam-coach/components/coach-panel";
+import { CoachSummary } from "@/features/exam-coach/components/coach-summary";
+import { CoachTrend } from "@/features/exam-coach/components/coach-trend";
+import { requestSsceCoachSummary } from "@/features/exam-coach/server/summary-actions";
 import { ReviewTabs } from "@/features/exam-coach/components/review-tabs";
 import { AutoSubmit } from "@/features/utme/components/auto-submit";
 import { ReviewQuestions, type ReviewItem } from "@/features/utme/components/review-questions";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { lineForQuestion, lineTitle } from "@/lib/server/ssce/bank";
+import { aiMarkingAvailable as onlineModelAvailable } from "@/lib/server/ai/theory-marking";
+import { isCurrentSummary } from "@/lib/server/exams/coach-summary";
+import { SSCE_TREND_NOUN, ssceCoachOptions, ssceCoachTrend } from "@/lib/server/ssce/coach";
 import { buildCoachView } from "@/lib/server/exams/coach";
 import { getSsceMock } from "@/lib/server/ssce/mock-store";
 import { ssceStateOf } from "@/lib/server/ssce/record";
@@ -45,14 +51,9 @@ export default async function SsceReviewPage({ params, searchParams }: { params:
   const previous = ssceStateOf(access.profile).mocks.find((m) => m.subjectId === section.subjectId && m.at < session.submittedAt! && m.id !== session.id);
   const end = Date.parse(session.submittedAt) < Date.parse(session.deadline) ? session.submittedAt : session.deadline;
 
-  const needed = credit ? correct : correct + Math.ceil((toCredit / 100) * total);
-  const coach = buildCoachView(session, {
-    subjects: [{ subjectId: section.subjectId, name: meta.name, accent: meta.accent }],
-    weight: () => 1,
-    mastery: access.profile.mastery,
-    score: { value: correct, max: total, target: needed, targetLabel: `a credit (${creditGrade} or better)`, targetShort: credit ? "Credit reached" : `Credit at ${needed}` },
-    unit: { one: "question", many: "questions" },
-  });
+  const coach = buildCoachView(session, ssceCoachOptions(session, access.profile, meta));
+  const onCoach = tab === "coach" && coach;
+  const [trend, aiAvailable] = onCoach ? await Promise.all([ssceCoachTrend(access.profileId, session), onlineModelAvailable()]) : [null, false];
   const reviewHref = `/ssce/mock/${id}/review`;
 
   const byLine = new Map<string, { right: number; total: number }>();
@@ -113,8 +114,13 @@ export default async function SsceReviewPage({ params, searchParams }: { params:
 
       <ReviewTabs href={reviewHref} current={tab === "coach" ? "coach" : "results"} findings={coach?.findings.filter((f) => f.tone === "fix").length ?? 0} />
 
-      {tab === "coach" && coach ? (
-        <CoachPanel view={coach} drillHref={(d) => `/ssce/${meta.slug}/drill?pace=${d.seconds}`} />
+      {onCoach ? (
+        <CoachPanel
+          view={coach}
+          drillHref={(d) => `/ssce/${meta.slug}/drill?pace=${d.seconds}`}
+          summary={<CoachSummary id={id} initial={isCurrentSummary(session.coachSummary) ? session.coachSummary : null} available={aiAvailable} request={requestSsceCoachSummary} />}
+          trend={trend && <CoachTrend points={trend.points} reading={trend.reading} noun={SSCE_TREND_NOUN} />}
+        />
       ) : (
         <>
           {weakest.length > 0 && (

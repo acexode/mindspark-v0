@@ -1,9 +1,10 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import { CalendarCheck, Exam } from "@phosphor-icons/react/dist/ssr";
 import { PHASE_COPY } from "@/lib/domain/utme/targets";
 import type { FocusLine, MockSummary, Phase } from "@/lib/domain/utme/types";
 import type { UtmeSubjectMeta } from "@/lib/server/utme/service";
+import { DrillPlanItem } from "@/features/exam-coach/components/drill-plan-item";
 import { StartMockButton } from "./start-mock-button";
 
 interface TodayProps {
@@ -14,9 +15,11 @@ interface TodayProps {
   reviewsDue: number;
   focus: FocusLine[];
   subjects: UtmeSubjectMeta[];
+  /** The coach's timed drill, when the latest mock showed pacing trouble. */
+  drill?: ComponentProps<typeof DrillPlanItem>;
 }
 
-export function TodayCard({ phase, questions, minutes, done, reviewsDue, focus, subjects }: TodayProps) {
+export function TodayCard({ phase, questions, minutes, done, reviewsDue, focus, subjects, drill }: TodayProps) {
   const copy = PHASE_COPY[phase];
   const accent = (id: string) => subjects.find((s) => s.subjectId === id)?.accent;
   const finished = done >= questions && questions > 0;
@@ -57,6 +60,7 @@ export function TodayCard({ phase, questions, minutes, done, reviewsDue, focus, 
           ))}
         </div>
       )}
+      {drill && <DrillPlanItem {...drill} />}
       <div className="utme-card__actions">
         <Link href="/utme/today" className="btn btn--primary">
           {finished ? "Review today's set" : done > 0 ? "Continue today's set" : "Start today's set"}

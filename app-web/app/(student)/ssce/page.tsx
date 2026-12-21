@@ -5,6 +5,9 @@ import { SsceGate } from "@/features/ssce/components/ssce-gate";
 import { SubjectCard } from "@/features/ssce/components/subject-card";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { gradeBands, hubView } from "@/lib/server/ssce/service";
+import { DrillPlanItem } from "@/features/exam-coach/components/drill-plan-item";
+import { sscePacingDrills } from "@/lib/server/ssce/coach";
+import { todayIso } from "@/lib/server/utme/service";
 
 export const metadata = { title: "WAEC / NECO — Mindspark" };
 
@@ -21,6 +24,8 @@ export default async function SsceHubPage() {
   const credits = measured.filter((v) => v.credit).length;
   const theoryDone = views.reduce((n, v) => n + v.theory.attempted, 0);
   const note = getSsceContent().exam?.note;
+  const drills = await sscePacingDrills(access.profileId, access.profile, todayIso());
+  const drillViews = views.filter((v) => drills.has(v.subjectId));
 
   return (
     <section className="page utme ssce">
@@ -70,6 +75,21 @@ export default async function SsceHubPage() {
           dots={measured.map((v) => ({ subjectId: v.subjectId, short: v.shortName, accent: v.accent, percent: v.estimate.percent }))}
         />
       </div>
+
+      {drillViews.length > 0 && (
+        <section className="utme-section" aria-labelledby="ssce-drills">
+          <div className="utme-section__head">
+            <h2 id="ssce-drills">Timed drills from your last papers</h2>
+            <p>Ten questions against the clock; nothing is taken off</p>
+          </div>
+          <div className="ssce-drills">
+            {drillViews.map((v) => {
+              const drill = drills.get(v.subjectId)!;
+              return <DrillPlanItem key={v.subjectId} drill={drill} subjectName={v.shortName} accent={v.accent} href={`/ssce/${v.slug}/drill?pace=${drill.seconds}`} reviewHref={`/ssce/mock/${drill.sessionId}/review`} />;
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="utme-section" aria-labelledby="ssce-subjects">
         <div className="utme-section__head">

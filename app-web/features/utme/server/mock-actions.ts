@@ -15,7 +15,7 @@ import { withSessionLock } from "@/lib/server/exams/session-lock";
 import { writeProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { subjectPool } from "@/lib/server/utme/bank";
-import { activeMock, getMock, GRACE_MS, saveMock, type MockSession } from "@/lib/server/utme/mock-store";
+import { activeMock, getMock, GRACE_MS, saveMock, updateMock, type MockSession } from "@/lib/server/utme/mock-store";
 import { applyGradedAnswer } from "@/lib/server/utme/record";
 import { answeredSet, refreshTargets, todayIso } from "@/lib/server/utme/service";
 
@@ -84,7 +84,7 @@ export async function saveMockProgress(id: string, answers: Record<string, strin
     const session = await getMock(access.profileId, id);
     if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
     acceptProgress(session, answers, flagged, new Date());
-    await saveMock(access.profileId, session);
+    await updateMock(access.profileId, session);
     return { ok: true };
   });
 }
@@ -99,7 +99,7 @@ export async function markMockView(id: string, questionId: string): Promise<{ ok
     if (!access.ok) return { ok: false };
     const session = await getMock(access.profileId, id);
     if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
-    if (acceptView(session, questionId, new Date())) await saveMock(access.profileId, session);
+    if (acceptView(session, questionId, new Date())) await updateMock(access.profileId, session);
     return { ok: true };
   });
 }
@@ -141,7 +141,7 @@ async function submitLocked(id: string, answers: Record<string, string>, flagged
   const score = scorePaper(session.sections, new Set(Object.keys(marks).filter((q) => marks[q])), new Set(Object.keys(session.answers)));
   session.marks = marks;
   session.submittedAt = new Date(now).toISOString();
-  await saveMock(access.profileId, session);
+  await updateMock(access.profileId, session);
 
   const summary: MockSummary = {
     id: session.id,
