@@ -5,23 +5,35 @@ import katex from "katex";
  * Every subject can use this safely — text without `$` passes straight through.
  */
 export function MathText({ text }: { text: string }) {
+  return <span dangerouslySetInnerHTML={{ __html: renderMathText(text) }} />;
+}
+
+/**
+ * Emphasis is applied to the whole text with each formula held as a placeholder, so bold or italics may wrap maths
+ * ("**Solve for $x$**"). Each formula keeps `data-tex` (the lesson selection menu reads it). Line breaks next to a
+ * displayed formula are dropped: the formula is already on its own line, so they would only add empty gaps.
+ */
+export function renderMathText(text: string): string {
   const parts = splitMath(text);
-  return (
-    <>
-      {parts.map((part, i) =>
-        part.type === "math" ? (
-          <span
-            key={i}
-            className={part.display ? "math-block" : undefined}
-            data-tex={part.value}
-            dangerouslySetInnerHTML={{ __html: renderLatex(part.value, part.display) }}
-          />
-        ) : (
-          <span key={i} dangerouslySetInnerHTML={{ __html: renderEmphasis(part.value) }} />
-        ),
-      )}
-    </>
-  );
+  const formulas: string[] = [];
+  let joined = "";
+  parts.forEach((part, i) => {
+    if (part.type === "math") {
+      const cls = part.display ? ` class="math-block"` : "";
+      formulas.push(`<span${cls} data-tex="${escapeHtml(part.value)}">${renderLatex(part.value, part.display)}</span>`);
+      joined += `\u0000${formulas.length - 1}\u0000`;
+      return;
+    }
+    let value = part.value;
+    if (isDisplay(parts[i - 1])) value = value.replace(/^[ \t]*\n+/, "");
+    if (isDisplay(parts[i + 1])) value = value.replace(/\n+[ \t]*$/, "");
+    joined += escapeHtml(value.replace(/\u0000/g, ""));
+  });
+  return renderEmphasis(joined).replace(/\u0000(\d+)\u0000/g, (_, n: string) => formulas[Number(n)] ?? "");
+}
+
+function isDisplay(part: Part | undefined): boolean {
+  return part?.type === "math" && part.display;
 }
 
 export function MathBlock({ latex }: { latex: string }) {
@@ -63,8 +75,9 @@ function splitMath(text: string): Part[] {
   return parts;
 }
 
-function renderEmphasis(text: string): string {
-  return escapeHtml(text)
+/** Emphasis on already escaped text. */
+function renderEmphasis(html: string): string {
+  return html
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>")
     .replace(/`([^`]+)`/g, "<code>$1</code>")
