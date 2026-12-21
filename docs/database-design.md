@@ -49,7 +49,7 @@ which `byMode` resolves from `MINDSPARK_STORE`.
 | `mock_sessions` | (`profile_id`, `store`, `id`) | `data jsonb`, `deadline`, `submitted_at`, `saved_at` | `store` is `utme-mocks` or `ssce-mocks`. Newest `saved_at` first; only 20 kept per profile and store, as before. |
 | `materials` | (`profile_id`, `id`) | `data jsonb`: the whole `StoredMaterial` | `created_at` indexed for listing. |
 | `tutor_keys` | `profile_id` | `key` | AES-256-GCM sealed (`enc:v1:…`, bound to the profile id), as in the file. Older plain-text rows are sealed on first read. |
-| `evidence_events` | `id` | `profile_id`, `at`, `kind`, `payload jsonb`, `device_id`, `seq`, `recorded_at` | The append-only evidence log. `payload` is generic on purpose: the event types live in the domain layer. `device_id` and `seq` are for hub/desktop sync. No store reads or writes it yet. |
+| `evidence_events` | `id` | `profile_id`, `at`, `kind`, `payload jsonb`, `device_id`, `seq`, `recorded_at` | The append-only evidence log. `payload` is generic on purpose: the event types live in the domain layer. `device_id` and `seq` are for hub/desktop sync. Read and written by `lib/server/evidence/db-store.ts`. |
 
 There are no foreign keys yet: a guest profile exists before its account, and the file stores never enforced them.
 Add them once auth owns account and profile creation.
@@ -61,6 +61,18 @@ The database versions do read-change-write in a transaction with a row lock (`se
 That fixes a real problem for hosting: two requests from the same student could previously overwrite each
 other's change to `profiles.json`. `updateProfile` now goes through the repo's `update` in both modes, so the file
 store also does its read-change-write with no `await` in between.
+
+Mock sessions (UTME, SSCE) are changed only through `updateMockWith(profileId, id, fn)`: `fn` gets the stored
+session and returns `{ result, write? }`, and the read and write happen in one transaction holding the session's row
+lock, so a view ping, an autosave, the submission and the coach summary cannot lose each other's change across
+servers. File mode uses an in-process lock (`session-lock.ts`) instead. Keep `fn` quick: slow work (a model call)
+goes before it.
+
+`inTransaction(fn)` (`lib/server/db/client.ts`) runs `fn` in one transaction and makes every `getDb()` inside it
+return that transaction (AsyncLocalStorage), so stores join it without a handle being passed through them; nested
+calls become savepoints. A bring-progress import uses it to write every store at once (`lib/server/portable/transfer.ts`).
+On PGlite this also matters for correctness: PGlite runs one transaction at a time, so a query on the shared handle
+from inside a transaction would wait for itself.
 
 ## 2. How to switch
 
@@ -184,9 +196,8 @@ The step-by-step list for the hosting day (environment variables, proxy, https, 
 - **Tutor keys**: done. Encrypted at rest with AES-256-GCM (`lib/server/secrets/`), key derived with HKDF from
   `MINDSPARK_SECRET_KEY`; set it when hosting (required with Neon) and keep it, or stored keys become unreadable and
   students enter them again. Without it (development, hub, desktop) one is generated into `.dev-data/secret-key`.
-- **Neon**: run the migrations and the contract suite against a Neon branch once (`DATABASE_URL=… MINDSPARK_STORE=db`).
+- **Neon**: run the migrations and `npm run db:smoke` against a Neon branch once (hosting checklist §5).
   Serverless Postgres needs the pooled connection string.
-- **Evidence log store**: the table exists; its store (append, list by profile) belongs with the evidence event work.
 - **Backups**: a hub's PGlite folder should be copied while the server is stopped, or dumped with `pg_dump`-style
   export from PGlite, until sync to the cloud exists.
 
