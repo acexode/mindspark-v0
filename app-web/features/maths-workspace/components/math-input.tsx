@@ -41,6 +41,8 @@ function loadMathLive(): Promise<boolean> {
     .then(({ MathfieldElement }) => {
       MathfieldElement.fontsDirectory = null;
       MathfieldElement.soundsDirectory = null;
+      // Checking happens on the server; the field never needs its own Compute Engine.
+      MathfieldElement.computeEngine = null;
       const keyboard = (window as unknown as { mathVirtualKeyboard?: { layouts: unknown } }).mathVirtualKeyboard;
       if (keyboard) keyboard.layouts = ["numeric", "symbols", "alphabetic"];
       return true;
