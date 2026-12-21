@@ -65,7 +65,7 @@ export function copyFor(f: Finding, names: Record<string, string>, plan: TimePla
           }
         : {
             title: "Your second looks earned marks",
-            body: `You changed ${plural(x.changes, "answer")}; ${x.wrongToRight} of those changes made ${x.wrongToRight === 1 ? "it" : "them"} right and only ${x.rightToWrong} made ${x.rightToWrong === 1 ? "one" : "them"} wrong.`,
+            body: `You changed ${plural(x.changes, "answer")}; ${x.wrongToRight} of those changes made ${x.wrongToRight === 1 ? "it" : "them"} right and ${x.rightToWrong === 0 ? "none made one wrong" : `only ${x.rightToWrong} made ${x.rightToWrong === 1 ? "one" : "them"} wrong`}.`,
             action: "Keep flagging the questions you doubt and coming back to them at the end.",
             win: "checking flagged questions, as you already do",
           };

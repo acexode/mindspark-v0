@@ -7,9 +7,23 @@ import { EVENT_CAP, type AnalysisInput, type CoachAnalysis, type Finding } from 
 
 export const MAX_FINDINGS = 6;
 
-/** Biggest marks first; at equal marks a habit to fix comes before one to keep. */
+/** A finding whose questions are mostly already in a higher-ranked one says the same thing twice. */
+export const OVERLAP_LIMIT = 0.8;
+
+/**
+ * Habits to fix first, biggest marks first, then habits to keep. A finding about (nearly) the same questions as
+ * one above it is dropped: five rushed slips in strong topics are one finding, not two.
+ */
 export function rankFindings(findings: Finding[]): Finding[] {
-  return [...findings].sort((a, b) => b.marksAtStake - a.marksAtStake || (a.tone === b.tone ? 0 : a.tone === "fix" ? -1 : 1)).slice(0, MAX_FINDINGS);
+  const sorted = [...findings].sort((a, b) => (a.tone === b.tone ? b.marksAtStake - a.marksAtStake : a.tone === "fix" ? -1 : 1));
+  const kept: Finding[] = [];
+  for (const f of sorted) {
+    const ids = f.questionIds;
+    const covered = ids.filter((q) => kept.some((k) => k.questionIds.includes(q))).length;
+    if (ids.length > 0 && covered / ids.length >= OVERLAP_LIMIT) continue;
+    kept.push(f);
+  }
+  return kept.slice(0, MAX_FINDINGS);
 }
 
 /**

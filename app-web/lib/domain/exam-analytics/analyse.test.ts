@@ -48,7 +48,7 @@ describe("analyseSession", () => {
   it("ranks findings by marks at stake and keeps at most six", () => {
     const a = analyseSession(busyPaper().input());
     expect(a.hasEvents).toBe(true);
-    expect(a.findings.length).toBeGreaterThanOrEqual(4);
+    expect(a.findings.length).toBeGreaterThanOrEqual(3);
     expect(a.findings.length).toBeLessThanOrEqual(MAX_FINDINGS);
     const stakes = a.findings.map((f) => f.marksAtStake);
     expect(stakes).toEqual([...stakes].sort((x, y) => y - x));
@@ -57,14 +57,20 @@ describe("analyseSession", () => {
     expect(a.plan?.rows[0].subjectId).toBe("phy");
   });
 
-  it("puts a habit to fix before one to keep at equal marks, and caps the list", () => {
-    const f = (tone: Finding["tone"], marksAtStake: number): Finding => ({ kind: "changes", tone, marksAtStake, questionIds: [], facts: {}, reason: "" });
-    expect(rankFindings([f("keep", 2), f("fix", 2), f("fix", 3)]).map((x) => [x.tone, x.marksAtStake])).toEqual([
+  const f = (tone: Finding["tone"], marksAtStake: number, questionIds: string[] = []): Finding => ({ kind: "changes", tone, marksAtStake, questionIds, facts: {}, reason: "" });
+
+  it("puts every habit to fix before a habit to keep, and caps the list", () => {
+    expect(rankFindings([f("keep", 5), f("fix", 2), f("fix", 3)]).map((x) => [x.tone, x.marksAtStake])).toEqual([
       ["fix", 3],
       ["fix", 2],
-      ["keep", 2],
+      ["keep", 5],
     ]);
     expect(rankFindings(Array.from({ length: 9 }, (_, i) => f("fix", i)))).toHaveLength(MAX_FINDINGS);
+  });
+
+  it("drops a finding about mostly the same questions as a bigger one", () => {
+    const ranked = rankFindings([f("fix", 4, ["q1", "q2", "q3", "q4", "q5"]), f("fix", 6, ["q1", "q2", "q3", "q4", "q9"]), f("fix", 1, ["q1", "q7"])]);
+    expect(ranked.map((x) => x.marksAtStake)).toEqual([6, 1]);
   });
 
   it("still works on an old session with no events, and says so", () => {
