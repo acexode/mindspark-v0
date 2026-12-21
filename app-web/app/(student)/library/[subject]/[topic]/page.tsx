@@ -14,6 +14,9 @@ import { LessonTutor } from "@/features/tutor/components/lesson-tutor";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { ReviseLink } from "@/features/revision/components/revise-link";
 import { problemsForTopic } from "@/lib/server/maths-workspace/problems";
+import { getLabsForTopic } from "@/lib/content/labs";
+import { labStateOf } from "@/lib/domain/labs/state";
+import { LabsSection } from "@/features/labs/components/labs-section";
 
 export default async function TopicPage({
   params,
@@ -130,6 +133,8 @@ export default async function TopicPage({
       </header>
 
       <LessonList items={items} />
+
+      <LabsSection labs={getLabsForTopic(topic.id)} state={labStateOf(profile)} place="topic" />
 
       <LessonTutor scope={{ subjectName: subject.name, topicId: topic.id }} heading={`Ask about ${topic.name}`} />
     </section>

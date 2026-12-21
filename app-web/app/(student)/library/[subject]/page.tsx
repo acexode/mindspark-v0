@@ -14,6 +14,9 @@ import { subjectStateLabel } from "@/features/study/labels";
 import { shortSummary } from "@/features/library/components/library-subjects";
 import { TopicOutline, type OutlineTopic } from "@/features/library/components/topic-outline";
 import { problemsForSubject } from "@/lib/server/maths-workspace/problems";
+import { getLabsForSubject } from "@/lib/content/labs";
+import { labStateOf } from "@/lib/domain/labs/state";
+import { LabsSection } from "@/features/labs/components/labs-section";
 
 export default async function SubjectPage({ params }: { params: Promise<{ subject: string }> }) {
   const { subject: subjectSlug } = await params;
@@ -118,6 +121,8 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
           </div>
         </dl>
       </section>
+
+      <LabsSection labs={getLabsForSubject(raw.id)} state={labStateOf(profile)} place="subject" />
 
       <TopicOutline subjectSlug={subjectSlug} topics={topics} mastery={profile.mastery} isUndergraduate={isUndergraduate} />
     </section>

@@ -78,3 +78,11 @@ export interface LabState {
   /** Newest first, capped. */
   attempts: LabAttempt[];
 }
+
+/** The prediction once made: what was picked, whether it held, and why. */
+export interface PredictionReveal {
+  optionId: string;
+  correct: boolean;
+  correctOptionId: string;
+  explanation: string;
+}

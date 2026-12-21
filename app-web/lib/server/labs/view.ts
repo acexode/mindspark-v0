@@ -2,14 +2,9 @@ import "server-only";
 import type { Lab } from "@/lib/content/lab-schema";
 import { analysisReferences, MAX_ANALYSIS_TRIES } from "@/lib/domain/labs/analysis";
 import { checkReadings } from "@/lib/domain/labs/readings";
-import type { ActiveLab, AnalysisCheck, LabRow, ReadingsCheck } from "@/lib/domain/labs/types";
+import type { ActiveLab, AnalysisCheck, LabRow, PredictionReveal, ReadingsCheck } from "@/lib/domain/labs/types";
 
-export interface PredictionReveal {
-  optionId: string;
-  correct: boolean;
-  correctOptionId: string;
-  explanation: string;
-}
+export type { PredictionReveal };
 
 /** Everything the lab page needs to pick an experiment up where the student left it. Answer keys only once earned. */
 export interface LabResume {
