@@ -23,10 +23,10 @@ export default async function SubjectPage({
   searchParams,
 }: {
   params: Promise<{ subject: string }>;
-  searchParams: Promise<{ view?: string; topic?: string }>;
+  searchParams: Promise<{ view?: string; topic?: string; as?: string }>;
 }) {
   const { subject: subjectSlug } = await params;
-  const { view, topic: focusTopic } = await searchParams;
+  const { view, topic: focusTopic, as: shownAs } = await searchParams;
   const showMap = view === "map";
   const profile = await readProfileOrDefault();
   const raw = resolveSubjectSlug(subjectSlug, profile.educationLevel);
@@ -132,7 +132,7 @@ export default async function SubjectPage({
 
       <SubjectViewTabs subjectSlug={subjectSlug} current={showMap ? "map" : "outline"} />
       {showMap ? (
-        <SubjectMap key={focusTopic ?? "all"} data={subjectMapData(profile, progression, focusTopic)} subjectName={subject.name} />
+        <SubjectMap key={focusTopic ?? "all"} data={subjectMapData(profile, progression, focusTopic)} subjectName={subject.name} asked={shownAs === "list" || shownAs === "map" ? shownAs : undefined} />
       ) : (
         <TopicOutline subjectSlug={subjectSlug} topics={topics} mastery={profile.mastery} isUndergraduate={isUndergraduate} />
       )}

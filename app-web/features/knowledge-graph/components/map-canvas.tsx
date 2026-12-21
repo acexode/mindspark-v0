@@ -17,7 +17,16 @@ interface MapCanvasProps {
 export function MapCanvas({ data, chosen, onChoose }: MapCanvasProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageHeight, setStageHeight] = useState(Math.min(Math.max(data.height, 280), 600));
-  const pz = usePanZoom(stageRef, data.width, data.height, setStageHeight);
+  const focus = useMemo(() => {
+    if (data.mode !== "cluster") return undefined;
+    const lane = data.lanes.find((l) => l.id === data.focusTopicId);
+    const own = data.nodes.filter((n) => n.role === "own");
+    if (!lane || own.length === 0) return undefined;
+    const left = Math.min(...own.map((n) => n.x));
+    const right = Math.max(...own.map((n) => n.x + NODE_W));
+    return { x: left - 12, y: lane.y, w: right - left + 24, h: lane.height };
+  }, [data]);
+  const pz = usePanZoom(stageRef, data.width, data.height, setStageHeight, focus);
 
   const laneIndex = useMemo(() => new Map(data.lanes.map((l, i) => [l.id, i])), [data.lanes]);
   // Tab order follows the picture: lane by lane, left to right, top to bottom.
@@ -39,6 +48,7 @@ export function MapCanvas({ data, chosen, onChoose }: MapCanvasProps) {
     }
     return set;
   }, [chosen, data.edges]);
+  const own = useMemo(() => new Set(data.nodes.filter((n) => n.role === "own").map((n) => n.id)), [data.nodes]);
   const later = useMemo(() => new Set(data.nodes.filter((n) => n.laterInSchool).map((n) => n.id)), [data.nodes]);
 
   useEffect(() => {
@@ -66,6 +76,9 @@ export function MapCanvas({ data, chosen, onChoose }: MapCanvasProps) {
           <marker id="kg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 1 L9 5 L0 9 z" className="kg-arrowhead" />
           </marker>
+          <marker id="kg-arrow-outer" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 1 L9 5 L0 9 z" className="kg-arrowhead is-outer" />
+          </marker>
           <marker id="kg-arrow-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 1 L9 5 L0 9 z" className="kg-arrowhead is-hi" />
           </marker>
@@ -81,13 +94,16 @@ export function MapCanvas({ data, chosen, onChoose }: MapCanvasProps) {
           ))}
           {data.edges.map((e) => {
             const hi = chosen !== null && (e.from === chosen || e.to === chosen);
+            const outer = !(own.has(e.from) && own.has(e.to));
             const cls = [
               "kg-edge",
               e.kind === "course-order" ? "is-inferred" : "",
               later.has(e.from) ? "is-later" : "",
+              // An arrow to or from another topic stays in the background until one of its ends is chosen.
+              outer ? "is-outer" : "",
               hi ? "is-hi" : chosen ? "is-dim" : "",
             ].join(" ");
-            return <path key={`${e.from}>${e.to}`} d={e.d} className={cls} markerEnd={`url(#${hi ? "kg-arrow-hi" : "kg-arrow"})`} />;
+            return <path key={`${e.from}>${e.to}`} d={e.d} className={cls} markerEnd={`url(#${hi ? "kg-arrow-hi" : outer ? "kg-arrow-outer" : "kg-arrow"})`} />;
           })}
           {ordered.map((node) => (
             <foreignObject key={node.id} x={node.x} y={node.y} width={NODE_W} height={NODE_H} className="kg-fo">

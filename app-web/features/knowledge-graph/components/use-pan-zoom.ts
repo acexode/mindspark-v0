@@ -20,25 +20,51 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
  * Pan by dragging (one finger or the mouse), zoom with two fingers, ctrl + wheel (a trackpad pinch) or the
  * buttons, and the keyboard: arrows pan, + and − zoom, 0 fits. Plain wheel scrolling is left to the page.
  */
+export interface FocusBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Margin kept round the focused lane when the map opens. */
+const FIT_MARGIN = 16;
+
 export function usePanZoom(
   stageRef: RefObject<HTMLDivElement | null>,
   width: number,
   height: number,
   setStageHeight: (h: number) => void,
+  /** The part that must be fully in view on load (the focused topic's lane); the whole drawing when absent. */
+  focus?: FocusBox,
 ) {
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ distance: number; k: number } | null>(null);
+  const fx = focus?.x ?? 0;
+  const fy = focus?.y ?? 0;
+  const fw = focus?.w ?? width;
+  const fh = focus?.h ?? height;
 
   const fit = useCallback(() => {
     const el = stageRef.current;
     if (!el) return;
     const w = el.clientWidth;
-    const k = clamp(w / width, 0.85, 1);
+    // A whole small subject keeps readable text and is panned; a focused lane is shrunk to fit if it must.
+    const k = clamp((w - FIT_MARGIN * 2) / fw, focus ? 0.5 : 0.85, 1);
     const h = Math.min(Math.max(height * k, 280), 600);
     setStageHeight(h);
-    setView({ k, x: Math.max(0, (w - width * k) / 2), y: Math.max(0, (h - height * k) / 2) });
-  }, [stageRef, width, height, setStageHeight]);
+    // Horizontally: the focused part centred (or from its left edge when wider than the stage).
+    const x = width * k <= w ? (w - width * k) / 2 : w >= fw * k ? (w - fw * k) / 2 - fx * k : FIT_MARGIN - fx * k;
+    // Vertically: the whole drawing when it fits; otherwise as much above the focused part as still keeps it in view.
+    let y = (h - height * k) / 2;
+    if (height * k > h) {
+      const highest = FIT_MARGIN - fy * k; // focused part's top at the stage top
+      const lowest = h - FIT_MARGIN - (fy + fh) * k; // focused part's bottom at the stage bottom
+      y = lowest > highest ? highest : Math.max(lowest, Math.min(0, highest));
+    }
+    setView({ k, x, y });
+  }, [stageRef, width, height, setStageHeight, focus, fx, fy, fw, fh]);
 
   useEffect(() => {
     fit();

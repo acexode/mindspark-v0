@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ListBullets, TreeStructure } from "@phosphor-icons/react";
 import type { SubjectMapData } from "@/lib/server/knowledge-graph/subject-map";
 import { MapCanvas } from "./map-canvas";
@@ -14,16 +15,25 @@ type Mode = "map" | "list";
 /**
  * The subject as a map of what builds on what, with the same graph as a list. The layout comes from the
  * server; this only handles the Map/List switch, pan and zoom, and the panel for the chosen subtopic.
- * A narrow phone starts on the list when the map would be cramped.
+ * A phone (under 600px) starts on the list; the student's choice is kept in the URL (`as=map|list`).
  */
-export function SubjectMap({ data, subjectName }: { data: SubjectMapData; subjectName: string }) {
-  const [mode, setMode] = useState<Mode>("map");
+export function SubjectMap({ data, subjectName, asked }: { data: SubjectMapData; subjectName: string; asked?: Mode }) {
+  const [mode, setMode] = useState<Mode>(asked ?? "map");
   const [chosen, setChosen] = useState<string | null>(null);
-  const cramped = data.width > 560;
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
 
   useEffect(() => {
-    if (cramped && window.matchMedia("(max-width: 760px)").matches) setMode("list");
-  }, [cramped]);
+    if (!asked && window.matchMedia("(max-width: 600px)").matches) setMode("list");
+  }, [asked]);
+
+  function choose(next: Mode) {
+    setMode(next);
+    const query = new URLSearchParams(params.toString());
+    query.set("as", next);
+    router.replace(`${pathname}?${query.toString()}` as never, { scroll: false });
+  }
 
   const node = data.nodes.find((n) => n.id === chosen) ?? null;
   const ownCount = data.nodes.filter((n) => n.role === "own").length;
@@ -45,16 +55,16 @@ export function SubjectMap({ data, subjectName }: { data: SubjectMapData; subjec
           </p>
         </div>
         <div className="segmented kg-switch" role="group" aria-label="Show as">
-          <button type="button" className="segmented__btn" aria-pressed={mode === "map"} onClick={() => setMode("map")}>
+          <button type="button" className="segmented__btn" aria-pressed={mode === "map"} onClick={() => choose("map")}>
             <TreeStructure size={16} weight="duotone" aria-hidden /> Map
           </button>
-          <button type="button" className="segmented__btn" aria-pressed={mode === "list"} onClick={() => setMode("list")}>
+          <button type="button" className="segmented__btn" aria-pressed={mode === "list"} onClick={() => choose("list")}>
             <ListBullets size={16} weight="bold" aria-hidden /> List
           </button>
         </div>
       </div>
 
-      {mode === "map" && data.mode === "cluster" && <MiniMap clusters={data.clusters} focus={data.focusTopicId} hrefs={data.clusterHrefs} />}
+      {mode === "map" && data.mode === "cluster" && <MiniMap clusters={data.clusters} focus={data.focusTopicId} hrefs={data.clusterHrefs} suffix="&as=map" />}
 
       {mode === "map" ? (
         <div className="kg-body">
