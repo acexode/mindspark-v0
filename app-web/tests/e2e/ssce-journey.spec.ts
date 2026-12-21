@@ -21,10 +21,11 @@ async function shoot(page: Page, name: string) {
 
 async function signUpSs3(page: Page) {
   await page.goto("/signup", SLOW);
-  await page.getByLabel("Your name").fill("Tolu Exam");
-  await page.getByLabel("Email").fill(`ssce-${Date.now()}@example.test`);
-  await page.getByLabel("Password", { exact: true }).fill("Local-e2e-only-1");
+  // Secondary students sign up with a username; the field appears once the level is chosen.
   await page.getByText("Secondary school student").click();
+  await page.getByLabel("Your name").fill("Tolu Exam");
+  await page.getByLabel("Choose a username").fill(`ssce_${Date.now()}`);
+  await page.getByLabel("Password", { exact: true }).fill("Local-e2e-only-1");
   await page.getByText(/I agree to use Mindspark/).click();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/onboarding**", SLOW);
