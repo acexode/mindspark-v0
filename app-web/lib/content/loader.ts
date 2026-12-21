@@ -19,6 +19,7 @@ import { listDocs, openContentDb, type DocRow } from "./db";
 import { revisionCardSchema, type RevisionCard } from "./revision-schema";
 import { preparedSkillFileSchema, type PreparedSkill } from "./skills-schema";
 import { misconceptionFileSchema, type Misconception } from "./misconception-schema";
+import { workedExampleFileSchema, type WorkedExample } from "./examples-schema";
 
 export const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SUBJECTS_DIR = path.join(CONTENT_ROOT, "subjects");
@@ -34,6 +35,9 @@ export interface ContentIndex {
   questionById: Map<string, Question>;
   passageById: Map<string, Passage>;
   revisionByTopicId: Map<string, RevisionCard>;
+  /** Worked examples (`<subtopic>.examples.json`), in file order per subtopic, and by example id. */
+  examplesBySubtopicId: Map<string, WorkedExample[]>;
+  workedExampleById: Map<string, WorkedExample>;
   /** Prepared skill outputs, keyed by `{subtopicId}.{skillId}`. */
   preparedSkillById: Map<string, PreparedSkill>;
   /** Misconception catalogue (`<subject>/misconceptions.json`), by id, subject id and subtopic id. */
@@ -87,6 +91,8 @@ export function buildContentIndex(): ContentIndex {
     questionById: new Map(),
     passageById: new Map(),
     revisionByTopicId: new Map(),
+    examplesBySubtopicId: new Map(),
+    workedExampleById: new Map(),
     preparedSkillById: new Map(),
     misconceptionById: new Map(),
     misconceptionsBySubjectId: new Map(),
@@ -170,6 +176,8 @@ export function buildContentIndex(): ContentIndex {
         index.revisionByTopicId.set(parsed.data.topicId, parsed.data);
       }
 
+      for (const file of listFiles(tDir, ".examples.json")) loadWorkedExamples(index, file);
+
       loadPreparedSkills(index, path.join(tDir, "skills"));
     }
   }
@@ -201,6 +209,22 @@ function loadMisconceptions(index: ContentIndex, subject: Subject, file: string)
       index.misconceptionsBySubtopicId.set(subtopicId, list);
     }
   }
+}
+
+/** `<subtopic-slug>.examples.json`, beside the lesson: the name must agree with the subtopic id inside. */
+function loadWorkedExamples(index: ContentIndex, file: string): void {
+  const parsed = workedExampleFileSchema.safeParse(readJson(file, index));
+  if (!parsed.success) {
+    index.errors.push({ file: relative(file), message: formatZod(parsed.error) });
+    return;
+  }
+  const expected = `${idSlug(parsed.data.subtopicId)}.examples.json`;
+  if (path.basename(file) !== expected) {
+    index.errors.push({ file: relative(file), message: `File name must be ${expected}` });
+    return;
+  }
+  index.examplesBySubtopicId.set(parsed.data.subtopicId, parsed.data.examples);
+  for (const example of parsed.data.examples) index.workedExampleById.set(example.id, example);
 }
 
 /** `skills/<subtopic-slug>.<skill-id>.json`: the name must agree with the ids inside. */
@@ -375,6 +399,14 @@ export function getQuestionById(id: string): Question | null {
 
 export function getRevisionCard(topicId: string): RevisionCard | null {
   return getContentIndex().revisionByTopicId.get(topicId) ?? null;
+}
+
+export function getWorkedExamples(subtopicId: string): WorkedExample[] {
+  return getContentIndex().examplesBySubtopicId.get(subtopicId) ?? [];
+}
+
+export function getWorkedExample(id: string): WorkedExample | null {
+  return getContentIndex().workedExampleById.get(id) ?? null;
 }
 
 export function getPreparedSkill(subtopicId: string, skillId: string): PreparedSkill | null {

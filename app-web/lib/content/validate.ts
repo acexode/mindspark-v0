@@ -8,6 +8,7 @@ import { validatePreparedSkills } from "./skills-validate";
 import { validateMisconceptions } from "./misconception-validate";
 import { validatePrerequisites } from "./prerequisite-validate";
 import { validateTeachBack } from "./teach-back-validate";
+import { validateWorkedExamples } from "./examples-validate";
 
 export interface ValidationIssue {
   severity: "error" | "warning";
@@ -202,7 +203,12 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 
-  for (const issue of [...validateRevisionCards(index), ...validatePreparedSkills(index), ...validateMisconceptions(index)]) {
+  for (const issue of [
+    ...validateRevisionCards(index),
+    ...validatePreparedSkills(index),
+    ...validateMisconceptions(index),
+    ...validateWorkedExamples(index),
+  ]) {
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 

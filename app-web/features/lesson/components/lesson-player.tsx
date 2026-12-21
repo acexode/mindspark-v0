@@ -47,6 +47,8 @@ interface LessonPlayerProps {
   nextUnit?: AdjacentUnit | null;
   /** Deep link into the full tutor with this unit preselected. */
   fullTutorHref?: string;
+  /** The subtopic's worked examples, after the lesson body; absent when it has none. */
+  workedExamples?: ReactNode;
   /** The Teach Me Back invitation, after the last check; absent when the lesson cannot offer it. */
   teachBack?: ReactNode;
 }
@@ -68,6 +70,7 @@ export function LessonPlayer({
   prevUnit,
   nextUnit,
   fullTutorHref,
+  workedExamples,
   teachBack,
 }: LessonPlayerProps) {
   const [completedChecks, setCompletedChecks] = useState<string[]>([]);
@@ -134,6 +137,8 @@ export function LessonPlayer({
           subtopicId={lesson.subtopicId}
           lessonNotesHref={tutorSkills?.open?.find((skill) => skill.id === "sticky-notes")?.href}
         />
+
+        {workedExamples}
 
         {teachBack}
 

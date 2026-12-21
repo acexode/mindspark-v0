@@ -54,6 +54,19 @@ describe("content lives in content/, never in code", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("keeps worked-example answer keys out of browser code", () => {
+    // A client component may only see an example through `toPublicExample()` (server-side): it may import the
+    // public types from the schema module, never the schema, the loader or a full `WorkedExample` value.
+    const offenders = files.filter((file) => {
+      if (file.includes(".test.")) return false;
+      const source = readFileSync(path.join(ROOT, file), "utf-8");
+      if (!/^["']use client["']/.test(source.trimStart())) return false;
+      const valueImport = /import\s+(?!type\b)[^;]*from\s+["']@\/lib\/content\/examples-schema["']/.test(source);
+      return valueImport || /optionMisconceptions/.test(source);
+    });
+    expect(offenders).toEqual([]);
+  });
+
   it("keeps subject-specific naming out of the student profile model", () => {
     const source = readFileSync(path.join(ROOT, "lib/domain/student/types.ts"), "utf-8");
     expect(source).not.toMatch(/linearEquations|mathsMastery|algebraScore/i);
