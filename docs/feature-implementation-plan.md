@@ -916,9 +916,15 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Planner suggests the timed drill.** The UTME and WAEC/NECO study plans (`lib/domain/utme/plan.ts`) don't yet offer the coach's 10-question timed drill when the latest mock shows pacing trouble.
 - [ ] **Coach trend across mocks.** The coach reads one paper at a time. Add a "since your last three mocks" view: time per question, slips and blanks over time (3.5).
 - [ ] **AI summary for the coach.** An optional one-paragraph summary written by the online model from the findings, labelled AI-written; the template wording stays the default (3.5).
-- [ ] **Teach Me Back key points beyond the six pilots.** Only six SS Mathematics lessons have `teachBack` key points. Bulk authoring goes to Sonnet subagents, subject by subject, then a person spot-checks the common errors (a valid method must never be flagged as a mistake).
+- [x] **Teach Me Back key points beyond the six pilots: partly done** (`round4/keypoints`). All 63 secondary Mathematics lessons now have `teachBack` key points. The other subjects are listed under "From round 4" below.
 - [ ] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built.
 - [ ] **Teach Me Back end-to-end test.** A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
 - [ ] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4).
 - [ ] **Slow sign-in test.** One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
 - [ ] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched.
+
+
+### From round 4 (content: Teach Me Back key points)
+
+- [ ] **Teach Me Back key points for the other subjects.** Secondary: Biology, Chemistry, Physics, English, Economics, Government, Commerce, Accounting, Marketing. Undergraduate: the computer science, civil engineering (`cve-*`) and other course subjects. Bulk authoring goes to Sonnet subagents, one subject at a time, then a person spot-checks the common errors. The generic check in `lib/domain/teach-back/pilot-content.test.ts` runs over every lesson that gains a block.
+- [ ] **Person spot-check of the Mathematics common errors.** The 57 new blocks were written from each lesson's own text and checked by tests only; a teacher should read the `commonErrors` of the lessons named in the round 4 report first.

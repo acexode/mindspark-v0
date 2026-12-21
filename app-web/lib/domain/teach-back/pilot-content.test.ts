@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { lessonSchema } from "@/lib/content/schema";
 import { quickCheck } from "./quick-check";
 import { applyErrors, coverage } from "./result";
-import { buildSpec } from "./spec";
+import { buildSpec, lessonText } from "./spec";
 
 /**
  * The six pilot lessons, checked against answers a student might really write: a good explanation should score
@@ -80,5 +80,45 @@ describe.each(CASES)("pilot teach-back: $file", ({ file, good, thin, wrong }) =>
 
   it("catches the classic mistakes", () => {
     expect(mark(file, wrong).incorrect.length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Every lesson that has a `teachBack` block, whoever wrote it: its own key points, read back as an answer, must
+ * score 100% on the quick check and flag none of its own common errors, and no error may fire on the lesson's
+ * own wording (a student quoting the lesson must never be told they are wrong).
+ */
+function lessonFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...lessonFiles(full));
+    else if (entry.name.endsWith(".lesson.json")) out.push(full);
+  }
+  return out;
+}
+
+const WRITTEN = lessonFiles(TOPICS)
+  .map((file) => ({ file, lesson: lessonSchema.parse(JSON.parse(readFileSync(file, "utf8"))) }))
+  .filter(({ lesson }) => lesson.teachBack);
+
+describe.each(WRITTEN.map(({ file, lesson }) => ({ name: path.relative(TOPICS, file), lesson })))("teach-back key points: $name", ({ lesson }) => {
+  const built = buildSpec({ id: lesson.subtopicId, name: lesson.title, objectives: [] }, lesson, "a JSS1 student", false)!;
+
+  it("reads its own key points back at 100% with no error flagged", () => {
+    const answer = built.points.map((p) => p.text).join(" ");
+    const m = applyErrors(quickCheck(built, answer));
+    expect(m.points.filter((p) => p.status !== "covered").map((p) => p.id)).toEqual([]);
+    expect(m.incorrect).toEqual([]);
+  });
+
+  it("never flags the lesson's own wording as an error", () => {
+    expect(quickCheck(built, lessonText(lesson)).incorrect).toEqual([]);
+  });
+
+  it("never flags its own corrections or follow-up questions as errors", () => {
+    const corrections = built.errors.map((e) => e.correction).join(" ");
+    const asks = built.points.map((p) => p.ask ?? "").join(" ");
+    expect(quickCheck(built, `${corrections} ${asks}`).incorrect).toEqual([]);
   });
 });
