@@ -1,3 +1,4 @@
+import type { StoredMemory } from "@/lib/domain/learning-memory/types";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlannerState } from "@/lib/domain/planner/types";
@@ -91,6 +92,8 @@ export interface StudentProfile {
   school?: SchoolBranding;
   /** Teach Me Back per subtopic: best coverage, badge date, last attempt. Absent until the first one. */
   teachBack?: TeachBackState;
+  /** Learning memory the student set or removed: their goals, preferences and hidden facts. The rest is derived. */
+  memory?: StoredMemory;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {
