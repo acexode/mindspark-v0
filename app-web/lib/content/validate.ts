@@ -53,6 +53,9 @@ export interface ValidationResult {
  * Cross-file integrity checks. Schema validity is already enforced by the
  * loader; this catches broken references and unmet content targets.
  */
+const CLEANED_SUBJECT_PREFIXES = ["sec.mathematics."];
+const CONTROL_CHARACTER = /[\u0000-\u0008\u000b-\u001f]/;
+
 export function validateContent(options: { enforceTiers?: boolean } = {}): ValidationResult {
   const index = buildContentIndex();
   const issues: ValidationIssue[] = [];
@@ -137,6 +140,20 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
           // "The correct answer is X." tells a student who got it wrong nothing they could not already see.
           if (isPlaceholderExplanation(question.explanation)) {
             issues.push({ severity: "error", scope: question.id, message: "Placeholder explanation: it restates the answer instead of explaining why" });
+          }
+
+          // Only subjects already cleaned are held to the next two checks; widen the list as other subjects are repaired.
+          const isCleanedSubject = CLEANED_SUBJECT_PREFIXES.some((prefix) => question.id.startsWith(prefix));
+          // A lost backslash in JSON ("\frac" written as "\f" + "rac") leaves a control character that renders as garbage.
+          const texts = [question.stem, question.explanation, ...(question.options ?? []).map((o) => o.text), ...Object.values(question.distractorRationale ?? {})];
+          if (isCleanedSubject && texts.some((t) => typeof t === "string" && CONTROL_CHARACTER.test(t))) {
+            issues.push({ severity: "error", scope: question.id, message: "Control character in question text (a LaTeX backslash was lost: \\f, \\t, \\b or \\r)" });
+          }
+          if (isCleanedSubject && question.options) {
+            const seen = new Set(question.options.map((o) => o.text.trim().toLowerCase()));
+            if (seen.size !== question.options.length) {
+              issues.push({ severity: "error", scope: question.id, message: "Duplicate option text: two options read the same" });
+            }
           }
 
           for (const objectiveId of question.objectiveIds) {
