@@ -22,6 +22,17 @@ const SCOPE_RULE =
 const MEMORY_RULE =
   "When one of these facts bears on this question (the same subtopic, or something they found tricky), open with one short sentence that links to it, for example what tripped them up last time, then answer. Follow their stated preferences. Never list the facts or mention one that does not bear on the question.";
 
+/** The fix-it pathway: the tutor knows which mistake the student is unlearning, and meets it head on, kindly. */
+const MISCONCEPTION_RULE =
+  "Address this mistake directly when the question touches it: show with one small example why the mistaken way gives a wrong answer, then show the right way and how to check it. It is a common mix-up, so be kind and never make the student feel slow. If they ask about something else, answer that and leave the mistake alone.";
+
+/** The misconception block, built by code from the catalogue (never from anything the student typed). */
+export function misconceptionBlock(context: Pick<TutorContext, "misconception">): string {
+  const m = context.misconception;
+  if (!m) return "";
+  return [`A mistake this student has been making, found by a short check: ${m.name}. ${m.description}`, `How it was put to them: "${m.studentWording}"`, MISCONCEPTION_RULE].join("\n");
+}
+
 /** Question surfaces default to a nudge; everywhere else the student asked, so answer. */
 export function defaultModeFor(surface: TutorSurface | undefined): TutorMode {
   return surface === "practice" || surface === "quiz-review" ? "hint" : "explain";
@@ -93,6 +104,7 @@ export function buildSystemPrompt(context: TutorContext): string {
     register,
     // Late in the prompt, next to the rules, so a small model still acts on it.
     context.memory ? `${context.memory}\n${MEMORY_RULE}` : "",
+    misconceptionBlock(context),
     context.skill?.rule ?? MODE_RULES[mode],
     "Never invent curriculum facts; if you are unsure, say so plainly. Never claim to remember the student or an earlier session unless facts about them are given above. Write maths in LaTeX between $ signs. Keep replies under 150 words.",
   ]

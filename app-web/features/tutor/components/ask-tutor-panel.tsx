@@ -25,6 +25,8 @@ export interface AskTutorScope {
   surface: Exclude<TutorSurface, "general">;
   /** Present on question surfaces; the server grades it, the client never sees the key. */
   question?: { id: string; answer: { optionId?: string; optionIds?: string[]; value?: string } };
+  /** The fix-it pathway: the misconception the student is working on, so the tutor can address it directly. */
+  misconceptionId?: string;
 }
 
 /** Something to do as the panel opens: send a message, start a skill, or attach a highlighted passage. */

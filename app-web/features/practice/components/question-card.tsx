@@ -27,6 +27,11 @@ interface QuestionCardProps {
   surface?: Exclude<AnswerSurface, "workspace">;
   /** Where to work this question line by line, when it can be. Offered only before answering. */
   workspaceHref?: string;
+  /**
+   * A server action to grade with instead of `submitAnswer`, with the same shape (the misconception check binds its
+   * id to one). It still grades on the server; the card never sees a key.
+   */
+  submit?: typeof submitAnswer;
 }
 
 export function QuestionCard({
@@ -37,6 +42,7 @@ export function QuestionCard({
   onSelectionChange,
   surface = "practice",
   workspaceHref,
+  submit = submitAnswer,
 }: QuestionCardProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [value, setValue] = useState("");
@@ -80,7 +86,7 @@ export function QuestionCard({
 
     startTransition(async () => {
       const ms = shownAt.current === null ? undefined : Date.now() - shownAt.current;
-      const response = await submitAnswer(question.id, answer, { surface, ms, confidence: level });
+      const response = await submit(question.id, answer, { surface, ms, confidence: level });
       if ("error" in response) return;
       setResult(response);
       onAnswered?.(response);

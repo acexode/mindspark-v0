@@ -7,6 +7,7 @@ import type { AnswerResult } from "@/features/learning/server/answer-actions";
 import { QuestionCard } from "@/features/practice/components/question-card";
 import type { ReviewQuestion } from "@/lib/server/mistakes/view";
 import { PassagePanel } from "./passage-panel";
+import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 
 /**
  * One review session over the mistakes due today, in a fixed order (oldest first, passages together).
@@ -99,6 +100,7 @@ function ReviewSummary({ results }: { results: AnswerResult[] }) {
           <small>Read the explanation, then try again</small>
         </div>
       </dl>
+      <PatternCheckCard />
       <div className="summary-actions">
         <Link className="primary-action" href="/mistakes">
           Back to the notebook

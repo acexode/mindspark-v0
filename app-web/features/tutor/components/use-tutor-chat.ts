@@ -81,6 +81,7 @@ export function useTutorChat(scope: AskTutorScope, onReply: (turns: Array<{ role
           userMessage: typed || undefined,
           history,
           questionId: scope.question?.id,
+          misconceptionId: scope.misconceptionId,
           studentAnswer: scope.question?.answer,
           skill: skill?.id,
           skillTurn: skill ? turn : undefined,

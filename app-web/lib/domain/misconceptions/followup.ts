@@ -88,5 +88,5 @@ export function patternAgenda(map: MisconceptionMap | undefined, today: string):
   }
   return items
     .sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || b.since.localeCompare(a.since) || a.id.localeCompare(b.id))
-    .map(({ since: _since, ...item }) => item);
+    .map((item) => ({ id: item.id, kind: item.kind, reason: item.reason, minutes: item.minutes }));
 }

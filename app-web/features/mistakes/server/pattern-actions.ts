@@ -79,6 +79,8 @@ export type PatternAnswerResult = AnswerResult & {
   patternCheck?: { answered: number; total: number; verdict: "confirmed" | "dismissed" | null };
   /** A follow-up's outcome. */
   followUp?: "progress" | "resolved" | "again";
+  /** The pattern's status reason after this answer, in plain words. */
+  patternReason?: string;
 };
 
 /** Grades as ordinary practice (mastery, notebook, evidence), then reports whether it went wrong the pattern's way. */
@@ -106,9 +108,11 @@ export async function answerPatternProbe(
     const next = answerProbe(current, id, questionId, graded.result.correct, graded.pattern, today);
     if (!next) return null;
     const answered = next.state.check?.answers.length ?? 0;
-    return { state: next.state, change: next.change, result: { answered, total: next.state.check?.questionIds.length ?? 0, verdict: next.verdict } };
+    const progress = { answered, total: next.state.check?.questionIds.length ?? 0, verdict: next.verdict };
+    return { state: next.state, change: next.change, result: { progress, reason: next.state.reason } };
   });
-  return { ...graded.result, ...(check ? { patternCheck: check } : {}) };
+  // The check is a test of the habit: naming the mistake after the first probe would coach the other two.
+  return { ...graded.result, misconception: undefined, ...(check ? { patternCheck: check.progress, patternReason: check.reason } : {}) };
 }
 
 /** A one-question follow-up, 3 and then 7 days after confirmation. */
@@ -125,17 +129,17 @@ export async function answerPatternFollowUp(
   const followUp = await changePattern(id, (current, today) => {
     const next = answerFollowUp(current, id, graded.result.correct, today);
     if (!next) return null;
-    const outcome = next.state.status === "resolved" ? "resolved" : graded.result.correct ? "progress" : "again";
-    return { state: next.state, change: next.change, result: outcome as PatternAnswerResult["followUp"] };
+    const outcome: PatternAnswerResult["followUp"] = next.state.status === "resolved" ? "resolved" : graded.result.correct ? "progress" : "again";
+    return { state: next.state, change: next.change, result: { outcome, reason: next.state.reason } };
   });
-  return { ...graded.result, ...(followUp ? { followUp } : {}) };
+  return { ...graded.result, misconception: undefined, ...(followUp ? { followUp: followUp.outcome, patternReason: followUp.reason } : {}) };
 }
 
 /** The fix-it pathway's questions are done: the first follow-up is set three days on. */
-export async function finishFixIt(id: string): Promise<{ ok: boolean }> {
-  const done = await changePattern(id, (state, today) => {
+export async function finishFixIt(id: string): Promise<{ ok: boolean; reason?: string }> {
+  const reason = await changePattern(id, (state, today) => {
     const next = markGuided(state, today);
-    return next ? { state: next, result: true } : null;
+    return next ? { state: next, result: next.reason } : null;
   });
-  return { ok: Boolean(done) };
+  return reason ? { ok: true, reason } : { ok: false };
 }

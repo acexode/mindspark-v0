@@ -54,7 +54,8 @@ export function triggerQuestions(state: MisconceptionState): Set<string> {
 export function startCheck(state: MisconceptionState, questionIds: readonly string[], today: string): { state: MisconceptionState; change: StatusChange | null } | null {
   if (state.status === "checking" && state.check) return { state, change: null };
   if (state.status !== "suspected" || questionIds.length < MIN_PROBES) return null;
-  const { snoozedUntil: _snoozed, ...rest } = state;
+  const rest: MisconceptionState = { ...state };
+  delete rest.snoozedUntil;
   return {
     state: { ...rest, status: "checking", since: today, reason: reasons.checking(questionIds.length), check: { questionIds: [...questionIds], answers: [], startedOn: today } },
     change: null,
