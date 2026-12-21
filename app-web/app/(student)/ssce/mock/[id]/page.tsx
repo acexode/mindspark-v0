@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { MockExam } from "@/features/utme/components/exam/mock-exam";
-import { saveSsceMockProgress, submitSsceMock } from "@/features/ssce/server/mock-actions";
+import { markSsceMockView, saveSsceMockProgress, submitSsceMock } from "@/features/ssce/server/mock-actions";
 import { ssceSubject } from "@/lib/content/ssce";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { publicSsceQuestions } from "@/lib/server/ssce/bank";
@@ -33,6 +33,7 @@ export default async function SsceMockPage({ params }: { params: Promise<{ id: s
       examName="WAEC or NECO objective papers"
       save={saveSsceMockProgress}
       submit={submitSsceMock}
+      view={markSsceMockView}
       reviewHref={`/ssce/mock/${id}/review`}
       candidate={access.profile.preferredName}
       sections={sections}

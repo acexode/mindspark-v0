@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { MockExam } from "@/features/utme/components/exam/mock-exam";
-import { saveMockProgress, submitMock } from "@/features/utme/server/mock-actions";
+import { markMockView, saveMockProgress, submitMock } from "@/features/utme/server/mock-actions";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { publicQuestions } from "@/lib/server/utme/bank";
 import { getMock, GRACE_MS } from "@/lib/server/utme/mock-store";
@@ -33,6 +33,7 @@ export default async function MockExamPage({ params }: { params: Promise<{ id: s
       examName="the UTME"
       save={saveMockProgress}
       submit={submitMock}
+      view={markMockView}
       reviewHref={`/utme/mock/${id}/review`}
       candidate={access.profile.preferredName}
       sections={sections}

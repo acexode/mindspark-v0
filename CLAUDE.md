@@ -135,6 +135,14 @@ A subject is offered only once its syllabus file exists. Schemas are in `lib/con
 
 **Styles** are in `src/utme.css`. The hero and summary panels use the sidebar ink (`--sb-*`).
 
+### Exam coach
+
+The review pages of UTME mocks and WAEC/NECO objective papers have a *Coach* tab (`?tab=coach`), plan section 3.5.
+- **Trail.** Sessions carry `events?: MockEvent[]` (view, answer, change, flag, unflag), written only by the server with its own clock: autosave and submit diff the answers (`lib/server/exams/progress.ts`), and the exam screen pings `markMockView` / `markSsceMockView` with just a question id. Capped at 2,000 (`EVENT_CAP`). Every read-modify-write of a session goes through `withSessionLock` (in-process; a multi-server deployment needs a row lock). Submission also stores `masteryBefore`.
+- **Analysis** is pure in `lib/domain/exam-analytics/`: time per question/section/quarter, rushed wrong answers, changed answers, fatigue (subject-adjusted, minimum counts), time sinks, skipped strengths, blanks, avoidable slips, a time plan, and deterministic wording. Findings carry marks at stake and a `reason`; overlapping findings are dropped. Old sessions without a trail get only the answer-based findings and say coaching starts next time.
+- **Timed drill**: `/utme/drill?subject=<slug>&pace=<s>` and `/ssce/<slug>/drill?pace=<s>`, linked from findings. Ten questions graded as ordinary practice; the pace only drives the on-screen clock.
+- UI is `features/exam-coach/`, styles `src/coach.css`.
+
 ### Revision cards
 
 `/revise/[subject]/[topic]` is a one-screen, printable summary of a topic, reached from the topic page and its lessons. Cards are content: `topics/<topic>/<topic>.revision.json` (schema `lib/content/revision-schema.ts`, contract in the authoring guide §8a). A card summarises our lessons only; every item cites the subtopic it came from, and `content:validate` checks those, the 48-point cap, diagram files and KaTeX. Print styles are in `src/revision.css`; the two columns are split in `lib/domain/revision/columns.ts` because browsers don't balance CSS columns across printed pages. Cards exist for the six UTME secondary subjects so far.

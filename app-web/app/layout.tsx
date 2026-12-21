@@ -20,6 +20,7 @@ import "@/src/revision.css";
 import "@/src/read-aloud.css";
 import "@/src/planner.css";
 import "@/src/ssce.css";
+import "@/src/coach.css";
 import "@/src/report.css";
 import "@/src/skills.css";
 import "@/src/teach-back.css";

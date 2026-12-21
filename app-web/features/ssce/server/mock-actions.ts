@@ -9,10 +9,13 @@ import type { StudentProfile } from "@/lib/domain/student/types";
 import { buildPaper } from "@/lib/domain/utme/blueprint";
 import { seededRng } from "@/lib/domain/utme/random";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { paperSubtopics } from "@/lib/server/exams/paper";
+import { acceptProgress, acceptView, masterySnapshot } from "@/lib/server/exams/progress";
+import { withSessionLock } from "@/lib/server/exams/session-lock";
 import { writeProfile } from "@/lib/server/profile/store";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { objectivePool } from "@/lib/server/ssce/bank";
-import { activeSsceMock, getSsceMock, GRACE_MS, saveSsceMock, type SsceMockSession } from "@/lib/server/ssce/mock-store";
+import { activeSsceMock, getSsceMock, GRACE_MS, saveSsceMock } from "@/lib/server/ssce/mock-store";
 import { applySsceAnswer, ssceStateOf } from "@/lib/server/ssce/record";
 import { answeredSet, todayIso } from "@/lib/server/utme/service";
 
@@ -57,25 +60,37 @@ export async function startSsceMock(subjectId: string): Promise<StartResult> {
   return { ok: true, id };
 }
 
-function acceptAnswers(session: SsceMockSession, answers: Record<string, string>, flagged: string[]): void {
-  const ids = new Set(session.sections.flatMap((s) => s.questionIds));
-  session.answers = Object.fromEntries(Object.entries(answers).filter(([q, o]) => ids.has(q) && /^[a-h]$/.test(o)));
-  session.flagged = flagged.filter((q) => ids.has(q));
-}
-
 /** Autosave. Refused once time is up (after a short grace for a slow connection). */
 export async function saveSsceMockProgress(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean }> {
-  const access = await ssceAccess();
-  if (!access.ok) return { ok: false };
-  const session = await getSsceMock(access.profileId, id);
-  if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
-  acceptAnswers(session, answers, flagged);
-  await saveSsceMock(access.profileId, session);
-  return { ok: true };
+  return withSessionLock(`ssce:${id}`, async () => {
+    const access = await ssceAccess();
+    if (!access.ok) return { ok: false };
+    const session = await getSsceMock(access.profileId, id);
+    if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
+    acceptProgress(session, answers, flagged, new Date());
+    await saveSsceMock(access.profileId, session);
+    return { ok: true };
+  });
+}
+
+/** "This question is now on screen", for the exam coach. The time is the server's, never the browser's. */
+export async function markSsceMockView(id: string, questionId: string): Promise<{ ok: boolean }> {
+  return withSessionLock(`ssce:${id}`, async () => {
+    const access = await ssceAccess();
+    if (!access.ok) return { ok: false };
+    const session = await getSsceMock(access.profileId, id);
+    if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
+    if (acceptView(session, questionId, new Date())) await saveSsceMock(access.profileId, session);
+    return { ok: true };
+  });
 }
 
 /** Grades the paper on the server. Late answers are ignored and the last autosave is marked instead. */
 export async function submitSsceMock(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
+  return withSessionLock(`ssce:${id}`, () => submitLocked(id, answers, flagged));
+}
+
+async function submitLocked(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
   const access = await ssceAccess();
   if (!access.ok) return { ok: false, message: access.message };
   const session = await getSsceMock(access.profileId, id);
@@ -83,7 +98,8 @@ export async function submitSsceMock(id: string, answers: Record<string, string>
   if (session.submittedAt) return { ok: true };
 
   const now = Date.now();
-  if (now <= Date.parse(session.deadline) + GRACE_MS) acceptAnswers(session, answers, flagged);
+  if (now <= Date.parse(session.deadline) + GRACE_MS) acceptProgress(session, answers, flagged, new Date(now));
+  session.masteryBefore = masterySnapshot(access.profile.mastery, paperSubtopics(session));
 
   const today = todayIso();
   const marks: Record<string, boolean> = {};

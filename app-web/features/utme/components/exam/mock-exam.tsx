@@ -12,6 +12,7 @@ import type { Cursor, ExamSection } from "./types";
 import { formatClock, useExamClock } from "./use-exam-clock";
 
 type SaveAction = (id: string, answers: Record<string, string>, flagged: string[]) => Promise<{ ok: boolean }>;
+type ViewAction = (id: string, questionId: string) => Promise<{ ok: boolean }>;
 
 interface Props {
   id: string;
@@ -22,6 +23,8 @@ interface Props {
   /** Server actions: UTME and SSCE each pass their own. */
   save: SaveAction;
   submit: SaveAction;
+  /** Tells the server which question is on screen, for the exam coach. Sends no time: the server stamps it. */
+  view: ViewAction;
   /** Where the student lands after submitting. */
   reviewHref: string;
   candidate: string;
@@ -34,7 +37,7 @@ interface Props {
 
 const KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
 
-export function MockExam({ id, title, examName, save: saveAction, submit, reviewHref, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
+export function MockExam({ id, title, examName, save: saveAction, submit, view, reviewHref, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
   const router = useRouter();
   const [cursor, setCursor] = useState<Cursor>({ section: 0, index: 0 });
   const [answers, setAnswers] = useState(initialAnswers);
@@ -79,6 +82,12 @@ export function MockExam({ id, title, examName, save: saveAction, submit, review
     const t = window.setInterval(save, 20_000);
     return () => window.clearInterval(t);
   }, [save]);
+
+  // The coach's trail: one ping each time a different question comes on screen. Failures are ignored; the
+  // time simply counts towards the previous question.
+  useEffect(() => {
+    view(id, question.id).catch(() => undefined);
+  }, [id, question.id, view]);
 
   const choose = useCallback(
     (optionId: string) => {
