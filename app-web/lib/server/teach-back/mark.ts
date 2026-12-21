@@ -3,6 +3,8 @@ import { aiMarkingSchema, markingPrompt, markingSystem, mergeMarking } from "@/l
 import { quickCheck } from "@/lib/domain/teach-back/quick-check";
 import { applyErrors } from "@/lib/domain/teach-back/result";
 import type { Marking, TeachBackSpec } from "@/lib/domain/teach-back/types";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
+import { limitMessage } from "@/lib/domain/ai-usage/wording";
 import { runStructuredTask, type StructuredTask } from "@/lib/server/ai/structured";
 
 export interface MarkInput {
@@ -15,7 +17,8 @@ export interface MarkInput {
   providers?: StructuredTask<unknown>["providers"];
 }
 
-export type MarkOutcome = { ok: true; marking: Marking; modelFollowUp?: string } | { ok: false; message: string };
+/** `limited`: the model was left out because today's allowance was used up, so the quick check marked it. */
+export type MarkOutcome = { ok: true; marking: Marking; modelFollowUp?: string; limited?: LimitKind } | { ok: false; message: string };
 
 /**
  * Marks an explanation: the quick check always runs; a model, online first when one is configured, then refines it. With written key
@@ -38,6 +41,9 @@ export async function markExplanation({ spec, answer, lesson, audience, provider
   if (ai.ok) {
     return { ok: true, marking: applyErrors(mergeMarking(spec, answer, baseline, ai.value)), modelFollowUp: ai.value.followUp ?? undefined };
   }
-  if (spec.source === "objectives") return { ok: false, message: "No model could read your explanation just now. Please try again in a moment." };
-  return { ok: true, marking: applyErrors(baseline) };
+  if (spec.source === "objectives") {
+    if (ai.limited) return { ok: false, message: `${limitMessage(ai.limited, "teach-back").title}. This lesson needs it to read your explanation, and it comes back tomorrow.` };
+    return { ok: false, message: "No model could read your explanation just now. Please try again in a moment." };
+  }
+  return { ok: true, marking: applyErrors(baseline), ...(ai.limited ? { limited: ai.limited } : {}) };
 }

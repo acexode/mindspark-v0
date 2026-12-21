@@ -11,6 +11,7 @@ import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { resolveCloudModel } from "@/lib/server/ai/cloud-models";
 import { dialogueSkill, toTutorSkill } from "@/lib/domain/skills/dialogue";
 import { resolveSelection } from "@/lib/domain/skills/selection";
+import { isSharedReplyTurn } from "@/lib/domain/tutor/shared-reply";
 import type { TutorRequest } from "./request";
 
 /** Resolves a validated request into everything the model may see. Ids are looked up here, never trusted. */
@@ -27,8 +28,10 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
   const groundingText = lesson ? buildGroundingText(lesson.blocks) || undefined : undefined;
   const skill = dialogueSkill(request.skill);
   const selection = lesson && request.selection ? resolveSelection(lesson.blocks, request.selection) : null;
+  // A fixed chip on a first turn gets one reply for everyone, so nothing about this student goes in its prompt.
+  const sharedReply = isSharedReplyTurn(request, profile.educationLevel);
   // Built by code from the student's own work, after removed facts are dropped; capped at about 120 words.
-  const memory = memoryPrompt(await readLearningMemory(profile, await currentSessionId()));
+  const memory = sharedReply ? "" : memoryPrompt(await readLearningMemory(profile, await currentSessionId()));
 
   return {
     ageBand: profile.ageBand,
@@ -49,6 +52,7 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
     history: request.history,
     subtopicId: entry?.subtopic.id,
     memory: memory || undefined,
+    sharedReply: sharedReply || undefined,
     question: question ? questionContext(question, request.studentAnswer ?? {}) : undefined,
     studentCloudKey,
     studentCloudModel,

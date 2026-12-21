@@ -11,6 +11,7 @@ import { getSkill } from "@/lib/domain/skills/catalogue";
 import { parseSlashCommand, tutorPalette, type PaletteMatch } from "@/lib/domain/skills/palette";
 import type { SelectionInput } from "@/lib/domain/skills/selection";
 import type { SkillLevel } from "@/lib/domain/skills/types";
+import { LimitNotice } from "@/components/ui/limit-notice";
 import { TutorComposer } from "./tutor-composer";
 import { TutorMessages } from "./tutor-messages";
 import { TutorModeSwitch } from "./tutor-mode-switch";
@@ -152,7 +153,9 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
       ? dynamic.map((q) => ({ label: chipLabel(q), prompt: q, mode: "explain" as const }))
       : chipsFor(level, isQuestion ? "question" : "lesson");
   const writingFollowUps = followUps === "loading" && !pending;
-  const offline = messages.some((m) => m.source === "fallback" && !m.skillState);
+  // A used-up allowance is said once, below the conversation, and is not an outage.
+  const limited = messages.find((m) => m.limited)?.limited;
+  const offline = !limited && messages.some((m) => m.source === "fallback" && !m.skillState && !m.limited);
   const inputId = `ask-tutor-${variant}-${scope.question?.id ?? scope.subtopicId ?? scope.topicId}`;
   const hasPalette = palette.length > 0;
 
@@ -199,6 +202,7 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
     <div className={`ask-tutor ${isPage ? "is-page" : ""}`}>
       <TutorMessages messages={messages} pending={pending} empty={empty} showSpeaker={isPage} onTrySkill={(id) => runSkill(id)} />
 
+      {limited && <LimitNotice kind={limited} surface="tutor" className="ask-tutor-limit" />}
       {offline && (
         <p className="ask-tutor-note" role="note">
           The AI tutor isn&apos;t reachable right now, so you&apos;re getting basic guidance.

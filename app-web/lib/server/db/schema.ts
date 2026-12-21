@@ -1,4 +1,4 @@
-import { bigint, index, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { authAccounts, authLockouts, authRateLimits, authSessions, authUsers, authVerifications } from "./auth-schema";
 
 export * from "./auth-schema";
@@ -81,6 +81,44 @@ export const evidenceEvents = pgTable(
   (t) => [index("evidence_profile_at_idx").on(t.profileId, t.at), index("evidence_kind_idx").on(t.profileId, t.kind)],
 );
 
+/**
+ * Online model use on the operator's key: one row per Lagos day, profile and feature, added to on every call.
+ * Counts and an estimated cost only; never a prompt or a reply. Calls on a student's own key are not recorded.
+ */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    day: text("day").notNull(),
+    profileId: text("profile_id").notNull(),
+    feature: text("feature").notNull(),
+    calls: integer("calls").notNull().default(0),
+    inputTokens: bigint("input_tokens", { mode: "number" }).notNull().default(0),
+    outputTokens: bigint("output_tokens", { mode: "number" }).notNull().default(0),
+    /** Estimated cost in millionths of a US dollar, from the price table in lib/domain/ai-usage/prices.ts. */
+    costMicros: bigint("cost_micros", { mode: "number" }).notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.profileId, t.feature] }), index("ai_usage_day_idx").on(t.day)],
+);
+
+/**
+ * Model replies that are the same for every student (the prompt holds no student's words, memory or history),
+ * keyed by a hash of the whole prompt, so a content or prompt change is a new key.
+ */
+export const aiReplyCache = pgTable(
+  "ai_reply_cache",
+  {
+    key: text("key").primaryKey(),
+    feature: text("feature").notNull(),
+    promptVersion: text("prompt_version").notNull(),
+    source: text("source").notNull(),
+    reply: text("reply").notNull(),
+    hits: integer("hits").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_reply_cache_created_idx").on(t.createdAt)],
+);
+
 export const schema = {
   profiles,
   authUsers,
@@ -93,5 +131,7 @@ export const schema = {
   materials,
   tutorKeys,
   evidenceEvents,
+  aiUsage,
+  aiReplyCache,
 };
 export type Schema = typeof schema;

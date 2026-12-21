@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ArrowUp, ChatsCircle, Sparkle, Trash } from "@phosphor-icons/react";
 import { MAX_QUESTION_CHARS, STARTERS, type ChatMessage } from "@/lib/domain/materials/chat";
 import { clearChatAction } from "../server/chat-actions";
+import { LimitNotice } from "@/components/ui/limit-notice";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import { ExplanationView } from "./explanation-view";
 
 interface Props {
@@ -19,6 +21,7 @@ export function MaterialChat({ materialId, initial, unavailable }: Props) {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limited, setLimited] = useState<LimitKind | null>(null);
   const [clearing, startClear] = useTransition();
   const abort = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -48,7 +51,11 @@ export function MaterialChat({ materialId, initial, unavailable }: Props) {
           signal: controller.signal,
         });
         if (!response.ok || !response.body) {
-          const body = (await response.json().catch(() => null)) as { error?: string } | null;
+          const body = (await response.json().catch(() => null)) as { error?: string; limit?: LimitKind } | null;
+          if (body?.limit === "student" || body?.limit === "global") {
+            setLimited(body.limit);
+            return;
+          }
           throw new Error(body?.error ?? "That did not work. Try again.");
         }
         const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -116,6 +123,7 @@ export function MaterialChat({ materialId, initial, unavailable }: Props) {
         )}
       </div>
 
+      {limited && <LimitNotice kind={limited} surface="study-lab" className="chat__limit" />}
       {error && (
         <p className="banner banner--error" role="alert">
           {error}

@@ -951,7 +951,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 ### From round 4: integration review
 
-- [ ] **Tutor replies: markdown lists and headings.** `MathText` renders bold, italics, code and maths, but a model's `- ` and `1. ` lists and `###` headings show as plain text. Render them in tutor replies (not in lesson content, which has its own blocks).
+- [x] **Tutor replies: markdown lists and headings.** `MathText` renders bold, italics, code and maths, but a model's `- ` and `1. ` lists and `###` headings show as plain text. Render them in tutor replies (not in lesson content, which has its own blocks). *Done in `round5/ailimits`: `features/tutor/components/tutor-reply.tsx` on `lib/domain/tutor/reply-blocks.ts`; every piece still goes through `MathText`.*
 - [ ] **Emoji in tutor replies.** The secondary tutor tone (`lib/domain/tutor/prompt.ts`) allows "an occasional emoji"; the rest of the app uses none. Decide whether to keep it.
 
 ### From round 5: scale (`round5/scale`)
@@ -966,3 +966,13 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Parent requests without the student.** Today a parent writes to `MINDSPARK_PRIVACY_CONTACT` and the operator acts by hand. Once the parent portal exists, let a linked parent download or delete a child's data from there, with the same `deleteEverything`.
 - [ ] **Consent is not in the export file.** The `.mindspark` file leaves out `consent` (the importing account keeps its own). Fine for now; revisit if a hub-to-hosted move needs to carry it.
 - [ ] **Deletion is not one transaction.** Each store is erased in turn and the account last, so a failure leaves a way back in and a second run finishes. Make it one transaction once the stores accept a transaction handle (same item as the import).
+
+### From round 5: AI limits (`round5/ailimits`)
+
+- [ ] **Usage under-counts a cancelled stream.** The meter records a streamed call when the provider's finish part arrives; a reply the student stops, or one the tutor aborts after a stall, is not recorded. Count the characters streamed so far on cancel too (the SDK's transform has no cancel hook; wrap the response stream instead).
+- [ ] **The global ceiling is per process for 30 seconds.** Each app server re-reads the day's spend every 30 s, so several servers can pass the ceiling by that much. If spend gets close to budget, keep the day's total in one row updated in the same statement as the usage row.
+- [ ] **Keep or trim `ai_usage`.** Rows are kept forever in the database (the file store keeps 62 days). Decide a retention (for example 13 months for budgeting) and add a prune to `npm run ai:usage -- --prune` or a scheduled job.
+- [ ] **More shared replies.** Only the fixed first-turn chips and the lesson starter questions are cached. Candidates that are also the same for everyone: a tap on a model-written starter question (server-written text, but cached only in memory today), sticky notes from a highlight (lesson passage plus the highlighted words). Each needs the same check that nothing of the student's is in the prompt.
+- [ ] **An operator page.** `npm run ai:usage` is the only view; a small admin page (today, 7 days, top profiles, ceiling status) needs admin accounts first.
+- [ ] **Show the allowance before it runs out.** Students only learn of the limit when they meet it. A quiet "about 5 tutor replies left today" in the tutor once 80% is used may be kinder; decide after watching real use.
+

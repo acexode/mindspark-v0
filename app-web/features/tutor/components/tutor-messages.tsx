@@ -7,7 +7,9 @@ import type { TutorTurn } from "@/lib/domain/tutor/fallback";
 import type { SkillOfflineState } from "@/lib/domain/skills/dialogue";
 import { getSkill } from "@/lib/domain/skills/catalogue";
 import { SelectionQuote, SkillOfflineCard, SkillStartRow, SocraticLabel, SocraticPlanNote } from "@/features/skills/renderers/dialogue";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import type { TutorSource } from "./stream-reply";
+import { TutorReply } from "./tutor-reply";
 
 export interface TutorMessage extends TutorTurn {
   source?: TutorSource;
@@ -24,6 +26,8 @@ export interface TutorMessage extends TutorTurn {
   skillState?: SkillOfflineState;
   /** The tutor's reply number within the skill. */
   turn?: number;
+  /** Fell back because today's tutor time was used up; the panel says so once, below the conversation. */
+  limited?: LimitKind;
 }
 
 interface TutorMessagesProps {
@@ -69,8 +73,8 @@ export function TutorMessages({ messages, pending, empty, showSpeaker = false, o
               {socratic && <SocraticLabel turn={message.turn} />}
               {message.role === "student" && message.skill && messages[i - 1]?.skill !== message.skill && <span className="dlg-tag">{getSkill(message.skill)?.name}</span>}
               {message.quote && <SelectionQuote quote={message.quote} />}
-              <MathText text={message.text} />
-              {message.source === "fallback" && !message.skillState && <span className="tutor-source">Offline guidance</span>}
+              {message.role === "tutor" ? <TutorReply text={message.text} /> : <MathText text={message.text} />}
+              {message.source === "fallback" && !message.skillState && <span className="tutor-source">{message.limited ? "Hints from the lesson" : "Offline guidance"}</span>}
               {message.role === "tutor" && message.note && message.source !== "scope" && !message.skillState && (
                 <span className="tutor-source is-note" title={message.note}>
                   {message.note}

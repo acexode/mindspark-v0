@@ -6,9 +6,13 @@ import { buildMessages, buildSystemPrompt } from "@/lib/domain/tutor/prompt";
 import { guardedStream } from "@/lib/domain/tutor/guarded-stream";
 import { checkScope, offTopicReply, usesLessonVocabulary } from "@/lib/domain/tutor/scope";
 import { failureNote } from "@/lib/domain/tutor/provider-errors";
-import { tutorProviders, type ProviderName } from "./providers";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
+import { tutorProviders, type ProviderName, type TutorProvider } from "./providers";
 import { isStudyMessage } from "./scope-check";
 import { isSuggestedQuestion } from "./suggestions";
+import { meter } from "./usage/meter";
+import { readSharedReply, saveSharedReply, sharedReplyKey } from "./usage/reply-cache";
+import { levelOf, sharedReplyTee } from "./tutor-shared";
 
 export type { TutorContext };
 
@@ -22,6 +26,8 @@ export interface TutorReply {
   note?: string;
   /** Set when a dialogue skill fell back: "plan" (Socrates offline) or "needs-model". */
   skillState?: SkillOfflineState;
+  /** Set when the reply fell back because today's allowance (or the app's daily ceiling) was used up. */
+  limited?: LimitKind;
 }
 
 export interface TutorStream {
@@ -29,6 +35,7 @@ export interface TutorStream {
   promptVersion: string;
   note?: string;
   skillState?: SkillOfflineState;
+  limited?: LimitKind;
   stream: ReadableStream<Uint8Array>;
 }
 
@@ -61,6 +68,8 @@ function scopeReply(context: TutorContext): TutorReply {
 /** Free pattern check first, then a short model check; off-topic messages never reach the tutor prompt. */
 async function withinScope(context: TutorContext): Promise<boolean> {
   if (!checkScope(context.userMessage).allowed) return false;
+  // One of the app's own quick-question chips, unchanged: on topic by construction.
+  if (context.sharedReply) return true;
   // A question this server wrote from the lesson itself is on topic by construction.
   if (isSuggestedQuestion(context, context.userMessage)) return true;
   // A message that talks about this unit in its own words does not need the extra (slow) model check.
@@ -96,11 +105,30 @@ function singleChunkStream(text: string): ReadableStream<Uint8Array> {
   });
 }
 
+/** The tutor's providers through the usage meter: operator-paid ones are recorded, and left out once a limit is met. */
+function tutorChain(context: TutorContext): Promise<{ providers: TutorProvider[]; limited: LimitKind | null }> {
+  return meter("tutor", tutorProviders(process.env, context.studentCloudKey, context.studentCloudModel), { level: levelOf(context) });
+}
+
+/** The cache key for a turn whose prompt holds nothing about this student; null for every other turn. */
+function sharedKey(context: TutorContext): string | null {
+  return context.sharedReply ? sharedReplyKey("tutor", { system: buildSystemPrompt(context), messages: buildMessages(context) }) : null;
+}
+
+/** What a student gets when no model answered: the deterministic reply, plus why (a limit is said instead of failure notes). */
+function noModelReply(context: TutorContext, limited: LimitKind | null, notes: ReadonlyArray<{ provider: ProviderName; text: string }>): TutorReply {
+  return limited ? { ...fallbackReply(context), limited } : { ...fallbackReply(context), note: allNotes(notes) };
+}
+
 export async function generateTutorTurn(context: TutorContext): Promise<TutorReply> {
   if (!(await withinScope(context))) return scopeReply(context);
+  const key = sharedKey(context);
+  const hit = key ? await readSharedReply(key) : null;
+  if (hit) return { response: hit.reply, strategy: "shared", promptVersion: promptVersionFor(context), source: hit.source as ProviderName };
 
   const notes: Array<{ provider: ProviderName; text: string }> = [];
-  for (const provider of tutorProviders(process.env, context.studentCloudKey, context.studentCloudModel)) {
+  const { providers, limited } = await tutorChain(context);
+  for (const provider of providers) {
     try {
       const { text } = await generateText({
         model: provider.model,
@@ -115,6 +143,7 @@ export async function generateTutorTurn(context: TutorContext): Promise<TutorRep
       const response = text.trim();
       if (response) {
         const strategy = context.alternateExplanation ? "alternate-representation" : "socratic";
+        if (key && provider.name !== "ollama") saveSharedReply({ key, feature: "tutor", promptVersion: promptVersionFor(context), source: provider.name, reply: response });
         return { response, strategy, promptVersion: promptVersionFor(context), source: provider.name, note: answeredNote(notes) };
       }
       notes.push({ provider: provider.name, text: logSkipped(provider.name, new Error("empty reply"), provider.modelId) });
@@ -124,7 +153,7 @@ export async function generateTutorTurn(context: TutorContext): Promise<TutorRep
     }
   }
 
-  return { ...fallbackReply(context), note: allNotes(notes) };
+  return noModelReply(context, limited, notes);
 }
 
 /**
@@ -139,9 +168,13 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
   };
 
   if (!(await withinScope(context))) return redirect();
+  const key = sharedKey(context);
+  const hit = key ? await readSharedReply(key) : null;
+  if (hit) return { source: hit.source as ProviderName, promptVersion: promptVersionFor(context), stream: singleChunkStream(hit.reply) };
 
   const notes: Array<{ provider: ProviderName; text: string }> = [];
-  for (const provider of tutorProviders(process.env, context.studentCloudKey, context.studentCloudModel)) {
+  const { providers, limited } = await tutorChain(context);
+  for (const provider of providers) {
     // The SDK reports API errors (bad key, rate limit) through onError and then just ends the stream; keep the cause.
     let streamError: unknown;
     // `timeoutMs` now bounds the wait for the FIRST token (a cold model load plus reading the prompt),
@@ -181,7 +214,9 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
         onEnd: () => clearTimeout(ceilingTimer),
       });
 
-      return { source: provider.name, promptVersion: promptVersionFor(context), stream, note: answeredNote(notes) };
+      const promptVersion = promptVersionFor(context);
+      const shared = key && provider.name !== "ollama" ? sharedReplyTee(stream, (reply) => saveSharedReply({ key, feature: "tutor", promptVersion, source: provider.name, reply })) : stream;
+      return { source: provider.name, promptVersion, stream: shared, note: answeredNote(notes) };
     } catch (error) {
       // Unreachable, model not pulled, or no first token in time — fall through to the next provider.
       notes.push({ provider: provider.name, text: logSkipped(provider.name, streamError ?? error, provider.modelId) });
@@ -191,6 +226,6 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
     }
   }
 
-  const { response, promptVersion, skillState } = fallbackReply(context);
-  return { source: "fallback", promptVersion, skillState, stream: singleChunkStream(response), note: allNotes(notes) };
+  const { response, promptVersion, skillState, note } = noModelReply(context, limited, notes);
+  return { source: "fallback", promptVersion, skillState, stream: singleChunkStream(response), note, limited: limited ?? undefined };
 }
