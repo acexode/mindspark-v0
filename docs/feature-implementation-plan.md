@@ -919,7 +919,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [x] **Teach Me Back key points beyond the six pilots: partly done** (`round4/keypoints`). All 63 secondary Mathematics lessons now have `teachBack` key points. The other subjects are listed under "From round 4" below.
 - [x] **Teach Me Back end-to-end test.** Done on `round4/portable`: `tests/e2e/teach-back-journey.spec.ts`; the e2e server now runs with no model keys. A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
 - [x] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built. Done in `round4/memory`: missed key points are a "Still to explain" fact in memory and in the tutor's summary; `/report` shows lessons explained, badges and the best three in student and parent wording.
-- [ ] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4).
+- [x] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4). Done in `round5/scale`: every change to a mock session goes through `updateMockWith`, a transaction with `SELECT … FOR UPDATE` on the session row in db mode (the in-process lock stays for file mode); `npm run db:smoke` checks it across pool connections on Neon.
 - [x] **Slow sign-in test.** Done on `round4/portable`: `auth-modes.test.ts` and `tests/integration/auth-journey.test.ts` (which also timed out once in a full run) allow 30 s per test; scrypt keeps its production cost. One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
 - [x] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched. *Done in `round4/coach`: `use-exam-recording.ts` (232 lines now).*
 
@@ -934,7 +934,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Signed exports.** A `.mindspark` file is checked (checksum, schema, limits) but not signed, so a student can edit their own file before importing it (see the forged-file note in `lib/server/portable/service.ts`). When files move between a school hub and the hosted app, sign them with the hub's key (Ed25519, as planned for content packs) and show unsigned imports as such to teachers.
 - [ ] **Import from onboarding.** A student moving online goes through sign-up and the six-step wizard before reaching Profile. Offer "I have a progress file" on the first onboarding step so they can skip the wizard.
 - [ ] **Delete my data.** The Data Protection Act also asks for erasure on request. "Start again" (`resetProfile`) clears every store for the profile but leaves the account; add a delete-account path (and a parent's request route) before hosting.
-- [ ] **Import is not one transaction.** The restore writes several stores and the profile last, and clears the others if anything fails. In database mode it could be one transaction once the stores accept a transaction handle.
+- [x] **Import is not one transaction.** The restore writes several stores and the profile last, and clears the others if anything fails. In database mode it could be one transaction once the stores accept a transaction handle. Done in `round5/scale`: `inTransaction()` (db client) makes every store's `getDb()` join one transaction; the account is re-checked empty under an advisory lock, so two imports sent together cannot both land. File mode keeps the clean-up.
 
 ### From round 4: learning memory (`round4/memory`)
 
@@ -942,7 +942,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Memory reads the misconception check's statuses.** 3.2's suspected/confirmed/resolved state machine is not built yet, so memory remembers a mistake pattern after it shows up on two different questions in 30 days (straight from the evidence log). It already honours `misconception` events, so once 3.2 writes them nothing else needs to change. The report's "Patterns we're working on" line waits for 3.2.
 - [ ] **Welcome-back question for university courses.** The card only offers a question when the subtopic has a published multiple-choice or true/false bank question; most undergraduate units have none, so the card shows without one.
 - [ ] **Learning memory end-to-end test.** A Playwright journey: seed evidence, see the Home card, remove a fact, forget everything. It was checked by hand-run scripts this round.
-- [ ] **Memory read cost.** Home, Profile and every tutor turn read up to 180 days of the evidence log. Fine at today's sizes; cache per request or keep a small derived summary if a busy student's log makes these pages slow.
+- [x] **Memory read cost.** Home, Profile and every tutor turn read up to 180 days of the evidence log. Fine at today's sizes; cache per request or keep a small derived summary if a busy student's log makes these pages slow. Done in `round5/scale`: on a 20,000-event log, about 2.2 s (file) and 1.4 s (db) down to about 70 ms and 80 ms. The cost was deriving memory (a new `Intl.DateTimeFormat` per event, two quadratic loops), not the read; the file log also skips old lines before validating. Measure with `npm run bench:evidence`. No per-request cache: each page reads memory once.
 
 ### From round 4: exam coach (`round4/coach`)
 
@@ -953,3 +953,9 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 - [ ] **Tutor replies: markdown lists and headings.** `MathText` renders bold, italics, code and maths, but a model's `- ` and `1. ` lists and `###` headings show as plain text. Render them in tutor replies (not in lesson content, which has its own blocks).
 - [ ] **Emoji in tutor replies.** The secondary tutor tone (`lib/domain/tutor/prompt.ts`) allows "an occasional emoji"; the rest of the app uses none. Decide whether to keep it.
+
+### From round 5: scale (`round5/scale`)
+
+- [ ] **Tutor suggestions trusted on every server.** `isSuggestedQuestion` remembers suggestions in the process that wrote them; with several servers a tapped suggestion may get the scope check (one extra model call). Sign suggestions (HMAC with a server secret) or keep them in the database if that cost shows up.
+- [ ] **Starting a mock twice at once** on two servers can leave an unused second session (it expires unmarked). A partial unique index or an advisory lock in `startMock`/`startSsceMock` would stop it.
+- [ ] **Run `npm run db:smoke` on a Neon branch.** Built and run against PGlite only (no network database on the laptop); the cross-connection test of the row lock needs real Postgres (`docs/hosting-checklist.md` §5).

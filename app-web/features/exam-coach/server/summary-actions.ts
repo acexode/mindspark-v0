@@ -3,13 +3,12 @@
 import type { StoredCoachSummary } from "@/lib/domain/exam-analytics/summary";
 import { aiMarkingAvailable as onlineModelAvailable } from "@/lib/server/ai/theory-marking";
 import { isCurrentSummary, summaryFacts, writeCoachSummary } from "@/lib/server/exams/coach-summary";
-import { withSessionLock } from "@/lib/server/exams/session-lock";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { ssceCoachTrend, ssceCoachView, ssceSessionMeta } from "@/lib/server/ssce/coach";
-import { getSsceMock, updateSsceMock } from "@/lib/server/ssce/mock-store";
+import { getSsceMock, updateSsceMockWith } from "@/lib/server/ssce/mock-store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { utmeCoachTrend, utmeCoachView, utmePaperName } from "@/lib/server/utme/coach";
-import { getMock, updateMock } from "@/lib/server/utme/mock-store";
+import { getMock, updateMockWith } from "@/lib/server/utme/mock-store";
 
 export type SummaryResult = { ok: true; summary: StoredCoachSummary } | { ok: false };
 
@@ -41,10 +40,7 @@ export async function requestUtmeCoachSummary(id: string): Promise<SummaryResult
     const { reading } = await utmeCoachTrend(access.profileId, session);
     const summary = await writeCoachSummary(summaryFacts(view, utmePaperName(session), reading));
     if (!summary) return { ok: false };
-    await withSessionLock(`utme:${id}`, async () => {
-      const fresh = await getMock(access.profileId, id);
-      if (fresh) await updateMock(access.profileId, { ...fresh, coachSummary: summary });
-    });
+    await updateMockWith(access.profileId, id, (fresh) => ({ result: null, write: fresh ? { ...fresh, coachSummary: summary } : undefined }));
     return { ok: true, summary };
   });
 }
@@ -63,10 +59,7 @@ export async function requestSsceCoachSummary(id: string): Promise<SummaryResult
     const { reading } = await ssceCoachTrend(access.profileId, session);
     const summary = await writeCoachSummary(summaryFacts(view, `WAEC/NECO ${meta.name} objective paper`, reading));
     if (!summary) return { ok: false };
-    await withSessionLock(`ssce:${id}`, async () => {
-      const fresh = await getSsceMock(access.profileId, id);
-      if (fresh) await updateSsceMock(access.profileId, { ...fresh, coachSummary: summary });
-    });
+    await updateSsceMockWith(access.profileId, id, (fresh) => ({ result: null, write: fresh ? { ...fresh, coachSummary: summary } : undefined }));
     return { ok: true, summary };
   });
 }

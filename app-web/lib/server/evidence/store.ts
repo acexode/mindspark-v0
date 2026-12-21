@@ -32,10 +32,10 @@ function fileFor(profileId: string): string {
   return path.join(dataDir(), `${profileId}.jsonl`);
 }
 
-function readFile(profileId: string): EvidenceEvent[] {
+function readFile(profileId: string, query: EvidenceQuery = {}): EvidenceEvent[] {
   const file = fileFor(profileId);
   if (!existsSync(file)) return [];
-  const { events, corrupt } = parseLog(readFileSync(file, "utf-8"));
+  const { events, corrupt } = parseLog(readFileSync(file, "utf-8"), query);
   if (corrupt.length > 0) {
     // Line numbers only: never the content, which may be half an event.
     console.warn(`[evidence] skipped ${corrupt.length} unreadable line(s) in one log (lines ${corrupt.slice(0, 5).join(", ")}${corrupt.length > 5 ? ", ..." : ""})`);
@@ -79,7 +79,7 @@ export function createFileEvidenceStore({ compactAtBytes = COMPACT_AT_BYTES, now
       compactIfLarge(profileId, file);
     },
     read(profileId, query) {
-      return filterEvents(readFile(profileId), query);
+      return filterEvents(readFile(profileId, query), query);
     },
     clear(profileId) {
       lastAttemptBytes.delete(profileId);

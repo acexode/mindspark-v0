@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { chooseCloudModel, STUDENT_CLOUD_BASE_URL } from "@/lib/domain/tutor/cloud-key";
 
 const TTL_MS = 10 * 60_000;
@@ -11,7 +12,9 @@ const cache = new Map<string, { at: number; model: string | undefined }>();
  * for a minute so it never slows every question. Returns undefined to mean "use the configured default".
  */
 export async function resolveCloudModel(apiKey: string, env: Record<string, string | undefined> = process.env): Promise<string | undefined> {
-  const hit = cache.get(apiKey);
+  // Kept under a hash, so this process's memory never holds a student's key longer than the request does.
+  const cacheKey = createHash("sha256").update(apiKey).digest("base64url");
+  const hit = cache.get(cacheKey);
   if (hit && Date.now() - hit.at < (hit.model ? TTL_MS : FAILURE_TTL_MS)) return hit.model;
 
   const baseUrl = (env.CLOUD_AI_BASE_URL ?? STUDENT_CLOUD_BASE_URL).replace(/\/+$/, "");
@@ -31,6 +34,6 @@ export async function resolveCloudModel(apiKey: string, env: Record<string, stri
     // Offline or slow: fall back to the configured default.
   }
   if (cache.size > 200) cache.clear();
-  cache.set(apiKey, { at: Date.now(), model });
+  cache.set(cacheKey, { at: Date.now(), model });
   return model;
 }

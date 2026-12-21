@@ -3,7 +3,9 @@ import type { MockEvent } from "@/lib/domain/exam-analytics/types";
 import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
-import { createDbMockRepo, createFileMockRepo, type MockRepo, type StoredMock } from "./mock-repo";
+import { createDbMockRepo, createFileMockRepo, type MockChanger, type MockRepo, type StoredMock } from "./mock-repo";
+
+export type { MockChange, MockChanger } from "./mock-repo";
 
 /**
  * Timed exam sessions per profile behind a narrow interface (like the materials store), so storage can change
@@ -53,6 +55,13 @@ export interface MockStore<S extends StoredMock> {
   saveMock(profileId: string, session: S): Promise<void>;
   /** Changes a stored session in place, keeping its position among the KEEP_MOCKS kept. False if it is gone. */
   updateMock(profileId: string, session: S): Promise<boolean>;
+  /**
+   * The way to change a running or marked session: `fn` gets the stored session (null if gone) and returns
+   * `{ result, write? }`; the read and the write are one unit across every server (a row lock in the database), so a
+   * view ping, an autosave, the submission and the coach summary never lose each other's changes. Do slow work (a
+   * model call) before it, not inside: the session stays locked while `fn` runs.
+   */
+  updateMockWith<T>(profileId: string, id: string, fn: MockChanger<S, T>): Promise<T>;
   clearMocksFor(profileId: string): Promise<void>;
 }
 
@@ -65,6 +74,7 @@ export function mockStoreOver<S extends StoredMock>(repo: () => MockRepo<S>): Mo
     listMocks: (profileId) => repo().list(profileId),
     saveMock: (profileId, session) => repo().save(profileId, session),
     updateMock: (profileId, session) => repo().update(profileId, session),
+    updateMockWith: (profileId, id, fn) => repo().change(profileId, id, fn),
     clearMocksFor: (profileId) => repo().clear(profileId),
   };
 }

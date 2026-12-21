@@ -76,6 +76,66 @@ describe.each(STORE_MODES)("mock store (%s)", (mode) => {
     expect(await ssce.listMocks(profile)).toHaveLength(1);
   });
 
+  // Every change waits a moment between its read and its write, as a real request does (a slow disk, a network hop),
+  // so unlocked changes would overlap and overwrite each other. Each adds one flag; none may go missing.
+  const pause = () => new Promise((r) => setTimeout(r, 2));
+  const addFlag = (n: number) => async (s: Session | null) => {
+    await pause();
+    return { result: n, write: s ? { ...s, flagged: [...s.flagged, `f${n}`] } : undefined };
+  };
+
+  it("updateMockWith: many changes at once to one session all land", async () => {
+    const profile = newProfileId();
+    await utme.saveMock(profile, session("busy", "2026-01-01T02:00:00.000Z"));
+    const results = await Promise.all(Array.from({ length: 40 }, (_, n) => utme.updateMockWith(profile, "busy", addFlag(n))));
+    expect(results).toEqual(Array.from({ length: 40 }, (_, n) => n));
+    const flagged = (await utme.getMock(profile, "busy"))?.flagged ?? [];
+    expect(flagged).toHaveLength(40);
+    expect(new Set(flagged).size).toBe(40);
+  });
+
+  it("the same changes without it lose some (so the test above can tell)", async () => {
+    const profile = newProfileId();
+    await utme.saveMock(profile, session("racy", "2026-01-01T02:00:00.000Z"));
+    await Promise.all(
+      Array.from({ length: 20 }, async (_, n) => {
+        const { write } = await addFlag(n)(await utme.getMock(profile, "racy"));
+        if (write) await utme.updateMock(profile, write);
+      }),
+    );
+    expect((await utme.getMock(profile, "racy"))?.flagged.length).toBeLessThan(20);
+  });
+
+  it("updateMockWith: a missing session is passed as null and nothing is written; a throw writes nothing", async () => {
+    const profile = newProfileId();
+    expect(await utme.updateMockWith(profile, "nope", (s) => ({ result: s === null }))).toBe(true);
+    expect(await utme.getMock(profile, "nope")).toBeNull();
+
+    await utme.saveMock(profile, session("kept", "2026-01-01T02:00:00.000Z"));
+    await expect(
+      utme.updateMockWith(profile, "kept", () => {
+        throw new Error("marking failed");
+      }),
+    ).rejects.toThrow("marking failed");
+    // The lock is released after a failure: the next change goes through.
+    expect(await utme.updateMockWith(profile, "kept", (s) => ({ result: "ok", write: s ? { ...s, answers: { q1: "a" } } : undefined }))).toBe("ok");
+    expect((await utme.getMock(profile, "kept"))?.answers).toEqual({ q1: "a" });
+  });
+
+  it.runIf(mode === "db")("updateMockWith takes the session's row lock (SELECT … FOR UPDATE) while it runs", async () => {
+    const { getDb } = await import("@/lib/server/db/client");
+    const { sql } = await import("drizzle-orm");
+    const profile = newProfileId();
+    await utme.saveMock(profile, session("locked", "2026-01-01T02:00:00.000Z"));
+    const rowLocks = async () => {
+      // Inside updateMockWith, getDb() is its transaction; FOR UPDATE takes RowShareLock on the table.
+      const result = await (await getDb()).execute(sql`select count(*)::int as n from pg_locks l join pg_class c on c.oid = l.relation where c.relname = 'mock_sessions' and l.mode = 'RowShareLock'`);
+      return Number((result as unknown as { rows: Array<{ n: number }> }).rows[0]?.n ?? 0);
+    };
+    expect(await rowLocks()).toBe(0);
+    expect(await utme.updateMockWith(profile, "locked", async () => ({ result: await rowLocks() }))).toBeGreaterThan(0);
+  });
+
   it("refuses a profile id that could escape its folder", async () => {
     await expect(utme.listMocks("../etc")).rejects.toThrow(/Invalid profile id/);
   });

@@ -36,9 +36,10 @@ vi.mock("@/lib/server/ssce/access", () => ({ ssceAccess: access }));
 vi.mock("@/lib/server/utme/bank", () => ({ lineForQuestion: () => undefined, subjectPool: () => [], publicQuestions: () => ({ questions: [], passages: {} }) }));
 vi.mock("@/lib/server/ssce/bank", () => ({ lineForQuestion: () => undefined, objectivePool: () => [], publicSsceQuestions: () => ({ questions: [], passages: {} }) }));
 vi.mock("@/lib/server/utme/service", () => ({ todayIso: () => "2026-12-20", refreshTargets: () => [], answeredSet: () => new Set(), buildToday: () => null }));
-const mockStore = { getMock: () => state.session, activeMock: () => null, saveMock: () => {}, updateMock: () => true, GRACE_MS: 30_000 };
+const updateMockWith = async (_p: string, _id: string, fn: (s: unknown) => Promise<{ result: unknown }> | { result: unknown }) => (await fn(state.session)).result;
+const mockStore = { getMock: () => state.session, activeMock: () => null, saveMock: () => {}, updateMock: () => true, updateMockWith, GRACE_MS: 30_000 };
 vi.mock("@/lib/server/utme/mock-store", () => mockStore);
-vi.mock("@/lib/server/ssce/mock-store", () => ({ getSsceMock: mockStore.getMock, activeSsceMock: mockStore.activeMock, saveSsceMock: mockStore.saveMock, updateSsceMock: mockStore.updateMock, GRACE_MS: 30_000 }));
+vi.mock("@/lib/server/ssce/mock-store", () => ({ getSsceMock: mockStore.getMock, activeSsceMock: mockStore.activeMock, saveSsceMock: mockStore.saveMock, updateSsceMock: mockStore.updateMock, updateSsceMockWith: updateMockWith, GRACE_MS: 30_000 }));
 
 const { setEvidenceStore } = await import("@/lib/server/evidence/store");
 const { submitAnswer } = await import("@/features/learning/server/answer-actions");

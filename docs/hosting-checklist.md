@@ -71,21 +71,29 @@ the address must be one the browser cannot choose.
   on …") and as an `import` evidence event. Tell schools this before the first hosted week; the request body of
   `POST /api/v1/profile/import` can be up to 20 MB, so allow that at the proxy.
 
-- Mock sessions are read and written under an in-process lock (`withSessionLock`, `lib/server/exams/session-lock.ts`), so the exam
-  coach's event trail stays whole when a ping and an autosave arrive together. With more than one app server, replace it
-  with a row lock (`SELECT … FOR UPDATE` on the session row) before going live.
+- Mock sessions are changed only through `updateMockWith` (`lib/server/exams/mock-store.ts`): in database mode a
+  transaction holding the session's row lock (`SELECT … FOR UPDATE`), so a view ping, an autosave, the submission and
+  the coach summary never lose each other's changes, whichever server each lands on. A bring-progress import is one
+  transaction, under an advisory lock on the account. Both hold a pooled connection only while they run (milliseconds).
 
 ## 5. Neon has not been tested yet
 
 Everything above has run against PGlite (the same schema and migrations), not against a real Neon database. Before
 students arrive, on a Neon **branch** (not production):
 
-1. Create the branch; set `DATABASE_URL` to its pooled string, plus `MINDSPARK_STORE=db`, `BETTER_AUTH_SECRET`,
-   `MINDSPARK_SECRET_KEY` and `MINDSPARK_PUBLIC_URL`.
+1. Create the branch, and on it a database (or role) whose name says what it is for, e.g. `mindspark_smoke`: a Neon
+   connection string does not carry the branch name, so `db:smoke` reads the database and role names instead. Set
+   `DATABASE_URL` to its pooled string, plus `MINDSPARK_STORE=db`, `BETTER_AUTH_SECRET`, `MINDSPARK_SECRET_KEY` and
+   `MINDSPARK_PUBLIC_URL`. The server needs Node 22 or later (the Neon driver uses Node's built-in WebSocket).
 2. `npm run db:migrate`; it should apply every file in `lib/server/db/migrations/` and be a no-op the second time.
-3. Run the store contract suite against it: the tests that use `describe.each(STORE_MODES)` point at PGlite today,
-   so run them once with a helper change that keeps `DATABASE_URL` (or a short script that signs up, signs in,
-   saves a profile, saves and reads a tutor key, and starts and submits a mock).
+3. `npm run db:smoke`. It runs the app's own code against the branch: checks every migration is applied (applying any
+   that are missing, and saying so), signs up a username student, signs out and back in (and checks the stored hash is
+   `scrypt:32768:8:3:`), saves and reads a profile, saves and reads a tutor key (and checks the row starts `enc:v1:`),
+   starts an SSCE objective paper, autosaves it, makes 20 changes to it at once (spread over the pool's connections,
+   so this is the cross-connection test of the row lock that PGlite cannot do), submits it, then deletes every row it
+   made and checks that none is left. It refuses a database or role named like production, and anything it cannot
+   tell is a test, unless `-- --i-know-this-is-not-production` is passed. With no `DATABASE_URL` it rehearses the same
+   run on a fresh PGlite folder (this is what was run on the laptop).
 4. `npm run build && npm run start` with those variables, behind https. By hand: sign up a username student and an
    email student, sign out, sign in, answer questions, save a tutor key, sit a short UTME mock, sign out.
 5. Check the rows: `auth_sessions` has one row per signed-in browser, `tutor_keys.key` starts with `enc:v1:`, and
@@ -94,4 +102,42 @@ students arrive, on a Neon **branch** (not production):
    (locked), and watch Neon's connection count and the app's memory while doing it.
 7. Restart the app and confirm students stay signed in (sessions are in the database, the secret is unchanged).
 
-When that passes, repeat 2 and 4 on the production branch before opening it to schools.
+When that passes, repeat 2 and 4 on the production branch before opening it to schools. Do not run `db:smoke` there.
+
+## 6. More than one app server
+
+What each server keeps to itself, checked in round 5. Everything a student owns (profile, sign-in, sessions, tutor key,
+mock sessions, study-lab materials, the evidence log) is in Postgres in database mode, and nothing is written to the
+server's disk when `DATABASE_URL` is set (`auth-secret` and `secret-key` files are refused on Neon; study-lab uploads
+are read in memory and only their text is stored).
+
+Shared already (nothing to do):
+- Sign-in limits and lockouts: `auth_rate_limits` and `auth_lockouts`, one count for every server. Better Auth's own
+  limiter uses the database too.
+- The hourly sweep of expired sessions and spent rate-limit rows runs on each server; the deletes are idempotent.
+- Mock-session changes and imports: row and advisory locks (§4).
+- Profile changes: every action that changes learning state (answers, quizzes, UTME and WAEC/NECO practice, theory,
+  mocks, plans, memory, Teach Me Back, settings, school) goes through `updateProfile`, a row lock on the profile, so
+  two requests from one student at once both count. A guard test stops app code calling `writeProfile`.
+- Caches that are only caches (content index, UTME/SSCE content, the cloud-model lookup, the local-model probe, the
+  study lab's "this provider failed, skip it for this run", which lasts one request): a cold server just rebuilds them.
+  Every server needs the same content and the same `data/content.db`.
+
+To do on the day:
+- **Same build and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` on every server.** Next.js encrypts server-action references
+  with a key made at build time; servers built separately, or a rolling deploy that mixes two builds, answer "Failed to
+  find Server Action" to a page from the other one. Build once and ship that build everywhere, set
+  `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (32 random bytes, base64, secret, the same everywhere), and let a deploy finish
+  before sending traffic, or expect students on an old page to reload once.
+- **Proxy timeouts for streaming.** The tutor and the study lab stream for up to a minute or two
+  (`/api/v1/materials/[id]/generate` writes a guide part by part). Set the load balancer's idle timeout to at least
+  120 s and do not buffer responses.
+- **PGlite is one process.** Database mode without `DATABASE_URL` (a hub) must run exactly one app process per
+  `MINDSPARK_DB_DIR`; more servers means Neon (or another Postgres).
+
+Known and accepted for now (on the plan's follow-up list, §12 "From round 5: scale"; a per-student limit on model
+calls is being built separately):
+- **Tutor suggestions are trusted per server.** A suggested question is skipped by the scope check only on the server
+  that wrote it; on another it is checked like any message (one extra short model call; an on-topic question still passes). The coach
+  summary's "one request at a time" is per server too: two servers may each write one (last one kept).
+- **Starting a mock twice at once** on two servers can leave a second, unused session that simply expires.

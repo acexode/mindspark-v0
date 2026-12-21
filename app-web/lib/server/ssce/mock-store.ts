@@ -7,4 +7,4 @@ export { GRACE_MS } from "@/lib/server/exams/mock-store";
 export type SsceMockSession = MockSessionOf<SsceMockKind>;
 
 const store = createMockStore<SsceMockSession>("ssce-mocks");
-export const { getMock: getSsceMock, activeMock: activeSsceMock, listMocks: listSsceMocks, saveMock: saveSsceMock, updateMock: updateSsceMock, clearMocksFor: clearSsceMocksFor } = store;
+export const { getMock: getSsceMock, activeMock: activeSsceMock, listMocks: listSsceMocks, saveMock: saveSsceMock, updateMock: updateSsceMock, updateMockWith: updateSsceMockWith, clearMocksFor: clearSsceMocksFor } = store;
