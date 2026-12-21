@@ -1,3 +1,4 @@
+import type { MockEvent } from "@/lib/domain/exam-analytics/types";
 import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
@@ -28,6 +29,13 @@ export interface MockSessionOf<K extends string> {
   submittedAt?: string;
   /** Filled on submission: question id -> correct. */
   marks?: Record<string, boolean>;
+  /**
+   * What happened when, for the exam coach. Written only by the server, with the server's clock, from autosaves
+   * and "question shown" pings. Sessions from before the trail existed have none.
+   */
+  events?: MockEvent[];
+  /** Mastery of each subtopic on the paper just before it was marked, so the coach judges "strong topics" fairly. */
+  masteryBefore?: Record<string, number>;
 }
 
 export const GRACE_MS = 30_000;
