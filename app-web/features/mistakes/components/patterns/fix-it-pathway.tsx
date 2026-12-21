@@ -64,7 +64,10 @@ export function FixItPathway({ view }: { view: PatternView }) {
         <StepHead n={step()} title="Ask the tutor about it" />
         <p className="pt-path__note">The tutor knows which mistake this is, so you can ask about it directly.</p>
         <div className="pt-tutor">
-          <AskTutorPanel scope={{ subtopicId: fix.subtopicId, surface: "lesson", misconceptionId: view.id }} suggestions={TUTOR_STARTERS} />
+          <AskTutorPanel
+            scope={{ subtopicId: fix.subtopicId, surface: "lesson", misconceptionId: view.id }} suggestions={TUTOR_STARTERS}
+            emptyText="Ask about this mistake: why it happens, or how to catch it next time."
+          />
         </div>
       </li>
 

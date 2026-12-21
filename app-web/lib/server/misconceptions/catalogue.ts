@@ -31,10 +31,15 @@ export function subtopicQuestions(misconception: Misconception): Question[] {
   return misconception.subtopicIds.flatMap((sub) => getQuestions(sub).filter(askable));
 }
 
-/** A worked example for the fix-it pathway: one that names this misconception first, else the first in its subtopics. */
+/** A worked example for the fix-it pathway, if one in its subtopics is about this misconception. */
 export function remedyExample(misconception: Misconception): WorkedExample | null {
   const examples = misconception.subtopicIds.flatMap((sub) => getWorkedExamples(sub));
-  return examples.find((e) => e.misconceptionIds.includes(misconception.id)) ?? examples[0] ?? null;
+  // Only an example written about this mistake (tagged, or with a prediction that maps to it): another example from
+  // the subtopic would teach something else, so the step is left out instead.
+  const about = (e: WorkedExample) =>
+    e.misconceptionIds.includes(misconception.id) ||
+    e.steps.some((step) => Object.values(step.predict?.optionMisconceptions ?? {}).includes(misconception.id));
+  return examples.find(about) ?? null;
 }
 
 export { getMisconception };
