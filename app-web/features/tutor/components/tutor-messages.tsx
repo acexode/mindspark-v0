@@ -9,6 +9,7 @@ import { getSkill } from "@/lib/domain/skills/catalogue";
 import { SelectionQuote, SkillOfflineCard, SkillStartRow, SocraticLabel, SocraticPlanNote } from "@/features/skills/renderers/dialogue";
 import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import type { TutorSource } from "./stream-reply";
+import { TutorReply } from "./tutor-reply";
 
 export interface TutorMessage extends TutorTurn {
   source?: TutorSource;
@@ -72,7 +73,7 @@ export function TutorMessages({ messages, pending, empty, showSpeaker = false, o
               {socratic && <SocraticLabel turn={message.turn} />}
               {message.role === "student" && message.skill && messages[i - 1]?.skill !== message.skill && <span className="dlg-tag">{getSkill(message.skill)?.name}</span>}
               {message.quote && <SelectionQuote quote={message.quote} />}
-              <MathText text={message.text} />
+              {message.role === "tutor" ? <TutorReply text={message.text} /> : <MathText text={message.text} />}
               {message.source === "fallback" && !message.skillState && <span className="tutor-source">{message.limited ? "Hints from the lesson" : "Offline guidance"}</span>}
               {message.role === "tutor" && message.note && message.source !== "scope" && !message.skillState && (
                 <span className="tutor-source is-note" title={message.note}>
