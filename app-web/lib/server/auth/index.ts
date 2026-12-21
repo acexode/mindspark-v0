@@ -2,6 +2,7 @@ import { lockoutKey } from "@/lib/domain/auth/lockout";
 import { emailError, normaliseEmail, normaliseUsername, signInKindOf, type SignInKind } from "@/lib/domain/auth/validation";
 import { byMode } from "@/lib/server/db/by-mode";
 import { clearProfileCookie, readProfileCookie, setProfileCookie } from "./cookies";
+import { maybeSweepAuthRecords } from "./cleanup";
 import { createDbAuthBackend } from "./db-backend";
 import { createFileAuthBackend } from "./file-backend";
 import { clearFailedSignIns, lockedOut, recordFailedSignIn } from "./lockout-store";
@@ -59,7 +60,8 @@ export function isTaken(kind: SignInKind, identifier: string): Promise<boolean> 
 }
 
 /** Creates the account (input already validated) and signs this browser in to it. */
-export function signUp(account: NewAccount): Promise<SignUpOutcome> {
+export async function signUp(account: NewAccount): Promise<SignUpOutcome> {
+  await maybeSweepAuthRecords();
   return backend().signUp(account);
 }
 
@@ -71,6 +73,7 @@ export async function signIn(identifier: string, password: string): Promise<Sign
   const kind = signInKindOf(identifier);
   const name = kind === "email" ? normaliseEmail(identifier) : normaliseUsername(identifier);
   const key = lockoutKey(kind, name);
+  await maybeSweepAuthRecords();
   if (await lockedOut(key)) return { ok: false, reason: "locked" };
 
   // Placeholder addresses of username accounts are not a way in.

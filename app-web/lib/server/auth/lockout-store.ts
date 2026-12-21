@@ -1,5 +1,5 @@
-import { eq } from "drizzle-orm";
-import { afterFailure, isLocked, type LockoutState } from "@/lib/domain/auth/lockout";
+import { and, eq, isNotNull, isNull, lt, lte, or } from "drizzle-orm";
+import { afterFailure, isLocked, isSpent, LOCKOUT_POLICY, type LockoutState } from "@/lib/domain/auth/lockout";
 import { byMode } from "@/lib/server/db/by-mode";
 import { getDb, type Db } from "@/lib/server/db/client";
 import { authLockouts } from "@/lib/server/db/schema";
@@ -12,6 +12,8 @@ interface LockoutRepo {
   get(key: string): Promise<LockoutState | null>;
   put(key: string, state: LockoutState): Promise<void>;
   clear(key: string): Promise<void>;
+  /** Deletes every entry that no longer counts (lock over, or window run out). Returns how many went. */
+  sweep(now: number): Promise<number>;
 }
 
 const memoryKey = Symbol.for("mindspark.lockouts");
@@ -24,6 +26,11 @@ function createMemoryLockoutRepo(): LockoutRepo {
     get: async (key) => map.get(key) ?? null,
     put: async (key, state) => void map.set(key, state),
     clear: async (key) => void map.delete(key),
+    sweep: async (now) => {
+      let removed = 0;
+      for (const [key, state] of map) if (isSpent(state, now)) removed += Number(map.delete(key));
+      return removed;
+    },
   };
 }
 
@@ -45,6 +52,15 @@ function createDbLockoutRepo(db: () => Promise<Db>): LockoutRepo {
     clear: async (key) => {
       await (await db()).delete(authLockouts).where(eq(authLockouts.key, key));
     },
+    sweep: async (now) => {
+      // The same rule as isSpent(), in SQL.
+      const windowStart = new Date(now - LOCKOUT_POLICY.windowMs);
+      const spent = or(
+        and(isNotNull(authLockouts.lockedUntil), lte(authLockouts.lockedUntil, new Date(now))),
+        and(isNull(authLockouts.lockedUntil), lt(authLockouts.firstFailureAt, windowStart)),
+      );
+      return (await (await db()).delete(authLockouts).where(spent).returning({ key: authLockouts.key })).length;
+    },
   };
 }
 
@@ -60,4 +76,8 @@ export async function recordFailedSignIn(key: string, now = Date.now()): Promise
 
 export async function clearFailedSignIns(key: string): Promise<void> {
   await repo().clear(key);
+}
+
+export function sweepLockouts(now = Date.now()): Promise<number> {
+  return repo().sweep(now);
 }
