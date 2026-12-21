@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { CheckCircle, Function as FunctionIcon, XCircle } from "@phosphor-icons/react";
+import { CheckCircle, Flask, Function as FunctionIcon, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
@@ -187,6 +187,12 @@ export function QuestionCard({
               {describeMasteryChange(result.masteryDelta, result.masteryScore)}
               {result.xpAwarded > 0 && ` · +${result.xpAwarded} XP`}
             </p>
+          )}
+          {result.experiment && (
+            <Link className="feedback-lab" href={result.experiment.href as Route}>
+              <Flask size={18} weight="duotone" aria-hidden />
+              <span>Try this experiment: <strong>{result.experiment.title}</strong></span>
+            </Link>
           )}
           {result.notebookNote && (
             <p className={`feedback-notebook is-${result.notebookOutcome ?? "unchanged"}`}>{result.notebookNote}</p>

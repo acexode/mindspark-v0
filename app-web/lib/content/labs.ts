@@ -7,7 +7,8 @@ export function getLab(id: string): Lab | null {
 }
 
 export function getLabsForSubject(subjectId: string): Lab[] {
-  return getContentIndex().labsBySubjectId.get(subjectId) ?? [];
+  // Optional chaining: test doubles of the content index often leave the lab maps out.
+  return getContentIndex().labsBySubjectId?.get(subjectId) ?? [];
 }
 
 /** Labs linked to any subtopic of a topic, for the topic page. */
