@@ -70,7 +70,7 @@ export function useTutorChat(scope: AskTutorScope, onReply: (turns: Array<{ role
       let replyStarted = false;
       let finalText = "";
       let note: string | undefined;
-      const { source, skillState } = await streamReply(
+      const { source, skillState, limited } = await streamReply(
         {
           subjectName: scope.subjectName,
           subtopicId: scope.subtopicId,
@@ -97,7 +97,7 @@ export function useTutorChat(scope: AskTutorScope, onReply: (turns: Array<{ role
           note = value;
         },
       );
-      setMessages((m) => [...m.slice(0, -1), { ...m[m.length - 1], source, note, skill: skill?.id, skillState, turn: skill ? turn + 1 : undefined }]);
+      setMessages((m) => [...m.slice(0, -1), { ...m[m.length - 1], source, note, limited, skill: skill?.id, skillState, turn: skill ? turn + 1 : undefined }]);
       if (skill) {
         skillTurnRef.current = turn + 1;
         if (skill.dialogue.span === "once" && activeSkillRef.current === skill.id) setSkill(null);

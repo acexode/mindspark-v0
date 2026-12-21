@@ -3,16 +3,18 @@ import { generateText } from "ai";
 import { buildMarkingMessages, parseMarking, type AiMarking } from "@/lib/domain/ssce/ai-marking";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { resolveCloudModel } from "./cloud-models";
-import { tutorProviders, type TutorProvider } from "./providers";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
+import { tutorProviders } from "./providers";
+import { meter, type Metered } from "./usage/meter";
 
 /**
  * Only online models mark theory answers. The small local model cannot judge a written answer reliably,
  * so with no online model configured the student marks their own (and is told why).
  */
-async function onlineProviders(): Promise<TutorProvider[]> {
+async function onlineProviders(): Promise<Metered> {
   const key = (await getTutorKey()) ?? undefined;
   const model = key ? await resolveCloudModel(key) : undefined;
-  return tutorProviders(process.env, key, model).filter((p) => p.name !== "ollama");
+  return meter("theory-marking", tutorProviders(process.env, key, model).filter((p) => p.name !== "ollama"));
 }
 
 export async function aiMarkingAvailable(): Promise<boolean> {
@@ -20,8 +22,10 @@ export async function aiMarkingAvailable(): Promise<boolean> {
   return Boolean(key) || tutorProviders(process.env).some((p) => p.name !== "ollama");
 }
 
-export async function markTheoryAnswer(input: { subject: string; stem: string; guide: readonly string[]; answer: string }): Promise<AiMarking | null> {
-  for (const provider of await onlineProviders()) {
+/** The marking, or null with `limited` set when today's allowance stopped it (the student then marks their own). */
+export async function markTheoryAnswer(input: { subject: string; stem: string; guide: readonly string[]; answer: string }): Promise<{ marking: AiMarking | null; limited: LimitKind | null }> {
+  const { providers, limited } = await onlineProviders();
+  for (const provider of providers) {
     try {
       const { text } = await generateText({
         model: provider.model,
@@ -31,10 +35,10 @@ export async function markTheoryAnswer(input: { subject: string; stem: string; g
         abortSignal: AbortSignal.timeout(provider.timeoutMs),
       });
       const marking = parseMarking(text, input.guide.length);
-      if (marking) return marking;
+      if (marking) return { marking, limited: null };
     } catch (error) {
       console.warn(`[theory-marking] ${provider.name} failed: ${(error as Error).name}`);
     }
   }
-  return null;
+  return { marking: null, limited };
 }

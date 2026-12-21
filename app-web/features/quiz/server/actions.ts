@@ -10,7 +10,8 @@ import { answerEvent } from "@/lib/domain/evidence/log";
 import { parseConfidence } from "@/lib/domain/confidence/confidence";
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { logEvidence } from "@/lib/server/evidence/store";
-import { currentSessionId, readProfileOrDefault, writeProfile } from "@/lib/server/profile/store";
+import type { StudentProfile } from "@/lib/domain/student/types";
+import { currentSessionId, updateProfile } from "@/lib/server/profile/store";
 
 export interface QuizReviewItem {
   questionId: string;
@@ -40,7 +41,21 @@ export interface QuizSubmission {
 export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items: QuizReviewItem[] } | { error: string }> {
   // Checked before anything is graded, so a bad value never leaves half a paper recorded.
   if (submissions.some((s) => !parseConfidence(s.confidence).ok)) return { error: "Confidence must be 1, 2 or 3" };
-  const profile = await readProfileOrDefault();
+  let items: QuizReviewItem[] = [];
+  let events: EvidenceEvent[] = [];
+  // The paper is marked against the profile inside its lock, so an answer elsewhere at the same moment is not lost.
+  await updateProfile((profile) => {
+    const marked = markPaper(profile, submissions);
+    items = marked.items;
+    events = marked.events;
+    return marked.profile;
+  });
+  await logEvidence(await currentSessionId(), events);
+
+  return { items };
+}
+
+function markPaper(profile: StudentProfile, submissions: QuizSubmission[]): { profile: StudentProfile; items: QuizReviewItem[]; events: EvidenceEvent[] } {
   const mastery = { ...profile.mastery };
   const items: QuizReviewItem[] = [];
   const today = localDate();
@@ -89,16 +104,11 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
     });
   }
 
-  await writeProfile({
-    ...profile,
-    xp: profile.xp + xpEarned,
-    mastery,
-    mistakes,
-    lastActiveDate: new Date().toISOString().slice(0, 10),
-  });
-  await logEvidence(await currentSessionId(), events);
-
-  return { items };
+  return {
+    profile: { ...profile, xp: profile.xp + xpEarned, mastery, mistakes, lastActiveDate: new Date().toISOString().slice(0, 10) },
+    items,
+    events,
+  };
 }
 
 function labelFor(

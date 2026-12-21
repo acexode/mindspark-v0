@@ -1,8 +1,8 @@
 /**
- * Runs one read-modify-write of a mock session at a time per key. Autosaves, "question shown" pings and the
- * submission all read the session, change it and write it back; without this, two arriving together could
- * each write over the other's change. In-process only: enough for one server (dev, a school hub, a desktop).
- * A hosted deployment with several servers needs a row lock in the database instead.
+ * Runs one read-modify-write of a mock session at a time per key, in this process. It is the file store's half of
+ * `updateMockWith` (mock-repo.ts): enough for one server (dev, a school hub, a desktop), where the JSON files live.
+ * The database store takes a row lock instead (`SELECT … FOR UPDATE`), which holds across several servers.
+ * Callers use `updateMockWith`, not this.
  */
 const tails = new Map<string, Promise<unknown>>();
 

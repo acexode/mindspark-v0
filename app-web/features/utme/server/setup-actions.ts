@@ -3,7 +3,7 @@
 import { getUtmeContent, readyUtmeSubjects } from "@/lib/content/utme";
 import { defaultExamDate } from "@/lib/domain/utme/evidence";
 import type { UtmeState } from "@/lib/domain/utme/types";
-import { writeProfile } from "@/lib/server/profile/store";
+import { updateProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { todayIso } from "@/lib/server/utme/service";
 
@@ -38,27 +38,26 @@ export async function saveUtmeSetup(input: SetupInput): Promise<SetupResult> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.examDate) || input.examDate <= today) return { ok: false, message: "Choose an exam date in the future." };
   if (!MINUTES.has(input.weekdayMinutes) || !MINUTES.has(input.weekendMinutes)) return { ok: false, message: "Choose your study time from the list." };
 
-  const profile = access.profile;
-  const previous = profile.utme;
   const subjectIds = [english, ...chosen];
-  const subjectsChanged = previous && previous.subjectIds.join() !== subjectIds.join();
-
-  const utme: UtmeState = {
-    lineStats: {},
-    mocks: [],
-    reviewQueue: [],
-    planDays: {},
-    setupAt: new Date().toISOString(),
-    ...previous,
-    courseId: input.courseId,
-    subjectIds,
-    examDate: input.examDate,
-    minutesPerDay: { weekday: input.weekdayMinutes, weekend: input.weekendMinutes },
-    // New subjects need a new diagnostic before targets mean anything.
-    ...(subjectsChanged ? { targets: undefined, diagnosticAt: undefined, todaySet: undefined } : {}),
-  };
-
-  await writeProfile({ ...profile, utme });
+  await updateProfile((profile) => {
+    const previous = profile.utme;
+    const subjectsChanged = previous && previous.subjectIds.join() !== subjectIds.join();
+    const utme: UtmeState = {
+      lineStats: {},
+      mocks: [],
+      reviewQueue: [],
+      planDays: {},
+      setupAt: new Date().toISOString(),
+      ...previous,
+      courseId: input.courseId,
+      subjectIds,
+      examDate: input.examDate,
+      minutesPerDay: { weekday: input.weekdayMinutes, weekend: input.weekendMinutes },
+      // New subjects need a new diagnostic before targets mean anything.
+      ...(subjectsChanged ? { targets: undefined, diagnosticAt: undefined, todaySet: undefined } : {}),
+    };
+    return { ...profile, utme };
+  });
   return { ok: true };
 }
 

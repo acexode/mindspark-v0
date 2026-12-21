@@ -1,0 +1,156 @@
+// @vitest-environment node
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_STUDENT_PROFILE } from "@/lib/domain/student/types";
+import type { TeachBackAttempt } from "@/lib/domain/teach-back/types";
+import { clearTestCookies, testCookies, testRequest } from "@/tests/helpers/cookie-jar";
+import { newProfileId, STORE_MODES, useStoreMode } from "@/tests/helpers/store-modes";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", async () => {
+  const jar = await import("@/tests/helpers/cookie-jar");
+  return { cookies: async () => jar.testCookies, headers: async () => jar.testHeaders };
+});
+// Real scrypt at the production cost for each sign-up and password check.
+vi.setConfig({ testTimeout: 60_000 });
+
+const auth = await import("@/lib/server/auth");
+const { deleteEverything, eraseLearningData, ERASERS, storesHolding } = await import("./index");
+const { appendEvidence } = await import("@/lib/server/evidence/store");
+const { createMaterial } = await import("@/lib/server/materials/store");
+const { writeProfileById } = await import("@/lib/server/profile/store");
+const { setTutorKey } = await import("@/lib/server/profile/tutor-key-store");
+const { saveMock } = await import("@/lib/server/utme/mock-store");
+const { saveSsceMock } = await import("@/lib/server/ssce/mock-store");
+const { saveAttempt } = await import("@/lib/server/teach-back/attempts");
+const { usageRepo } = await import("@/lib/server/ai/usage/store");
+
+const SESSION = "mindspark-session";
+const unique = () => Math.random().toString(36).slice(2, 8);
+let browser = 0;
+
+function newBrowser(): void {
+  clearTestCookies();
+  testRequest.headers.set("x-forwarded-for", `192.0.2.${++browser}`);
+  testRequest.headers.set("origin", "http://localhost:3041");
+}
+
+const MOCK = { kind: "full", sections: [], startedAt: "2026-12-01T08:00:00.000Z", deadline: "2026-12-01T10:00:00.000Z", answers: {}, flagged: [], shortfall: [] };
+
+/** A student with something in every store: an account, a profile, evidence, materials, mocks, Teach Me Back, a key. */
+async function seedStudent(withAccount: boolean) {
+  newBrowser();
+  const profileId = newProfileId();
+  const username = `del.${unique()}`;
+  await writeProfileById(profileId, { ...DEFAULT_STUDENT_PROFILE, preferredName: "Zainab", xp: 120 });
+  if (withAccount) {
+    expect(await auth.signUp({ kind: "username", identifier: username, name: "Zainab", password: "harmattan mornings", profileId })).toEqual({ ok: true });
+    expect(await auth.signIn(username, "wrong password here")).toMatchObject({ ok: false }); // a lockout row and a rate-limit row under the name
+  } else {
+    testCookies.set(SESSION, profileId);
+  }
+  await appendEvidence(profileId, [{ k: "lesson", at: "2026-12-01T08:00:00.000Z", sub: "sec.mathematics.algebra.linear-equations" }]);
+  await createMaterial(profileId, { title: "My notes", source: "paste", text: "Photosynthesis ".repeat(20), totalChars: 300, usedChars: 300, truncated: false });
+  await saveMock(profileId, { id: "utme-1", ...MOCK } as Parameters<typeof saveMock>[1]);
+  await saveSsceMock(profileId, { id: "ssce-1", ...MOCK, kind: "objective" } as unknown as Parameters<typeof saveSsceMock>[1]);
+  await saveAttempt(profileId, { id: "sec.mathematics.algebra.linear-equations", answer: "Balance both sides", coverage: 50, savedAt: "2026-12-01T08:00:00.000Z", deadline: "2999-12-31T00:00:00.000Z" } as unknown as TeachBackAttempt);
+  expect(await setTutorKey("sk-test-delete-me")).toBe(true);
+  await usageRepo().add({ day: "2026-12-21", profileId, feature: "tutor", calls: 1, inputTokens: 3000, outputTokens: 300, costMicros: 630 });
+  return { profileId, username };
+}
+
+/** Every file under the data folder, read as text (the db folder is binary and checked by query instead). */
+function dataFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (name === "db") continue;
+    if (statSync(full).isDirectory()) out.push(...dataFiles(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+describe.each(STORE_MODES)("deleteEverything (%s)", (mode) => {
+  useStoreMode(mode);
+  beforeEach(newBrowser);
+
+  it("covers every store, and leaves nothing with the profile's id or sign-in name anywhere", async () => {
+    const keep = await seedStudent(true);
+    const gone = await seedStudent(true);
+    expect((await storesHolding(gone.profileId)).sort()).toEqual(ERASERS.map((e) => e.name).sort());
+
+    const logged = vi.spyOn(console, "info").mockImplementation(() => {});
+    await deleteEverything(gone.profileId);
+    expect(logged).toHaveBeenCalledTimes(1);
+    const line = String(logged.mock.calls[0]?.[0]);
+    expect(line).toMatch(/^\[privacy\] an account and all its data were deleted at \d{4}-/);
+    expect(line).not.toContain(gone.profileId);
+    expect(line).not.toContain(gone.username);
+    logged.mockRestore();
+
+    expect(await storesHolding(gone.profileId)).toEqual([]);
+    expect(await auth.accountForProfile(gone.profileId)).toBeNull();
+    expect(await auth.isTaken("username", gone.username)).toBe(false);
+    // The other student is untouched.
+    expect(await storesHolding(keep.profileId)).toContain("account");
+    expect(await storesHolding(keep.profileId)).toContain("evidence");
+
+    if (mode === "file") {
+      for (const file of dataFiles(process.env.MINDSPARK_DATA_DIR as string)) {
+        const text = readFileSync(file, "utf-8");
+        expect(text.includes(gone.profileId), file).toBe(false);
+        expect(text.includes(gone.username), file).toBe(false);
+      }
+      return;
+    }
+
+    // Database: every table with a profile id, and every sign-in row by name, are checked directly, not through the erasers.
+    const { getDb } = await import("@/lib/server/db/client");
+    const { schema, authLockouts, authRateLimits } = await import("@/lib/server/db/schema");
+    const { count, eq, getTableColumns, getTableName, like } = await import("drizzle-orm");
+    const db = await getDb();
+    for (const table of Object.values(schema)) {
+      const columns = getTableColumns(table) as Record<string, Parameters<typeof eq>[0]>;
+      if (!columns.profileId) continue;
+      const [row] = await db.select({ n: count() }).from(table).where(eq(columns.profileId, gone.profileId));
+      expect(row?.n, getTableName(table)).toBe(0);
+    }
+    // Sessions and credentials have no profile id: none may be left without a user (they go with it, by cascade).
+    const { authAccounts, authSessions, authUsers } = await import("@/lib/server/db/schema");
+    const users = (await db.select({ id: authUsers.id }).from(authUsers)).map((u) => u.id);
+    expect((await db.select({ userId: authSessions.userId }).from(authSessions)).filter((s) => !users.includes(s.userId))).toEqual([]);
+    expect((await db.select({ userId: authAccounts.userId }).from(authAccounts)).filter((a) => !users.includes(a.userId))).toEqual([]);
+    expect(await db.select().from(authLockouts).where(like(authLockouts.key, `%${gone.username}%`))).toEqual([]);
+    expect(await db.select().from(authRateLimits).where(like(authRateLimits.key, `%${gone.username}%`))).toEqual([]);
+    expect(await db.select().from(authLockouts).where(like(authLockouts.key, `%${keep.username}%`))).toHaveLength(1);
+  });
+
+  it("deletes a guest's profile the same way, and running it again is harmless", async () => {
+    const guest = await seedStudent(false);
+    expect(await storesHolding(guest.profileId)).toContain("tutor-key");
+    const logged = vi.spyOn(console, "info").mockImplementation(() => {});
+    await deleteEverything(guest.profileId);
+    await deleteEverything(guest.profileId);
+    expect(String(logged.mock.calls[0]?.[0])).toContain("a guest profile");
+    logged.mockRestore();
+    expect(await storesHolding(guest.profileId)).toEqual([]);
+  });
+
+  it("'Start again' clears every store but keeps the account and today's AI usage (no free allowance reset)", async () => {
+    const student = await seedStudent(true);
+    await eraseLearningData(student.profileId);
+    expect(await storesHolding(student.profileId)).toEqual(["ai-usage", "account"]);
+  });
+
+  it("re-checks the password before a deletion, counting wrong ones towards the lockout", async () => {
+    const student = await seedStudent(true);
+    newBrowser();
+    expect(await auth.signIn(student.username, "harmattan mornings")).toMatchObject({ ok: true });
+    expect(await auth.confirmPassword("not my password")).toBe("mismatch");
+    expect(await auth.confirmPassword("harmattan mornings")).toBe("ok");
+    await auth.signOut();
+    expect(await auth.confirmPassword("harmattan mornings")).toBe("mismatch"); // nobody signed in
+  });
+});

@@ -4,7 +4,8 @@ import { getQuestionById, getSubject } from "@/lib/content/loader";
 import type { AiMarking } from "@/lib/domain/ssce/ai-marking";
 import { cleanAwarded, MAX_ANSWER_CHARS, theoryScore } from "@/lib/domain/ssce/theory";
 import { markTheoryAnswer } from "@/lib/server/ai/theory-marking";
-import { writeProfile } from "@/lib/server/profile/store";
+import { limitLine } from "@/lib/domain/ai-usage/wording";
+import { updateProfile } from "@/lib/server/profile/store";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { applyTheoryAttempt } from "@/lib/server/ssce/record";
 import { logEvidence } from "@/lib/server/evidence/store";
@@ -53,7 +54,8 @@ export async function suggestTheoryMarks(questionId: string, answer: string): Pr
   const problem = checkAnswer(answer);
   if (problem) return { ok: false, message: problem };
   const subject = getSubject(q.subtopicId.split(".").slice(0, 2).join("."))?.name ?? "this subject";
-  const marking = await markTheoryAnswer({ subject, stem: q.stem, guide: q.markingGuide ?? [], answer: answer.trim() });
+  const { marking, limited } = await markTheoryAnswer({ subject, stem: q.stem, guide: q.markingGuide ?? [], answer: answer.trim() });
+  if (!marking && limited) return { ok: false, message: limitLine(limited, "theory") };
   if (!marking) return { ok: false, message: "The online marker did not answer. Mark it yourself against the guide." };
   return { ok: true, marking };
 }
@@ -83,7 +85,7 @@ export async function saveTheoryMarks(
     answer: answer.trim(),
   };
   const trail: EvidenceEvent[] = [];
-  await writeProfile(applyTheoryAttempt(access.profile, q, attempt, todayIso(), trail));
+  await updateProfile((profile) => applyTheoryAttempt(profile, q, attempt, todayIso(), trail));
   await logEvidence(access.profileId, trail);
   const score = theoryScore(attempt);
   return { ok: true, marks: score.marks, outOf: score.outOf };

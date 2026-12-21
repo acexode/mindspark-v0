@@ -50,7 +50,11 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function deriveStruggles(answers: readonly AnswerEvent[], mastery: MasteryMap, since: string, catalogue: MemoryCatalogue): Struggle[] {
   const bySub = new Map<string, AnswerEvent[]>();
-  for (const answer of answers) bySub.set(answer.sub, [...(bySub.get(answer.sub) ?? []), answer]);
+  for (const answer of answers) {
+    const list = bySub.get(answer.sub);
+    if (list) list.push(answer);
+    else bySub.set(answer.sub, [answer]);
+  }
 
   const found: Array<Struggle & { last: string }> = [];
   for (const [subtopicId, list] of bySub) {

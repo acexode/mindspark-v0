@@ -28,7 +28,15 @@ export function deriveHelped(events: readonly EvidenceEvent[], catalogue: Memory
     if (event.k !== "tutor" || !event.sub || !isStrategy(event.mode)) return;
     const sub = event.sub;
     const until = new Date(Date.parse(event.at) + HELPED_WITHIN_MS).toISOString();
-    const worked = events.slice(index + 1).some((e) => e.k === "answer" && e.sub === sub && e.ok && e.at <= until);
+    // Events are oldest first, so the search stops at the first one past the two hours.
+    let worked = false;
+    for (let i = index + 1; i < events.length && events[i]!.at <= until; i++) {
+      const e = events[i]!;
+      if (e.k === "answer" && e.sub === sub && e.ok) {
+        worked = true;
+        break;
+      }
+    }
     if (!worked) return;
     const name = catalogue.subtopicName(sub);
     if (!name) return;

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import type { PublicMaterialQuestion } from "@/lib/domain/materials/questions";
 import type { MaterialEvent, MaterialTask } from "@/lib/server/ai/materials";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 
 export interface RunState {
   status: "idle" | "running" | "done" | "error";
@@ -14,6 +15,8 @@ export interface RunState {
   notes: string[];
   infos: string[];
   error?: string;
+  /** Today's allowance left the online model out (said once, instead of an error). */
+  limited?: LimitKind;
   /** Which part of the material is being worked on. */
   part?: { index: number; total: number };
   /** Set when the material is longer than one run reads. */
@@ -53,9 +56,12 @@ export function useMaterialRun(materialId: string, initial: Initial) {
         case "note":
           return { ...s, notes: s.notes.includes(event.text) ? s.notes : [...s.notes, event.text] };
         case "error":
-          return { ...s, status: "error", error: event.message };
+          // After a limit, the run only tried the laptop model; its failure is not news. The limit notice says enough.
+          return s.limited ? { ...s, status: "done", notes: [] } : { ...s, status: "error", error: event.message };
+        case "limit":
+          return { ...s, limited: event.kind };
         case "done":
-          return { ...s, status: s.status === "error" ? "error" : "done", part: undefined };
+          return { ...s, status: s.status === "error" ? "error" : "done", part: undefined, notes: s.limited ? [] : s.notes };
       }
     });
   }, []);

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { askPrompt, MAX_QUESTION_CHARS, relevantExcerpt } from "@/lib/domain/materials/chat";
 import { answerQuestion } from "@/lib/server/ai/material-chat";
+import { limitLine } from "@/lib/domain/ai-usage/wording";
 import { providersOnlineFirst, studyLabAccess } from "@/lib/server/materials/access";
 import { appendChat, getMaterial } from "@/lib/server/materials/store";
 
@@ -23,7 +24,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const history = material.chat ?? [];
   const { question } = parsed.data;
   const prompt = askPrompt({ title: material.title, material: relevantExcerpt(material.text, question, history), question, history });
-  const { providers } = await providersOnlineFirst();
+  const { providers, limited } = await providersOnlineFirst("material-chat");
+  if (limited && providers.length === 0) return NextResponse.json({ error: limitLine(limited, "study-lab"), limit: limited }, { status: 429 });
   const encoder = new TextEncoder();
   const profileId = access.profileId;
 
@@ -45,7 +47,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         console.warn("[study-lab] ask failed", error instanceof Error ? error.message : error);
       }
       if (!answer.trim()) {
-        send("Sorry, I could not answer that just now. Check that a model is available, then try again.");
+        send(limited ? limitLine(limited, "study-lab") : "Sorry, I could not answer that just now. Check that a model is available, then try again.");
       } else {
         await appendChat(profileId, id, [
           { role: "student", text: question },

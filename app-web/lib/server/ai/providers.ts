@@ -12,6 +12,11 @@ export interface TutorProvider {
   modelId: string;
   model: LanguageModelV1;
   timeoutMs: number;
+  /**
+   * Who pays: "operator" is the app's own key (metered and limited, lib/server/ai/usage), "student" a key the student
+   * saved, "local" the model on this machine. Absent on test fakes, which are never metered.
+   */
+  billing?: "operator" | "student" | "local";
 }
 
 export const DEFAULT_OLLAMA_MODEL = "llama3.2:3b";
@@ -47,6 +52,7 @@ export function tutorProviders(env: Record<string, string | undefined> = process
       // Ollama ignores the key; the SDK just requires one.
       model: createOpenAI({ baseURL: `${baseUrl}/v1`, apiKey: "ollama" })(env.OLLAMA_MODEL ?? DEFAULT_OLLAMA_MODEL),
       timeoutMs: Number(env.OLLAMA_TIMEOUT_MS) || 60_000,
+      billing: "local",
     },
   };
 
@@ -60,6 +66,7 @@ export function tutorProviders(env: Record<string, string | undefined> = process
       modelId: cloudModel,
       model: createOpenAI({ baseURL: cloudBase.replace(/\/+$/, ""), apiKey: cloudKey })(cloudModel),
       timeoutMs: Number(env.CLOUD_AI_TIMEOUT_MS) || 25_000,
+      billing: studentCloudKey ? "student" : "operator",
     };
   }
 
@@ -67,8 +74,10 @@ export function tutorProviders(env: Record<string, string | undefined> = process
     available.ai = {
       name: "ai",
       modelId: env.OPENAI_TUTOR_MODEL ?? "gpt-4o-mini",
-      model: createOpenAI({ apiKey: env.OPENAI_API_KEY })(env.OPENAI_TUTOR_MODEL ?? "gpt-4o-mini"),
+      // "strict" asks OpenAI to report token usage on streamed replies too, which the usage meter needs.
+      model: createOpenAI({ apiKey: env.OPENAI_API_KEY, compatibility: "strict" })(env.OPENAI_TUTOR_MODEL ?? "gpt-4o-mini"),
       timeoutMs: 30_000,
+      billing: "operator",
     };
   }
 

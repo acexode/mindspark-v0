@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { ArrowSquareIn, ClockCounterClockwise, DownloadSimple, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowSquareIn, ClockCounterClockwise, DownloadSimple, ShieldCheck, Trash } from "@phosphor-icons/react";
 import type { ImportRecord } from "@/lib/domain/student/types";
 import { FILE_EXTENSION } from "@/lib/domain/portable/format";
 import { ExportDialog } from "./export-dialog";
@@ -92,8 +92,27 @@ export function YourDataCard({ signedIn, hasProfile, imports }: Props) {
         </div>
       </div>
 
+      <div className="your-data__rows your-data__rows--danger">
+        <div className="your-data__row">
+          <span className="your-data__icon your-data__icon--danger" aria-hidden>
+            <Trash size={22} weight="duotone" />
+          </span>
+          <div className="your-data__text">
+            <h3>{signedIn ? "Delete my account" : "Delete my progress"}</h3>
+            <p className="text-sm text-secondary">
+              {signedIn
+                ? "Removes your account and everything in it from Mindspark. You'll be offered a download first."
+                : "Removes everything Mindspark keeps for this device. You'll be offered a download first."}
+            </p>
+          </div>
+          <Link href="/profile/delete" className="btn btn--secondary btn--sm your-data__delete">
+            Delete…
+          </Link>
+        </div>
+      </div>
+
       <p className="text-xs text-muted your-data__note">
-        <ShieldCheck size={14} aria-hidden /> Never in the file: your password or your tutor key.
+        <ShieldCheck size={14} aria-hidden /> Never in the file: your password or your tutor key. <Link href="/privacy">How we look after your data</Link>
       </p>
 
       <input

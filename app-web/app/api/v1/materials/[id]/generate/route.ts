@@ -27,7 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (task !== "topic" && !material.text.trim()) return NextResponse.json({ error: "Write the study guide first." }, { status: 409 });
 
   // The online model goes first when there is one: it writes better, and a laptop with no local model never has to fail first.
-  const { providers } = await providersOnlineFirst();
+  const { providers, limited } = await providersOnlineFirst(task === "topic" ? "topic-guide" : "study-lab");
   const reference = task === "topic" && material.topic ? curriculumReference(material.topic.topic) : null;
   const encoder = new TextEncoder();
   const profileId = access.profileId;
@@ -44,6 +44,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         }
       };
       try {
+        if (limited) emit({ type: "limit", kind: limited });
+        // Nothing left to ask: what the student already has stays, and nothing is overwritten.
+        if (limited && providers.length === 0) {
+          emit({ type: "done", source: null });
+          return;
+        }
         if (reference) emit({ type: "info", text: `Built from your course content: ${reference.from}.` });
         const result = await runMaterialTask({ title: material.title, text: material.text, topic: material.topic, reference: reference?.text, task, providers, emit });
         if (result.explanation !== undefined || result.questions !== undefined || result.guide !== undefined) await saveOutputs(profileId, id, result);

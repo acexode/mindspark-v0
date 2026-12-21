@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import type { TutorContext } from "@/lib/domain/tutor/fallback";
+
+const scratchDir = () => mkdtempSync(path.join(tmpdir(), "mindspark-tutor-"));
 
 vi.mock("server-only", () => ({}));
 const { generateTutorTurn, streamTutorTurn } = await import("./tutor");
@@ -182,6 +187,7 @@ describe("tutor notes when a later model answers", () => {
 
   it("does not tell the student the laptop model is missing when the online model answered (generate)", async () => {
     vi.stubEnv("OPENAI_API_KEY", "sk-test-not-real");
+    vi.stubEnv("MINDSPARK_DATA_DIR", scratchDir()); // the operator's model is metered: keep its usage out of .dev-data
     stubLaptopDownOnlineUp();
     const reply = await generateTutorTurn(hosted);
     vi.unstubAllEnvs();
@@ -192,12 +198,14 @@ describe("tutor notes when a later model answers", () => {
 
   it("does not tell the student the laptop model is missing when the online model answered (stream)", async () => {
     vi.stubEnv("OPENAI_API_KEY", "sk-test-not-real");
+    vi.stubEnv("MINDSPARK_DATA_DIR", scratchDir()); // the operator's model is metered: keep its usage out of .dev-data
     stubLaptopDownOnlineUp();
     const result = await streamTutorTurn(hosted);
+    const text = await readAll(result.stream); // usage is recorded when the stream ends, so read it first
     vi.unstubAllEnvs();
 
     expect(result.source).toBe("ai");
-    expect(await readAll(result.stream)).toContain("Online answer.");
+    expect(text).toContain("Online answer.");
     expect(result.note).toBeUndefined();
   });
 });

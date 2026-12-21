@@ -2,7 +2,12 @@ import "server-only";
 import { generateText } from "ai";
 import type { TutorContext } from "@/lib/domain/tutor/fallback";
 import { buildFollowUpMessages, buildSuggestionMessages, parseSuggestions, suggestionKey } from "@/lib/domain/tutor/suggestions";
-import { tutorProviders } from "./providers";
+import { tutorProviders, type ProviderName } from "./providers";
+import { levelOf } from "./tutor-shared";
+import { meter } from "./usage/meter";
+import { readSharedReply, saveSharedReply, sharedReplyKey } from "./usage/reply-cache";
+
+const SUGGESTIONS_VERSION = "suggestions-v1";
 
 const cache = new Map<string, string[]>();
 /** Follow-ups written during chats; also trusted, so tapping one never trips the scope check. */
@@ -33,10 +38,19 @@ export async function suggestQuestions(context: TutorContext): Promise<string[]>
   if (running) return running;
 
   const job = (async () => {
-    const questions = await generate(buildSuggestionMessages(context), context.studentCloudKey, context.studentCloudModel);
+    // Written from the lesson alone, so they are the same for every student: shared across servers and restarts.
+    const messages = buildSuggestionMessages(context);
+    const sharedKey = sharedReplyKey("tutor-suggestions", messages);
+    const shared = await readSharedReply(sharedKey);
+    const written = shared ? { questions: parseSuggestions(shared.reply), source: null } : await generate(messages, context);
+    const { questions } = written;
     if (questions.length >= 1) {
       if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
       cache.set(key, questions);
+      // The laptop model's questions are kept on this server only; online ones are shared.
+      if (written.source && written.source !== "ollama") {
+        saveSharedReply({ key: sharedKey, feature: "tutor-suggestions", promptVersion: SUGGESTIONS_VERSION, source: written.source, reply: questions.join("\n") });
+      }
     }
     return questions;
   })().finally(() => inflight.delete(key));
@@ -47,7 +61,7 @@ export async function suggestQuestions(context: TutorContext): Promise<string[]>
 
 async function suggestFollowUps(context: TutorContext): Promise<string[]> {
   const asked = new Set((context.history ?? []).filter((t) => t.role === "student").map((t) => t.text.trim().toLowerCase()));
-  const questions = (await generate(buildFollowUpMessages(context, context.history ?? []), context.studentCloudKey, context.studentCloudModel)).filter((q) => !asked.has(q.toLowerCase()));
+  const questions = (await generate(buildFollowUpMessages(context, context.history ?? []), context)).questions.filter((q) => !asked.has(q.toLowerCase()));
   if (questions.length > 0) {
     const key = suggestionKey(context);
     const set = followUps.get(key) ?? new Set<string>();
@@ -59,9 +73,11 @@ async function suggestFollowUps(context: TutorContext): Promise<string[]> {
   return questions;
 }
 
-async function generate({ system, prompt }: { system: string; prompt: string }, studentCloudKey?: string, studentCloudModel?: string): Promise<string[]> {
+async function generate({ system, prompt }: { system: string; prompt: string }, context: TutorContext): Promise<{ questions: string[]; source: ProviderName | null }> {
   {
-    for (const provider of tutorProviders(process.env, studentCloudKey, studentCloudModel)) {
+    // Over a limit the generic chips are shown instead, which is the same as no model answering.
+    const { providers } = await meter("tutor-suggestions", tutorProviders(process.env, context.studentCloudKey, context.studentCloudModel), { level: levelOf(context) });
+    for (const provider of providers) {
       try {
         const { text } = await generateText({
           model: provider.model,
@@ -73,11 +89,11 @@ async function generate({ system, prompt }: { system: string; prompt: string }, 
           abortSignal: AbortSignal.timeout(Math.max(provider.timeoutMs, GENERATE_TIMEOUT_MS)),
         });
         const questions = parseSuggestions(text);
-        if (questions.length >= 1) return questions;
+        if (questions.length >= 1) return { questions, source: provider.name };
       } catch {
         // Try the next provider.
       }
     }
-    return [];
+    return { questions: [], source: null };
   }
 }

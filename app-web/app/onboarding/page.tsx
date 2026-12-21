@@ -3,6 +3,7 @@ import { getProgrammes, getSubjects } from "@/lib/content/loader";
 import { OnboardingWizard } from "@/features/onboarding/components/onboarding-wizard";
 import { toSelectableSubjects } from "@/features/onboarding/lib/selectable-subjects";
 import { readProfile } from "@/lib/server/profile/store";
+import { currentAccount } from "@/lib/server/auth";
 
 export const metadata = { title: "Set up your learning — Mindspark" };
 
@@ -28,6 +29,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         name: profile?.preferredName ?? "",
         level: profile?.educationLevel ?? "secondary",
         isGuest: !profile,
+        // Bringing a progress file needs an account, so the offer is made only to signed-in students.
+        signedIn: Boolean(await currentAccount()),
       }}
     />
   );

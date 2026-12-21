@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync } from "node:fs";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { dbTarget, migrationsDir, type DbTarget } from "./config";
@@ -55,7 +56,40 @@ export function openDb(target: DbTarget = dbTarget()): Promise<DbHandle> {
 const globalKey = Symbol.for("mindspark.db");
 type GlobalWithDb = typeof globalThis & { [globalKey]?: Promise<DbHandle> };
 
+/**
+ * The transaction a piece of work runs in, if any (see `inTransaction`). Kept on globalThis like the handle, so a dev
+ * reload cannot leave two scopes that disagree.
+ */
+const scopeKey = Symbol.for("mindspark.db.tx");
+type GlobalWithScope = typeof globalThis & { [scopeKey]?: AsyncLocalStorage<Db> };
+function txScope(): AsyncLocalStorage<Db> {
+  const holder = globalThis as GlobalWithScope;
+  holder[scopeKey] ??= new AsyncLocalStorage<Db>();
+  return holder[scopeKey];
+}
+
+/**
+ * The database for this piece of work: inside `inTransaction`, the open transaction (so every store a restore or a
+ * locked update touches joins it, and PGlite, which runs one transaction at a time, never waits on itself);
+ * otherwise the process's shared handle.
+ */
 export function getDb(): Promise<Db> {
+  const tx = txScope().getStore();
+  if (tx) return Promise.resolve(tx);
+  return sharedDb();
+}
+
+/**
+ * Runs `fn` in one database transaction: every store call inside it (they all go through `getDb`) commits together or
+ * not at all. Nested calls become savepoints of the outer transaction. Everything `fn` starts must be awaited inside
+ * it; work left running after it returns would find the transaction closed.
+ */
+export async function inTransaction<T>(fn: () => Promise<T>): Promise<T> {
+  const db = await getDb();
+  return db.transaction((tx) => txScope().run(tx as unknown as Db, fn));
+}
+
+function sharedDb(): Promise<Db> {
   const holder = globalThis as GlobalWithDb;
   if (!holder[globalKey]) {
     holder[globalKey] = openDb().catch((error: unknown) => {

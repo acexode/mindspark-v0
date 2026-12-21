@@ -11,8 +11,24 @@ export interface ParsedLog {
   corrupt: number[];
 }
 
-/** Reads a whole log. Blank lines are ignored; a line that is not JSON or not a known event is skipped and listed. */
-export function parseLog(text: string): ParsedLog {
+/**
+ * Whether a parsed line could match the query's time and kinds, checked before the (much slower) schema check, so
+ * a read of the last few months does not validate years of events. Anything odd is let through to the schema.
+ */
+function mayMatch(value: unknown, since: string | undefined, kinds: ReadonlySet<string> | null): boolean {
+  if (!value || typeof value !== "object") return true;
+  const { at, k } = value as { at?: unknown; k?: unknown };
+  if (since !== undefined && typeof at === "string" && at < since) return false;
+  if (kinds !== null && typeof k === "string" && !kinds.has(k)) return false;
+  return true;
+}
+
+/**
+ * Reads a whole log. Blank lines are ignored; a line that is not JSON or not a known event is skipped and listed.
+ * With a query, lines plainly outside its time or kinds are dropped before validation (still call `filterEvents`).
+ */
+export function parseLog(text: string, query: Pick<EvidenceQuery, "since" | "kinds"> = {}): ParsedLog {
+  const kinds = query.kinds ? new Set<string>(query.kinds) : null;
   const events: EvidenceEvent[] = [];
   const corrupt: number[] = [];
   text.split("\n").forEach((raw, index) => {
@@ -25,6 +41,7 @@ export function parseLog(text: string): ParsedLog {
       corrupt.push(index + 1);
       return;
     }
+    if (!mayMatch(value, query.since, kinds)) return;
     const parsed = evidenceEventSchema.safeParse(value);
     if (parsed.success) events.push(parsed.data);
     else corrupt.push(index + 1);

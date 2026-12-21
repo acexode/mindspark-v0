@@ -10,7 +10,7 @@ import { localDate, recordActivity } from "@/lib/domain/student/activity";
 import { answerEvent } from "@/lib/domain/evidence/log";
 import { confidenceFeedback, parseConfidence } from "@/lib/domain/confidence/confidence";
 import { logEvidence } from "@/lib/server/evidence/store";
-import { currentSessionId, readProfileOrDefault, writeProfile } from "@/lib/server/profile/store";
+import { currentSessionId, readProfileOrDefault, updateProfile } from "@/lib/server/profile/store";
 
 export interface AnswerResult {
   correct: boolean;
@@ -62,10 +62,9 @@ export async function submitAnswer(
   if (!question) return { error: "Question not found" };
 
   const grade = gradeAnswer(question, answer);
-  const profile = await readProfileOrDefault();
-  const currentRecord = getRecord(profile.mastery, question.subtopicId);
 
   if (grade.requiresManualReview) {
+    const currentRecord = getRecord((await readProfileOrDefault()).mastery, question.subtopicId);
     return {
       correct: false,
       pendingReview: true,
@@ -80,26 +79,29 @@ export async function submitAnswer(
     };
   }
 
-  const update = applyEvidence(currentRecord, {
-    subtopicId: question.subtopicId,
-    correct: grade.correct,
-    difficulty: question.difficulty,
-    attempts: context.attempts ?? 1,
-    hintsUsed: context.hintsUsed ?? 0,
-    confidence: confidence.value,
-  });
-
-  const today = localDate();
-  const notebook = recordInNotebook(profile.mistakes, question.id, grade.correct, today, confidence.value);
-
-  await writeProfile({
-    ...profile,
-    mistakes: notebook.notebook,
-    xp: profile.xp + update.xpAwarded,
-    mastery: { ...profile.mastery, [question.subtopicId]: update.record },
-    answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
-    activity: recordActivity(profile.activity, today, { answered: { correct: grade.correct } }),
-    lastActiveDate: new Date().toISOString().slice(0, 10),
+  // Read, change and write the profile as one unit, so two answers arriving together both count.
+  let update!: ReturnType<typeof applyEvidence>;
+  let notebook!: ReturnType<typeof recordInNotebook>;
+  await updateProfile((profile) => {
+    update = applyEvidence(getRecord(profile.mastery, question.subtopicId), {
+      subtopicId: question.subtopicId,
+      correct: grade.correct,
+      difficulty: question.difficulty,
+      attempts: context.attempts ?? 1,
+      hintsUsed: context.hintsUsed ?? 0,
+      confidence: confidence.value,
+    });
+    const today = localDate();
+    notebook = recordInNotebook(profile.mistakes, question.id, grade.correct, today, confidence.value);
+    return {
+      ...profile,
+      mistakes: notebook.notebook,
+      xp: profile.xp + update.xpAwarded,
+      mastery: { ...profile.mastery, [question.subtopicId]: update.record },
+      answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
+      activity: recordActivity(profile.activity, today, { answered: { correct: grade.correct } }),
+      lastActiveDate: new Date().toISOString().slice(0, 10),
+    };
   });
   await logEvidence(await currentSessionId(), [
     answerEvent({

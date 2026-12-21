@@ -10,7 +10,8 @@ import { buildSpec, lessonText } from "./spec";
  * The six pilot lessons, checked against answers a student might really write: a good explanation should score
  * well with no errors flagged, a thin one should not, and the classic mistakes should be caught.
  */
-const TOPICS = path.join(process.cwd(), "content", "subjects", "mathematics", "topics");
+const SUBJECTS = path.join(process.cwd(), "content", "subjects");
+const TOPICS = path.join(SUBJECTS, "mathematics", "topics");
 
 function spec(file: string) {
   const lesson = lessonSchema.parse(JSON.parse(readFileSync(path.join(TOPICS, `${file}.lesson.json`), "utf8")));
@@ -84,7 +85,7 @@ describe.each(CASES)("pilot teach-back: $file", ({ file, good, thin, wrong }) =>
 });
 
 /**
- * Every lesson that has a `teachBack` block, whoever wrote it: its own key points, read back as an answer, must
+ * Every lesson in every subject that has a `teachBack` block, whoever wrote it: its own key points, read back as an answer, must
  * score 100% on the quick check and flag none of its own common errors, and no error may fire on the lesson's
  * own wording (a student quoting the lesson must never be told they are wrong).
  */
@@ -98,11 +99,11 @@ function lessonFiles(dir: string): string[] {
   return out;
 }
 
-const WRITTEN = lessonFiles(TOPICS)
+const WRITTEN = lessonFiles(SUBJECTS)
   .map((file) => ({ file, lesson: lessonSchema.parse(JSON.parse(readFileSync(file, "utf8"))) }))
   .filter(({ lesson }) => lesson.teachBack);
 
-describe.each(WRITTEN.map(({ file, lesson }) => ({ name: path.relative(TOPICS, file), lesson })))("teach-back key points: $name", ({ lesson }) => {
+describe.each(WRITTEN.map(({ file, lesson }) => ({ name: path.relative(SUBJECTS, file), lesson })))("teach-back key points: $name", ({ lesson }) => {
   const built = buildSpec({ id: lesson.subtopicId, name: lesson.title, objectives: [] }, lesson, "a JSS1 student", false)!;
 
   it("reads its own key points back at 100% with no error flagged", () => {

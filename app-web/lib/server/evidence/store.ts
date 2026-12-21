@@ -7,6 +7,7 @@ import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
 import { createDbEvidenceStore } from "./db-store";
+import type { ProfileEraser } from "@/lib/server/erasure/types";
 
 /**
  * The learning evidence log: append-only, one JSON line per event, one file per profile under
@@ -32,10 +33,10 @@ function fileFor(profileId: string): string {
   return path.join(dataDir(), `${profileId}.jsonl`);
 }
 
-function readFile(profileId: string): EvidenceEvent[] {
+function readFile(profileId: string, query: EvidenceQuery = {}): EvidenceEvent[] {
   const file = fileFor(profileId);
   if (!existsSync(file)) return [];
-  const { events, corrupt } = parseLog(readFileSync(file, "utf-8"));
+  const { events, corrupt } = parseLog(readFileSync(file, "utf-8"), query);
   if (corrupt.length > 0) {
     // Line numbers only: never the content, which may be half an event.
     console.warn(`[evidence] skipped ${corrupt.length} unreadable line(s) in one log (lines ${corrupt.slice(0, 5).join(", ")}${corrupt.length > 5 ? ", ..." : ""})`);
@@ -79,7 +80,7 @@ export function createFileEvidenceStore({ compactAtBytes = COMPACT_AT_BYTES, now
       compactIfLarge(profileId, file);
     },
     read(profileId, query) {
-      return filterEvents(readFile(profileId), query);
+      return filterEvents(readFile(profileId, query), query);
     },
     clear(profileId) {
       lastAttemptBytes.delete(profileId);
@@ -116,6 +117,15 @@ export async function readEvidence(profileId: string, query: EvidenceQuery = {})
 }
 
 /** A student who resets their profile must not leave their history behind. */
+/** The learning evidence log's part in deleting a student (lib/server/erasure). */
+export const evidenceEraser: ProfileEraser = {
+  name: "evidence",
+  holdsWhat: "the learning evidence log: every answer, lesson, exam and tutor turn, with times",
+  tables: ["evidence_events"],
+  erase: (profileId) => clearEvidenceFor(profileId),
+  holds: async (profileId) => (await readEvidence(profileId)).length > 0,
+};
+
 export async function clearEvidenceFor(profileId: string): Promise<void> {
   await current().clear(profileId);
 }

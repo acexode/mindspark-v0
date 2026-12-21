@@ -919,7 +919,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [x] **Teach Me Back key points beyond the six pilots: partly done** (`round4/keypoints`). All 63 secondary Mathematics lessons now have `teachBack` key points. The other subjects are listed under "From round 4" below.
 - [x] **Teach Me Back end-to-end test.** Done on `round4/portable`: `tests/e2e/teach-back-journey.spec.ts`; the e2e server now runs with no model keys. A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
 - [x] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built. Done in `round4/memory`: missed key points are a "Still to explain" fact in memory and in the tutor's summary; `/report` shows lessons explained, badges and the best three in student and parent wording.
-- [ ] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4).
+- [x] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4). Done in `round5/scale`: every change to a mock session goes through `updateMockWith`, a transaction with `SELECT … FOR UPDATE` on the session row in db mode (the in-process lock stays for file mode); `npm run db:smoke` checks it across pool connections on Neon.
 - [x] **Slow sign-in test.** Done on `round4/portable`: `auth-modes.test.ts` and `tests/integration/auth-journey.test.ts` (which also timed out once in a full run) allow 30 s per test; scrypt keeps its production cost. One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
 - [x] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched. *Done in `round4/coach`: `use-exam-recording.ts` (232 lines now).*
 
@@ -932,9 +932,9 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 - [ ] **Merge an import into an account that has progress.** Today an import is refused unless the account has no learning progress. Merging needs the sync work (6.1 C): events with a device id and sequence number, a union of the logs, and mastery recomputed from evidence (the log has no difficulty or hint counts yet, so mastery cannot be rebuilt from it alone).
 - [ ] **Signed exports.** A `.mindspark` file is checked (checksum, schema, limits) but not signed, so a student can edit their own file before importing it (see the forged-file note in `lib/server/portable/service.ts`). When files move between a school hub and the hosted app, sign them with the hub's key (Ed25519, as planned for content packs) and show unsigned imports as such to teachers.
-- [ ] **Import from onboarding.** A student moving online goes through sign-up and the six-step wizard before reaching Profile. Offer "I have a progress file" on the first onboarding step so they can skip the wizard.
-- [ ] **Delete my data.** The Data Protection Act also asks for erasure on request. "Start again" (`resetProfile`) clears every store for the profile but leaves the account; add a delete-account path (and a parent's request route) before hosting.
-- [ ] **Import is not one transaction.** The restore writes several stores and the profile last, and clears the others if anything fails. In database mode it could be one transaction once the stores accept a transaction handle.
+- [x] **Import from onboarding.** *Done in `round5/privacy`: signed-in students see "I have a progress file" on step 1 (`features/onboarding/components/import-entry.tsx`, the same import dialog); a successful import goes straight to Home.* A student moving online goes through sign-up and the six-step wizard before reaching Profile. Offer "I have a progress file" on the first onboarding step so they can skip the wizard.
+- [x] **Delete my data.** *Done in `round5/privacy`: Profile → Your data → Delete my account (download offered, password re-checked, then `/account-deleted`); `deleteEverything` in `lib/server/erasure/` covers every store in both modes, guarded by `tests/guards/erasure-coverage.test.ts`; a parent's route is described on `/privacy` (`MINDSPARK_PRIVACY_CONTACT`).* The Data Protection Act also asks for erasure on request. "Start again" (`resetProfile`) clears every store for the profile but leaves the account; add a delete-account path (and a parent's request route) before hosting.
+- [x] **Import is not one transaction.** The restore writes several stores and the profile last, and clears the others if anything fails. In database mode it could be one transaction once the stores accept a transaction handle. Done in `round5/scale`: `inTransaction()` (db client) makes every store's `getDb()` join one transaction; the account is re-checked empty under an advisory lock, so two imports sent together cannot both land. File mode keeps the clean-up.
 
 ### From round 4: learning memory (`round4/memory`)
 
@@ -942,7 +942,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Memory reads the misconception check's statuses.** 3.2's suspected/confirmed/resolved state machine is not built yet, so memory remembers a mistake pattern after it shows up on two different questions in 30 days (straight from the evidence log). It already honours `misconception` events, so once 3.2 writes them nothing else needs to change. The report's "Patterns we're working on" line waits for 3.2.
 - [ ] **Welcome-back question for university courses.** The card only offers a question when the subtopic has a published multiple-choice or true/false bank question; most undergraduate units have none, so the card shows without one.
 - [ ] **Learning memory end-to-end test.** A Playwright journey: seed evidence, see the Home card, remove a fact, forget everything. It was checked by hand-run scripts this round.
-- [ ] **Memory read cost.** Home, Profile and every tutor turn read up to 180 days of the evidence log. Fine at today's sizes; cache per request or keep a small derived summary if a busy student's log makes these pages slow.
+- [x] **Memory read cost.** Home, Profile and every tutor turn read up to 180 days of the evidence log. Fine at today's sizes; cache per request or keep a small derived summary if a busy student's log makes these pages slow. Done in `round5/scale`: on a 20,000-event log, about 2.2 s (file) and 1.4 s (db) down to about 70 ms and 80 ms. The cost was deriving memory (a new `Intl.DateTimeFormat` per event, two quadratic loops), not the read; the file log also skips old lines before validating. Measure with `npm run bench:evidence`. No per-request cache: each page reads memory once.
 
 ### From round 4: exam coach (`round4/coach`)
 
@@ -951,5 +951,28 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 ### From round 4: integration review
 
-- [ ] **Tutor replies: markdown lists and headings.** `MathText` renders bold, italics, code and maths, but a model's `- ` and `1. ` lists and `###` headings show as plain text. Render them in tutor replies (not in lesson content, which has its own blocks).
+- [x] **Tutor replies: markdown lists and headings.** `MathText` renders bold, italics, code and maths, but a model's `- ` and `1. ` lists and `###` headings show as plain text. Render them in tutor replies (not in lesson content, which has its own blocks). *Done in `round5/ailimits`: `features/tutor/components/tutor-reply.tsx` on `lib/domain/tutor/reply-blocks.ts`; every piece still goes through `MathText`.*
 - [ ] **Emoji in tutor replies.** The secondary tutor tone (`lib/domain/tutor/prompt.ts`) allows "an occasional emoji"; the rest of the app uses none. Decide whether to keep it.
+
+### From round 5: scale (`round5/scale`)
+
+- [ ] **Tutor suggestions trusted on every server.** `isSuggestedQuestion` remembers suggestions in the process that wrote them; with several servers a tapped suggestion may get the scope check (one extra model call). Sign suggestions (HMAC with a server secret) or keep them in the database if that cost shows up.
+- [ ] **Starting a mock twice at once** on two servers can leave an unused second session (it expires unmarked). A partial unique index or an advisory lock in `startMock`/`startSsceMock` would stop it.
+- [ ] **Run `npm run db:smoke` on a Neon branch.** Built and run against PGlite only (no network database on the laptop); the cross-connection test of the row lock needs real Postgres (`docs/hosting-checklist.md` §5).
+
+### From round 5: privacy (`round5/privacy`)
+
+- [ ] **Legal review of the privacy notice and the consent wording** before the first school signs up (`docs/hosting-checklist.md` §7). Set `legalReview` to `done` in `content/legal/privacy-notice.json` afterwards.
+- [ ] **Parent requests without the student.** Today a parent writes to `MINDSPARK_PRIVACY_CONTACT` and the operator acts by hand. Once the parent portal exists, let a linked parent download or delete a child's data from there, with the same `deleteEverything`.
+- [ ] **Consent is not in the export file.** The `.mindspark` file leaves out `consent` (the importing account keeps its own). Fine for now; revisit if a hub-to-hosted move needs to carry it.
+- [ ] **Deletion is not one transaction.** Each store is erased in turn and the account last, so a failure leaves a way back in and a second run finishes. Make it one transaction once the stores accept a transaction handle (same item as the import).
+
+### From round 5: AI limits (`round5/ailimits`)
+
+- [ ] **Usage under-counts a cancelled stream.** The meter records a streamed call when the provider's finish part arrives; a reply the student stops, or one the tutor aborts after a stall, is not recorded. Count the characters streamed so far on cancel too (the SDK's transform has no cancel hook; wrap the response stream instead).
+- [ ] **The global ceiling is per process for 30 seconds.** Each app server re-reads the day's spend every 30 s, so several servers can pass the ceiling by that much. If spend gets close to budget, keep the day's total in one row updated in the same statement as the usage row.
+- [ ] **Keep or trim `ai_usage`.** Rows are kept forever in the database (the file store keeps 62 days). Decide a retention (for example 13 months for budgeting) and add a prune to `npm run ai:usage -- --prune` or a scheduled job.
+- [ ] **More shared replies.** Only the fixed first-turn chips and the lesson starter questions are cached. Candidates that are also the same for everyone: a tap on a model-written starter question (server-written text, but cached only in memory today), sticky notes from a highlight (lesson passage plus the highlighted words). Each needs the same check that nothing of the student's is in the prompt.
+- [ ] **An operator page.** `npm run ai:usage` is the only view; a small admin page (today, 7 days, top profiles, ceiling status) needs admin accounts first.
+- [ ] **Show the allowance before it runs out.** Students only learn of the limit when they meet it. A quiet "about 5 tutor replies left today" in the tutor once 80% is used may be kinder; decide after watching real use.
+

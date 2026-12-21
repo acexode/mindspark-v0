@@ -56,6 +56,11 @@ export interface TutorContext {
   subtopicId?: string;
   /** The learning-memory summary (`memoryPrompt`), built by code from the student's own work. Empty or absent: none. */
   memory?: string;
+  /**
+   * Server-only: the prompt holds nothing about this student (a fixed chip on a first turn, memory left out), so one
+   * reply may be cached and shared with everyone who asks the same (`isSharedReplyTurn`).
+   */
+  sharedReply?: boolean;
   /** Server-only: the student's own online-model key. Never put in a prompt or a response. */
   studentCloudKey?: string;
   /** Server-only: the model chosen for that key from what the provider says it can use. */
