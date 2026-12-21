@@ -81,6 +81,8 @@ export const profileSchema = z.object({
   // Added in format version 2. Checked strictly: the GPA and results pages read them as they are.
   academics: academicsSchema.optional(),
   termResults: termResultsSchema.optional(),
+  // Added in format version 3: the virtual lab's experiments in progress and finished attempts.
+  labs: block.optional(),
 });
 
 /**

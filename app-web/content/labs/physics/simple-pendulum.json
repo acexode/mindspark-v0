@@ -1,0 +1,133 @@
+{
+  "id": "sec.physics.lab.simple-pendulum",
+  "subjectId": "sec.physics",
+  "title": "The simple pendulum",
+  "summary": "Time a pendulum at five or more lengths, plot T² against l, and find g from the gradient.",
+  "examinedBy": ["WAEC", "NECO"],
+  "minutes": 25,
+  "subtopicIds": [
+    "sec.physics.circular-motion-and-gravitation.simple-harmonic-motion",
+    "sec.physics.measurement.errors-and-precision"
+  ],
+  "objective": "To determine the acceleration due to gravity, $g$, using a simple pendulum.",
+  "apparatus": [
+    "Retort stand and clamp",
+    "Split cork to grip the thread",
+    "Pendulum bob on a light, inextensible thread",
+    "Metre rule",
+    "Stopwatch",
+    "Protractor"
+  ],
+  "method": [
+    "Clamp the thread in the split cork so that the length $l$, from the point of suspension to the centre of the bob, is 0.40 m.",
+    "Pull the bob aside through a small angle, less than 10°, and release it so that it swings in one vertical plane.",
+    "Time 20 complete oscillations, $t$. Work out the period $T = t / 20$ and then $T^2$.",
+    "Repeat for at least four other lengths spread across the thread, for example 0.50 m, 0.60 m, 0.70 m and 0.80 m.",
+    "Plot $T^2$ on the vertical axis against $l$ on the horizontal axis and draw the line of best fit.",
+    "Find the gradient $s$ of your line and use $g = 4\\pi^2 / s$."
+  ],
+  "setup": {
+    "engine": "pendulum",
+    "length": { "min": 0.2, "max": 1.2, "step": 0.01, "start": 0.4 },
+    "oscillations": 20,
+    "gravity": 9.78,
+    "reactionSd": 0.12,
+    "amplitudeDegrees": 6
+  },
+  "prediction": {
+    "prompt": "You are about to make the thread longer. What do you expect to happen to the time for one oscillation?",
+    "options": [
+      { "id": "a", "text": "It gets shorter, because a longer thread lets the bob move faster." },
+      { "id": "b", "text": "It gets longer, but doubling the length does not double the time." },
+      { "id": "c", "text": "It doubles whenever the length doubles." },
+      { "id": "d", "text": "It stays the same: only the mass of the bob changes the time." }
+    ],
+    "correctOptionId": "b",
+    "explanation": "For small swings $T = 2\\pi\\sqrt{l/g}$, so $T$ grows with the square root of the length. Doubling $l$ multiplies $T$ by $\\sqrt{2}$, about 1.41, not 2. That is why we plot $T^2$ against $l$: $T^2 = (4\\pi^2/g)\\,l$ is a straight line through the origin."
+  },
+  "table": {
+    "columns": [
+      { "id": "length", "label": "$l$", "unit": "m", "decimals": 2 },
+      { "id": "time", "label": "$t$ (20 osc.)", "unit": "s", "decimals": 2 },
+      { "id": "period", "label": "$T = t/20$", "unit": "s", "decimals": 3 },
+      { "id": "periodSquared", "label": "$T^2$", "unit": "s²", "decimals": 3 }
+    ],
+    "rows": { "min": 5, "max": 8 }
+  },
+  "graph": { "x": "length", "y": "periodSquared", "title": "$T^2$ against $l$" },
+  "analysis": [
+    {
+      "id": "gradient",
+      "label": "Gradient $s$ of your line",
+      "unit": "s² m⁻¹",
+      "decimals": 2,
+      "hint": "Draw a large right-angled triangle on your line and divide its rise (in s²) by its run (in m).",
+      "tolerance": { "percent": 8 }
+    },
+    {
+      "id": "intercept",
+      "label": "Intercept on the $T^2$ axis",
+      "unit": "s²",
+      "decimals": 2,
+      "hint": "Read where your line crosses the $T^2$ axis, at $l = 0$. Extend the line back if you need to.",
+      "tolerance": { "absolute": 0.15 }
+    },
+    {
+      "id": "gravity",
+      "label": "$g = 4\\pi^2 / s$",
+      "unit": "m s⁻²",
+      "decimals": 2,
+      "hint": "Divide $4\\pi^2$ (about 39.48) by your gradient.",
+      "tolerance": { "percent": 5 }
+    }
+  ],
+  "conclusion": [
+    {
+      "id": "c1",
+      "kind": "mcq",
+      "prompt": "Your graph of $T^2$ against $l$ is a straight line through the origin. What does this show?",
+      "options": [
+        { "id": "a", "text": "$T$ is directly proportional to $l$." },
+        { "id": "b", "text": "$T^2$ is directly proportional to $l$." },
+        { "id": "c", "text": "$T$ is inversely proportional to $l$." },
+        { "id": "d", "text": "$T$ does not depend on $l$." }
+      ],
+      "correctOptionId": "b",
+      "explanation": "A straight line through the origin means the vertical quantity is directly proportional to the horizontal one. Here that is $T^2 \\propto l$, which is the same as $T \\propto \\sqrt{l}$."
+    },
+    {
+      "id": "c2",
+      "kind": "short",
+      "prompt": "Why do you time 20 oscillations instead of one, and why must the swing be kept small?",
+      "guide": [
+        "Timing many oscillations makes the reaction-time error a much smaller fraction of the time measured",
+        "so the period found (t ÷ 20) is more accurate",
+        "The formula $T = 2\\pi\\sqrt{l/g}$ holds only for small angles of swing, about 10° or less",
+        "With a large swing the period is longer than the formula gives, so the value of $g$ would be wrong"
+      ],
+      "modelAnswer": "One oscillation lasts only a second or two, so the time it takes to start and stop the watch would be a large part of it. Timing 20 oscillations spreads that error over all 20, so $T = t/20$ is far more accurate. The swing must be small because $T = 2\\pi\\sqrt{l/g}$ is only true for small angles (about 10° or less); a wide swing takes longer and would give a wrong value of $g$."
+    },
+    {
+      "id": "c3",
+      "kind": "short",
+      "prompt": "A classmate says a heavier bob would swing more slowly. Are they right? Explain using the formula for the period.",
+      "guide": [
+        "No, the classmate is not right",
+        "The period $T = 2\\pi\\sqrt{l/g}$ depends only on the length $l$ and on $g$; the mass does not appear in it",
+        "so for the same length a heavier bob has the same period"
+      ],
+      "modelAnswer": "No. The period of a simple pendulum is $T = 2\\pi\\sqrt{l/g}$. Only the length and the acceleration due to gravity appear in it, not the mass of the bob, so a heavier bob on the same length of thread swings with the same period."
+    },
+    {
+      "id": "c4",
+      "kind": "short",
+      "prompt": "Give two reasons why your value of $g$ may differ slightly from the accepted value.",
+      "guide": [
+        "Human reaction time in starting and stopping the stopwatch gives an error in $t$",
+        "An error in measuring the length, for example not measuring to the centre of the bob or parallax when reading the metre rule"
+      ],
+      "modelAnswer": "First, the stopwatch is started and stopped by hand, so reaction time puts a small error into each timing. Second, the length may be slightly wrong: it must be measured to the centre of the bob, and reading the metre rule at an angle (parallax) adds an error."
+    }
+  ],
+  "practiceMatch": ["pendulum", "oscillations"]
+}
