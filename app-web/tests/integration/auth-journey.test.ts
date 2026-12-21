@@ -55,6 +55,10 @@ async function logOutAndFollow(): Promise<string> {
 }
 
 let ip = 0;
+// Real scrypt at the production cost on every sign-up and log-in, plus a cold content index in the first test: under a
+// busy full suite that has taken over 9 seconds. The cost stays real; the time allowed is raised for this file only.
+vi.setConfig({ testTimeout: 30_000 });
+
 const suffix = () => Math.random().toString(36).slice(2, 7);
 
 describe.each(STORE_MODES)("sign-up, onboarding, log out and log in (%s)", (mode) => {

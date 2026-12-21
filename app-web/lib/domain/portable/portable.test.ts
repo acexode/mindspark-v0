@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
+import { fileNameFor } from "./format";
+import { migratePayload } from "./migrate";
+import { SUB, v1Payload } from "@/tests/helpers/portable-fixture";
+import { hasProgress, planRestore, previewOf } from "./restore-plan";
+
+const MANIFEST = { createdAt: "2026-12-20T08:00:00.000Z", appVersion: "0.3.0" };
+
+describe("migratePayload", () => {
+  it("accepts a version 1 payload as it is", () => {
+    const result = migratePayload(1, v1Payload());
+    expect(result.ok && result.payload.profile.preferredName).toBe("Amina");
+  });
+
+  it("refuses a newer version, and a payload that fails the schema", () => {
+    expect(migratePayload(2, v1Payload())).toEqual({ ok: false, problem: "newer" });
+    expect(migratePayload(1, { ...v1Payload(), evidence: [{ k: "answer", at: "nope" }] })).toEqual({ ok: false, problem: "invalid" });
+    expect(migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, xp: -5 } })).toEqual({ ok: false, problem: "invalid" });
+    expect(migratePayload(1, "a string")).toEqual({ ok: false, problem: "invalid" });
+  });
+
+  it("runs older versions through each step in turn", () => {
+    const steps = { 1: (v: unknown) => ({ ...(v as object), renamed: true }), 2: (v: unknown) => v };
+    // A pretend version 3 app reading a version 1 file: both steps run, then the (current) schema checks it.
+    expect(migratePayload(1, v1Payload(), steps, 3).ok).toBe(true);
+    expect(migratePayload(1, v1Payload(), { 2: (v: unknown) => v }, 3)).toEqual({ ok: false, problem: "invalid" });
+  });
+
+  it("drops fields it does not know rather than storing them", () => {
+    const result = migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, isTeacher: true } });
+    expect(result.ok && "isTeacher" in result.payload.profile).toBe(false);
+  });
+});
+
+describe("previewOf", () => {
+  it("counts answers and lessons from the log, and dates the activity", () => {
+    const preview = previewOf(v1Payload(), MANIFEST);
+    expect(preview).toMatchObject({ name: "Amina", classLevel: "SS3", answers: 2, lessons: 1, exams: 1, firstDay: "2026-12-01", lastDay: "2026-12-10", exportedAt: MANIFEST.createdAt });
+  });
+
+  it("falls back to the daily counts for a profile from before the evidence log", () => {
+    expect(previewOf(v1Payload({ evidence: [] }), MANIFEST).answers).toBe(9);
+  });
+});
+
+describe("hasProgress", () => {
+  const fresh: StudentProfile = { ...DEFAULT_STUDENT_PROFILE, preferredName: "Amina", onboarded: true, selectedSubjectIds: ["sec.mathematics"] };
+  const none = { learningEvents: 0, materials: 0, sessions: 0 };
+
+  it("treats a new account (settings only) as empty", () => {
+    expect(hasProgress({ profile: null, ...none })).toBe(false);
+    expect(hasProgress({ profile: fresh, ...none })).toBe(false);
+  });
+
+  it("treats answers, mastery, materials, exams or an earlier import as progress", () => {
+    expect(hasProgress({ profile: fresh, ...none, learningEvents: 1 })).toBe(true);
+    expect(hasProgress({ profile: fresh, ...none, materials: 1 })).toBe(true);
+    expect(hasProgress({ profile: { ...fresh, xp: 10 }, ...none })).toBe(true);
+    expect(hasProgress({ profile: { ...fresh, imports: [{ at: "x", exportedAt: "y", appVersion: "0.3.0", answers: 0 }] }, ...none })).toBe(true);
+  });
+});
+
+describe("planRestore", () => {
+  const plan = planRestore(v1Payload(), MANIFEST, new Date("2026-12-21T10:00:00.000Z"));
+
+  it("records where the progress came from, on the profile and in the log", () => {
+    expect(plan.profile.imports).toEqual([{ at: "2026-12-21T10:00:00.000Z", exportedAt: MANIFEST.createdAt, appVersion: "0.3.0", answers: 2 }]);
+    expect(plan.events.at(-1)).toEqual({ k: "import", at: "2026-12-21T10:00:00.000Z", from: MANIFEST.createdAt, events: 3, answers: 2 });
+    expect(plan.profile.mastery[SUB]?.score).toBe(64);
+  });
+
+  it("keeps a school logo only if it is a small image, as the report's own form does", () => {
+    const forged = v1Payload();
+    forged.profile.school = { name: "Unity College", logo: "javascript:alert(1)" };
+    expect(planRestore(forged, MANIFEST, new Date()).profile.school).toEqual({ name: "Unity College" });
+  });
+
+  it("leaves unfinished exam sessions behind and saves the rest oldest first", () => {
+    expect(plan.sessions["utme-mocks"].map((s) => s.id)).toEqual(["mock-done"]);
+    expect(plan.sessions["teach-back"]).toHaveLength(1);
+  });
+});
+
+describe("fileNameFor", () => {
+  it("names the file after the student and the day, safely", () => {
+    expect(fileNameFor("Amina O'Neil", "2026-12-20T08:00:00.000Z")).toBe("mindspark-amina-o-neil-2026-12-20.mindspark");
+    expect(fileNameFor("", "2026-12-20T08:00:00.000Z")).toBe("mindspark-progress-2026-12-20.mindspark");
+  });
+});
