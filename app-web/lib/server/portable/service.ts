@@ -5,7 +5,7 @@ import { hasProgress, planRestore, previewOf, type PreviewView } from "@/lib/dom
 import { getSubject } from "@/lib/content/loader";
 import { currentAccount, currentProfileId } from "@/lib/server/auth";
 import { decodeExport, encodeExport } from "./codec";
-import { applyRestore, collectExport, holdingsOf } from "./transfer";
+import { AccountNotEmptyError, applyRestore, collectExport, holdingsOf } from "./transfer";
 
 /**
  * Download my progress, and bring progress from another device. The routes call only these. Who the student is
@@ -85,6 +85,11 @@ export async function confirmImport(bytes: Uint8Array, password?: string, now = 
   if (!decoded.ok) return decoded;
   if (hasProgress(await holdingsOf(decoded.profileId))) return { ok: false, status: 409, problem: "has-progress", message: HAS_PROGRESS_MESSAGE };
   const plan = planRestore(decoded.payload, decoded.manifest, now);
-  await applyRestore(decoded.profileId, plan);
+  try {
+    await applyRestore(decoded.profileId, plan);
+  } catch (error) {
+    if (error instanceof AccountNotEmptyError) return { ok: false, status: 409, problem: "has-progress", message: HAS_PROGRESS_MESSAGE };
+    throw error;
+  }
   return { ok: true, answers: plan.profile.imports?.at(-1)?.answers ?? 0 };
 }
