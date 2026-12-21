@@ -3,6 +3,7 @@ import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlannerState } from "@/lib/domain/planner/types";
 import type { SchoolBranding } from "@/lib/domain/report/types";
 import type { SsceState } from "@/lib/domain/ssce/types";
+import type { TeachBackState } from "@/lib/domain/teach-back/types";
 import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
 
@@ -88,6 +89,8 @@ export interface StudentProfile {
   ssce?: SsceState;
   /** Name and logo printed on the progress report. Set by the student or a parent; absent until then. */
   school?: SchoolBranding;
+  /** Teach Me Back per subtopic: best coverage, badge date, last attempt. Absent until the first one. */
+  teachBack?: TeachBackState;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {

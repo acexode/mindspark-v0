@@ -384,3 +384,11 @@ export function toPublicQuestion(question: Question): PublicQuestion {
   for (const field of ANSWER_KEY_FIELDS) delete copy[field];
   return copy as PublicQuestion;
 }
+
+/** A lesson without its Teach Me Back key points: the marking phrases stay on the server, like an answer key. */
+export type PublicLesson = Omit<Lesson, "teachBack">;
+
+export function toPublicLesson(lesson: Lesson): PublicLesson {
+  const { teachBack: _teachBack, ...rest } = lesson;
+  return rest;
+}

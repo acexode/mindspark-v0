@@ -5,7 +5,7 @@ import type { Route } from "next";
 import { useState } from "react";
 import type {
   ContentBlock,
-  Lesson,
+  PublicLesson,
   PublicQuestion,
 } from "@/lib/content/schema";
 import { ContentBlockView } from "./content-block";
@@ -24,7 +24,7 @@ interface AdjacentUnit {
 }
 
 interface LessonPlayerProps {
-  lesson: Lesson;
+  lesson: PublicLesson;
   checkQuestions: PublicQuestion[];
   subjectId: string;
   subjectName: string;

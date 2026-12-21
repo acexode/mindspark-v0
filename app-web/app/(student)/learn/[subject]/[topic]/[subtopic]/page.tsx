@@ -9,7 +9,7 @@ import {
   resolveSubtopicSlug,
   resolveTopicSlug,
 } from "@/lib/content/loader";
-import { toPublicQuestion } from "@/lib/content/schema";
+import { toPublicLesson, toPublicQuestion } from "@/lib/content/schema";
 import { classLevelsForSubtopic, isClassVisible, isYearGated } from "@/lib/content/class-visibility";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
 import { LessonPlayer } from "@/features/lesson/components/lesson-player";
@@ -98,7 +98,7 @@ export default async function LessonPage({
     <div className="lesson-page" style={{ ["--accent" as string]: subject.accentColor }}>
       {isDraftContent(subject.level, lesson.provenance) && <DraftBadge />}
       <LessonPlayer
-        lesson={lesson}
+        lesson={toPublicLesson(lesson)}
         checkQuestions={checkQuestions}
         subjectId={subject.id}
         subjectName={subject.name}

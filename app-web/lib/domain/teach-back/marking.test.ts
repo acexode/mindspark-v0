@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aiMarkingSchema, mergeMarking } from "./ai";
 import { quickCheck } from "./quick-check";
-import { applyErrors, combinedAnswer, coverage, earnsBadge, followUpQuestion, missingIds, pickFollowUp, recordAttempt } from "./result";
+import { applyErrors, combinedAnswer, coverage, earnsBadge, followUpQuestion, keepBest, missingIds, pickFollowUp, recordAttempt } from "./result";
 import type { Marking, TeachBackSpec } from "./types";
 
 const spec: TeachBackSpec = {
@@ -158,5 +158,17 @@ describe("follow-up", () => {
     const both = combinedAnswer(first, "Carbon dioxide goes in through the stomata.");
     expect(coverage(quickCheck(spec, both).points)).toBeGreaterThan(coverage(quickCheck(spec, first).points));
     expect(missingIds(quickCheck(spec, both).points)).toEqual(["kp3", "kp4"]);
+  });
+});
+
+describe("keepBest", () => {
+  it("keeps each point's better result and the new marking's errors", () => {
+    const before: Marking = { mode: "ai", points: [{ id: "kp1", status: "covered", evidence: "a" }, { id: "kp2", status: "missing" }], incorrect: [] };
+    const after: Marking = { mode: "quick", points: [{ id: "kp1", status: "partly" }, { id: "kp2", status: "covered", evidence: "b" }], incorrect: [{ text: "x", correction: "y" }] };
+    expect(keepBest(before, after)).toEqual({
+      mode: "quick",
+      points: [{ id: "kp1", status: "covered", evidence: "a" }, { id: "kp2", status: "covered", evidence: "b" }],
+      incorrect: [{ text: "x", correction: "y" }],
+    });
   });
 });

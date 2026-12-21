@@ -71,3 +71,15 @@ export function combinedAnswer(answer: string, followUpAnswer: string): string {
 export function missingIds(points: readonly PointResult[]): string[] {
   return points.filter((p) => p.status !== "covered").map((p) => p.id);
 }
+
+/**
+ * After the follow-up, each point keeps the better of its two results, so answering a follow-up never costs the
+ * student a point they had already explained. Incorrect statements come from the new marking (it read everything).
+ */
+export function keepBest(previous: Marking, next: Marking): Marking {
+  const points = next.points.map((point) => {
+    const before = previous.points.find((p) => p.id === point.id);
+    return before && WEIGHT[before.status] > WEIGHT[point.status] ? before : point;
+  });
+  return { mode: next.mode, points, incorrect: next.incorrect };
+}

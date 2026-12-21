@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getLesson, getQuestionById, getSubtopic } from "@/lib/content/loader";
-import { toPublicQuestion } from "@/lib/content/schema";
+import { toPublicLesson, toPublicQuestion } from "@/lib/content/schema";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ subtopicId: string }> }) {
   const { subtopicId } = await params;
@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sub
     .map(toPublicQuestion);
 
   return NextResponse.json({
-    lesson,
+    lesson: toPublicLesson(lesson),
     checkQuestions,
     subtopic: { id: entry.subtopic.id, name: entry.subtopic.name },
     topic: { id: entry.topic.id, name: entry.topic.name },
