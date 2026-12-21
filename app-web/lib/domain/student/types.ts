@@ -1,3 +1,4 @@
+import type { StoredMemory } from "@/lib/domain/learning-memory/types";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlannerState } from "@/lib/domain/planner/types";
@@ -91,6 +92,18 @@ export interface StudentProfile {
   school?: SchoolBranding;
   /** Teach Me Back per subtopic: best coverage, badge date, last attempt. Absent until the first one. */
   teachBack?: TeachBackState;
+  /** Progress brought from another device (a `.mindspark` file), oldest first. Shown on Profile and the report. */
+  imports?: ImportRecord[];
+  /** Learning memory the student set or removed: their goals, preferences and hidden facts. The rest is derived. */
+  memory?: StoredMemory;
+}
+
+/** One import: when it happened, when the file was made, and how many answers it brought. */
+export interface ImportRecord {
+  at: string;
+  exportedAt: string;
+  appVersion: string;
+  answers: number;
 }
 
 export const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {

@@ -36,7 +36,7 @@ No database or auth setup is required for local development — the student prof
 | `npm run content:report` | Coverage table and gap list |
 | `npm run content:index` | Write the generated content manifest |
 
-Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts`. When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
+Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts` (add `E2E_CHANNEL=msedge` when Playwright's own Chromium is not installed; the e2e server runs with no model keys). When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
 
 ## Architecture
 
@@ -180,6 +180,19 @@ Study tools that work on a lesson, a highlight or the student's own text. Design
 - The registry is code, one file per skill in `lib/domain/skills/catalogue/` (command, aliases, engine, renderer, offline behaviour, `promptVersion`); `tests/guards/skills-registry.test.ts` checks it. Prepared outputs (sticky notes, handwritten notes) are content; live ones go through `runStructuredTask` and must quote their source or are dropped.
 - Dialogue skills (`/socrates`, `/analogy`, `/hint`, `/checkwork`) carry a `dialogue` spec beside their definition; the tutor request sends only the skill id and `lib/domain/tutor/prompt.ts` swaps in the skill's rule. Typing `/` in the tutor opens the palette (`lib/domain/skills/palette.ts`, `features/skills/palette/`).
 - Highlighting lesson text opens the selection menu; the server re-reads the selected blocks by their index (`lib/domain/skills/selection.ts`) rather than trusting the copied text. Skills never change mastery.
+
+### Learning memory
+
+`/profile/memory` shows what Mindspark remembers about how a student learns: goals, preferences, what they find hard, mistake patterns, Teach Me Back points still to explain, what helped and last session.
+- Only goals, preferences and removed facts are stored, on `StudentProfile.memory`. Everything else is worked out on read from the evidence log by `deriveMemory` in `lib/domain/learning-memory/`, and removed facts never come back.
+- The tutor system prompt gets `memoryPrompt()`: at most 120 words, built by code, never by a model. Each tutor turn writes one `tutor` evidence event (subtopic and strategy only, no text), which is how "what helped" is found.
+- Home (and the university dashboard) shows a welcome-back card after 3+ days away, with one published bank question from last time's subtopic. Forget everything sets a cut-off time; marks, mastery and the evidence log are untouched.
+
+### Your data: export and import (Profile)
+
+Profile → Your data downloads a `.mindspark` file (gzip'd JSON: manifest with format version, app version, date and sha256 checksum; optional password, scrypt + AES-256-GCM in `lib/server/secrets/passphrase.ts`) and brings one in. Format, schema, migrations and the restore plan are pure in `lib/domain/portable/`; reading the stores, the codec and the policy are in `lib/server/portable/`; routes are `POST /api/v1/profile/export` and `POST /api/v1/profile/import` (`step=preview|confirm`).
+- The file holds the profile, evidence log, study lab materials, UTME/WAEC mocks and Teach Me Back attempts, and the student's own sign-in name. Never the password, sessions or tutor key.
+- Import is for signed-in accounts with no learning progress yet (`hasProgress`); a file is never merged. Each import is recorded on `StudentProfile.imports`, as an `import` evidence event, and in the report footer. Bump `CURRENT_EXPORT_VERSION` and add a step in `migrate.ts` when the payload changes; the version 1 fixture is `tests/helpers/portable-fixture.ts`.
 
 ### Sign-in (app-owned) and persistence
 

@@ -4,6 +4,7 @@ import { getUtmeContent, utmeSubject } from "@/lib/content/utme";
 import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { addDays, daysBetween, dueReviews } from "@/lib/domain/utme/evidence";
+import type { PacingDrill } from "@/lib/domain/exam-analytics/pacing";
 import { buildDailySet, questionsForMinutes, type DailySet } from "@/lib/domain/utme/plan";
 import { predict, questionsToTarget } from "@/lib/domain/utme/prediction";
 import { promiseStatus, type PromiseStatus } from "@/lib/domain/utme/promise";
@@ -112,8 +113,11 @@ export function refreshTargets(state: UtmeState, today: string): SubjectTarget[]
   return setTargets(prediction.subjects, (id) => subjectMeta(id).name);
 }
 
-/** Today's set for a student with targets. Callers freeze it in state so it does not reshuffle. */
-export function buildToday(profile: StudentProfile, today = todayIso()): DailySet | null {
+/**
+ * Today's set for a student with targets. Callers freeze its questions in state so they do not reshuffle. `drill` is
+ * the coach's timed drill when the latest mock calls for one (`utmePacingDrill`); it takes its minutes out of the day.
+ */
+export function buildToday(profile: StudentProfile, today = todayIso(), drill: PacingDrill | null = null): DailySet | null {
   const view = overview(profile, today);
   if (!view?.targets || view.phase === null) return null;
   const pool = Object.fromEntries(Object.entries(poolByLine(view.state.subjectIds)).map(([k, v]) => [k, v.filter(isMockEligible)]));
@@ -127,5 +131,6 @@ export function buildToday(profile: StudentProfile, today = todayIso()): DailySe
     answered: answeredSet(profile),
     reviewDue: dueReviews(view.state.reviewQueue, today).map((r) => r.questionId),
     minutes: minutesOn(view.state, today),
+    drill,
   });
 }

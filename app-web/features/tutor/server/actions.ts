@@ -3,6 +3,7 @@
 import { PROMPT_VERSION } from "@/lib/domain/tutor/fallback";
 import { generateTutorTurn, type TutorReply } from "@/lib/server/ai/tutor";
 import { buildTutorContext } from "./context";
+import { recordTutorTurn } from "./record";
 import { tutorRequestSchema } from "./request";
 
 const INVALID_REQUEST_REPLY: TutorReply = {
@@ -16,5 +17,8 @@ const INVALID_REQUEST_REPLY: TutorReply = {
 export async function askTutor(input: unknown): Promise<TutorReply> {
   const parsed = tutorRequestSchema.safeParse(input);
   if (!parsed.success) return INVALID_REQUEST_REPLY;
-  return generateTutorTurn(await buildTutorContext(parsed.data));
+  const context = await buildTutorContext(parsed.data);
+  const reply = await generateTutorTurn(context);
+  await recordTutorTurn(context, reply.source);
+  return reply;
 }

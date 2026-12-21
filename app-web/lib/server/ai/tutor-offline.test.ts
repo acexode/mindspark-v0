@@ -161,3 +161,43 @@ describe("dialogue skills with no model", () => {
     expect(result.skillState).toBeUndefined();
   });
 });
+
+describe("tutor notes when a later model answers", () => {
+  function stubLaptopDownOnlineUp() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input instanceof Request ? input.url : input);
+        calls.push(url);
+        if (OLLAMA.test(url)) throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } });
+        if (/openai\.com/.test(url)) {
+          const wantsStream = typeof init?.body === "string" && init.body.includes('"stream":true');
+          return wantsStream ? streamed("Online answer.") : completion("Online answer.");
+        }
+        throw new Error(`unexpected request to ${url}`);
+      }),
+    );
+  }
+  const hosted: TutorContext = { ...context, studentCloudKey: undefined, studentCloudModel: undefined };
+
+  it("does not tell the student the laptop model is missing when the online model answered (generate)", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-test-not-real");
+    stubLaptopDownOnlineUp();
+    const reply = await generateTutorTurn(hosted);
+    vi.unstubAllEnvs();
+
+    expect(reply.source).toBe("ai");
+    expect(reply.note).toBeUndefined();
+  });
+
+  it("does not tell the student the laptop model is missing when the online model answered (stream)", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-test-not-real");
+    stubLaptopDownOnlineUp();
+    const result = await streamTutorTurn(hosted);
+    vi.unstubAllEnvs();
+
+    expect(result.source).toBe("ai");
+    expect(await readAll(result.stream)).toContain("Online answer.");
+    expect(result.note).toBeUndefined();
+  });
+});

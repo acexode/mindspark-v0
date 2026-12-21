@@ -11,6 +11,13 @@ vi.mock("next/headers", async () => {
   return { cookies: async () => jar.testCookies, headers: async () => jar.testHeaders };
 });
 
+/**
+ * Every sign-up and sign-in here runs real scrypt at the production cost (about 0.2 s each on a quiet laptop, several
+ * times that when the suite runs other files alongside), and some tests do eight or nine. The cost stays real, so the
+ * tests check what students get; the time allowed is raised instead, for this file only.
+ */
+vi.setConfig({ testTimeout: 30_000 });
+
 const GUEST_COOKIE = "mindspark-session";
 let browser = 0;
 

@@ -98,4 +98,13 @@ describe("tutor prompt", () => {
   it("falls back to a default prompt when the student sent no text", () => {
     expect(buildMessages({ ...base, alternateExplanation: true }).at(-1)?.content).toContain("different representation");
   });
+
+  it("passes the learning-memory summary in, with the rule for using it, only when there is one", () => {
+    const memory = "What Mindspark remembers about this student's learning, worked out from their own work:\n- Finding hard: Linear equations.";
+    const prompt = buildSystemPrompt({ ...base, memory });
+    expect(prompt).toContain("- Finding hard: Linear equations.");
+    expect(prompt).toContain("open with one short sentence that links to it");
+    expect(buildSystemPrompt(base)).not.toContain("What Mindspark remembers");
+    expect(buildSystemPrompt({ ...base, memory: "" })).not.toContain("links to it");
+  });
 });

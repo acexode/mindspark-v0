@@ -11,6 +11,9 @@ import { objectivePool } from "@/lib/server/ssce/bank";
 import { activeSsceMock } from "@/lib/server/ssce/mock-store";
 import { ssceStateOf } from "@/lib/server/ssce/record";
 import { subjectFromSlug, subjectView } from "@/lib/server/ssce/service";
+import { DrillPlanItem } from "@/features/exam-coach/components/drill-plan-item";
+import { sscePacingDrills } from "@/lib/server/ssce/coach";
+import { todayIso } from "@/lib/server/utme/service";
 
 export const metadata = { title: "WAEC / NECO subject — Mindspark" };
 
@@ -23,7 +26,8 @@ export default async function SsceSubjectPage({ params }: { params: Promise<{ su
 
   const view = subjectView(access.profile, meta);
   const { objective, theory } = meta.exam;
-  const running = await activeSsceMock(access.profileId);
+  const [running, drills] = await Promise.all([activeSsceMock(access.profileId), sscePacingDrills(access.profileId, access.profile, todayIso())]);
+  const drill = drills.get(meta.subjectId);
   const stats = ssceStateOf(access.profile).lineStats;
   const syllabus = getSsceContent().syllabi.get(meta.subjectId);
   const counts = new Map<string, number>();
@@ -57,6 +61,16 @@ export default async function SsceSubjectPage({ params }: { params: Promise<{ su
             Resume
           </Link>
         </div>
+      )}
+
+      {drill && (
+        <section className="utme-section" aria-labelledby="drill-title">
+          <div className="utme-section__head">
+            <h2 id="drill-title">Before your next paper</h2>
+            <p>From the coach on your last objective paper</p>
+          </div>
+          <DrillPlanItem drill={drill} subjectName={meta.shortName} accent={meta.accent} href={`/ssce/${slug}/drill?pace=${drill.seconds}`} reviewHref={`/ssce/mock/${drill.sessionId}/review`} />
+        </section>
       )}
 
       <div className="ssce-actions">

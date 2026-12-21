@@ -913,12 +913,43 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 ### From round 3 (exam coach, Teach Me Back, Skills; merged 21 December 2026)
 
-- [ ] **Planner suggests the timed drill.** The UTME and WAEC/NECO study plans (`lib/domain/utme/plan.ts`) don't yet offer the coach's 10-question timed drill when the latest mock shows pacing trouble.
-- [ ] **Coach trend across mocks.** The coach reads one paper at a time. Add a "since your last three mocks" view: time per question, slips and blanks over time (3.5).
-- [ ] **AI summary for the coach.** An optional one-paragraph summary written by the online model from the findings, labelled AI-written; the template wording stays the default (3.5).
-- [ ] **Teach Me Back key points beyond the six pilots.** Only six SS Mathematics lessons have `teachBack` key points. Bulk authoring goes to Sonnet subagents, subject by subject, then a person spot-checks the common errors (a valid method must never be flagged as a mistake).
-- [ ] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built.
-- [ ] **Teach Me Back end-to-end test.** A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
+- [x] **Planner suggests the timed drill.** The UTME and WAEC/NECO study plans (`lib/domain/utme/plan.ts`) don't yet offer the coach's 10-question timed drill when the latest mock shows pacing trouble. *Done in `round4/coach`: `lib/domain/exam-analytics/pacing.ts`; the UTME daily plan carries it as one item (its minutes come out of the day); WAEC/NECO has no daily plan, so it shows on the hub and the subject page.*
+- [x] **Coach trend across mocks.** The coach reads one paper at a time. Add a "since your last three mocks" view: time per question, slips and blanks over time (3.5). *Done in `round4/coach`: "Since your last mocks" on the Coach tab, last five comparable papers (`trend.ts`).*
+- [x] **AI summary for the coach.** An optional one-paragraph summary written by the online model from the findings, labelled AI-written; the template wording stays the default (3.5). *Done in `round4/coach`: `summary.ts`, `lib/server/exams/coach-summary.ts`; numbers checked against the findings, stored on the session with a prompt version.*
+- [x] **Teach Me Back key points beyond the six pilots: partly done** (`round4/keypoints`). All 63 secondary Mathematics lessons now have `teachBack` key points. The other subjects are listed under "From round 4" below.
+- [x] **Teach Me Back end-to-end test.** Done on `round4/portable`: `tests/e2e/teach-back-journey.spec.ts`; the e2e server now runs with no model keys. A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
+- [x] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built. Done in `round4/memory`: missed key points are a "Still to explain" fact in memory and in the tutor's summary; `/report` shows lessons explained, badges and the best three in student and parent wording.
 - [ ] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4).
-- [ ] **Slow sign-in test.** One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
-- [ ] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched.
+- [x] **Slow sign-in test.** Done on `round4/portable`: `auth-modes.test.ts` and `tests/integration/auth-journey.test.ts` (which also timed out once in a full run) allow 30 s per test; scrypt keeps its production cost. One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
+- [x] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched. *Done in `round4/coach`: `use-exam-recording.ts` (232 lines now).*
+
+### From round 4 (content: Teach Me Back key points)
+
+- [ ] **Teach Me Back key points for the other subjects.** Secondary: Biology, Chemistry, Physics, English, Economics, Government, Commerce, Accounting, Marketing. Undergraduate: the computer science, civil engineering (`cve-*`) and other course subjects. Bulk authoring goes to Sonnet subagents, one subject at a time, then a person spot-checks the common errors. The generic check in `lib/domain/teach-back/pilot-content.test.ts` runs over every lesson that gains a block.
+- [ ] **Person spot-check of the Mathematics common errors.** The 57 new blocks were written from each lesson's own text and checked by tests only; a teacher should read the `commonErrors` of the lessons named in the round 4 report first.
+
+### From round 4: profile export and import (`round4/portable`)
+
+- [ ] **Merge an import into an account that has progress.** Today an import is refused unless the account has no learning progress. Merging needs the sync work (6.1 C): events with a device id and sequence number, a union of the logs, and mastery recomputed from evidence (the log has no difficulty or hint counts yet, so mastery cannot be rebuilt from it alone).
+- [ ] **Signed exports.** A `.mindspark` file is checked (checksum, schema, limits) but not signed, so a student can edit their own file before importing it (see the forged-file note in `lib/server/portable/service.ts`). When files move between a school hub and the hosted app, sign them with the hub's key (Ed25519, as planned for content packs) and show unsigned imports as such to teachers.
+- [ ] **Import from onboarding.** A student moving online goes through sign-up and the six-step wizard before reaching Profile. Offer "I have a progress file" on the first onboarding step so they can skip the wizard.
+- [ ] **Delete my data.** The Data Protection Act also asks for erasure on request. "Start again" (`resetProfile`) clears every store for the profile but leaves the account; add a delete-account path (and a parent's request route) before hosting.
+- [ ] **Import is not one transaction.** The restore writes several stores and the profile last, and clears the others if anything fails. In database mode it could be one transaction once the stores accept a transaction handle.
+
+### From round 4: learning memory (`round4/memory`)
+
+- [ ] **The tutor proposes a preference.** Plan 3.4's "You seem to like examples first. Remember that?" was left out: preferences are set only by the student on `/profile/memory`. If added, the suggestion must come from code reading tutor events, never from a model reply.
+- [ ] **Memory reads the misconception check's statuses.** 3.2's suspected/confirmed/resolved state machine is not built yet, so memory remembers a mistake pattern after it shows up on two different questions in 30 days (straight from the evidence log). It already honours `misconception` events, so once 3.2 writes them nothing else needs to change. The report's "Patterns we're working on" line waits for 3.2.
+- [ ] **Welcome-back question for university courses.** The card only offers a question when the subtopic has a published multiple-choice or true/false bank question; most undergraduate units have none, so the card shows without one.
+- [ ] **Learning memory end-to-end test.** A Playwright journey: seed evidence, see the Home card, remove a fact, forget everything. It was checked by hand-run scripts this round.
+- [ ] **Memory read cost.** Home, Profile and every tutor turn read up to 180 days of the evidence log. Fine at today's sizes; cache per request or keep a small derived summary if a busy student's log makes these pages slow.
+
+### From round 4: exam coach (`round4/coach`)
+
+- [ ] **The planner does not know a drill was done.** The suggested timed drill stays in the plan until the next timed paper (which re-reads the pacing) or for 14 days. Drills are graded as ordinary practice and leave no record of their own; record a finished drill (date, subject, pace) and drop the suggestion for that day once it is done.
+- [ ] **Trend on the UTME and WAEC/NECO home pages.** §3.5 puts a small trend on the hubs once three coached mocks exist; for now it is only on the Coach tab.
+
+### From round 4: integration review
+
+- [ ] **Tutor replies: markdown lists and headings.** `MathText` renders bold, italics, code and maths, but a model's `- ` and `1. ` lists and `###` headings show as plain text. Render them in tutor replies (not in lesson content, which has its own blocks).
+- [ ] **Emoji in tutor replies.** The secondary tutor tone (`lib/domain/tutor/prompt.ts`) allows "an occasional emoji"; the rest of the app uses none. Decide whether to keep it.

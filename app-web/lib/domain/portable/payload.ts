@@ -1,0 +1,71 @@
+import { z } from "zod";
+import { evidenceEventSchema } from "@/lib/domain/evidence/types";
+import { MAX_MATERIALS, MAX_QUESTIONS } from "@/lib/domain/materials/limits";
+import { MAX_STORED_CHARS } from "@/lib/domain/materials/sections";
+import { profileSchema } from "./profile-schema";
+
+/**
+ * Version 1 of what a `.mindspark` file holds. Written by `collect.ts`, read back by `restore.ts`, checked here.
+ *
+ * Never in it: the password or its hash, sessions, the student's own tutor API key, or anything about another
+ * student. `account` is for the student's own information (the right to see what we hold) and is never restored:
+ * an import always goes into the account that is signed in.
+ */
+const id = z.string().min(1).max(200);
+const iso = z.string().min(10).max(40);
+/** Kept sessions per store; the stores keep 20, the ceiling leaves room for that to grow. */
+const MAX_SESSIONS = 100;
+/** Far above a real student's log (compaction folds old events into summaries). */
+export const MAX_EVENTS = 500_000;
+
+const materialQuestion = z.object({
+  id,
+  stem: z.string().max(4_000),
+  options: z.array(z.string().max(1_000)).min(2).max(8),
+  correctIndex: z.number().int().min(0).max(7),
+  explanation: z.string().max(8_000),
+  evidence: z.string().max(8_000),
+});
+
+const chatMessage = z.object({ role: z.enum(["student", "tutor"]), text: z.string().max(40_000) });
+
+const material = z.object({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,60}$/),
+  title: z.string().max(200),
+  source: z.enum(["paste", "txt", "md", "docx", "pdf", "topic"]),
+  fileName: z.string().max(260).optional(),
+  createdAt: iso,
+  text: z.string().max(MAX_STORED_CHARS),
+  totalChars: z.number().int().nonnegative(),
+  usedChars: z.number().int().nonnegative(),
+  truncated: z.boolean(),
+  explanation: z.string().max(200_000).optional(),
+  topic: z.record(z.string(), z.unknown()).optional(),
+  chat: z.array(chatMessage).max(100).optional(),
+  questions: z.array(materialQuestion).max(MAX_QUESTIONS),
+  attempts: z.record(z.string().max(200), z.boolean()),
+});
+
+/** Exam and teach-back sessions: the fields storage relies on are checked, the rest travels as written. */
+const session = z
+  .object({ id, deadline: iso, submittedAt: iso.optional() })
+  .passthrough()
+  .refine((value) => JSON.stringify(value).length <= 2_000_000, "session too large");
+
+export const SESSION_STORES = ["utme-mocks", "ssce-mocks", "teach-back"] as const;
+export type SessionStoreName = (typeof SESSION_STORES)[number];
+
+export const payloadV1Schema = z.object({
+  profile: profileSchema,
+  evidence: z.array(evidenceEventSchema).max(MAX_EVENTS),
+  materials: z.array(material).max(MAX_MATERIALS),
+  sessions: z.object({
+    "utme-mocks": z.array(session).max(MAX_SESSIONS),
+    "ssce-mocks": z.array(session).max(MAX_SESSIONS),
+    "teach-back": z.array(session).max(MAX_SESSIONS),
+  }),
+  account: z.object({ kind: z.enum(["username", "email"]), signInName: z.string().max(320), createdAt: iso }).nullable(),
+});
+
+export type ExportPayload = z.infer<typeof payloadV1Schema>;
+export type ExportedSession = ExportPayload["sessions"][SessionStoreName][number];

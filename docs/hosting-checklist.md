@@ -63,6 +63,13 @@ the address must be one the browser cannot choose.
   machine's secret (`MINDSPARK_SECRET_KEY` there, else its `.dev-data/secret-key`). They open on the hosted server
   only if its `MINDSPARK_SECRET_KEY` is that same value; otherwise those students enter their keys again. Everything
   else is unaffected.
+- Moving one laptop student online (no server access needed): on the laptop, Profile → Your data → Download my
+  progress gives a `.mindspark` file; on the hosted app the student creates an account and, before answering anything,
+  uses Profile → Your data → Bring progress from another device. An account that already has progress refuses a file
+  (no merging until sync is built). The file never carries the password or the tutor key, so the student signs up with
+  a new password and saves their key again. Imports show on Profile and on the report ("brought from another device
+  on …") and as an `import` evidence event. Tell schools this before the first hosted week; the request body of
+  `POST /api/v1/profile/import` can be up to 20 MB, so allow that at the proxy.
 
 - Mock sessions are read and written under an in-process lock (`withSessionLock`, `lib/server/exams/session-lock.ts`), so the exam
   coach's event trail stays whole when a ping and an autosave arrive together. With more than one app server, replace it

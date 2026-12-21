@@ -1,0 +1,57 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+
+export type SaveAction = (id: string, answers: Record<string, string>, flagged: string[]) => Promise<{ ok: boolean }>;
+export type ViewAction = (id: string, questionId: string) => Promise<{ ok: boolean }>;
+
+export type SaveState = "saved" | "saving" | "offline";
+
+interface Options {
+  id: string;
+  questionId: string;
+  answers: Record<string, string>;
+  flagged: Set<string>;
+  save: SaveAction;
+  view: ViewAction;
+}
+
+/**
+ * Everything the exam screen sends the server while the paper is open: answers and flags (autosaved shortly after a
+ * change, with a 20-second backstop) and a "question shown" ping each time a different question comes on screen,
+ * for the exam coach. No time is ever sent; the server stamps each event with its own clock.
+ *
+ * Returns the save state for the status line, and `dirty`, which the screen sets whenever the student changes
+ * something.
+ */
+export function useExamRecording({ id, questionId, answers, flagged, save: saveAction, view }: Options): { saveState: SaveState; dirty: MutableRefObject<boolean> } {
+  const [saveState, setSaveState] = useState<SaveState>("saved");
+  const dirty = useRef(false);
+  const latest = useRef({ answers, flagged });
+  latest.current = { answers, flagged };
+
+  const save = useCallback(async () => {
+    if (!dirty.current) return;
+    dirty.current = false;
+    setSaveState("saving");
+    const { answers: a, flagged: f } = latest.current;
+    const result = await saveAction(id, a, [...f]).catch(() => ({ ok: false }));
+    setSaveState(result.ok ? "saved" : "offline");
+    if (!result.ok) dirty.current = true;
+  }, [id, saveAction]);
+  useEffect(() => {
+    const t = window.setTimeout(save, 1200);
+    return () => window.clearTimeout(t);
+  }, [answers, flagged, save]);
+  useEffect(() => {
+    const t = window.setInterval(save, 20_000);
+    return () => window.clearInterval(t);
+  }, [save]);
+
+  // The coach's trail. Failures are ignored; the time simply counts towards the previous question.
+  useEffect(() => {
+    view(id, questionId).catch(() => undefined);
+  }, [id, questionId, view]);
+
+  return { saveState, dirty };
+}

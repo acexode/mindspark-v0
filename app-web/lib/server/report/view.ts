@@ -1,5 +1,6 @@
 import "server-only";
-import { getSubject, getSubjects } from "@/lib/content/loader";
+import { getSubject, getSubjects, getSubtopic } from "@/lib/content/loader";
+import { teachBackSummary } from "@/lib/domain/report/teach-back";
 import { scopeSubjectForStudent } from "@/lib/content/courses";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { activitySummary, overallMastery, pickFocusTopics, type FocusCandidate } from "@/lib/domain/report/summary";
@@ -95,5 +96,7 @@ export function buildReport(profile: StudentProfile, today = localDate(), calibr
     utme: utmeSection(profile, today),
     ssce: ssceSection(profile),
     calibration,
+    importedAt: profile.imports?.at(-1)?.at ?? null,
+    teachBack: teachBackSummary(profile.teachBack, (id) => getSubtopic(id)?.subtopic.name ?? null),
   };
 }

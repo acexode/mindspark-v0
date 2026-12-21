@@ -110,6 +110,25 @@ export function deleteMaterial(profileId: string, id: string): Promise<boolean> 
   return repo().remove(profileId, id);
 }
 
+/**
+ * Puts materials back as they were (an import from another device), keeping their ids and dates. Ids already present
+ * are skipped, and the per-student limit still holds.
+ */
+export async function restoreMaterials(profileId: string, materials: readonly StoredMaterial[]): Promise<number> {
+  const existing = new Set((await repo().list(profileId)).map((m) => m.id));
+  let room = MAX_MATERIALS - existing.size;
+  let restored = 0;
+  for (const material of materials) {
+    if (room <= 0) break;
+    if (existing.has(material.id)) continue;
+    await repo().insert(profileId, material);
+    existing.add(material.id);
+    room -= 1;
+    restored += 1;
+  }
+  return restored;
+}
+
 /** A student who resets their profile must not leave their documents behind. */
 export function clearMaterialsFor(profileId: string): Promise<void> {
   return repo().clear(profileId);

@@ -4,12 +4,17 @@ import { getQuestionById } from "@/lib/content/loader";
 import { getUtmeContent } from "@/lib/content/utme";
 import { scorePaper } from "@/lib/domain/utme/scoring";
 import { CoachPanel } from "@/features/exam-coach/components/coach-panel";
+import { CoachSummary } from "@/features/exam-coach/components/coach-summary";
+import { CoachTrend } from "@/features/exam-coach/components/coach-trend";
+import { requestUtmeCoachSummary } from "@/features/exam-coach/server/summary-actions";
 import { ReviewTabs } from "@/features/exam-coach/components/review-tabs";
 import { AutoSubmit } from "@/features/utme/components/auto-submit";
 import { ReviewQuestions, type ReviewItem } from "@/features/utme/components/review-questions";
 import { ResultHeader } from "@/features/utme/components/result-header";
 import { utmeAccess } from "@/lib/server/utme/access";
-import { buildCoachView } from "@/lib/server/exams/coach";
+import { aiMarkingAvailable as onlineModelAvailable } from "@/lib/server/ai/theory-marking";
+import { isCurrentSummary } from "@/lib/server/exams/coach-summary";
+import { UTME_TREND_NOUN, utmeCoachTrend, utmeCoachView } from "@/lib/server/utme/coach";
 import { getMock } from "@/lib/server/utme/mock-store";
 import { subjectMeta } from "@/lib/server/utme/service";
 
@@ -62,15 +67,9 @@ export default async function MockReviewPage({ params, searchParams }: { params:
     return { meta, items, score: score.perSubject[section.subjectId] };
   });
 
-  const targets = session.sections.map((s) => state?.targets?.find((t) => t.subjectId === s.subjectId)?.target ?? null);
-  const target = targets.every((t) => t !== null) ? targets.reduce<number>((a, b) => a + (b ?? 0), 0) : null;
-  const coach = buildCoachView(session, {
-    subjects: subjects.map((s) => s.meta),
-    weight: (_subjectId, questions) => 100 / Math.max(1, questions),
-    mastery: access.profile.mastery,
-    score: { value: score.total, max: session.sections.length * 100, target, targetLabel: `your target of ${target}`, targetShort: `Target ${target}` },
-    unit: { one: "mark", many: "marks" },
-  });
+  const coach = utmeCoachView(session, access.profile);
+  const onCoach = tab === "coach" && coach;
+  const [trend, aiAvailable] = onCoach ? await Promise.all([utmeCoachTrend(access.profileId, session), onlineModelAvailable()]) : [null, false];
   const reviewHref = `/utme/mock/${id}/review`;
 
   const weakest = [...byLine.values()]
@@ -101,8 +100,13 @@ export default async function MockReviewPage({ params, searchParams }: { params:
 
       <ReviewTabs href={reviewHref} current={tab === "coach" ? "coach" : "results"} findings={coach?.findings.filter((f) => f.tone === "fix").length ?? 0} />
 
-      {tab === "coach" && coach ? (
-        <CoachPanel view={coach} drillHref={(d) => `/utme/drill?subject=${encodeURIComponent(subjectMeta(d.subjectId).slug)}&pace=${d.seconds}`} />
+      {onCoach ? (
+        <CoachPanel
+          view={coach}
+          drillHref={(d) => `/utme/drill?subject=${encodeURIComponent(subjectMeta(d.subjectId).slug)}&pace=${d.seconds}`}
+          summary={<CoachSummary id={id} initial={isCurrentSummary(session.coachSummary) ? session.coachSummary : null} available={aiAvailable} request={requestUtmeCoachSummary} />}
+          trend={trend && <CoachTrend points={trend.points} reading={trend.reading} noun={UTME_TREND_NOUN} />}
+        />
       ) : (
         <>
           {session.kind === "diagnostic" && (
