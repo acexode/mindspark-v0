@@ -4,7 +4,9 @@ import type { Question } from "@/lib/content/schema";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import type { TutorContext, TutorQuestionContext } from "@/lib/domain/tutor/fallback";
 import { buildGroundingText } from "@/lib/domain/tutor/grounding";
-import { readProfileOrDefault } from "@/lib/server/profile/store";
+import { memoryPrompt } from "@/lib/domain/learning-memory/prompt";
+import { readLearningMemory } from "@/lib/server/learning-memory/service";
+import { currentSessionId, readProfileOrDefault } from "@/lib/server/profile/store";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { resolveCloudModel } from "@/lib/server/ai/cloud-models";
 import { dialogueSkill, toTutorSkill } from "@/lib/domain/skills/dialogue";
@@ -25,6 +27,8 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
   const groundingText = lesson ? buildGroundingText(lesson.blocks) || undefined : undefined;
   const skill = dialogueSkill(request.skill);
   const selection = lesson && request.selection ? resolveSelection(lesson.blocks, request.selection) : null;
+  // Built by code from the student's own work, after removed facts are dropped; capped at about 120 words.
+  const memory = memoryPrompt(await readLearningMemory(profile, await currentSessionId()));
 
   return {
     ageBand: profile.ageBand,
@@ -43,6 +47,8 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
     skillTurn: skill ? request.skillTurn : undefined,
     selection: selection ? { quote: selection.quote, passage: selection.passage, grounded: selection.grounded } : undefined,
     history: request.history,
+    subtopicId: entry?.subtopic.id,
+    memory: memory || undefined,
     question: question ? questionContext(question, request.studentAnswer ?? {}) : undefined,
     studentCloudKey,
     studentCloudModel,
