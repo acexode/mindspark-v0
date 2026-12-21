@@ -26,7 +26,7 @@ const CASES: Array<{ file: string; good: string; thin: string; wrong: string }> 
     file: "algebra/linear-equations",
     good: "To solve 3x + 5 = 20 you use inverse operations. Whatever you do to one side you do to both sides so it stays balanced. Subtract 5 first so 3x = 15, then divide by 3 to get x alone, x = 5. If x is on both sides, collect the x terms on one side and the numbers on the other. Check by substituting 5 back: 3(5) + 5 = 20.",
     thin: "You find x. The answer is 5.",
-    wrong: "I divide by 3 first, and I only change one side.",
+    wrong: "I divide only the x term by 3, and I only change one side.",
   },
   {
     file: "algebra/quadratic-equations",
