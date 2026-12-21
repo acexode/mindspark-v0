@@ -122,6 +122,16 @@ function evaluateNextStep(json: MathJson): string {
   return "Work out one part at a time, writing each step on a new line.";
 }
 
+/** What the student is shown for a hint: the tutor's nudge or the quick hint, and which it was. */
+export interface WorkspaceHint {
+  source: "tutor" | "quick";
+  text: string;
+  /** The mistake behind the slip, in the catalogue's own student wording. */
+  misconception?: { name: string; explanation: string };
+  /** Why the quick hint was used when a tutor hint was possible (allowance used up). */
+  notice?: string;
+}
+
 export interface QuickHint {
   text: string;
   /** The slip it answers, when the hint is about a wrong line. */

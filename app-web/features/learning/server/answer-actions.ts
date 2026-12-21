@@ -34,8 +34,8 @@ export interface AnswerResult {
 }
 
 /** Where a single answer was given. Only a label for the evidence log: it changes nothing about grading. */
-export type AnswerSurface = "lesson" | "practice" | "notebook";
-const SURFACES: readonly AnswerSurface[] = ["lesson", "practice", "notebook"];
+export type AnswerSurface = "lesson" | "practice" | "notebook" | "workspace";
+const SURFACES: readonly AnswerSurface[] = ["lesson", "practice", "notebook", "workspace"];
 
 export interface AnswerContext {
   hintsUsed?: number;
