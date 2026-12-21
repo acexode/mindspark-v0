@@ -70,6 +70,12 @@ describe("planRestore", () => {
     expect(plan.profile.mastery[SUB]?.score).toBe(64);
   });
 
+  it("keeps a school logo only if it is a small image, as the report's own form does", () => {
+    const forged = v1Payload();
+    forged.profile.school = { name: "Unity College", logo: "javascript:alert(1)" };
+    expect(planRestore(forged, MANIFEST, new Date()).profile.school).toEqual({ name: "Unity College" });
+  });
+
   it("leaves unfinished exam sessions behind and saves the rest oldest first", () => {
     expect(plan.sessions["utme-mocks"].map((s) => s.id)).toEqual(["mock-done"]);
     expect(plan.sessions["teach-back"]).toHaveLength(1);

@@ -95,5 +95,6 @@ export function buildReport(profile: StudentProfile, today = localDate(), calibr
     utme: utmeSection(profile, today),
     ssce: ssceSection(profile),
     calibration,
+    importedAt: profile.imports?.at(-1)?.at ?? null,
   };
 }

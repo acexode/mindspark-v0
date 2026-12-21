@@ -1,7 +1,7 @@
 import packageJson from "@/package.json";
 import { CURRENT_EXPORT_VERSION, fileNameFor, IMPORT_PROBLEM_MESSAGES, MAX_PASSWORD, MIN_PASSWORD, type ImportProblem } from "@/lib/domain/portable/format";
 import { migratePayload } from "@/lib/domain/portable/migrate";
-import { hasProgress, planRestore, previewOf, type ImportPreview } from "@/lib/domain/portable/restore-plan";
+import { hasProgress, planRestore, previewOf, type PreviewView } from "@/lib/domain/portable/restore-plan";
 import { getSubject } from "@/lib/content/loader";
 import { currentAccount, currentProfileId } from "@/lib/server/auth";
 import { decodeExport, encodeExport } from "./codec";
@@ -42,13 +42,6 @@ export async function exportCurrentProfile(password?: string, now = new Date()):
   }
   const bytes = await encodeExport(checked.payload, { appVersion: APP_VERSION, now, password: password || undefined });
   return { ok: true, bytes, fileName: fileNameFor(checked.payload.profile.preferredName, now.toISOString()) };
-}
-
-export interface PreviewView extends ImportPreview {
-  subjects: string[];
-  encrypted: boolean;
-  /** The signed-in account already has progress, so this file cannot come in. */
-  blocked: boolean;
 }
 
 export type ImportOutcome<T> =

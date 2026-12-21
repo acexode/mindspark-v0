@@ -1,0 +1,70 @@
+/* Your data (Profile): download my progress, bring progress from another device. Role tokens only. */
+
+.your-data { display: grid; gap: var(--sp-4); }
+.your-data__head h2 { margin: 0 0 4px; }
+.your-data__provenance {
+  display: flex; gap: var(--sp-2); align-items: center; margin: 0; padding: 10px 12px;
+  border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); color: var(--text-2);
+}
+.your-data__provenance svg { flex: none; color: var(--brand); }
+.your-data__rows { display: grid; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.your-data__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3) var(--sp-4); align-items: center; padding: var(--sp-4); }
+.your-data__row + .your-data__row, .your-data__aside + .your-data__row { border-top: 1px solid var(--line); }
+.your-data__icon { width: 40px; height: 40px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--brand-tint); color: var(--brand); }
+.your-data__text h3 { margin: 0 0 2px; font: 600 var(--fs-md)/var(--lh-snug) var(--font-ui); }
+.your-data__text p { margin: 0; line-height: 1.5; }
+.your-data__aside { margin: calc(var(--sp-2) * -1) 0 0; padding: 0 var(--sp-4) var(--sp-3) calc(var(--sp-4) + 40px + var(--sp-4)); }
+.your-data__note { display: flex; gap: 6px; align-items: center; margin: 0; }
+@media (max-width: 560px) {
+  .your-data__row { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .your-data__row > .btn { grid-column: 2; justify-self: start; }
+  .your-data__aside { padding-left: var(--sp-4); }
+}
+
+/* the dialogs */
+.data-dialog { border: 0; padding: 0; border-radius: var(--r-xl); width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--text); box-shadow: var(--sh-3); }
+.data-dialog--wide { width: min(560px, calc(100vw - 24px)); }
+.data-dialog::backdrop { background: var(--overlay); backdrop-filter: blur(3px); }
+.data-dialog__body, .data-dialog__form { display: grid; gap: 14px; }
+.data-dialog__body { padding: 28px; }
+.data-dialog__body h2, .data-dialog__body p { margin: 0; }
+.data-dialog__body .banner { align-items: flex-start; }
+.data-dialog__body .banner svg { flex: none; margin-top: 1px; }
+.data-dialog__icon { width: 52px; height: 52px; border-radius: var(--r-lg); display: grid; place-items: center; background: var(--brand-tint); color: var(--brand); }
+.data-dialog__icon--success { background: var(--success-tint); color: var(--success); }
+.data-dialog__icon--error { background: var(--error-tint); color: var(--error); }
+.data-dialog__file { overflow-wrap: anywhere; font-weight: 600; color: var(--text); }
+.data-dialog__actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.data-dialog__note { margin: 0; }
+.data-dialog .field__label { display: inline-flex; gap: 6px; align-items: center; }
+/* Edge draws its own reveal eye inside password fields; the dialog has its own Show button. */
+.data-dialog input::-ms-reveal { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .data-dialog[open] { animation: data-dialog-in var(--dur-2) var(--ease-out); }
+  :root:not([data-motion="reduce"]) .data-dialog__icon--pulse { animation: data-dialog-pulse 1.4s var(--ease-in-out) infinite; }
+}
+@keyframes data-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes data-dialog-pulse { 50% { opacity: .55; } }
+@media (max-width: 480px) {
+  .data-dialog__body { padding: 22px 18px; }
+  .data-dialog__actions .btn { flex: 1 1 100%; }
+}
+
+/* the preview of what a file holds */
+.import-preview { display: grid; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-lg); background: var(--surface-2); border: 1px solid var(--line); }
+.import-preview__who { display: flex; gap: var(--sp-3); align-items: center; }
+.import-preview__avatar { width: 44px; height: 44px; font-size: var(--fs-lg); }
+.import-preview__name { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-ui); overflow-wrap: anywhere; }
+.import-preview__subjects { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.import-preview__subjects li { padding: 3px 10px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); font-size: var(--fs-xs); color: var(--text-2); }
+.import-preview__stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.import-preview__stats > div {
+  display: grid; grid-template-columns: auto 1fr; grid-template-areas: "icon value" "icon label"; column-gap: 10px; align-items: center;
+  padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line);
+}
+.import-preview__stats svg { grid-area: icon; color: var(--brand); }
+.import-preview__stats dd { grid-area: value; margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-ui); }
+.import-preview__stats dt { grid-area: label; font-size: var(--fs-xs); color: var(--text-muted); }
+.import-preview__dates { display: flex; gap: 6px; align-items: flex-start; margin: 0; color: var(--text-2); }
+.import-preview__dates svg { flex: none; margin-top: 2px; }
+[data-contrast="high"] .import-preview, [data-contrast="high"] .import-preview__stats > div, [data-contrast="high"] .your-data__rows { border-color: var(--text); }

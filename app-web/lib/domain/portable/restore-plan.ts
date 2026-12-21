@@ -2,6 +2,7 @@ import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import type { ExportManifest } from "./format";
 import type { ExportPayload, ExportedSession, SessionStoreName } from "./payload";
+import { normaliseSchool } from "@/lib/domain/report/branding";
 import { asStudentProfile } from "./profile-schema";
 
 /**
@@ -22,6 +23,14 @@ export interface ImportPreview {
   lastDay: string | null;
   exportedAt: string;
   appVersion: string;
+}
+
+/** The preview as the browser gets it: subject names resolved, and whether this account can take the file. */
+export interface PreviewView extends ImportPreview {
+  subjects: string[];
+  encrypted: boolean;
+  /** The signed-in account already has progress, so this file cannot come in. */
+  blocked: boolean;
 }
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
@@ -109,8 +118,11 @@ export function planRestore(payload: ExportPayload, manifest: Pick<ExportManifes
   const at = now.toISOString();
   const answers = answerCount(payload);
   const imported = asStudentProfile(payload.profile);
+  // The logo is shown as an image on the report: only a small png, jpeg or webp passes, as when a student saves one.
+  const school = imported.school ? normaliseSchool(imported.school) : null;
   const profile: StudentProfile = {
     ...imported,
+    school: school ?? undefined,
     imports: [...(imported.imports ?? []), { at, exportedAt: manifest.createdAt, appVersion: manifest.appVersion, answers }],
   };
   const events: EvidenceEvent[] = [...payload.evidence, { k: "import", at, from: manifest.createdAt, events: payload.evidence.length, answers }];

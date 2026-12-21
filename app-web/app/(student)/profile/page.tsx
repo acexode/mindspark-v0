@@ -5,11 +5,12 @@ import { LearningCard } from "@/features/profile/components/learning-card";
 import { ProfileHeader } from "@/features/profile/components/profile-header";
 import { StudiesCard, type StudyFact } from "@/features/profile/components/studies-card";
 import { TutorKeyCard } from "@/features/profile/components/tutor-key-card";
+import { YourDataCard } from "@/features/profile/components/your-data-card";
 import { currentAccount } from "@/lib/server/auth";
-import { readProfileOrDefault } from "@/lib/server/profile/store";
+import { readProfile } from "@/lib/server/profile/store";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { maskApiKey } from "@/lib/domain/tutor/cloud-key";
-import { asksConfidence, type StudentProfile } from "@/lib/domain/student/types";
+import { asksConfidence, DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
 
 export const metadata = { title: "Profile — Mindspark" };
 
@@ -38,7 +39,8 @@ function studyFacts(profile: StudentProfile, courseCount: number, unitCount: num
 }
 
 export default async function ProfilePage() {
-  const profile = await readProfileOrDefault();
+  const saved = await readProfile();
+  const profile = saved ?? { ...DEFAULT_STUDENT_PROFILE };
   const tutorKey = await getTutorKey();
   const account = await currentAccount();
   const subjects = toSelectableSubjects(getSubjects());
@@ -68,6 +70,7 @@ export default async function ProfilePage() {
           />
           <LearningCard askConfidence={asksConfidence(profile)} />
           <TutorKeyCard maskedKey={tutorKey ? maskApiKey(tutorKey) : null} />
+          <YourDataCard signedIn={Boolean(account)} hasProfile={saved !== null} imports={profile.imports ?? []} />
         </div>
         <AccessibilityCard initial={profile.accessibilityPreferences} />
       </div>

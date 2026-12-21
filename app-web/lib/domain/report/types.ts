@@ -74,4 +74,6 @@ export interface ReportData {
   ssce: SsceReport | null;
   /** How often the student is right when they say they are very sure (and so on). Absent below 30 rated answers. */
   calibration?: Calibration | null;
+  /** When progress was brought from another device (a `.mindspark` file), the latest such day, ISO. Shown in the footer. */
+  importedAt?: string | null;
 }
