@@ -11,6 +11,7 @@ import { getQuestionById } from "@/lib/content/loader";
 import { getMisconception } from "./catalogue";
 import {
   agendaFor,
+  canCheck,
   fixItQuestions,
   followUpQuestion,
   patternsOf,
@@ -81,6 +82,8 @@ export function patternsNeedingWork(profile: StudentProfile, today = localDate()
 
 export interface PatternView extends PatternSummary {
   state: MisconceptionState;
+  /** Suspected: whether the bank has enough questions to check it yet. */
+  checkable: boolean;
   today: string;
   followUpDue: boolean;
   /** Confirmed only: the fix-it pathway. */
@@ -101,7 +104,7 @@ export function buildPatternView(profile: StudentProfile, id: string, today = lo
           subtopicId: misconception.subtopicIds[0]!,
         }
       : null;
-  return { ...patternSummary(misconception), state, today, followUpDue: followUpDue(state, today), fix };
+  return { ...patternSummary(misconception), state, today, checkable: canCheck(profile, misconception, state), followUpDue: followUpDue(state, today), fix };
 }
 
 /** What the check page asks: the check's remaining questions, or today's one follow-up. */

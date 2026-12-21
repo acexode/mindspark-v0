@@ -26,7 +26,16 @@ export default async function PatternPage({ params }: { params: Promise<{ id: st
       </Link>
       <PatternHero name={view.name} wording={view.wording} state={state} />
 
-      {(state.status === "suspected" || state.status === "checking") && (
+      {state.status === "suspected" && !view.checkable && (
+        <div className="pt-callout">
+          <div>
+            <strong>We cannot check this one yet.</strong>
+            <p>There are not enough other questions on it in the bank. It stays here, and the check opens as soon as there are.</p>
+          </div>
+        </div>
+      )}
+
+      {(state.status === "checking" || (state.status === "suspected" && view.checkable)) && (
         <div className="pt-callout">
           <div>
             <strong>{state.status === "checking" ? "Your check is half done." : "Three quick questions will tell us."}</strong>

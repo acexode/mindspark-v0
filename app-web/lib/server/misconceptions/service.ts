@@ -3,7 +3,7 @@ import { getLesson, getSubject, getSubtopic } from "@/lib/content/loader";
 import type { Misconception } from "@/lib/content/misconception-schema";
 import { learnHref } from "@/lib/content/navigation";
 import { toPublicQuestion, type ContentBlock, type PublicQuestion, type Question } from "@/lib/content/schema";
-import { chooseProbes, PROBE_COUNT, triggerQuestions } from "@/lib/domain/misconceptions/check";
+import { chooseProbes, MIN_PROBES, PROBE_COUNT, triggerQuestions } from "@/lib/domain/misconceptions/check";
 import { patternAgenda, type AgendaItem } from "@/lib/domain/misconceptions/followup";
 import { pickRemedyBlocks } from "@/lib/domain/misconceptions/remedy";
 import { readMisconceptionMap } from "@/lib/domain/misconceptions/summary";
@@ -48,6 +48,11 @@ export function probesFor(profile: StudentProfile, misconception: Misconception,
     answered: answeredSet(profile),
     exclude: triggerQuestions(state),
   });
+}
+
+/** Whether a suspicion can be checked: enough mapped questions besides the ones that raised it. */
+export function canCheck(profile: StudentProfile, misconception: Misconception, state: MisconceptionState): boolean {
+  return state.status === "checking" || probesFor(profile, misconception, state).length >= MIN_PROBES;
 }
 
 /** Questions already used on this pattern: kept out of the fix-it set and the follow-ups while others remain. */
@@ -110,9 +115,12 @@ export function remedyWalkthrough(misconception: Misconception): { title: string
 
 /** Today's pattern work, with the names to show; ids the catalogue no longer has are skipped. */
 export function agendaFor(profile: StudentProfile, today = localDate()): Array<AgendaItem & { pattern: PatternSummary }> {
-  return patternAgenda(patternsOf(profile), today).flatMap((item) => {
+  const map = patternsOf(profile);
+  return patternAgenda(map, today).flatMap((item) => {
     const misconception = getMisconception(item.id);
-    return misconception ? [{ ...item, pattern: patternSummary(misconception) }] : [];
+    // A suspicion the bank cannot check yet waits quietly rather than offering a check that would fail.
+    if (!misconception || (item.kind === "check" && !canCheck(profile, misconception, map[item.id]!))) return [];
+    return [{ ...item, pattern: patternSummary(misconception) }];
   });
 }
 
