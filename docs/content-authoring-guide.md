@@ -365,6 +365,41 @@ One file per subject: `content/subjects/<subject-dir>/misconceptions.json`. Sche
 - `remedy.probeQuestionIds`: up to three existing bank questions with a wrong option mapped to this misconception, from the listed subtopics. Reuse the bank; write new probe questions only where fewer than three exist, marked `style: "exam-pattern"`.
 - `content:validate` checks: the id grammar and namespace, that every subtopic, lesson and probe exists, that probes belong to a listed subtopic and map to the misconception, and that every `optionMisconceptions` value is in the same subject's catalogue, names a real option, and is never the correct one.
 
+## 8d. Teach Me Back key points (`teachBack` on a lesson)
+
+An optional field at the end of a lesson file. After the lesson, the student explains the subtopic in their own words and is shown which key points they covered, then asked one follow-up question on the biggest gap. Schema: `lib/content/teach-back-schema.ts`. Reference: `content/subjects/mathematics/topics/algebra/linear-equations.lesson.json`.
+
+```jsonc
+"teachBack": {
+  "prompt": "In your own words, explain how to solve a linear equation such as 3x + 5 = 20. Say what you do first and why, ...",
+  "keyPoints": [
+    {
+      "id": "kp1",                                    // kp1, kp2, ... in order
+      "text": "Whatever you do to one side of the equation, you must do to the other side so it stays balanced.",
+      "ask": "What must you do to the other side when you subtract 5 from one side, and why?",   // the follow-up; never gives the point away
+      "accept": ["both sides", "each side", "balance", "same to the other side"]
+    }
+  ],
+  "commonErrors": [
+    {
+      "text": "Divide by the number in front of x before removing the added constant",
+      "detect": ["divide first", "divide by 3 first"],
+      "correction": "Undo addition and subtraction first, then multiplication and division.",
+      "keyPoint": "kp3"
+    }
+  ]
+}
+```
+
+- **Only what the lesson taught.** Draw every key point, phrase and error from the lesson's own text, callouts, worked examples and summary, so a student is never marked down for something we did not teach.
+- `prompt`: second person, plain and warm, naming what to include so the points are reachable. The app adds who to explain it to ("as if to a JSS1 student"), so leave that out. No `$` LaTeX in prompt, key point text or `ask`: write `x^2`, `b^2 - 4ac`.
+- `keyPoints`: 3 to 6, each one plain sentence the student will see in their feedback. `ask` ends with a question mark.
+- `accept`: 3 to 8 short phrases (1 to 4 words). **Any one** phrase covers the point, so list the different ways a student might say it, including notation ("x squared", "x^2"). Avoid words so general they match anything ("equation", "angle" alone), and never list the same phrase under two points.
+- How phrases match (the offline quick check, `lib/domain/teach-back/text.ts`): lower case; punctuation and apostrophes ignored; `²` reads as `^2`, `−` as `-`, `×` as `*`; each of `= + - * / ^ < >` is its own token, so spacing around symbols does not matter; simple endings are ignored (balance, balances, balanced, balancing); the words must be consecutive; and a phrase within three words after "not", "no", "never", "without", "dont"... in the same clause does not count.
+- `commonErrors`: 1 to 3 real misconceptions the lesson contradicts. `detect` phrases must only fit the wrong idea, never a correct explanation; the validator warns when one appears in the lesson's own text. `keyPoint` ties the correction to a point in the feedback.
+- Lessons without `teachBack` are offered only when a model is available (the points are then the subtopic's objectives, marked by the model). Lessons reach the browser without this field.
+- `content:validate` checks the shape, unique ids, `keyPoint` references, phrases that normalise to nothing, phrases shared by two points, and (as a warning) error phrases found in the lesson itself.
+
 ---
 
 ## 9. Validate

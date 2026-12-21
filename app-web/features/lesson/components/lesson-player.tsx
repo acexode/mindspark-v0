@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type {
   ContentBlock,
-  Lesson,
+  PublicLesson,
   PublicQuestion,
 } from "@/lib/content/schema";
 import { ContentBlockView } from "./content-block";
@@ -24,7 +24,7 @@ interface AdjacentUnit {
 }
 
 interface LessonPlayerProps {
-  lesson: Lesson;
+  lesson: PublicLesson;
   checkQuestions: PublicQuestion[];
   subjectId: string;
   subjectName: string;
@@ -44,6 +44,8 @@ interface LessonPlayerProps {
   nextUnit?: AdjacentUnit | null;
   /** Deep link into the full tutor with this unit preselected. */
   fullTutorHref?: string;
+  /** The Teach Me Back invitation, after the last check; absent when the lesson cannot offer it. */
+  teachBack?: ReactNode;
 }
 
 export function LessonPlayer({
@@ -62,6 +64,7 @@ export function LessonPlayer({
   prevUnit,
   nextUnit,
   fullTutorHref,
+  teachBack,
 }: LessonPlayerProps) {
   const [completedChecks, setCompletedChecks] = useState<string[]>([]);
 
@@ -120,6 +123,8 @@ export function LessonPlayer({
             </div>
           ))}
         </div>
+
+        {teachBack}
 
         <LessonTutor
           scope={{ subjectName, subtopicId: lesson.subtopicId }}
