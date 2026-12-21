@@ -15,14 +15,19 @@ import { hashPassword, verifyPassword } from "./password";
  * and sign-out, and there is no public endpoint that could create a user pointing at someone else's profile.
  */
 
-/** Per client address, per minute. Generous, because a whole class behind one school router may log in at once; the
- * per-name lockout (lockout-store.ts) is what stops guessing at one account. */
+/**
+ * Ceilings per client address, per minute. Loose on purpose: a whole class of 60 behind one school router must be able
+ * to sign up or sign in within a minute, with room for typos. One account is protected by the narrower limits in
+ * lib/server/auth/index.ts: 10 attempts a minute per address + name (attempt-store.ts) and the per-name lockout.
+ */
 export const RATE_LIMITS = {
-  signIn: { window: 60, max: 30 },
-  signUp: { window: 60, max: 20 },
+  signIn: { window: 60, max: 150 },
+  signUp: { window: 60, max: 90 },
 } as const;
 
 export const SESSION_DAYS = 30;
+/** Sliding session: renewed to a full SESSION_DAYS when the student is active in its second half (db-backend.ts). */
+export const SESSION_RENEW_AFTER_DAYS = SESSION_DAYS / 2;
 
 /** Placeholder domain for students with no email. `.invalid` is reserved (RFC 2606): nothing is ever delivered there. */
 export const NO_EMAIL_DOMAIN = "no-email.mindspark.invalid";
@@ -64,8 +69,9 @@ export function createMindsparkAuth(db: Db, secret: string) {
       requireEmailVerification: false,
       minPasswordLength: MIN_PASSWORD_LENGTH,
       maxPasswordLength: MAX_PASSWORD_LENGTH,
-      // Our scrypt format, so accounts imported from the local accounts file keep their passwords.
-      password: { hash: hashPassword, verify: ({ hash, password }) => verifyPassword(password, hash) },
+      // Our scrypt format, so accounts imported from the local accounts file keep their passwords. Old-format hashes
+      // are re-hashed after a good sign-in by db-backend.ts.
+      password: { hash: (password) => hashPassword(password), verify: ({ hash, password }) => verifyPassword(password, hash) },
     },
     user: {
       additionalFields: {
@@ -75,7 +81,8 @@ export function createMindsparkAuth(db: Db, secret: string) {
     },
     session: {
       expiresIn: 60 * 60 * 24 * SESSION_DAYS,
-      updateAge: 60 * 60 * 24,
+      // Only renewSession() lets Better Auth refresh (reads pass disableRefresh), so the row and the cookie move together.
+      updateAge: 60 * 60 * 24 * SESSION_RENEW_AFTER_DAYS,
     },
     plugins: [
       username({

@@ -41,14 +41,14 @@ which `byMode` resolves from `MINDSPARK_STORE`.
 |---|---|---|---|
 | `profiles` | `id` (the session/profile id) | `data jsonb`: the whole `StudentProfile` | `updated_at` indexed. Not normalised yet: the profile type is unchanged and every read is by id. |
 | `auth_users` | `id` | `name`, `email` (unique; a never-mailed placeholder for username accounts), `username` (unique), `display_username`, `profile_id` (unique), `email_verified`, timestamps | Better Auth's user. `profile_id` links it to `profiles`. See §8. |
-| `auth_accounts` | `id` | `user_id` → `auth_users` (cascade), `provider_id` (`credential`), `account_id`, `password` (scrypt `salt:hash`), OAuth columns unused | Better Auth's credentials. |
+| `auth_accounts` | `id` | `user_id` → `auth_users` (cascade), `provider_id` (`credential`), `account_id`, `password` (scrypt `scrypt:N:r:p:salt:hash`; older rows `salt:hash`), OAuth columns unused | Better Auth's credentials. |
 | `auth_sessions` | `id` | `token` (unique), `user_id` → `auth_users` (cascade), `expires_at`, `ip_address`, `user_agent` | One row per signed-in browser; deleted on sign-out. |
 | `auth_verifications` | `id` | `identifier`, `value`, `expires_at` | Required by Better Auth; unused (no email flows). |
 | `auth_rate_limits` | `id` | `key` (unique: ip + path), `count`, `last_request` | Better Auth's rate-limit counters, shared by every instance. |
 | `auth_lockouts` | `key` (`username:<name>` / `email:<address>`) | `failures`, `first_failure_at`, `locked_until` | Ours: the per-name lockout. |
 | `mock_sessions` | (`profile_id`, `store`, `id`) | `data jsonb`, `deadline`, `submitted_at`, `saved_at` | `store` is `utme-mocks` or `ssce-mocks`. Newest `saved_at` first; only 20 kept per profile and store, as before. |
 | `materials` | (`profile_id`, `id`) | `data jsonb`: the whole `StoredMaterial` | `created_at` indexed for listing. |
-| `tutor_keys` | `profile_id` | `key` | Plain text, as in the file. Encrypt before hosting (§7). |
+| `tutor_keys` | `profile_id` | `key` | AES-256-GCM sealed (`enc:v1:…`, bound to the profile id), as in the file. Older plain-text rows are sealed on first read. |
 | `evidence_events` | `id` | `profile_id`, `at`, `kind`, `payload jsonb`, `device_id`, `seq`, `recorded_at` | The append-only evidence log. `payload` is generic on purpose: the event types live in the domain layer. `device_id` and `seq` are for hub/desktop sync. No store reads or writes it yet. |
 
 There are no foreign keys yet: a guest profile exists before its account, and the file stores never enforced them.
@@ -177,9 +177,13 @@ These files use `// @vitest-environment node`; PGlite does not start under jsdom
 
 ## 7. Before hosting (not done here)
 
+The step-by-step list for the hosting day (environment variables, proxy, https, the Neon test plan) is
+[hosting-checklist.md](hosting-checklist.md).
+
 - **Auth**: built (§8). Still to do: foreign keys from the profile-keyed tables to `profiles`, and recovery through a parent or school.
-- **Tutor keys** are plain text. Encrypt with a server key (AES-GCM, key from the environment) or stop storing student
-  keys when hosted.
+- **Tutor keys**: done. Encrypted at rest with AES-256-GCM (`lib/server/secrets/`), key derived with HKDF from
+  `MINDSPARK_SECRET_KEY`; set it when hosting (required with Neon) and keep it, or stored keys become unreadable and
+  students enter them again. Without it (development, hub, desktop) one is generated into `.dev-data/secret-key`.
 - **Neon**: run the migrations and the contract suite against a Neon branch once (`DATABASE_URL=… MINDSPARK_STORE=db`).
   Serverless Postgres needs the pooled connection string.
 - **Evidence log store**: the table exists; its store (append, list by profile) belongs with the evidence event work.
@@ -232,9 +236,12 @@ read a cookie. Pages, features and the access checks use `currentAccount()`.
 - **Usernames without email.** Better Auth requires an email. Username accounts get `u-<uuid>@no-email.mindspark.invalid`
   (`.invalid` is reserved: nothing is ever delivered). It is never shown; sign-up refuses `.invalid` addresses and
   sign-in refuses them before Better Auth sees them, so the placeholder is not a second way in.
-- **Passwords.** Better Auth is configured with our own `hash`/`verify` (scrypt N=16384, r=8, p=1, 64-byte key,
-  `salt:hash` hex), the format `.dev-data/accounts.json` always used. So imported and migrated accounts log in with the
-  same password with **no rehash step**, and both modes share one hashing module. Rules: 8–128 characters, not on a
+- **Passwords.** Better Auth is configured with our own `hash`/`verify` (`lib/server/auth/password.ts`), so both modes
+  share one hashing module. New hashes are `scrypt:N:r:p:salt:hash` (hex, 64-byte key) with N=2^15, r=8, p=3, one of
+  OWASP's equivalent scrypt settings: 32 MiB of memory per hash, about 0.2 s, and at most 4 at once per server process
+  (libuv's thread pool), so 128 MiB at peak. The older `salt:hash` format (N=16384, r=8, p=1), used by
+  `.dev-data/accounts.json` before, still verifies, so imported and migrated accounts log in with the same password;
+  any hash weaker than today's settings is **re-hashed on the next good sign-in** (`needsRehash`), in both modes. Rules: 8–128 characters, not on a
   short common-password list (`lib/domain/auth/common-passwords.ts`), not equal to the username. No composition rules.
 - **Handler not mounted.** There is no `/api/auth/*` route. Sign-up, sign-in and sign-out are Next server actions that
   build a `Request` with the browser's address (`X-Forwarded-For`), Origin, Sec-Fetch-Site and cookies, call
@@ -244,12 +251,20 @@ read a cookie. Pages, features and the access checks use `currentAccount()`.
 - **CSRF.** Two layers: Next's own Origin-vs-Host check on server actions, and Better Auth's origin check with the
   trusted origin set per call to this server's own origin (`MINDSPARK_PUBLIC_URL`, else the Host header). Better Auth
   turns its check off under test by default; we set `disableOriginCheck: false` so tests exercise it.
-- **Rate limiting** (Better Auth, `storage: "database"`): per client address and path, 30 sign-ins and 20 sign-ups per
-  minute. Deliberately generous: a whole class behind one school router can log in at once. Brute force against one
-  account is stopped by the **lockout**: 5 wrong passwords for a username or email within 10 minutes locks that name
-  for 10 minutes, counted for names that do not exist too, so it reveals nothing.
-- **Cookies.** Session cookie `mindspark.session_token`: httpOnly, SameSite=Lax, path `/`, 30 days (refreshed daily in
-  the database). Secure when the request came over https or `MINDSPARK_PUBLIC_URL` is https (then also the `__Secure-`
+- **Rate limiting**, narrowest first. (1) Per client address + username or email: 10 sign-in attempts a minute, any
+  outcome (`lib/domain/auth/rate-limit.ts`, `attempt-store.ts`; memory in file mode, rows in `auth_rate_limits` under
+  `mindspark:` keys in db mode). (2) The **lockout**: 5 wrong passwords for a username or email within 10 minutes
+  locks that name for 10 minutes from every address, counted for names that do not exist too, so it reveals nothing.
+  (3) Better Auth's per-address ceiling (`storage: "database"`, db mode): 150 sign-ins and 90 sign-ups a minute.
+  Deliberately loose: a whole class of 60 behind one school router must be able to sign up or sign in within a
+  minute, with room for typos (tested). (1) and (2) are what protect a single account.
+- **Cookies.** Session cookie `mindspark.session_token`: httpOnly, SameSite=Lax, path `/`, 30 days, **sliding**: once a
+  session is past half its life (15 days), the student's next saved change extends the row and re-sends the cookie
+  for another 30 days, so an active student is never signed out. That happens in `ensureProfileId()`, which every
+  profile write goes through and which only runs in Server Actions and Route Handlers: Server Components cannot set
+  cookies, and middleware runs on the edge runtime, which cannot open PGlite. Page reads pass `disableRefresh`, so
+  the row never moves without the cookie. Guests' `mindspark-session` cookie (a year, and in file mode also the
+  account's session) slides the same way, with `mindspark-session-at` recording when it was set. Secure when the request came over https or `MINDSPARK_PUBLIC_URL` is https (then also the `__Secure-`
   prefix). A hub on plain http on a LAN cannot use Secure cookies; that is expected.
 - **Guests.** The `mindspark-session` cookie still holds a guest's profile id in both modes. In database mode,
   signing in clears it, and an id that belongs to an account is ignored if found there, so knowing a profile id is

@@ -51,7 +51,7 @@ export function NovelQuiz({ title, questions, next }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || !question) return;
       const k = e.key.toLowerCase();
-      if (!feedback && k in KEYS && question.options?.[KEYS[k]]) submit(question.options[KEYS[k]].id);
+      if (!feedback && k in KEYS && question.options?.[KEYS[k]]) void submit(question.options[KEYS[k]].id);
       else if (feedback && (e.key === "Enter" || k === "n")) advance();
       else return;
       e.preventDefault();

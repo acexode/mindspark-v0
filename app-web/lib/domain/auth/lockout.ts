@@ -23,6 +23,15 @@ export function afterFailure(state: LockoutState | null, now: number, policy = L
   return { failures, firstFailureAt, lockedUntil: failures >= policy.maxFailures ? now + policy.lockMs : null };
 }
 
+/**
+ * True when an entry no longer affects anything: its lock is over, or (never locked) its window has run out. The next
+ * failure would start afresh either way (see afterFailure), so it can be deleted.
+ */
+export function isSpent(state: LockoutState, now: number, policy = LOCKOUT_POLICY): boolean {
+  if (state.lockedUntil !== null) return state.lockedUntil <= now;
+  return now - state.firstFailureAt > policy.windowMs;
+}
+
 export function lockoutKey(kind: "username" | "email", identifier: string): string {
   return `${kind}:${identifier}`;
 }

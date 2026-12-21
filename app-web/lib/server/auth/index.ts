@@ -1,10 +1,14 @@
 import { lockoutKey } from "@/lib/domain/auth/lockout";
+import { signInAttemptKey } from "@/lib/domain/auth/rate-limit";
 import { emailError, normaliseEmail, normaliseUsername, signInKindOf, type SignInKind } from "@/lib/domain/auth/validation";
 import { byMode } from "@/lib/server/db/by-mode";
-import { clearProfileCookie, readProfileCookie, setProfileCookie } from "./cookies";
+import { clearProfileCookie, readProfileCookie, renewProfileCookieIfDue, setProfileCookie } from "./cookies";
+import { allowSignInAttempt } from "./attempt-store";
+import { maybeSweepAuthRecords } from "./cleanup";
 import { createDbAuthBackend } from "./db-backend";
 import { createFileAuthBackend } from "./file-backend";
 import { clearFailedSignIns, lockedOut, recordFailedSignIn } from "./lockout-store";
+import { requestIp } from "./request-context";
 import type { AccountSummary, NewAccount, SignInOutcome, SignUpOutcome } from "./types";
 
 export type { AccountSummary, SignInOutcome, SignUpOutcome } from "./types";
@@ -35,13 +39,30 @@ export async function currentProfileId(): Promise<string | null> {
   return (await backend().accountForProfile(guestId)) ? null : guestId;
 }
 
-/** The current profile id, starting a guest profile if there is none. Server Actions and Route Handlers only. */
+/**
+ * The current profile id, starting a guest profile if there is none. Server Actions and Route Handlers only. Every
+ * saved change comes through here (the profile store's writes), so this is also where an active student's session is
+ * kept alive: renewed to full length once past half its life.
+ */
 export async function ensureProfileId(): Promise<string> {
   const existing = await currentProfileId();
-  if (existing) return existing;
+  if (existing) {
+    await keepSessionAlive();
+    return existing;
+  }
   const id = crypto.randomUUID();
   await setProfileCookie(id);
   return id;
+}
+
+/** Renews the signed-in session (or a guest's cookie) at half-life. Never throws: a failed renewal must not stop a save. */
+async function keepSessionAlive(): Promise<void> {
+  try {
+    if (await currentAccount()) await backend().renewSession();
+    else await renewProfileCookieIfDue();
+  } catch (error) {
+    console.error("[auth] renewing the session failed:", error instanceof Error ? error.message : String(error));
+  }
 }
 
 /** This browser's guest profile, if it has one that no account owns: sign-up adopts it. */
@@ -59,18 +80,24 @@ export function isTaken(kind: SignInKind, identifier: string): Promise<boolean> 
 }
 
 /** Creates the account (input already validated) and signs this browser in to it. */
-export function signUp(account: NewAccount): Promise<SignUpOutcome> {
+export async function signUp(account: NewAccount): Promise<SignUpOutcome> {
+  await maybeSweepAuthRecords();
   return backend().signUp(account);
 }
 
 /**
  * Signs in with a username or an email (an @ decides which). Wrong passwords count towards the lockout for that name
  * whether or not it exists, and every refusal looks the same to the caller except "locked" and "rate-limited".
+ * Limits, narrowest first: 10 attempts a minute per address + name (any outcome), 5 wrong passwords per name in 10
+ * minutes from anywhere (lockout), and in database mode a per-address ceiling loose enough for a class (RATE_LIMITS).
  */
 export async function signIn(identifier: string, password: string): Promise<SignInOutcome> {
   const kind = signInKindOf(identifier);
   const name = kind === "email" ? normaliseEmail(identifier) : normaliseUsername(identifier);
   const key = lockoutKey(kind, name);
+  await maybeSweepAuthRecords();
+  // One address trying one name too often is slowed here; the per-address ceiling (db mode) is loose for classes.
+  if (!(await allowSignInAttempt(signInAttemptKey(await requestIp(), key)))) return { ok: false, reason: "rate-limited" };
   if (await lockedOut(key)) return { ok: false, reason: "locked" };
 
   // Placeholder addresses of username accounts are not a way in.

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearTestCookies, optionsOf, testCookies, testRequest } from "@/tests/helpers/cookie-jar";
+import { legacyHash } from "@/tests/helpers/legacy-hash";
 import { newProfileId, STORE_MODES, useStoreMode } from "@/tests/helpers/store-modes";
 import * as auth from "./index";
 
@@ -29,6 +30,30 @@ async function makeAccount(kind: "username" | "email", password = "chalk and che
   const profileId = newProfileId();
   expect(await auth.signUp({ kind, identifier, name: "Ada", password, profileId })).toEqual({ ok: true });
   return { identifier, profileId, password };
+}
+
+/** Puts an account with an old-format (`salt:hash`) password straight into storage, and reads its hash back. */
+async function legacyAccount(mode: "file" | "db", username: string, password: string, profileId: string) {
+  const account = { profileId, name: "Tunde", username, passwordHash: legacyHash(password), createdAt: "2026-12-01T08:00:00.000Z" };
+  if (mode === "file") {
+    const { createFileAccountRepo } = await import("@/lib/server/accounts/account-repo");
+    const { fileDataDir } = await import("@/lib/server/db/config");
+    expect(await createFileAccountRepo(fileDataDir).insert(account)).toBe(true);
+    return async () => (await createFileAccountRepo(fileDataDir).findByProfileId(profileId))?.passwordHash ?? "";
+  }
+  const { getDb } = await import("@/lib/server/db/client");
+  const { importLocalAccount } = await import("./import-accounts");
+  const { authAccounts, authUsers } = await import("@/lib/server/db/schema");
+  const { eq } = await import("drizzle-orm");
+  expect(await importLocalAccount(await getDb(), account)).toBe(true);
+  return async () => {
+    const [row] = await (await getDb())
+      .select({ password: authAccounts.password })
+      .from(authAccounts)
+      .innerJoin(authUsers, eq(authUsers.id, authAccounts.userId))
+      .where(eq(authUsers.profileId, profileId));
+    return row?.password ?? "";
+  };
 }
 
 /** The same contract for local accounts (file) and Better Auth (db). */
@@ -106,6 +131,59 @@ describe.each(STORE_MODES)("sign-in (%s)", (mode) => {
     expect(await auth.guestProfileId()).toBeNull();
   });
 
+  it("re-hashes an old-format password at today's cost on a good sign-in, and only then", async () => {
+    const { needsRehash, SCRYPT_PARAMS } = await import("./password");
+    const profileId = newProfileId();
+    const username = unique("old.");
+    const storedHash = await legacyAccount(mode, username, "kept password", profileId);
+    const before = await storedHash();
+
+    expect(await auth.signIn(username, "wrong password")).toEqual({ ok: false, reason: "mismatch" });
+    expect(await storedHash()).toBe(before);
+
+    expect(await auth.signIn(username, "kept password")).toEqual({ ok: true, profileId });
+    const after = await storedHash();
+    expect(after.startsWith(`scrypt:${SCRYPT_PARAMS.N}:${SCRYPT_PARAMS.r}:${SCRYPT_PARAMS.p}:`)).toBe(true);
+    expect(needsRehash(after)).toBe(false);
+
+    await auth.signOut();
+    expect(await auth.signIn(username, "kept password")).toEqual({ ok: true, profileId });
+    expect(await storedHash()).toBe(after); // nothing more to do
+  });
+
+  it("slows one address trying one name over and over, without touching other names or addresses", async () => {
+    const { identifier, password } = await makeAccount("username");
+    const other = await makeAccount("username");
+    const { SIGN_IN_PER_NAME } = await import("@/lib/domain/auth/rate-limit");
+    // Sign-up does not count; every sign-in does, right password or not.
+    for (let i = 0; i < SIGN_IN_PER_NAME.max; i++) expect(await auth.signIn(identifier, password)).toMatchObject({ ok: true });
+    expect(await auth.signIn(identifier, password)).toEqual({ ok: false, reason: "rate-limited" });
+    expect(await auth.signIn(other.identifier, other.password)).toMatchObject({ ok: true });
+    newBrowser();
+    expect(await auth.signIn(identifier, password)).toMatchObject({ ok: true });
+  }, 60_000);
+
+  it("renews the profile cookie of an active guest (and a file-mode account) past half its year, not before", async () => {
+    const DAY = 24 * 60 * 60_000;
+    const SET_AT = "mindspark-session-at";
+    if (mode === "file") await makeAccount("username"); // here the profile cookie is the account's session too
+    else await auth.ensureProfileId();
+    const profileId = testCookies.get(GUEST_COOKIE)?.value;
+    expect(profileId).toBeTruthy();
+    expect(Number(testCookies.get(SET_AT)?.value)).toBeGreaterThan(Date.now() - 60_000);
+
+    const young = String(Date.now() - 100 * DAY);
+    testCookies.set(SET_AT, young);
+    expect(await auth.ensureProfileId()).toBe(profileId);
+    expect(testCookies.get(SET_AT)?.value).toBe(young);
+
+    testCookies.set(SET_AT, String(Date.now() - 200 * DAY));
+    testCookies.set(GUEST_COOKIE, profileId ?? "", {}); // forget the attributes, to see them set again
+    expect(await auth.ensureProfileId()).toBe(profileId);
+    expect(Number(testCookies.get(SET_AT)?.value)).toBeGreaterThan(Date.now() - 60_000);
+    expect(optionsOf(GUEST_COOKIE)).toMatchObject({ httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  });
+
   it("sets session cookies that scripts cannot read and other sites cannot send", async () => {
     await makeAccount("username");
     const names = testCookies.getAll().map((c) => c.name);
@@ -131,15 +209,66 @@ describe("Better Auth specifics (db)", () => {
     expect((await db.select().from(authSessions)).length).toBe(before.length - 1);
   });
 
-  it("rate-limits sign-in attempts from one address, whatever names they try", async () => {
+  it("lets a class of 60 sign in from one school address within a minute, but still caps the address", async () => {
+    const { getDb } = await import("@/lib/server/db/client");
+    const { importLocalAccount } = await import("./import-accounts");
+    const { hashPassword } = await import("./password");
     const { RATE_LIMITS } = await import("./better-auth");
-    for (let i = 0; i < RATE_LIMITS.signIn.max; i++) {
+    const passwordHash = await hashPassword("class password"); // one hash for all, so setting up is quick
+    const usernames = Array.from({ length: 60 }, (_, i) => unique(`pupil${i}.`));
+    const db = await getDb();
+    for (const username of usernames) {
+      const account = { profileId: newProfileId(), name: "Pupil", username, passwordHash, createdAt: "2026-12-01T08:00:00.000Z" };
+      expect(await importLocalAccount(db, account)).toBe(true);
+    }
+
+    const started = Date.now();
+    for (const username of usernames) {
+      clearTestCookies(); // each pupil on their own laptop, all behind the same address
+      expect(await auth.signIn(username, "class password")).toMatchObject({ ok: true });
+    }
+    expect(Date.now() - started).toBeLessThan(60_000);
+
+    // The ceiling still holds for that address, whatever names are tried.
+    for (let i = usernames.length; i < RATE_LIMITS.signIn.max; i++) {
       expect(await auth.signIn(unique("guess."), "wrong password")).toEqual({ ok: false, reason: "mismatch" });
     }
     expect(await auth.signIn(unique("guess."), "wrong password")).toEqual({ ok: false, reason: "rate-limited" });
     newBrowser(); // another address is not affected
     expect(await auth.signIn(unique("guess."), "wrong password")).toEqual({ ok: false, reason: "mismatch" });
-  }, 60_000);
+  }, 240_000);
+
+  it("keeps an active student signed in: past half its life the session is renewed, row and cookie together", async () => {
+    const { getDb } = await import("@/lib/server/db/client");
+    const { authSessions } = await import("@/lib/server/db/schema");
+    const { SESSION_DAYS } = await import("./better-auth");
+    const { eq } = await import("drizzle-orm");
+    const DAY = 24 * 60 * 60_000;
+    const { profileId } = await makeAccount("username");
+    const cookieName = testCookies.getAll().find((c) => c.name.endsWith("session_token"))?.name ?? "";
+    const signed = testCookies.get(cookieName)?.value ?? "";
+    const token = signed.split(".")[0] ?? "";
+    const db = await getDb();
+    const expiry = async () => (await db.select().from(authSessions).where(eq(authSessions.token, token)))[0]?.expiresAt.getTime() ?? 0;
+    const ageSession = async (days: number) => {
+      await db.update(authSessions).set({ expiresAt: new Date(Date.now() + (SESSION_DAYS - days) * DAY) }).where(eq(authSessions.token, token));
+      testCookies.set(cookieName, signed, {}); // forget the attributes, to see whether they are sent again
+      return expiry();
+    };
+
+    let before = await ageSession(10); // first half: nothing changes
+    expect(await auth.ensureProfileId()).toBe(profileId);
+    expect(await expiry()).toBe(before);
+    expect(optionsOf(cookieName)).toEqual({});
+
+    before = await ageSession(20); // second half: reading (a page) changes nothing...
+    expect(await auth.currentProfileId()).toBe(profileId);
+    expect(await expiry()).toBe(before);
+    expect(await auth.ensureProfileId()).toBe(profileId); // ...saving something renews both
+    expect(await expiry()).toBeGreaterThan(Date.now() + (SESSION_DAYS - 1) * DAY);
+    expect(optionsOf(cookieName)).toMatchObject({ httpOnly: true, sameSite: "lax", maxAge: SESSION_DAYS * 24 * 60 * 60 });
+    expect(await auth.currentProfileId()).toBe(profileId);
+  });
 
   it("refuses a request whose Origin is another site", async () => {
     const { identifier, password } = await makeAccount("username");

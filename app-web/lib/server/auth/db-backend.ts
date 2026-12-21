@@ -1,12 +1,13 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { cache } from "react";
 import { parseSetCookieHeader } from "better-auth/cookies";
 import type { SignInKind } from "@/lib/domain/auth/validation";
 import { getDb } from "@/lib/server/db/client";
-import { authUsers } from "@/lib/server/db/schema";
+import { authAccounts, authUsers } from "@/lib/server/db/schema";
 import { AUTH_BASE_PATH, AUTH_BASE_URL, authCallContext, NO_EMAIL_DOMAIN } from "./better-auth";
 import { clearProfileCookie, deleteCookie, readCookie, requestIsHttps, setCookie } from "./cookies";
 import { getAuth } from "./instance";
+import { hashPassword, needsRehash } from "./password";
 import { clientRequest } from "./request-context";
 import type { AccountSummary, AuthBackend, SignInOutcome, SignUpOutcome } from "./types";
 
@@ -35,11 +36,40 @@ async function sessionCookieName(): Promise<string> {
 /** One lookup per token per request (React's cache is per request on the server). */
 const sessionFor = cache(async (cookieName: string, token: string): Promise<AccountSummary | null> => {
   const auth = await getAuth();
-  const result = await auth.api.getSession({ headers: new Headers({ cookie: `${cookieName}=${encodeURIComponent(token)}` }) });
+  // Reads never extend the session: a Server Component cannot set the cookie, and extending the row without it would
+  // leave the browser's cookie to expire first. renewSession() does both, where cookies can be set.
+  const result = await auth.api.getSession({
+    headers: new Headers({ cookie: `${cookieName}=${encodeURIComponent(token)}` }),
+    query: { disableRefresh: true },
+  });
   const user = result?.user as (Partial<UserRow> & { createdAt: Date | string }) | undefined;
   if (!user?.profileId || !user.name || !user.email) return null;
   return summary({ profileId: user.profileId, name: user.name, email: user.email, username: user.username ?? null, createdAt: new Date(user.createdAt) });
 });
+
+/** Copies the cookies Better Auth set onto our own response. Returns how many were set or cleared. */
+async function copySetCookies(headers: Headers): Promise<number> {
+  const secure = await requestIsHttps();
+  let count = 0;
+  for (const header of headers.getSetCookie()) {
+    for (const [name, attributes] of parseSetCookieHeader(header)) {
+      count += 1;
+      const expired = attributes["max-age"] === 0 || attributes.value === "";
+      if (expired) {
+        await deleteCookie(name);
+        continue;
+      }
+      await setCookie(name, attributes.value, {
+        httpOnly: attributes.httponly ?? true,
+        sameSite: attributes.samesite ?? "lax",
+        secure: secure || Boolean(attributes.secure),
+        path: attributes.path ?? "/",
+        maxAge: attributes["max-age"],
+      });
+    }
+  }
+  return count;
+}
 
 interface CallResult {
   status: number;
@@ -59,23 +89,7 @@ async function callAuth(endpoint: string, body: unknown, context: { profileId?: 
   const request = new Request(`${AUTH_BASE_URL}${AUTH_BASE_PATH}${endpoint}`, { method: "POST", headers, body: JSON.stringify(body) });
   const response = await authCallContext.run({ profileId: context.profileId, expectedOrigin: client.expectedOrigin }, () => auth.handler(request));
 
-  const secure = await requestIsHttps();
-  for (const header of response.headers.getSetCookie()) {
-    for (const [name, attributes] of parseSetCookieHeader(header)) {
-      const expired = attributes["max-age"] === 0 || attributes.value === "";
-      if (expired) {
-        await deleteCookie(name);
-        continue;
-      }
-      await setCookie(name, attributes.value, {
-        httpOnly: attributes.httponly ?? true,
-        sameSite: attributes.samesite ?? "lax",
-        secure: secure || Boolean(attributes.secure),
-        path: attributes.path ?? "/",
-        maxAge: attributes["max-age"],
-      });
-    }
-  }
+  await copySetCookies(response.headers);
   const text = await response.text();
   let parsed: CallResult["body"] = null;
   try {
@@ -84,6 +98,15 @@ async function callAuth(endpoint: string, body: unknown, context: { profileId?: 
     parsed = null;
   }
   return { status: response.status, body: parsed };
+}
+
+/** After a good sign-in: an older, cheaper password hash is replaced while the password is at hand. */
+async function upgradePasswordHash(userId: string, password: string): Promise<void> {
+  const db = await getDb();
+  const where = and(eq(authAccounts.userId, userId), eq(authAccounts.providerId, "credential"));
+  const [row] = await db.select({ password: authAccounts.password }).from(authAccounts).where(where).limit(1);
+  if (!row?.password || !needsRehash(row.password)) return;
+  await db.update(authAccounts).set({ password: await hashPassword(password), updatedAt: new Date() }).where(where);
 }
 
 const TAKEN = new Set(["USERNAME_IS_ALREADY_TAKEN", "USER_ALREADY_EXISTS", "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"]);
@@ -130,8 +153,21 @@ export function createDbAuthBackend(): AuthBackend {
         ? findUser(eq(authUsers.username, identifier))
         : findUser(eq(authUsers.email, identifier)));
       if (!account) return { ok: false, reason: "refused" };
+      await upgradePasswordHash(account.id, password);
       await clearProfileCookie();
       return { ok: true, profileId: account.profileId };
+    },
+    renewSession: async () => {
+      const name = await sessionCookieName();
+      const token = await readCookie(name);
+      if (!token) return false;
+      // Better Auth extends the row and re-sends the cookie once the session is SESSION_RENEW_AFTER_DAYS old
+      // (better-auth.ts: updateAge); otherwise it sets nothing.
+      const { headers } = await (await getAuth()).api.getSession({
+        headers: new Headers({ cookie: `${name}=${encodeURIComponent(token)}` }),
+        returnHeaders: true,
+      });
+      return (await copySetCookies(headers)) > 0;
     },
     signOut: async () => {
       const name = await sessionCookieName();
