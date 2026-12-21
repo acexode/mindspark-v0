@@ -1,5 +1,6 @@
 import type { Calibration } from "@/lib/domain/confidence/calibration";
 import type { MasteryState } from "@/lib/domain/mastery/mastery";
+import type { TeachBackReport } from "./teach-back";
 
 /** Who the page is written for. The numbers are identical; only the wording and a few labels change. */
 export type Audience = "student" | "parent";
@@ -74,4 +75,6 @@ export interface ReportData {
   ssce: SsceReport | null;
   /** How often the student is right when they say they are very sure (and so on). Absent below 30 rated answers. */
   calibration?: Calibration | null;
+  /** Lessons explained in Teach Me Back and badges earned. Absent or null when none were. */
+  teachBack?: TeachBackReport | null;
 }

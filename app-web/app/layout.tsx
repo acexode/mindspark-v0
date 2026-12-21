@@ -25,6 +25,7 @@ import "@/src/report.css";
 import "@/src/skills.css";
 import "@/src/teach-back.css";
 import "@/src/skills-palette.css";
+import "@/src/memory.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";

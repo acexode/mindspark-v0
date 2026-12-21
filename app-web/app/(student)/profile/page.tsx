@@ -5,8 +5,11 @@ import { LearningCard } from "@/features/profile/components/learning-card";
 import { ProfileHeader } from "@/features/profile/components/profile-header";
 import { StudiesCard, type StudyFact } from "@/features/profile/components/studies-card";
 import { TutorKeyCard } from "@/features/profile/components/tutor-key-card";
+import { MemoryLinkCard } from "@/features/learning-memory/components/memory-link-card";
+import { factCount } from "@/lib/domain/learning-memory/facts";
+import { readLearningMemory } from "@/lib/server/learning-memory/service";
 import { currentAccount } from "@/lib/server/auth";
-import { readProfileOrDefault } from "@/lib/server/profile/store";
+import { currentSessionId, readProfileOrDefault } from "@/lib/server/profile/store";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { maskApiKey } from "@/lib/domain/tutor/cloud-key";
 import { asksConfidence, type StudentProfile } from "@/lib/domain/student/types";
@@ -46,6 +49,7 @@ export default async function ProfilePage() {
   const mySubjects = profile.selectedSubjectIds.map((id) => getSubject(id)).filter((s) => s !== null);
   const units = mySubjects.reduce((sum, s) => sum + (s.creditUnits ?? 0), 0);
   const undergraduate = profile.educationLevel === "undergraduate";
+  const memory = await readLearningMemory(profile, await currentSessionId());
 
   return (
     <section className="page profile-page">
@@ -66,6 +70,7 @@ export default async function ProfilePage() {
             programmes={programmes}
             courseNoun={undergraduate ? "course" : "subject"}
           />
+          <MemoryLinkCard count={factCount(memory)} />
           <LearningCard askConfidence={asksConfidence(profile)} />
           <TutorKeyCard maskedKey={tutorKey ? maskApiKey(tutorKey) : null} />
         </div>

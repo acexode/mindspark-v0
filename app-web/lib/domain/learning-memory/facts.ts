@@ -9,6 +9,8 @@ export interface FactView {
   text: string;
   /** Why Mindspark thinks so, or where it came from. */
   basis: string;
+  /** Points listed under the fact (key points still to explain). */
+  items?: string[];
   /** yyyy-mm-dd the fact is from, when it has one. */
   on?: string;
   href?: { subtopicId: string };
@@ -75,7 +77,8 @@ export function factGroups(memory: LearningMemory): FactGroup[] {
       how: "Key points you left out the last time you used Teach Me Back.",
       facts: memory.stillToExplain.map((s) => ({
         key: factKey.explain(s.subtopicId),
-        text: `In ${s.name}: ${s.points.map(midSentence).join("; ")}.`,
+        text: `In ${s.name}, you left out:`,
+        items: s.points.map((p) => p.replace(/[.\s]+$/, "")),
         basis: `You covered ${s.coverage}% of the key points.`,
         on: s.on,
         href: { subtopicId: s.subtopicId },

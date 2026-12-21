@@ -8,6 +8,10 @@ export interface WelcomeBack {
   daysAway: number;
   subtopicId: string;
   subtopicName: string;
+  /** yyyy-mm-dd of the session, so a dismissal can name it. */
+  on: string;
+  /** "5 days ago", "last week". */
+  ago: string;
   /** "Last time, 5 days ago, you worked on Linear equations." */
   line: string;
   /** "One thing that tripped you up: losing or flipping a minus sign." Absent when nothing was tricky. */
@@ -34,6 +38,8 @@ export function welcomeBack(memory: LearningMemory, today: string): WelcomeBack 
     daysAway,
     subtopicId: last.subtopicId,
     subtopicName: last.name,
+    on: last.on,
+    ago: ago(daysAway),
     line: `Last time, ${ago(daysAway)}, you worked on ${last.name}.`,
     ...(last.tricky ? { tricky: `What tripped you up: ${last.tricky}.` } : {}),
   };

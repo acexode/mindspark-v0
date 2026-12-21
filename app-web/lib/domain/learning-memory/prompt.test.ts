@@ -86,6 +86,8 @@ describe("welcomeBack", () => {
       daysAway: 3,
       subtopicId: SUB,
       subtopicName: "Linear equations",
+      on: "2026-12-16",
+      ago: "3 days ago",
       line: "Last time, 3 days ago, you worked on Linear equations.",
       tricky: "What tripped you up: losing or flipping a minus sign.",
     });
