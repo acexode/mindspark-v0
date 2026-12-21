@@ -389,6 +389,7 @@ export function toPublicQuestion(question: Question): PublicQuestion {
 export type PublicLesson = Omit<Lesson, "teachBack">;
 
 export function toPublicLesson(lesson: Lesson): PublicLesson {
-  const { teachBack: _teachBack, ...rest } = lesson;
-  return rest;
+  const copy: Partial<Lesson> = { ...lesson };
+  delete copy.teachBack;
+  return copy as PublicLesson;
 }

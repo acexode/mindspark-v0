@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { teachBackSchema } from "@/lib/content/teach-back-schema";
-import { lessonSchema } from "@/lib/content/schema";
+import { lessonSchema, toPublicLesson } from "@/lib/content/schema";
 import { audienceFor, buildSpec, lessonText, teachBackOffered } from "./spec";
 
 const subtopic = {
@@ -79,8 +79,7 @@ describe("teachBack schema", () => {
 
   it("accepts a well-formed field and defaults commonErrors", () => {
     expect(teachBackSchema.safeParse(valid).success).toBe(true);
-    const { commonErrors: _unused, ...rest } = valid;
-    expect(teachBackSchema.parse(rest).commonErrors).toEqual([]);
+    expect(teachBackSchema.parse({ ...valid, commonErrors: undefined }).commonErrors).toEqual([]);
   });
 
   it("needs 3 to 6 key points", () => {
@@ -114,5 +113,9 @@ describe("teachBack schema", () => {
     expect(lessonSchema.safeParse(lesson).success).toBe(true);
     expect(lessonSchema.safeParse({ ...lesson, teachBack: valid }).success).toBe(true);
     expect(lessonSchema.safeParse({ ...lesson, teachBack: { ...valid, keyPoints: [] } }).success).toBe(false);
+    // The accepted phrases are marking data: a lesson reaches the browser without them.
+    const parsed = lessonSchema.parse({ ...lesson, teachBack: valid });
+    expect("teachBack" in toPublicLesson(parsed)).toBe(false);
+    expect(toPublicLesson(parsed).blocks).toEqual(parsed.blocks);
   });
 });

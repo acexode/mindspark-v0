@@ -159,6 +159,13 @@ A subject is offered only once its syllabus file exists. Schemas are in `lib/con
 - The school name and logo are `StudentProfile.school`, saved by `features/report/server/school-actions.ts` (the logo is shrunk to a small png in the browser and re-validated on the server). Move it to a school account when those exist.
 - Print styles are in `src/report.css`, scoped with `:has(.rpt-sheet)`; the sheet fits one A4 page for a typical student.
 
+### Teach Me Back
+
+`/learn/[subject]/[topic]/[subtopic]/teach-back`: the student explains a subtopic in their own words and sees which key points they covered, with one follow-up question on the biggest gap. Offered at the end of a lesson and from the topic page for visited subtopics. Design: plan section 3.3.
+- Key points are the optional lesson field `teachBack` (authoring guide §8d). `toPublicLesson()` strips it before a lesson reaches the browser. Without it the points are the objectives and only a model can mark, so the feature is hidden when no model is available.
+- Pure logic is in `lib/domain/teach-back/`: the offline quick check (`text.ts`, `quick-check.ts`: stems, negation), merging AI marking (`ai.ts`: a "covered" without a quote found in the answer becomes "partly"), coverage, the badge rule and follow-up choice (`result.ts`). Coverage is always computed by code, never by the model.
+- `lib/server/teach-back/mark.ts` asks a model local-first through `runStructuredTask`; with none, the quick check stands ("Quick check" vs "AI feedback" labels). Results go to `StudentProfile.teachBack` (best, badgeOn, lastOn) and the evidence log; mastery is not changed. The last answer per subtopic is kept in the session store under the name "teach-back" (20 most recent).
+
 ### Sign-in (app-owned) and persistence
 
 Decided 20 December 2026 and built: app-owned sign-in, not Clerk (removed), so the same code runs hosted, on a school hub and on a desktop install. Design and decisions: [docs/database-design.md](docs/database-design.md) §8.
