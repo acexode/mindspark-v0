@@ -47,7 +47,14 @@ export function PracticeSession({
   const total = Math.min(sessionLength, questions.length);
   // Shuffled after mount: a different random order on the server and the client would break hydration.
   const [pool, setPool] = useState<typeof questions | null>(null);
-  useEffect(() => setPool(shuffle(questions)), [questions]);
+  // Keyed on the ids, not the array: a server action that sets a cookie re-renders the page with a new array, and
+  // reshuffling then would swap the question the student just answered for another.
+  const questionKey = questions.map((q) => q.id).join("|");
+  useEffect(
+    () => setPool(shuffle(questions)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [questionKey],
+  );
   const [state, setState] = useState(() => initialSelectionState(1));
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [answeredCurrent, setAnsweredCurrent] = useState(false);
@@ -171,7 +178,7 @@ export function PracticeSession({
         </div>
         <div className="practice-counter">
           <span>
-            Question {results.length + 1} of {total} · Difficulty {state.difficulty}
+            Question {results.length + (answeredCurrent ? 0 : 1)} of {total} · Difficulty {state.difficulty}
           </span>
           {coverage && coverage.total > 0 && (
             <small>
@@ -187,7 +194,7 @@ export function PracticeSession({
 
       {answeredCurrent && (
         <button type="button" className="primary-action" onClick={next}>
-          {results.length + 1 >= total ? "Finish session" : "Next question"}
+          {results.length >= total ? "Finish session" : "Next question"}
         </button>
       )}
     </section>

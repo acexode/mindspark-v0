@@ -34,6 +34,8 @@ export function QuizSession({
 }: QuizSessionProps) {
   // Shuffled after mount: a different random order on the server and the client would break hydration.
   const [shuffled, setShuffled] = useState<typeof questions | null>(null);
+  // Keyed on the ids, not the array: a page re-render after a server action must not reshuffle a paper in progress.
+  const questionKey = questions.map((q) => q.id).join("|");
   useEffect(() => {
     setShuffled(
       shuffle(questions).map((question) => ({
@@ -41,7 +43,8 @@ export function QuizSession({
         options: question.options?.length ? shuffle(question.options) : question.options,
       })),
     );
-  }, [questions]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questionKey]);
   const paper = shuffled ?? [];
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswers>({});
