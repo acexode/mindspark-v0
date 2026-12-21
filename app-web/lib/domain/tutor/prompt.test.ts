@@ -100,11 +100,11 @@ describe("tutor prompt", () => {
   });
 
   it("passes the learning-memory summary in, with the rule for using it, only when there is one", () => {
-    const memory = "Learning memory, from the student's own work in Mindspark. Use it only where it helps this reply; never list it back:\n- Finding hard: Linear equations.";
+    const memory = "What Mindspark remembers about this student's learning, worked out from their own work:\n- Finding hard: Linear equations.";
     const prompt = buildSystemPrompt({ ...base, memory });
     expect(prompt).toContain("- Finding hard: Linear equations.");
-    expect(prompt).toContain("refer to one of these facts in a few words");
-    expect(buildSystemPrompt(base)).not.toContain("Learning memory");
-    expect(buildSystemPrompt({ ...base, memory: "" })).not.toContain("refer to one of these facts");
+    expect(prompt).toContain("open with one short sentence that links to it");
+    expect(buildSystemPrompt(base)).not.toContain("What Mindspark remembers");
+    expect(buildSystemPrompt({ ...base, memory: "" })).not.toContain("links to it");
   });
 });

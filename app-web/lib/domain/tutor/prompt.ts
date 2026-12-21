@@ -20,7 +20,7 @@ const SCOPE_RULE =
 
 /** Memory is context, not a script: a returning student hears it once, briefly, and only when it fits. */
 const MEMORY_RULE =
-  "You may refer to one of these facts in a few words when it fits (for example, what they found tricky last time). Do not repeat a fact the student has not asked about twice in a row.";
+  "When one of these facts bears on this question (the same subtopic, or something they found tricky), open with one short sentence that links to it, for example what tripped them up last time, then answer. Follow their stated preferences. Never list the facts or mention one that does not bear on the question.";
 
 /** Question surfaces default to a nudge; everywhere else the student asked, so answer. */
 export function defaultModeFor(surface: TutorSurface | undefined): TutorMode {
@@ -83,11 +83,12 @@ export function buildSystemPrompt(context: TutorContext): string {
     context.groundingText
       ? `Approved lesson content you must stay consistent with:\n"""\n${context.groundingText.slice(0, GROUNDING_CHAR_BUDGET)}\n"""`
       : "",
-    context.memory ? `${context.memory}\n${MEMORY_RULE}` : "",
     questionBlock,
     selectionBlock(context),
     SCOPE_RULE,
     register,
+    // Late in the prompt, next to the rules, so a small model still acts on it.
+    context.memory ? `${context.memory}\n${MEMORY_RULE}` : "",
     context.skill?.rule ?? MODE_RULES[mode],
     "Never invent curriculum facts; if you are unsure, say so plainly. Write maths in LaTeX between $ signs. Keep replies under 150 words.",
   ]

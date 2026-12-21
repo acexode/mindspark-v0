@@ -9,7 +9,7 @@ import { QuestionCard } from "@/features/practice/components/question-card";
 import type { PublicQuestion } from "@/lib/content/schema";
 import type { WelcomeBack } from "@/lib/domain/learning-memory/welcome";
 
-interface Props {
+interface Card {
   welcome: WelcomeBack;
   /** A reviewed bank question from last session's subtopic, in its public shape. Graded by the practice action. */
   question: PublicQuestion | null;
@@ -19,9 +19,18 @@ interface Props {
 
 /**
  * Home, after three or more days away: where the student left off, what tripped them up, and one quick question
- * from that subtopic. "Not now" hides it for this visit; answering anything moves last session on, so it goes.
+ * from that subtopic. "Not now" hides it for this visit.
+ *
+ * Always rendered, with `card` null when there is nothing to say. Answering the question makes today the last
+ * session, so the server's next render sends null; the card keeps what it was first given, so the student still
+ * sees their feedback. It is gone on the next visit.
  */
-export function WelcomeBackCard({ welcome, question, lessonHref, accent }: Props) {
+export function WelcomeBackSlot({ card }: { card: Card | null }) {
+  const [kept] = useState(card);
+  return kept ? <WelcomeBackCard {...kept} /> : null;
+}
+
+function WelcomeBackCard({ welcome, question, lessonHref, accent }: Card) {
   const storageKey = `mindspark-welcome-${welcome.subtopicId}-${welcome.on}`;
   const [hidden, setHidden] = useState(false);
   useEffect(() => {

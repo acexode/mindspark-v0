@@ -13,7 +13,7 @@ import { MistakesDueStrip } from "@/features/mistakes/components/mistakes-due-st
 import { dueMistakeCount } from "@/lib/server/mistakes/view";
 import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
 import { weekPlanFor } from "@/lib/server/planner/service";
-import { WelcomeBackCard } from "@/features/learning-memory/components/welcome-back-card";
+import { WelcomeBackSlot } from "@/features/learning-memory/components/welcome-back-card";
 import { welcomeCardFor } from "@/lib/server/learning-memory/welcome";
 
 export const metadata = { title: "Today — Mindspark" };
@@ -25,7 +25,7 @@ const todayLabel = () =>
 export default async function HomePage() {
   const profile = await readProfileOrDefault();
   const card = profile.onboarded ? await welcomeCardFor(profile) : null;
-  const welcome = card ? <WelcomeBackCard {...card} /> : null;
+  const welcome = <WelcomeBackSlot card={card} />;
   if (profile.educationLevel === "undergraduate") {
     return <UndergradDashboard profile={profile} welcome={welcome} />;
   }

@@ -4,7 +4,7 @@ import type { ExplanationStyle, HelpStrategy, LearningMemory, Pace } from "./typ
 export const MEMORY_PROMPT_MAX_WORDS = 120;
 const MAX_TEXT_CHARS = 80;
 
-const HEADER = "Learning memory, from the student's own work in Mindspark. Use it only where it helps this reply; never list it back:";
+const HEADER = "What Mindspark remembers about this student's learning, worked out from their own work:";
 
 const STYLE_LINE: Record<ExplanationStyle, string> = {
   short: "Prefers short explanations.",
@@ -47,6 +47,7 @@ function candidateLines(memory: LearningMemory): string[] {
   const { explanationStyle, pace } = memory.preferences;
   if (explanationStyle) lines.push(STYLE_LINE[explanationStyle]);
   if (pace && PACE_LINE[pace]) lines.push(PACE_LINE[pace]);
+  if (memory.goals.length > 0) lines.push(`Goals, in their own words: ${memory.goals.map((g) => `"${promptSafe(g.text)}"`).join("; ")}.`);
   if (memory.struggles.length > 0) lines.push(`Finding hard: ${memory.struggles.map((s) => promptSafe(s.name)).join("; ")}.`);
   if (memory.misconceptions.length > 0) lines.push(`Mistake patterns seen: ${memory.misconceptions.map((m) => promptSafe(m.name)).join("; ")}.`);
   for (const item of memory.stillToExplain.slice(0, 1)) {
@@ -55,7 +56,6 @@ function candidateLines(memory: LearningMemory): string[] {
   if (memory.whatHelped.length > 0) {
     lines.push(`Helped before: ${memory.whatHelped.map((h) => `${STRATEGY_WORDS[h.strategy]} (${promptSafe(h.name)})`).join("; ")}.`);
   }
-  if (memory.goals.length > 0) lines.push(`Goals, in their own words: ${memory.goals.map((g) => `"${promptSafe(g.text)}"`).join("; ")}.`);
   return lines;
 }
 
