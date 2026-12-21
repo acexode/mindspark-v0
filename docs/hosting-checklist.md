@@ -17,6 +17,8 @@ Set these on every server instance. Values marked *secret* go in the host's secr
 | `MINDSPARK_TRUSTED_PROXY_HOPS` | if more than one proxy | How many proxies sit in front of the app (default 1). See §2. |
 | `CLOUD_AI_BASE_URL`, `CLOUD_AI_API_KEY`, `CLOUD_AI_MODEL` | optional, key *secret* | The school's own online model for the tutor and marking, set together. `CLOUD_AI_TIMEOUT_MS` optional (default 25 s). |
 | `OPENAI_API_KEY` | optional, *secret* | Alternative online model (OpenAI); `OPENAI_TUTOR_MODEL` optional (default `gpt-4o-mini`). |
+| `AI_GLOBAL_DAILY_USD` | strongly advised | The whole app's online model spend per Lagos day, in US dollars (default 25; `0` turns the ceiling off). See §6. |
+| `AI_LIMIT_SECONDARY_CHAT_USD`, `AI_LIMIT_UNIVERSITY_CHAT_USD`, `…_EXAM_USD`, `…_STUDY_USD` | no | One student's daily allowances on the operator's key. Defaults in §6. |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | no | A local model. Usually absent on a hosted server; students with their own key use that instead. |
 | `CONTENT_DB_PATH` | if not at `data/content.db` | The undergraduate content database (SQLite, read-only at run time; see SETUP.md for the bundle). Without it, undergraduate courses have no lessons. |
 | `NODE_ENV` | yes | `production` (`next start` sets it). |
@@ -95,3 +97,59 @@ students arrive, on a Neon **branch** (not production):
 7. Restart the app and confirm students stay signed in (sessions are in the database, the secret is unchanged).
 
 When that passes, repeat 2 and 4 on the production branch before opening it to schools.
+
+## 6. Online model spending
+
+Every online call on the operator's key (`OPENAI_API_KEY`, or `CLOUD_AI_*` without a student key) goes through one
+meter, `lib/server/ai/usage/meter.ts`. It records calls, tokens and an estimated cost per profile, Lagos day and feature
+in `ai_usage` (never prompt or reply text). A student's own saved key and the local model are not counted or limited.
+
+**Per-student allowances** (US dollars per Lagos day, reset at midnight West Africa Time). Features share three buckets,
+so a used-up tutor does not block marking, and a long study guide does not eat the tutor:
+
+| Bucket | Features | Secondary | University | Variables |
+|--------|----------|-----------|------------|-----------|
+| chat | tutor, its scope check and follow-up chips, Teach Me Back marking, sticky notes from a highlight | $0.02 | $0.03 | `AI_LIMIT_SECONDARY_CHAT_USD`, `AI_LIMIT_UNIVERSITY_CHAT_USD` |
+| exam | WAEC/NECO theory pre-marking, the coach's written summary | $0.01 | $0.01 | `AI_LIMIT_SECONDARY_EXAM_USD`, `AI_LIMIT_UNIVERSITY_EXAM_USD` |
+| study | Study lab (explain, questions, topic guides, ask), drafting | $0.02 | $0.06 | `AI_LIMIT_SECONDARY_STUDY_USD`, `AI_LIMIT_UNIVERSITY_STUDY_USD` |
+
+What they buy at gpt-4o-mini prices ($0.15 per million input tokens, $0.60 per million output): a tutor exchange is about
+$0.001 (about 3,000 prompt tokens with the lesson text and history, 300 reply tokens, plus the scope check and the
+follow-up chips), so $0.02 is about 20 exchanges; a theory pre-marking is about $0.0005, so $0.01 is about 20; a full
+topic guide with questions is about $0.01 to $0.015, so $0.06 is four or five a day.
+
+At 5,000 students the most they could spend if every one used every allowance every day is about $150 a day (secondary
+chat and exam, $0.03 each). Expected use is far lower: if a third are active on a day and spend about $0.01 each,
+that is about $17 a day, roughly $500 a month. Check the real figures with `npm run ai:usage` after the first week.
+
+**The global ceiling.** `AI_GLOBAL_DAILY_USD` (default $25) stops online calls for everyone until midnight Lagos time
+once the day's estimated spend reaches it. At 80% the server logs one line per process:
+
+    [ai-usage] WARNING: online model spend today (2027-01-05, Lagos) is $20.13, 81% of AI_GLOBAL_DAILY_USD=$25.00.
+
+and at 100% a `[ai-usage] CEILING REACHED` line. No email is sent: route `[ai-usage]` lines to an alert in the host's
+log service. With several app servers each process re-reads the day's total every 30 seconds, so the ceiling can be
+passed by up to 30 seconds of calls.
+
+**When a limit is met** nothing breaks: the tutor gives its lesson-based replies (and Socrates its offline plan),
+Teach Me Back marks with the quick check, theory answers are self-marked, the coach shows its findings without the
+summary, and the Study lab keeps everything already made. Each says so once, kindly. Exam papers never depend on a
+model. Limits are checked before a call, so the last call of a day may go a little over.
+
+**Prices** are in `lib/domain/ai-usage/prices.ts`. Update a row when a provider changes its price; an unlisted model is
+priced high ($1 in, $3 out per million) so it can only make limits stricter. Costs are estimates; the provider's bill
+is the truth, so compare the two in the first month.
+
+**Shared replies.** A first-turn quick-question chip (for example "Break this question down step by step." on a chosen
+option, or "Explain this simply" on a lesson) and the lesson's starter questions are the same for every student, so
+their replies are cached for 30 days in `ai_reply_cache` under a hash of the whole prompt, and a cache hit costs
+nothing even past a limit. Nothing a student typed, their learning memory or their history is ever in a cached prompt.
+
+**Before launch:**
+
+1. Set `AI_GLOBAL_DAILY_USD` to what the budget allows, and set a hard monthly limit in the OpenAI dashboard as a
+   second line of defence (the app's figures are estimates).
+2. Point a log alert at `[ai-usage] WARNING` and `[ai-usage] CEILING REACHED`.
+3. Run `npm run db:migrate` (migration `0004_ai_usage` adds `ai_usage` and `ai_reply_cache`).
+4. Look at `npm run ai:usage` daily for the first two weeks; adjust allowances with the env variables, no deploy needed
+   beyond a restart.

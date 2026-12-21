@@ -26,8 +26,12 @@ export async function readSharedReply(key: string): Promise<CachedReply | null> 
   }
 }
 
+/** About one write in this many also drops entries past their age, so the table never needs a separate job. */
+const PRUNE_EVERY = 200;
+
 export function saveSharedReply(entry: CachedReply): void {
   void replyCacheRepo()
     .put(entry)
+    .then(() => (Math.random() * PRUNE_EVERY < 1 ? replyCacheRepo().prune(REPLY_CACHE_MAX_AGE_MS) : 0))
     .catch((error: unknown) => console.warn(`[reply-cache] write failed: ${error instanceof Error ? error.name : "unknown error"}`));
 }
