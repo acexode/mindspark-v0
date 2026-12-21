@@ -19,7 +19,7 @@ export function SkillsLibraryView({ library }: { library: SkillsLibrary }) {
           <h1>Skills</h1>
           <p>
             Ways to work with a lesson beyond reading it. Open any of them from the <strong>Study tools</strong> menu at the
-            top of a lesson.
+            top of a lesson, highlight a passage, or type <strong>/</strong> in the tutor.
           </p>
         </div>
       </header>
@@ -82,7 +82,21 @@ function ReadySkillCard({ entry }: { entry: LibrarySkill }) {
             <WifiHigh size={15} aria-hidden /> {describeOffline(skill.offline)}
           </span>
         </p>
-        {shown.length > 0 ? (
+        {skill.renderer === "dialogue" ? (
+          <div className="sk-card__try">
+            <p>Works in the tutor</p>
+            <p className="sk-card__how">
+              Type <code>{skill.command}</code> in the tutor, highlight a passage in a lesson, or pick it from a lesson&apos;s Study tools.
+            </p>
+            <ul>
+              <li>
+                <Link href={`/tutor?skill=${skill.id}` as Route}>
+                  Start in the tutor <ArrowRight size={14} weight="bold" aria-hidden />
+                </Link>
+              </li>
+            </ul>
+          </div>
+        ) : shown.length > 0 ? (
           <div className="sk-card__try">
             <p>Ready for</p>
             <ul>

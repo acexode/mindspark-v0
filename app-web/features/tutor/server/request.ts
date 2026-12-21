@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_SELECTION_CHARS } from "@/lib/domain/skills/selection";
 
 export const MAX_MESSAGE_CHARS = 1000;
 export const MAX_HISTORY_TURNS = 6;
@@ -20,6 +21,16 @@ export const tutorRequestSchema = z.object({
       optionId: id.optional(),
       optionIds: z.array(id).max(20).optional(),
       value: z.string().max(200).optional(),
+    })
+    .optional(),
+  /** A dialogue skill's id; the server looks up its rules, so no prompt text is ever accepted. */
+  skill: z.string().regex(/^[a-z0-9-]+$/).max(40).optional(),
+  skillTurn: z.number().int().min(0).max(50).optional(),
+  /** Text the student highlighted in the lesson, and the indexes of the blocks it spans. */
+  selection: z
+    .object({
+      text: z.string().trim().min(1).max(MAX_SELECTION_CHARS),
+      blocks: z.array(z.number().int().min(0).max(1000)).max(40),
     })
     .optional(),
   history: z

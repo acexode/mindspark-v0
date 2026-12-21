@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { teachBackSchema } from "./teach-back-schema";
 
 /**
  * Canonical content contracts. Frozen after Wave 0 — content and feature agents
@@ -194,6 +195,8 @@ export const lessonSchema = z.object({
   objectiveIds: z.array(objectiveId).min(1),
   blocks: z.array(contentBlockSchema).min(4, "A lesson needs at least 4 blocks to be useful"),
   provenance: provenanceSchema,
+  /** Teach Me Back key points. Optional: without them the feature needs a model, or is hidden. */
+  teachBack: teachBackSchema.optional(),
 });
 
 /* ----------------------------------------------------------------- question */
@@ -380,4 +383,13 @@ export function toPublicQuestion(question: Question): PublicQuestion {
   const copy = { ...question } as Record<string, unknown>;
   for (const field of ANSWER_KEY_FIELDS) delete copy[field];
   return copy as PublicQuestion;
+}
+
+/** A lesson without its Teach Me Back key points: the marking phrases stay on the server, like an answer key. */
+export type PublicLesson = Omit<Lesson, "teachBack">;
+
+export function toPublicLesson(lesson: Lesson): PublicLesson {
+  const copy: Partial<Lesson> = { ...lesson };
+  delete copy.teachBack;
+  return copy as PublicLesson;
 }

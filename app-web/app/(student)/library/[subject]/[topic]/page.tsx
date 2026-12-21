@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
+import { teachBackOffered } from "@/lib/domain/teach-back/spec";
+import { teachBackModelAvailable } from "@/lib/server/teach-back/model";
 import { getLesson, getQuestions, getRevisionCard, idSlug, resolveSubjectSlug, resolveTopicSlug } from "@/lib/content/loader";
 import { filterTopicsForClass, isYearGated } from "@/lib/content/class-visibility";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
@@ -50,6 +52,8 @@ export default async function TopicPage({
     subject.topics.flatMap((t) => t.subtopics.map((s) => [s.id, s.name] as const)),
   );
 
+  const needsModel = topic.subtopics.some((s) => !getLesson(s.id)?.teachBack);
+  const modelAvailable = needsModel ? await teachBackModelAvailable() : false;
   const items: LessonListItem[] = topic.subtopics.map((subtopic) => {
     const subtopicSlug = idSlug(subtopic.id);
     const questionCount = getQuestions(subtopic.id).length;
@@ -65,8 +69,16 @@ export default async function TopicPage({
       practiceHref: questionCount > 0 ? `/practice/${subjectSlug}/${topicSlug}?subtopic=${subtopicSlug}` : null,
       questionCount,
       suggestion: unlocked ? null : lockReason(profile.mastery, subtopic.prerequisites, (id) => nameById.get(id) ?? id),
+      teachBack: teachBackLink(subtopic.id, `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}/teach-back`),
     };
   });
+  function teachBackLink(subtopicId: string, href: string): LessonListItem["teachBack"] {
+    const lesson = getLesson(subtopicId);
+    const visited = Boolean(profile.visitedSubtopicIds[subtopicId]);
+    if (!lesson || !visited || !teachBackOffered(lesson, modelAvailable)) return null;
+    const record = profile.teachBack?.[subtopicId];
+    return { href, best: record?.best, badge: Boolean(record?.badgeOn) };
+  }
   const reachedCount = items.filter((i) => i.reached).length;
   const nextUp = items.find((i) => !i.reached && i.learnHref) ?? null;
 

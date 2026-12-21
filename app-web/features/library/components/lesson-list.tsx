@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import type { MasteryRecord } from "@/lib/domain/mastery/mastery";
+import { SealCheck } from "@phosphor-icons/react/dist/ssr";
 import { MasteryBadge } from "@/components/ui/mastery-badge";
 
 export interface LessonListItem {
@@ -16,6 +17,8 @@ export interface LessonListItem {
   questionCount: number;
   /** "We suggest X first" — advisory, never a barrier. */
   suggestion: string | null;
+  /** Teach Me Back, offered once the student has reached the lesson. */
+  teachBack?: { href: string; best?: number; badge: boolean } | null;
 }
 
 /** A topic's units in order, numbered like a syllabus, ticked once the student has reached them. */
@@ -56,6 +59,12 @@ export function LessonList({ items }: { items: LessonListItem[] }) {
                 </Link>
               )}
             </div>
+            {item.teachBack && (
+              <Link className="lesson-row-teach" href={item.teachBack.href as Route}>
+                {item.teachBack.badge && <SealCheck size={16} weight="fill" aria-label="Teaching Mastery earned" />}
+                Teach it back{item.teachBack.best !== undefined ? ` · best ${item.teachBack.best}%` : ""}
+              </Link>
+            )}
           </div>
         </li>
       ))}

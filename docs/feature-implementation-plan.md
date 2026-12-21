@@ -1,6 +1,6 @@
 # Feature implementation plan: intelligent tutoring and beyond
 
-Status: **draft for review** (20 December 2026; deployment strategy and recommendations added the same day). Nothing here is built yet.
+Status: **in progress** (written 20 December 2026). Phase 0, sign-in, confidence, misconception detection, the exam coach and Teach Me Back are built; what each round left out is tracked in section 12.
 
 This plan turns fourteen feature recommendations into buildable work for Mindspark. Every feature serves both secondary (JSS1 to SS3) and university students unless a section says otherwise. Where a feature does not fit one level as described, the section proposes a version for that level.
 
@@ -22,6 +22,7 @@ The plan is grounded in the code as it stands at commit `c2929b8`. Section 1 lis
 9. [Open questions, with recommendations](#9-open-questions-with-recommendations)
 10. [Where the recommendations were changed, and why](#10-where-the-recommendations-were-changed-and-why)
 11. [Deployment strategy: hosted first, offline kept](#11-deployment-strategy-hosted-first-offline-kept)
+12. [Follow-ups from built rounds](#12-follow-ups-from-built-rounds)
 
 ---
 
@@ -903,3 +904,21 @@ JSS Mathematics and English content runs alongside all stages.
 - **AI spending** grows with students, not with us. Limits and caching are part of stage 1, not an afterthought.
 - **Children's data** becomes real personal data the moment it is hosted. Before launch: a privacy notice in plain words, parental consent for under-18s, data kept in a stated region, and a way for a student or parent to download and delete everything. Nigeria's Data Protection Act 2023 applies; get a short legal review before the first school signs up.
 - **Two kinds of offline** (browser and hub) mean two things to test. Keep them on one codebase and one test suite, with run-mode switches in the tests.
+
+---
+
+## 12. Follow-ups from built rounds
+
+Work that was left out of a round on purpose. Each item stays here until it is built; tick it and give the commit when it is. Check this list when planning every new round.
+
+### From round 3 (exam coach, Teach Me Back, Skills; merged 21 December 2026)
+
+- [ ] **Planner suggests the timed drill.** The UTME and WAEC/NECO study plans (`lib/domain/utme/plan.ts`) don't yet offer the coach's 10-question timed drill when the latest mock shows pacing trouble.
+- [ ] **Coach trend across mocks.** The coach reads one paper at a time. Add a "since your last three mocks" view: time per question, slips and blanks over time (3.5).
+- [ ] **AI summary for the coach.** An optional one-paragraph summary written by the online model from the findings, labelled AI-written; the template wording stays the default (3.5).
+- [ ] **Teach Me Back key points beyond the six pilots.** Only six SS Mathematics lessons have `teachBack` key points. Bulk authoring goes to Sonnet subagents, subject by subject, then a person spot-checks the common errors (a valid method must never be flagged as a mistake).
+- [ ] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built.
+- [ ] **Teach Me Back end-to-end test.** A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
+- [ ] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4).
+- [ ] **Slow sign-in test.** One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
+- [ ] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched.

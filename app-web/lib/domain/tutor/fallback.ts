@@ -1,3 +1,5 @@
+import type { TutorSkill } from "@/lib/domain/skills/dialogue";
+
 export type TutorSurface = "general" | "lesson" | "practice" | "quiz-review";
 
 /** explain: answer directly. hint: one nudge, no final answer. check-my-thinking: judge the student's own reasoning. */
@@ -20,6 +22,16 @@ export interface TutorQuestionContext {
   distractorNote?: string;
 }
 
+/** A passage the student highlighted in a lesson. */
+export interface TutorSelection {
+  /** What the student selected, as copied from the page: untrusted, fenced as data in the prompt. */
+  quote: string;
+  /** The lesson's own text for the blocks the selection touched, read on the server. */
+  passage: string;
+  /** Whether the quote was found in that text. */
+  grounded: boolean;
+}
+
 export interface TutorContext {
   ageBand: string;
   educationLevel: string;
@@ -35,6 +47,11 @@ export interface TutorContext {
   mode?: TutorMode;
   history?: TutorTurn[];
   question?: TutorQuestionContext;
+  /** A dialogue skill layered on the tutor (Socrates, analogy, …), resolved on the server from its id. */
+  skill?: TutorSkill;
+  /** Tutor replies so far in the skill, so the offline Socrates plan asks the right question next. */
+  skillTurn?: number;
+  selection?: TutorSelection;
   /** Server-only: the student's own online-model key. Never put in a prompt or a response. */
   studentCloudKey?: string;
   /** Server-only: the model chosen for that key from what the provider says it can use. */

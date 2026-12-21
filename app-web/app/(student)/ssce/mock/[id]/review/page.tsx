@@ -5,10 +5,13 @@ import { getQuestionById } from "@/lib/content/loader";
 import { ssceSubject } from "@/lib/content/ssce";
 import { gradeFor, isCredit, pointsToCredit } from "@/lib/domain/ssce/grades";
 import { submitSsceMock } from "@/features/ssce/server/mock-actions";
+import { CoachPanel } from "@/features/exam-coach/components/coach-panel";
+import { ReviewTabs } from "@/features/exam-coach/components/review-tabs";
 import { AutoSubmit } from "@/features/utme/components/auto-submit";
 import { ReviewQuestions, type ReviewItem } from "@/features/utme/components/review-questions";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { lineForQuestion, lineTitle } from "@/lib/server/ssce/bank";
+import { buildCoachView } from "@/lib/server/exams/coach";
 import { getSsceMock } from "@/lib/server/ssce/mock-store";
 import { ssceStateOf } from "@/lib/server/ssce/record";
 import { gradeBands, ssceSubjectMeta } from "@/lib/server/ssce/service";
@@ -19,8 +22,8 @@ function minutesBetween(from: string, to: string): number {
   return Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 60_000));
 }
 
-export default async function SsceReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string }> }) {
-  const [{ id }, { show }] = await Promise.all([params, searchParams]);
+export default async function SsceReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string; tab?: string }> }) {
+  const [{ id }, { show, tab }] = await Promise.all([params, searchParams]);
   const access = await ssceAccess();
   if (!access.ok) redirect("/ssce");
   const session = await getSsceMock(access.profileId, id);
@@ -41,6 +44,16 @@ export default async function SsceReviewPage({ params, searchParams }: { params:
   const toCredit = pointsToCredit(percent, bands, creditGrade);
   const previous = ssceStateOf(access.profile).mocks.find((m) => m.subjectId === section.subjectId && m.at < session.submittedAt! && m.id !== session.id);
   const end = Date.parse(session.submittedAt) < Date.parse(session.deadline) ? session.submittedAt : session.deadline;
+
+  const needed = credit ? correct : correct + Math.ceil((toCredit / 100) * total);
+  const coach = buildCoachView(session, {
+    subjects: [{ subjectId: section.subjectId, name: meta.name, accent: meta.accent }],
+    weight: () => 1,
+    mastery: access.profile.mastery,
+    score: { value: correct, max: total, target: needed, targetLabel: `a credit (${creditGrade} or better)`, targetShort: credit ? "Credit reached" : `Credit at ${needed}` },
+    unit: { one: "question", many: "questions" },
+  });
+  const reviewHref = `/ssce/mock/${id}/review`;
 
   const byLine = new Map<string, { right: number; total: number }>();
   const items: ReviewItem[] = section.questionIds.flatMap((qid, i) => {
@@ -98,29 +111,37 @@ export default async function SsceReviewPage({ params, searchParams }: { params:
         <p className="banner banner--info">Some topics had too few questions ({session.shortfall.map((s) => s.label).join(", ")}). Those places were filled from elsewhere in the subject.</p>
       )}
 
-      {weakest.length > 0 && (
-        <section className="utme-section" aria-labelledby="weak-title">
-          <div className="utme-section__head">
-            <h2 id="weak-title">Topics that cost you most</h2>
-            <p>Each opens ten questions on that topic</p>
-          </div>
-          <div className="card weak-grid">
-            {weakest.map(([lineId, l]) => (
-              <Link key={lineId} href={`/ssce/${meta.slug}/practice?line=${encodeURIComponent(lineId)}`} className="weak-item subject ssce-weak">
-                <span className="weak-item__ratio num">
-                  {l.right}/{l.total}
-                </span>
-                <div>
-                  <b>{lineTitle(lineId)}</b>
-                  <span>Practise this topic</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <ReviewTabs href={reviewHref} current={tab === "coach" ? "coach" : "results"} findings={coach?.findings.filter((f) => f.tone === "fix").length ?? 0} />
 
-      <ReviewQuestions subjects={[{ name: meta.name, accent: meta.accent, items }]} showAll={show === "all"} reviewHref={`/ssce/mock/${id}/review`} />
+      {tab === "coach" && coach ? (
+        <CoachPanel view={coach} drillHref={(d) => `/ssce/${meta.slug}/drill?pace=${d.seconds}`} />
+      ) : (
+        <>
+          {weakest.length > 0 && (
+            <section className="utme-section" aria-labelledby="weak-title">
+              <div className="utme-section__head">
+                <h2 id="weak-title">Topics that cost you most</h2>
+                <p>Each opens ten questions on that topic</p>
+              </div>
+              <div className="card weak-grid">
+                {weakest.map(([lineId, l]) => (
+                  <Link key={lineId} href={`/ssce/${meta.slug}/practice?line=${encodeURIComponent(lineId)}`} className="weak-item subject ssce-weak">
+                    <span className="weak-item__ratio num">
+                      {l.right}/{l.total}
+                    </span>
+                    <div>
+                      <b>{lineTitle(lineId)}</b>
+                      <span>Practise this topic</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <ReviewQuestions subjects={[{ name: meta.name, accent: meta.accent, items }]} showAll={show === "all"} reviewHref={reviewHref} />
+        </>
+      )}
     </section>
   );
 }

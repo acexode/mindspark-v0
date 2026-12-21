@@ -6,6 +6,7 @@ import { fileDataDir } from "@/lib/server/db/config";
 import { clearEvidenceFor } from "@/lib/server/evidence/store";
 import { clearMaterialsFor } from "@/lib/server/materials/store";
 import { clearSsceMocksFor } from "@/lib/server/ssce/mock-store";
+import { clearAttemptsFor } from "@/lib/server/teach-back/attempts";
 import { clearMocksFor } from "@/lib/server/utme/mock-store";
 import { createDbProfileRepo, createFileProfileRepo } from "./profile-repo";
 import { clearTutorKeyFor } from "./tutor-key-store";
@@ -91,6 +92,7 @@ export async function resetProfile(): Promise<void> {
   await clearMaterialsFor(sessionId); // ...or their documents
   await clearMocksFor(sessionId); // ...or their mock exams
   await clearSsceMocksFor(sessionId);
+  await clearAttemptsFor(sessionId); // ...or what they wrote in Teach Me Back
   await clearEvidenceFor(sessionId); // ...or their learning history
   await signOut(); // the browser starts again from nothing, as before
 }

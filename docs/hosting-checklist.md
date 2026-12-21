@@ -64,6 +64,10 @@ the address must be one the browser cannot choose.
   only if its `MINDSPARK_SECRET_KEY` is that same value; otherwise those students enter their keys again. Everything
   else is unaffected.
 
+- Mock sessions are read and written under an in-process lock (`withSessionLock`, `lib/server/exams/session-lock.ts`), so the exam
+  coach's event trail stays whole when a ping and an autosave arrive together. With more than one app server, replace it
+  with a row lock (`SELECT … FOR UPDATE` on the session row) before going live.
+
 ## 5. Neon has not been tested yet
 
 Everything above has run against PGlite (the same schema and migrations), not against a real Neon database. Before

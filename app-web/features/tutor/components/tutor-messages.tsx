@@ -4,12 +4,26 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Sparkle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
 import type { TutorTurn } from "@/lib/domain/tutor/fallback";
+import type { SkillOfflineState } from "@/lib/domain/skills/dialogue";
+import { getSkill } from "@/lib/domain/skills/catalogue";
+import { SelectionQuote, SkillOfflineCard, SkillStartRow, SocraticLabel, SocraticPlanNote } from "@/features/skills/renderers/dialogue";
 import type { TutorSource } from "./stream-reply";
 
 export interface TutorMessage extends TutorTurn {
   source?: TutorSource;
   /** Why a preferred model was skipped, shown so a bad key or a used-up free limit is not silent. */
   note?: string;
+  /** The dialogue skill this turn belonged to. */
+  skill?: string;
+  /** The student turn that started the skill. */
+  skillStart?: boolean;
+  /** False when a skill was started without typing (the text is the skill's opener). */
+  typed?: boolean;
+  /** A passage the student highlighted in the lesson. */
+  quote?: string;
+  skillState?: SkillOfflineState;
+  /** The tutor's reply number within the skill. */
+  turn?: number;
 }
 
 interface TutorMessagesProps {
@@ -19,9 +33,11 @@ interface TutorMessagesProps {
   empty: ReactNode;
   /** The full page shows the tutor with an avatar; the compact panel does not have room. */
   showSpeaker?: boolean;
+  /** Starts another skill from an offline card. */
+  onTrySkill?: (skillId: string) => void;
 }
 
-export function TutorMessages({ messages, pending, empty, showSpeaker = false }: TutorMessagesProps) {
+export function TutorMessages({ messages, pending, empty, showSpeaker = false, onTrySkill }: TutorMessagesProps) {
   const endRef = useRef<HTMLDivElement>(null);
   const waitingForFirstChunk = pending && messages[messages.length - 1]?.role !== "tutor";
 
@@ -32,25 +48,39 @@ export function TutorMessages({ messages, pending, empty, showSpeaker = false }:
   return (
     <div className="ask-tutor-messages" aria-live="polite" aria-busy={pending}>
       {messages.length === 0 && empty}
-      {messages.map((message, i) => (
-        <div key={i} className={`tutor-message is-${message.role}`}>
-          {showSpeaker && (
-            <span className="tutor-speaker" aria-hidden>
-              {message.role === "tutor" ? <Sparkle size={16} weight="fill" /> : null}
-            </span>
-          )}
-          <div className="tutor-message-body">
-            <MathText text={message.text} />
-            {message.source === "fallback" && <span className="tutor-source">Offline guidance</span>}
-            {message.role === "tutor" && message.note && message.source !== "scope" && (
-              <span className="tutor-source is-note" title={message.note}>
-                {message.note}
+      {messages.map((message, i) => {
+        if (message.skillStart && message.skill) {
+          return <SkillStartRow key={i} skillId={message.skill} quote={message.quote} typed={message.typed ? message.text : undefined} />;
+        }
+        if (message.skillState === "needs-model" && message.skill) {
+          return <SkillOfflineCard key={i} skillId={message.skill} onTry={onTrySkill} />;
+        }
+        const socratic = message.role === "tutor" && message.skill === "socrates";
+        const firstPlanTurn = message.skillState === "plan" && messages.findIndex((m) => m.skillState === "plan") === i;
+        return (
+          <div key={i} className={`tutor-message is-${message.role}${socratic ? " is-socratic" : ""}`}>
+            {showSpeaker && (
+              <span className="tutor-speaker" aria-hidden>
+                {message.role === "tutor" ? <Sparkle size={16} weight="fill" /> : null}
               </span>
             )}
-            {message.source === "cloud" && <span className="tutor-source">Online model</span>}
+            <div className="tutor-message-body">
+              {firstPlanTurn && <SocraticPlanNote />}
+              {socratic && <SocraticLabel turn={message.turn} />}
+              {message.role === "student" && message.skill && messages[i - 1]?.skill !== message.skill && <span className="dlg-tag">{getSkill(message.skill)?.name}</span>}
+              {message.quote && <SelectionQuote quote={message.quote} />}
+              <MathText text={message.text} />
+              {message.source === "fallback" && !message.skillState && <span className="tutor-source">Offline guidance</span>}
+              {message.role === "tutor" && message.note && message.source !== "scope" && !message.skillState && (
+                <span className="tutor-source is-note" title={message.note}>
+                  {message.note}
+                </span>
+              )}
+              {message.source === "cloud" && <span className="tutor-source">Online model</span>}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
       {waitingForFirstChunk && (
         <div className="tutor-message is-tutor ask-tutor-typing" role="status">
           {showSpeaker && (

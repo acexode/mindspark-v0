@@ -9,6 +9,9 @@ import { seededRng } from "@/lib/domain/utme/random";
 import { minutesFor, scorePaper } from "@/lib/domain/utme/scoring";
 import type { MockKind, MockSummary } from "@/lib/domain/utme/types";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { acceptProgress, acceptView, masterySnapshot } from "@/lib/server/exams/progress";
+import { paperSubtopics } from "@/lib/server/exams/paper";
+import { withSessionLock } from "@/lib/server/exams/session-lock";
 import { writeProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { subjectPool } from "@/lib/server/utme/bank";
@@ -73,21 +76,32 @@ export async function startMock(kind: MockKind, subjectId?: string): Promise<Sta
   return { ok: true, id };
 }
 
-function acceptAnswers(session: MockSession, answers: Record<string, string>, flagged: string[]): void {
-  const ids = new Set(session.sections.flatMap((s) => s.questionIds));
-  session.answers = Object.fromEntries(Object.entries(answers).filter(([q, o]) => ids.has(q) && /^[a-h]$/.test(o)));
-  session.flagged = flagged.filter((q) => ids.has(q));
-}
-
 /** Autosave. Refused once time is up (after a short grace for a slow connection). */
 export async function saveMockProgress(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean }> {
-  const access = await utmeAccess();
-  if (!access.ok) return { ok: false };
-  const session = await getMock(access.profileId, id);
-  if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
-  acceptAnswers(session, answers, flagged);
-  await saveMock(access.profileId, session);
-  return { ok: true };
+  return withSessionLock(`utme:${id}`, async () => {
+    const access = await utmeAccess();
+    if (!access.ok) return { ok: false };
+    const session = await getMock(access.profileId, id);
+    if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
+    acceptProgress(session, answers, flagged, new Date());
+    await saveMock(access.profileId, session);
+    return { ok: true };
+  });
+}
+
+/**
+ * "This question is now on screen", for the exam coach. The browser says which question, never when: the time is
+ * the server's. Pings after the deadline, for other papers' questions or repeating the last one change nothing.
+ */
+export async function markMockView(id: string, questionId: string): Promise<{ ok: boolean }> {
+  return withSessionLock(`utme:${id}`, async () => {
+    const access = await utmeAccess();
+    if (!access.ok) return { ok: false };
+    const session = await getMock(access.profileId, id);
+    if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
+    if (acceptView(session, questionId, new Date())) await saveMock(access.profileId, session);
+    return { ok: true };
+  });
 }
 
 /**
@@ -95,6 +109,10 @@ export async function saveMockProgress(id: string, answers: Record<string, strin
  * autosave is marked instead. Every answer feeds mastery, prediction and the review queue.
  */
 export async function submitMock(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
+  return withSessionLock(`utme:${id}`, () => submitLocked(id, answers, flagged));
+}
+
+async function submitLocked(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
   const access = await utmeAccess();
   if (!access.ok) return { ok: false, message: access.message };
   const session = await getMock(access.profileId, id);
@@ -102,7 +120,8 @@ export async function submitMock(id: string, answers: Record<string, string>, fl
   if (session.submittedAt) return { ok: true };
 
   const now = Date.now();
-  if (now <= Date.parse(session.deadline) + GRACE_MS) acceptAnswers(session, answers, flagged);
+  if (now <= Date.parse(session.deadline) + GRACE_MS) acceptProgress(session, answers, flagged, new Date(now));
+  session.masteryBefore = masterySnapshot(access.profile.mastery, paperSubtopics(session));
 
   const today = todayIso();
   const source = session.kind === "diagnostic" ? "d" : "m";

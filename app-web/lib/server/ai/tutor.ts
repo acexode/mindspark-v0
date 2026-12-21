@@ -1,6 +1,7 @@
 import "server-only";
 import { generateText, streamText } from "ai";
 import { getDeterministicTutorResponse, PROMPT_VERSION, type TutorContext } from "@/lib/domain/tutor/fallback";
+import { skillFallback, type SkillOfflineState } from "@/lib/domain/skills/dialogue";
 import { buildMessages, buildSystemPrompt } from "@/lib/domain/tutor/prompt";
 import { guardedStream } from "@/lib/domain/tutor/guarded-stream";
 import { checkScope, offTopicReply, usesLessonVocabulary } from "@/lib/domain/tutor/scope";
@@ -19,12 +20,15 @@ export interface TutorReply {
   source: ProviderName | "fallback" | "scope";
   /** Why a provider ahead of the one that answered was skipped, in words a student can read. */
   note?: string;
+  /** Set when a dialogue skill fell back: "plan" (Socrates offline) or "needs-model". */
+  skillState?: SkillOfflineState;
 }
 
 export interface TutorStream {
   source: TutorReply["source"];
   promptVersion: string;
   note?: string;
+  skillState?: SkillOfflineState;
   stream: ReadableStream<Uint8Array>;
 }
 
@@ -39,12 +43,19 @@ const STREAM_CEILING_MS = 5 * 60_000;
 /** Low enough to keep small models from drifting on arithmetic, high enough to avoid canned wording. */
 const TEMPERATURE = 0.3;
 
+/** The tutor's version, plus the dialogue skill's when one shaped the prompt: "tutor-v3.0.0+socrates-v1". */
+function promptVersionFor(context: TutorContext): string {
+  return context.skill ? `${PROMPT_VERSION}+${context.skill.promptVersion}` : PROMPT_VERSION;
+}
+
 function fallbackReply(context: TutorContext): TutorReply {
-  return { ...getDeterministicTutorResponse(context), promptVersion: PROMPT_VERSION, source: "fallback" };
+  const skill = skillFallback(context);
+  if (skill) return { response: skill.response, strategy: `skill-${skill.state}`, promptVersion: promptVersionFor(context), source: "fallback", skillState: skill.state };
+  return { ...getDeterministicTutorResponse(context), promptVersion: promptVersionFor(context), source: "fallback" };
 }
 
 function scopeReply(context: TutorContext): TutorReply {
-  return { response: offTopicReply(context), strategy: "scope-redirect", promptVersion: PROMPT_VERSION, source: "scope" };
+  return { response: offTopicReply(context), strategy: "scope-redirect", promptVersion: promptVersionFor(context), source: "scope" };
 }
 
 /** Free pattern check first, then a short model check; off-topic messages never reach the tutor prompt. */
@@ -92,7 +103,7 @@ export async function generateTutorTurn(context: TutorContext): Promise<TutorRep
       const response = text.trim();
       if (response) {
         const strategy = context.alternateExplanation ? "alternate-representation" : "socratic";
-        return { response, strategy, promptVersion: PROMPT_VERSION, source: provider.name, note: notes.join(" ") || undefined };
+        return { response, strategy, promptVersion: promptVersionFor(context), source: provider.name, note: notes.join(" ") || undefined };
       }
       notes.push(logSkipped(provider.name, new Error("empty reply"), provider.modelId));
     } catch (error) {
@@ -158,7 +169,7 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
         onEnd: () => clearTimeout(ceilingTimer),
       });
 
-      return { source: provider.name, promptVersion: PROMPT_VERSION, stream, note: notes.join(" ") || undefined };
+      return { source: provider.name, promptVersion: promptVersionFor(context), stream, note: notes.join(" ") || undefined };
     } catch (error) {
       // Unreachable, model not pulled, or no first token in time — fall through to the next provider.
       notes.push(logSkipped(provider.name, streamError ?? error, provider.modelId));
@@ -168,6 +179,6 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
     }
   }
 
-  const { response } = fallbackReply(context);
-  return { source: "fallback", promptVersion: PROMPT_VERSION, stream: singleChunkStream(response), note: notes.join(" ") || undefined };
+  const { response, promptVersion, skillState } = fallbackReply(context);
+  return { source: "fallback", promptVersion, skillState, stream: singleChunkStream(response), note: notes.join(" ") || undefined };
 }

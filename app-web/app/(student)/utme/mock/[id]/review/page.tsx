@@ -3,17 +3,20 @@ import { notFound, redirect } from "next/navigation";
 import { getQuestionById } from "@/lib/content/loader";
 import { getUtmeContent } from "@/lib/content/utme";
 import { scorePaper } from "@/lib/domain/utme/scoring";
+import { CoachPanel } from "@/features/exam-coach/components/coach-panel";
+import { ReviewTabs } from "@/features/exam-coach/components/review-tabs";
 import { AutoSubmit } from "@/features/utme/components/auto-submit";
 import { ReviewQuestions, type ReviewItem } from "@/features/utme/components/review-questions";
 import { ResultHeader } from "@/features/utme/components/result-header";
 import { utmeAccess } from "@/lib/server/utme/access";
+import { buildCoachView } from "@/lib/server/exams/coach";
 import { getMock } from "@/lib/server/utme/mock-store";
 import { subjectMeta } from "@/lib/server/utme/service";
 
 export const metadata = { title: "Mock results — Mindspark" };
 
-export default async function MockReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string }> }) {
-  const [{ id }, { show }] = await Promise.all([params, searchParams]);
+export default async function MockReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string; tab?: string }> }) {
+  const [{ id }, { show, tab }] = await Promise.all([params, searchParams]);
   const access = await utmeAccess();
   if (!access.ok) redirect("/utme");
   const session = await getMock(access.profileId, id);
@@ -59,6 +62,17 @@ export default async function MockReviewPage({ params, searchParams }: { params:
     return { meta, items, score: score.perSubject[section.subjectId] };
   });
 
+  const targets = session.sections.map((s) => state?.targets?.find((t) => t.subjectId === s.subjectId)?.target ?? null);
+  const target = targets.every((t) => t !== null) ? targets.reduce<number>((a, b) => a + (b ?? 0), 0) : null;
+  const coach = buildCoachView(session, {
+    subjects: subjects.map((s) => s.meta),
+    weight: (_subjectId, questions) => 100 / Math.max(1, questions),
+    mastery: access.profile.mastery,
+    score: { value: score.total, max: session.sections.length * 100, target, targetLabel: `your target of ${target}`, targetShort: `Target ${target}` },
+    unit: { one: "mark", many: "marks" },
+  });
+  const reviewHref = `/utme/mock/${id}/review`;
+
   const weakest = [...byLine.values()]
     .filter((l) => l.total >= 2)
     .sort((a, b) => a.right / a.total - b.right / b.total || b.total - a.total)
@@ -85,41 +99,49 @@ export default async function MockReviewPage({ params, searchParams }: { params:
         </p>
       )}
 
-      {session.kind === "diagnostic" && (
-        <div className="card utme-next">
-          <div>
-            <h2>Your plan is ready</h2>
-            <p>Your two strongest subjects are now your banking subjects, and your daily set starts with the topics that earn the most marks for your time.</p>
-          </div>
-          <Link className="btn btn--primary btn--lg" href="/utme">
-            See my plan
-          </Link>
-        </div>
-      )}
+      <ReviewTabs href={reviewHref} current={tab === "coach" ? "coach" : "results"} findings={coach?.findings.filter((f) => f.tone === "fix").length ?? 0} />
 
-      {weakest.length > 0 && (
-        <section className="utme-section" aria-labelledby="weak-title">
-          <div className="utme-section__head">
-            <h2 id="weak-title">Topics that cost you most</h2>
-            <p>They feed straight into your daily set</p>
-          </div>
-          <div className="card weak-grid">
-            {weakest.map((l) => (
-              <div key={l.title} className="weak-item subject" style={{ "--s": subjectMeta(l.subjectId).accent } as React.CSSProperties}>
-                <span className="weak-item__ratio num">
-                  {l.right}/{l.total}
-                </span>
-                <div>
-                  <b>{l.title}</b>
-                  <span>{subjectMeta(l.subjectId).name}</span>
-                </div>
+      {tab === "coach" && coach ? (
+        <CoachPanel view={coach} drillHref={(d) => `/utme/drill?subject=${encodeURIComponent(subjectMeta(d.subjectId).slug)}&pace=${d.seconds}`} />
+      ) : (
+        <>
+          {session.kind === "diagnostic" && (
+            <div className="card utme-next">
+              <div>
+                <h2>Your plan is ready</h2>
+                <p>Your two strongest subjects are now your banking subjects, and your daily set starts with the topics that earn the most marks for your time.</p>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+              <Link className="btn btn--primary btn--lg" href="/utme">
+                See my plan
+              </Link>
+            </div>
+          )}
 
-      <ReviewQuestions subjects={subjects.map((s) => ({ name: s.meta.name, accent: s.meta.accent, items: s.items }))} showAll={show === "all"} reviewHref={`/utme/mock/${id}/review`} />
+          {weakest.length > 0 && (
+            <section className="utme-section" aria-labelledby="weak-title">
+              <div className="utme-section__head">
+                <h2 id="weak-title">Topics that cost you most</h2>
+                <p>They feed straight into your daily set</p>
+              </div>
+              <div className="card weak-grid">
+                {weakest.map((l) => (
+                  <div key={l.title} className="weak-item subject" style={{ "--s": subjectMeta(l.subjectId).accent } as React.CSSProperties}>
+                    <span className="weak-item__ratio num">
+                      {l.right}/{l.total}
+                    </span>
+                    <div>
+                      <b>{l.title}</b>
+                      <span>{subjectMeta(l.subjectId).name}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <ReviewQuestions subjects={subjects.map((s) => ({ name: s.meta.name, accent: s.meta.accent, items: s.items }))} showAll={show === "all"} reviewHref={reviewHref} />
+        </>
+      )}
     </section>
   );
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { SpeakerHigh } from "@phosphor-icons/react";
-import type { Lesson, PublicQuestion } from "@/lib/content/schema";
+import type { PublicLesson, PublicQuestion } from "@/lib/content/schema";
 import { lessonSegments, type SpeakableQuestion } from "@/lib/domain/read-aloud/lesson";
 import { useReadAloud } from "./use-read-aloud";
 import { ReadAloudDock } from "./read-aloud-dock";
@@ -13,7 +13,7 @@ import { ReadAloudDock } from "./read-aloud-dock";
  * so it works offline with the voices installed on the laptop. Hidden when the student turns read-aloud off
  * in their profile (`data-read-aloud="off"` on <html>).
  */
-export function ReadAloud({ lesson, checkQuestions }: { lesson: Lesson; checkQuestions: PublicQuestion[] }) {
+export function ReadAloud({ lesson, checkQuestions }: { lesson: PublicLesson; checkQuestions: PublicQuestion[] }) {
   const [open, setOpen] = useState(false);
   // Listen pressed before the browser reported its voices: start as soon as they arrive.
   const [waiting, setWaiting] = useState(false);

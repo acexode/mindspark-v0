@@ -135,6 +135,14 @@ A subject is offered only once its syllabus file exists. Schemas are in `lib/con
 
 **Styles** are in `src/utme.css`. The hero and summary panels use the sidebar ink (`--sb-*`).
 
+### Exam coach
+
+The review pages of UTME mocks and WAEC/NECO objective papers have a *Coach* tab (`?tab=coach`), plan section 3.5.
+- **Trail.** Sessions carry `events?: MockEvent[]` (view, answer, change, flag, unflag), written only by the server with its own clock: autosave and submit diff the answers (`lib/server/exams/progress.ts`), and the exam screen pings `markMockView` / `markSsceMockView` with just a question id. Capped at 2,000 (`EVENT_CAP`). Every read-modify-write of a session goes through `withSessionLock` (in-process; a multi-server deployment needs a row lock). Submission also stores `masteryBefore`.
+- **Analysis** is pure in `lib/domain/exam-analytics/`: time per question/section/quarter, rushed wrong answers, changed answers, fatigue (subject-adjusted, minimum counts), time sinks, skipped strengths, blanks, avoidable slips, a time plan, and deterministic wording. Findings carry marks at stake and a `reason`; overlapping findings are dropped. Old sessions without a trail get only the answer-based findings and say coaching starts next time.
+- **Timed drill**: `/utme/drill?subject=<slug>&pace=<s>` and `/ssce/<slug>/drill?pace=<s>`, linked from findings. Ten questions graded as ordinary practice; the pace only drives the on-screen clock.
+- UI is `features/exam-coach/`, styles `src/coach.css`.
+
 ### Revision cards
 
 `/revise/[subject]/[topic]` is a one-screen, printable summary of a topic, reached from the topic page and its lessons. Cards are content: `topics/<topic>/<topic>.revision.json` (schema `lib/content/revision-schema.ts`, contract in the authoring guide §8a). A card summarises our lessons only; every item cites the subtopic it came from, and `content:validate` checks those, the 48-point cap, diagram files and KaTeX. Print styles are in `src/revision.css`; the two columns are split in `lib/domain/revision/columns.ts` because browsers don't balance CSS columns across printed pages. Cards exist for the six UTME secondary subjects so far.
@@ -158,6 +166,20 @@ A subject is offered only once its syllabus file exists. Schemas are in `lib/con
 - UTME and WAEC/NECO sections appear only when the student has that state; a range is shown only after about 20 answers.
 - The school name and logo are `StudentProfile.school`, saved by `features/report/server/school-actions.ts` (the logo is shrunk to a small png in the browser and re-validated on the server). Move it to a school account when those exist.
 - Print styles are in `src/report.css`, scoped with `:has(.rpt-sheet)`; the sheet fits one A4 page for a typical student.
+
+### Teach Me Back
+
+`/learn/[subject]/[topic]/[subtopic]/teach-back`: the student explains a subtopic in their own words and sees which key points they covered, with one follow-up question on the biggest gap. Offered at the end of a lesson and from the topic page for visited subtopics. Design: plan section 3.3.
+- Key points are the optional lesson field `teachBack` (authoring guide §8d). `toPublicLesson()` strips it before a lesson reaches the browser. Without it the points are the objectives and only a model can mark, so the feature is hidden when no model is available.
+- Pure logic is in `lib/domain/teach-back/`: the offline quick check (`text.ts`, `quick-check.ts`: stems, negation), merging AI marking (`ai.ts`: a "covered" without a quote found in the answer becomes "partly"), coverage, the badge rule and follow-up choice (`result.ts`). Coverage is always computed by code, never by the model.
+- `lib/server/teach-back/mark.ts` asks a model local-first through `runStructuredTask`; with none, the quick check stands ("Quick check" vs "AI feedback" labels). Results go to `StudentProfile.teachBack` (best, badgeOn, lastOn) and the evidence log; mastery is not changed. The last answer per subtopic is kept in the session store under the name "teach-back" (20 most recent).
+
+### Skills
+
+Study tools that work on a lesson, a highlight or the student's own text. Design: [docs/skills-implementation-plan.md](docs/skills-implementation-plan.md).
+- The registry is code, one file per skill in `lib/domain/skills/catalogue/` (command, aliases, engine, renderer, offline behaviour, `promptVersion`); `tests/guards/skills-registry.test.ts` checks it. Prepared outputs (sticky notes, handwritten notes) are content; live ones go through `runStructuredTask` and must quote their source or are dropped.
+- Dialogue skills (`/socrates`, `/analogy`, `/hint`, `/checkwork`) carry a `dialogue` spec beside their definition; the tutor request sends only the skill id and `lib/domain/tutor/prompt.ts` swaps in the skill's rule. Typing `/` in the tutor opens the palette (`lib/domain/skills/palette.ts`, `features/skills/palette/`).
+- Highlighting lesson text opens the selection menu; the server re-reads the selected blocks by their index (`lib/domain/skills/selection.ts`) rather than trusting the copied text. Skills never change mastery.
 
 ### Sign-in (app-owned) and persistence
 
