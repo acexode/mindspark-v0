@@ -174,6 +174,14 @@ The review pages of UTME mocks and WAEC/NECO objective papers have a *Coach* tab
 - Pure logic is in `lib/domain/teach-back/`: the offline quick check (`text.ts`, `quick-check.ts`: stems, negation), merging AI marking (`ai.ts`: a "covered" without a quote found in the answer becomes "partly"), coverage, the badge rule and follow-up choice (`result.ts`). Coverage is always computed by code, never by the model.
 - `lib/server/teach-back/mark.ts` asks a model local-first through `runStructuredTask`; with none, the quick check stands ("Quick check" vs "AI feedback" labels). Results go to `StudentProfile.teachBack` (best, badgeOn, lastOn) and the evidence log; mastery is not changed. The last answer per subtopic is kept in the session store under the name "teach-back" (20 most recent).
 
+### Worked examples
+
+`/learn/[subject]/[topic]/[subtopic]/examples/[weNN]`: a problem solved one step at a time, each step with its reason; at one or two key steps the student picks the next line from four options before it is shown. Listed in a "Worked examples" section at the end of the lesson (`#worked-examples`) and on the topic page. Design: plan section 4.2.
+- Content is `topics/<topic>/<subtopic>.examples.json` (schema `lib/content/examples-schema.ts`, contract in the authoring guide §8e, ids `{subtopicId}.weNN`), loaded into `examplesBySubtopicId`/`workedExampleById` and checked by `content:validate` (`examples-validate.ts`: KaTeX, misconception ids). Mathematics only so far.
+- `toPublicExample()` is the only shape that reaches the browser: no `correctOptionId`, `optionMisconceptions`, `answer` or `check`, and a predict step carries only its prompt and options (its own line is the correct option). A guard test keeps client components from importing the schema module's values.
+- The step-reveal state is a pure reducer in `lib/domain/worked-examples/walkthrough.ts`; grading a pick is `grade.ts`. The `checkPredict` and `finishExample` actions (`features/worked-examples/server/`, logic in `lib/server/worked-examples/walk.ts`) return the step with the verdict, the misconception's student wording for a mapped wrong pick, and the closing check.
+- Each checked pick and each finished walkthrough is a `worked-example` evidence event (`act: "predict" | "end"`). Mastery is never changed. The closing area takes a `tryItYourself` node for the maths workspace.
+
 ### Skills
 
 Study tools that work on a lesson, a highlight or the student's own text. Design: [docs/skills-implementation-plan.md](docs/skills-implementation-plan.md).

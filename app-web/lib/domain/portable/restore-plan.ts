@@ -99,7 +99,7 @@ export function hasProgress({ profile, learningEvents, materials, sessions }: Ac
   );
 }
 
-export const LEARNING_KINDS = ["answer", "lesson", "teachback", "exam", "summary", "import"] as const satisfies readonly EvidenceEvent["k"][];
+export const LEARNING_KINDS = ["answer", "lesson", "teachback", "worked-example", "exam", "summary", "import"] as const satisfies readonly EvidenceEvent["k"][];
 
 export interface RestorePlan {
   profile: StudentProfile;

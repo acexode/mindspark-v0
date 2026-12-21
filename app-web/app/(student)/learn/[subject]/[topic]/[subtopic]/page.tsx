@@ -4,6 +4,7 @@ import {
   getQuestionById,
   preparedSkillIdsFor,
   getRevisionCard,
+  getWorkedExamples,
   idSlug,
   resolveSubjectSlug,
   resolveSubtopicSlug,
@@ -23,6 +24,7 @@ import { skillLevelFor } from "@/lib/domain/skills/levels";
 import { audienceFor, teachBackOffered } from "@/lib/domain/teach-back/spec";
 import { teachBackModelAvailable } from "@/lib/server/teach-back/model";
 import { TeachBackInvite } from "@/features/teach-back/components/teach-back-invite";
+import { ExamplesSection, exampleCard } from "@/features/worked-examples/components/examples-section";
 
 export default async function LessonPage({
   params,
@@ -102,6 +104,7 @@ export default async function LessonPage({
 
   const offersTeachBack = teachBackOffered(lesson, lesson.teachBack ? true : await teachBackModelAvailable());
   const teachBackRecord = profile.teachBack?.[subtopic.id];
+  const exampleCards = getWorkedExamples(subtopic.id).map((example) => exampleCard(example, `${unitHref(subtopic)}/examples/${idSlug(example.id)}`));
 
   return (
     <div className="lesson-page" style={{ ["--accent" as string]: subject.accentColor }}>
@@ -126,6 +129,7 @@ export default async function LessonPage({
         unitPosition={unitIndex >= 0 ? { index: unitIndex + 1, total: orderedUnits.length } : null}
         prevUnit={prevUnit ? { name: prevUnit.name, href: unitHref(prevUnit) } : null}
         nextUnit={nextUnit ? { name: nextUnit.name, href: unitHref(nextUnit) } : null}
+        workedExamples={exampleCards.length > 0 ? <ExamplesSection subtopicName={subtopic.name} cards={exampleCards} /> : null}
         teachBack={
           offersTeachBack ? (
             <TeachBackInvite

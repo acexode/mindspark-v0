@@ -3,7 +3,7 @@ import type { Route } from "next";
 import { notFound } from "next/navigation";
 import { teachBackOffered } from "@/lib/domain/teach-back/spec";
 import { teachBackModelAvailable } from "@/lib/server/teach-back/model";
-import { getLesson, getQuestions, getRevisionCard, idSlug, resolveSubjectSlug, resolveTopicSlug } from "@/lib/content/loader";
+import { getLesson, getQuestions, getRevisionCard, getWorkedExamples, idSlug, resolveSubjectSlug, resolveTopicSlug } from "@/lib/content/loader";
 import { filterTopicsForClass, isYearGated } from "@/lib/content/class-visibility";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
 import { getRecord, isUnlocked, lockReason } from "@/lib/domain/mastery/mastery";
@@ -58,6 +58,7 @@ export default async function TopicPage({
     const subtopicSlug = idSlug(subtopic.id);
     const questionCount = getQuestions(subtopic.id).length;
     const unlocked = isUnlocked(profile.mastery, subtopic.prerequisites);
+    const examples = getWorkedExamples(subtopic.id);
     return {
       id: subtopic.id,
       name: subtopic.name,
@@ -70,8 +71,14 @@ export default async function TopicPage({
       questionCount,
       suggestion: unlocked ? null : lockReason(profile.mastery, subtopic.prerequisites, (id) => nameById.get(id) ?? id),
       teachBack: teachBackLink(subtopic.id, `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}/teach-back`),
+      examples: examples.length > 0 ? { count: examples.length, href: examplesHref(subtopic.id, subtopicSlug, examples[0].id) } : null,
     };
   });
+  /** The lesson's examples section when there is a lesson, otherwise the first walkthrough. */
+  function examplesHref(subtopicId: string, subtopicSlug: string, firstId: string): string {
+    const base = `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}`;
+    return getLesson(subtopicId) ? `${base}#worked-examples` : `${base}/examples/${idSlug(firstId)}`;
+  }
   function teachBackLink(subtopicId: string, href: string): LessonListItem["teachBack"] {
     const lesson = getLesson(subtopicId);
     const visited = Boolean(profile.visitedSubtopicIds[subtopicId]);

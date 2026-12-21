@@ -40,8 +40,10 @@ function contribution(event: EvidenceEvent): Partial<Counts> | null {
     case "summary":
       return { answers: event.answers, correct: event.correct, lessons: event.lessons, tutor: event.tutor, teachback: event.teachback, exams: event.exams };
     // A misconception's status history is state, not a count, and an import is provenance: never folded away.
+    // Worked-example events are not counted in summaries yet; they are few (a handful per walkthrough) and kept as they are.
     case "misconception":
     case "import":
+    case "worked-example":
       return null;
   }
 }

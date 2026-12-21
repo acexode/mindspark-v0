@@ -59,6 +59,7 @@ content/subjects/<subject-dir>/
 | Question | `{subtopicId}.q{nnn}` | `sec.biology.cell-biology.cell-structure.q001` |
 | Revision card | `{topicId}.revision` | `sec.biology.cell-biology.revision` |
 | Misconception | `{subjectId}.mc.{slug}` | `sec.mathematics.mc.square-of-sum-as-sum-of-squares` |
+| Worked example | `{subtopicId}.we{nn}` | `sec.mathematics.algebra.linear-equations.we01` |
 
 `level` is `sec` (secondary) or `ug` (undergraduate). `mc` is reserved: no topic may use it as its slug. Slugs are lowercase, hyphen-separated, letters and digits only. Question numbers are zero-padded to three digits.
 
@@ -399,6 +400,59 @@ An optional field at the end of a lesson file. After the lesson, the student exp
 - `commonErrors`: 1 to 3 real misconceptions the lesson contradicts. `detect` phrases must only fit the wrong idea, never a correct explanation; the validator warns when one appears in the lesson's own text. `keyPoint` ties the correction to a point in the feedback.
 - Lessons without `teachBack` are offered only when a model is available (the points are then the subtopic's objectives, marked by the model). Lessons reach the browser without this field.
 - `content:validate` checks the shape, unique ids, `keyPoint` references, phrases that normalise to nothing, phrases shared by two points, and (as a warning) error phrases found in the lesson itself.
+
+---
+
+## 8e. Worked examples (`<subtopic>.examples.json`)
+
+A problem solved one step at a time, each step with the reason for it. At one or two key steps the student first picks the next line from four options; the server checks the pick, says right or explains (naming the misconception behind a mapped wrong option), and then shows the step either way. One file per subtopic, beside its lesson: `topics/<topic>/<subtopic>.examples.json`. Schema: `lib/content/examples-schema.ts`. Reference: `content/subjects/mathematics/topics/algebra/linear-equations.examples.json`.
+
+```jsonc
+{
+  "subtopicId": "sec.mathematics.algebra.linear-equations",
+  "examples": [
+    {
+      "id": "sec.mathematics.algebra.linear-equations.we01",   // subtopic id + .we + two digits
+      "title": "Unknowns on both sides",
+      "difficulty": "core",                                     // core | stretch
+      "problem": "Solve $7x - 4 = 3x + 12$.",
+      "steps": [
+        { "math": "7x - 3x - 4 = 12", "why": "Subtract $3x$ from both sides, so every $x$ term is on the left." },
+        { "math": "4x - 4 = 12", "why": "Collect the like terms: $7x - 3x = 4x$." },
+        {
+          "math": "4x = 16",
+          "why": "Add 4 to both sides. Adding is the inverse of the $-4$.",
+          "predict": {
+            "prompt": "What should the next line be?",
+            "options": [
+              { "id": "a", "math": "4x = 16" },
+              { "id": "b", "math": "4x = 8" },
+              { "id": "c", "math": "4x = 12" },
+              { "id": "d", "math": "x = 16" }
+            ],
+            "correctOptionId": "a",                              // answer key: stripped before the browser
+            "optionMisconceptions": { "b": "sec.mathematics.mc.sign-not-changed-when-moving-terms" }
+          }
+        },
+        { "math": "x = 4", "why": "Divide both sides by 4." }
+      ],
+      "answer": "x = 4",
+      "check": "Substitute $x = 4$: $7(4) - 4 = 24$ and $3(4) + 12 = 24$.",
+      "misconceptionIds": ["sec.mathematics.mc.sign-not-changed-when-moving-terms"]
+    }
+  ]
+}
+```
+
+- **Two examples per subtopic** (up to six), at least one `core` (a standard exam-style problem); the other `core` or `stretch` (harder, multi-step). Ids `we01`, `we02`, … unique within the file.
+- `title`, `problem`, `why`, `check` and the predict `prompt` are prose with maths in `$…$`. `why` gives the *reason* for the step in one or two plain sentences, not just what was done.
+- `math` (steps and options) and `answer` are **LaTeX only, without `$`**, and must render in KaTeX. Non-algebra steps are the calculation lines (`\text{arc length} = \frac{3}{8} \times 88`, `= 33\ \text{cm}`).
+- **3 to 8 steps**, each following from the one before. The last step's `math` is the answer, and `answer` repeats it (spaces may differ).
+- **`predict` on 1 or 2 steps, never the first.** Exactly four options `a`–`d` in order, all different, exactly one correct, and the correct option's `math` equals the step's `math`. Wrong options are mistakes a student really makes (a sign slip, the wrong inverse, a dropped term, the wrong formula), never nonsense.
+- `optionMisconceptions` and `misconceptionIds` (both optional) use ids from the subject's `misconceptions.json` only; the correct option carries none. When a student picks a mapped option, the misconception's `studentWording` is shown.
+- Original problems in WAEC/NECO/JAMB style. Never copy a real past paper and never label an example as one. Every number must be right: work each example again and substitute the answer back; `check` shows that check to the student at the end.
+- What reaches the browser: `toPublicExample()` drops `correctOptionId`, `optionMisconceptions`, `misconceptionIds`, `answer` and `check`, and sends a predict step without its own `math` and `why` (the step is the correct option word for word). They arrive from the server after the pick, and `check` after the last step.
+- `content:validate` checks the shape and all of the rules above, that the subtopic exists and the file is named after it, misconception ids, KaTeX in every line, option and `$…$` span, unbalanced `$`, and LaTeX left outside `$…$`.
 
 ---
 

@@ -36,6 +36,22 @@ const lessonEvent = z.object({ k: z.literal("lesson"), at, sub: id });
 const tutorEvent = z.object({ k: z.literal("tutor"), at, sub: id.optional(), mode: z.string().min(1).max(40), helpful: z.boolean().optional() });
 const teachbackEvent = z.object({ k: z.literal("teachback"), at, sub: id, score: z.number(), missing: z.array(z.string()) });
 const misconceptionEvent = z.object({ k: z.literal("misconception"), at, id, status: z.enum(["suspected", "confirmed", "resolved"]) });
+/**
+ * A worked-example walkthrough: one event for each prediction the server checked (`act: "predict"`, with the
+ * step index, the option picked and whether it was right), and one when the last step is on screen (`act: "end"`).
+ * Evidence only: a walkthrough never changes mastery.
+ */
+const workedExampleEvent = z.object({
+  k: z.literal("worked-example"),
+  at,
+  sub: id,
+  /** Worked example id, `{subtopicId}.weNN`. */
+  ex: id,
+  act: z.enum(["predict", "end"]),
+  step: count.optional(),
+  ok: z.boolean().optional(),
+  opt: z.string().regex(/^[a-d]$/).optional(),
+});
 const examEvent = z.object({ k: z.literal("exam"), at, session: id, kind: z.string().min(1).max(40) });
 /**
  * Progress brought in from a `.mindspark` file (another device). Provenance only: it counts nothing itself, but it
@@ -65,6 +81,7 @@ export const evidenceEventSchema = z.discriminatedUnion("k", [
   lessonEvent,
   tutorEvent,
   teachbackEvent,
+  workedExampleEvent,
   misconceptionEvent,
   examEvent,
   importEvent,
@@ -75,6 +92,7 @@ export type EvidenceEvent = z.infer<typeof evidenceEventSchema>;
 export type EvidenceKind = EvidenceEvent["k"];
 export type AnswerEvent = z.infer<typeof answerEvent>;
 export type SummaryEvent = z.infer<typeof summaryEvent>;
+export type WorkedExampleEvent = z.infer<typeof workedExampleEvent>;
 
 export interface EvidenceQuery {
   /** ISO time; only events at or after it. Summaries are dated by their cut-off. */

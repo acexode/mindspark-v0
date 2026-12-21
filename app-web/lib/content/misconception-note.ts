@@ -24,11 +24,22 @@ export interface MisconceptionNote {
 export function misconceptionNote(question: Question, optionId: string | undefined, correct: boolean): MisconceptionNote | null {
   if (correct || !optionId) return null;
   const id = question.optionMisconceptions?.[optionId];
-  const misconception = id ? getMisconception(id) : null;
+  return id ? misconceptionNoteFor(id, question.subtopicId) : null;
+}
+
+/**
+ * The student-facing note for a misconception id, with lessons that put it right (`ownSubtopicId`'s lesson
+ * first when the remedy includes it). Used directly by worked-example predictions, which are not bank questions.
+ * `skipOwn` leaves out the lesson the student is already in.
+ */
+export function misconceptionNoteFor(id: string, ownSubtopicId: string, options: { skipOwn?: boolean } = {}): MisconceptionNote | null {
+  const misconception = getMisconception(id);
   if (!misconception) return null;
 
-  const own = `${question.subtopicId}.lesson`;
-  const lessonIds = [...misconception.remedy.lessonIds].sort((a, b) => Number(b === own) - Number(a === own));
+  const own = `${ownSubtopicId}.lesson`;
+  const lessonIds = [...misconception.remedy.lessonIds]
+    .filter((lessonId) => !(options.skipOwn && lessonId === own))
+    .sort((a, b) => Number(b === own) - Number(a === own));
   const remedies: MisconceptionNote["remedies"] = [];
   for (const lessonId of lessonIds) {
     const found = getSubtopic(lessonId.replace(/\.lesson$/, ""));
