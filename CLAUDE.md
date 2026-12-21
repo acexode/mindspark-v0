@@ -143,6 +143,15 @@ The review pages of UTME mocks and WAEC/NECO objective papers have a *Coach* tab
 - **Timed drill**: `/utme/drill?subject=<slug>&pace=<s>` and `/ssce/<slug>/drill?pace=<s>`, linked from findings. Ten questions graded as ordinary practice; the pace only drives the on-screen clock.
 - UI is `features/exam-coach/`, styles `src/coach.css`.
 
+### Knowledge graph
+
+The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
+- Pure logic is in `lib/domain/knowledge-graph/`: `buildGraph` (one level, prerequisites across subjects included), `rootCauses` (breadth-first, 3 steps back, at most 2, each with a `reason`; untested ancestors count only if never seen), the in-house `layout` (a lane per topic, topological columns inside a lane, barycentre order; deterministic), `buildMapView` and `buildListView`. The server side (`lib/server/knowledge-graph/`) caches the graph per content index and adds links.
+- **Class rule**: `taughtByClass` (JSS counts as earlier than SS). A subtopic the student's class has not been taught is never suggested; on the map it is drawn quietly as "Taught from SS2".
+- **University courses** list no prerequisites, so `buildGraph` infers `course-order` edges (each unit after the one before it). They are marked as inferred in code; the UI only ever says "in course order".
+- **Map** is `/library/[subject]?view=map` (`&topic=<slug>`): whole subject up to 40 subtopics, otherwise one topic at a time with a mini-map. Layout is computed on the server; the client (`features/knowledge-graph/`) only pans, zooms and opens the node panel. It opens fitted to the focused topic's lane; arrows with one end outside the topic stay faint until a node is chosen. The list view is the same graph in words, what screen readers get, and the default under 600px; the Map/List choice is kept in the URL (`as=map|list`).
+- **Why am I stuck?** is `/learn/[subject]/[topic]/[subtopic]/stuck`, linked from low-mastery subtopics on the topic page (`isStuck`: under 40% after 2+ answers), the node panel and the practice summary. Home shows the strongest root cause (`strongestRootCause`: weak on 3+ answers) and the Up next card skips that subtopic; the planner plans a stuck subtopic's cause just before it (`PlannerSubject.rootCauses`). Nothing here is stored. Styles are in `src/knowledge-graph.css`.
+
 ### Revision cards
 
 `/revise/[subject]/[topic]` is a one-screen, printable summary of a topic, reached from the topic page and its lessons. Cards are content: `topics/<topic>/<topic>.revision.json` (schema `lib/content/revision-schema.ts`, contract in the authoring guide §8a). A card summarises our lessons only; every item cites the subtopic it came from, and `content:validate` checks those, the 48-point cap, diagram files and KaTeX. Print styles are in `src/revision.css`; the two columns are split in `lib/domain/revision/columns.ts` because browsers don't balance CSS columns across printed pages. Cards exist for the six UTME secondary subjects so far.

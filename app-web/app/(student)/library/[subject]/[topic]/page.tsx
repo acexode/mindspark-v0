@@ -7,6 +7,7 @@ import { getLesson, getQuestions, getRevisionCard, getWorkedExamples, idSlug, re
 import { filterTopicsForClass, isYearGated } from "@/lib/content/class-visibility";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
 import { getRecord, isUnlocked, lockReason } from "@/lib/domain/mastery/mastery";
+import { isStuck } from "@/lib/domain/knowledge-graph/root-causes";
 import { coveredSubtopicIds } from "@/lib/domain/student/coverage";
 import { LessonList, type LessonListItem } from "@/features/library/components/lesson-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -60,18 +61,20 @@ export default async function TopicPage({
     const questionCount = getQuestions(subtopic.id).length;
     const unlocked = isUnlocked(profile.mastery, subtopic.prerequisites);
     const examples = getWorkedExamples(subtopic.id);
+    const record = getRecord(profile.mastery, subtopic.id);
     return {
       id: subtopic.id,
       name: subtopic.name,
       summary: subtopic.summary,
       objectives: subtopic.objectives,
-      record: getRecord(profile.mastery, subtopic.id),
+      record,
       reached: coveredSubtopicIds(profile, [subtopic.id]).length > 0,
       learnHref: getLesson(subtopic.id) ? `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}` : null,
       practiceHref: questionCount > 0 ? `/practice/${subjectSlug}/${topicSlug}?subtopic=${subtopicSlug}` : null,
       questionCount,
       suggestion: unlocked ? null : lockReason(profile.mastery, subtopic.prerequisites, (id) => nameById.get(id) ?? id),
       teachBack: teachBackLink(subtopic.id, `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}/teach-back`),
+      stuckHref: isStuck(record) ? `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}/stuck` : null,
       examples: examples.length > 0 ? { count: examples.length, href: examplesHref(subtopic.id, subtopicSlug, examples[0].id) } : null,
     };
   });

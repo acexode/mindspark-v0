@@ -32,6 +32,7 @@ import "@/src/worked-examples.css";
 import "@/src/maths-workspace.css";
 import "@/src/academics.css";
 import "@/src/patterns.css";
+import "@/src/knowledge-graph.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";

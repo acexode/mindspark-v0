@@ -55,6 +55,15 @@ describe("recommendNext", () => {
     expect(result!.subtopicId).toBe(target.subtopicId);
   });
 
+  it("skips a subtopic Home already suggests as a root cause", () => {
+    const target = candidates.find((c) => c.questionCount > 0)!;
+    const mastery: MasteryMap = {
+      [target.subtopicId]: { ...emptyRecord(target.subtopicId), score: 18, evidenceCount: 3 },
+    };
+    const result = recommendNext(candidates, mastery, { alreadySuggested: new Set([target.subtopicId]) });
+    expect(result!.subtopicId).not.toBe(target.subtopicId);
+  });
+
   it("suggests practice once a subtopic is started but not yet proven", () => {
     const target = candidates.find((c) => c.questionCount > 0)!;
     const mastery: MasteryMap = {

@@ -114,6 +114,14 @@ export function subjectQueue(input: {
       .filter((c) => c.questionCount > 0 && record(c).score >= PRACTISE_BELOW && (daysSince(c) >= REVIEW_AFTER_DAYS || returnDue(c)))
       .sort((a, b) => Number(returnDue(b)) - Number(returnDue(a)) || daysSince(b) - daysSince(a)),
   };
+  const planned = new Set<string>();
+  const causeOf = (c: RecommendationCandidate) => {
+    const found = subject.rootCauses?.[c.subtopicId];
+    const target = found && usable.find((u) => u.subtopicId === found.subtopicId);
+    if (!found || !target || planned.has(target.subtopicId)) return null;
+    planned.add(target.subtopicId);
+    return { candidate: target, reason: found.reason };
+  };
   const phase = phaseFor(daysToExam);
   const pattern = PATTERNS[phase];
   const quizDue = daysToExam !== null && daysToExam <= QUIZ_WITHIN_DAYS;
@@ -133,6 +141,19 @@ export function subjectQueue(input: {
     const from = order.find((p) => pools[p].length > 0);
     if (!from) break;
     const candidate = pools[from].shift()!;
+    // A stuck subtopic with a weaker one behind it: plan the one behind it first (knowledge graph root cause).
+    const cause = from === "repair" && items.length < count - 1 ? causeOf(candidate) : null;
+    if (cause) {
+      for (const pool of Object.values(pools)) {
+        const at = pool.findIndex((c) => c.subtopicId === cause.candidate.subtopicId);
+        if (at >= 0) pool.splice(at, 1);
+      }
+      items.push({
+        kind: record(cause.candidate).evidenceCount > 0 ? "revise" : "learn",
+        candidate: cause.candidate,
+        reason: `Before ${candidate.subtopicName}: ${cause.reason}`,
+      });
+    }
     items.push(describe(from, candidate, subject.name, phase, record(candidate).score, daysSince(candidate), returnDue(candidate)));
   }
 

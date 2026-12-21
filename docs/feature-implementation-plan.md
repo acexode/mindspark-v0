@@ -1020,3 +1020,12 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **University catalogues.** Detection works for any subject with `misconceptions.json`; none exist for university courses yet (plan 2.2, step 1).
 - [ ] **The end-of-session card is on practice, quizzes, the notebook review and UTME practice.** SSCE objective practice, the maths workspace and lesson checks have no session summary to put it on; Home picks a suspicion up there instead.
 
+
+### From round 7: graph (`round7/graph`)
+
+- [ ] **Real prerequisites for university courses.** Courses list none, so the map and root causes use edges inferred from course order (`course-order` in `lib/domain/knowledge-graph/graph.ts`). Write real ones (and cross-course ones within a programme), then the inferred edges switch off per course on their own.
+- [ ] **Programme map.** §4.1 asks for a university map across a programme's courses; built per course only. Needs cross-course prerequisites first.
+- [ ] **"Your recent answers there were 40%".** Reasons quote mastery and the answer count, not recent accuracy from the evidence log. Reading the log for each ancestor would be more exact; decide whether it is worth the read.
+- [ ] **More places for Why am I stuck?** It is on the topic page, the node panel and topic practice summaries; whole-subject practice, quizzes, the mistakes notebook and the tutor do not offer it yet.
+- [ ] **Cross-subject edges in the map at scale.** The "Comes first" lane shows at most 9 subtopics from elsewhere; check it once the prerequisites branch adds Physics → Mathematics links, and tune `CLUSTER_ABOVE` (40) and `OUTER_LANE_CAP` against real use.
+- [ ] **End-to-end test** of the map and Why am I stuck? (keyboard through the nodes, panel, list on a phone). Checked by unit tests and screenshots this round.
