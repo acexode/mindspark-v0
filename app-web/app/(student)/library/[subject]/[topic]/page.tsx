@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LessonTutor } from "@/features/tutor/components/lesson-tutor";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { ReviseLink } from "@/features/revision/components/revise-link";
+import { problemsForTopic } from "@/lib/server/maths-workspace/problems";
 
 export default async function TopicPage({
   params,
@@ -80,6 +81,7 @@ export default async function TopicPage({
     return { href, best: record?.best, badge: Boolean(record?.badgeOn) };
   }
   const reachedCount = items.filter((i) => i.reached).length;
+  const stepByStep = problemsForTopic(subject.id, topic.id).length;
   const nextUp = items.find((i) => !i.reached && i.learnHref) ?? null;
 
   return (
@@ -110,6 +112,11 @@ export default async function TopicPage({
           {reachedCount > 0 && (
             <Link className={nextUp ? "secondary-action" : "primary-action"} href={`/practice/${subjectSlug}/${topicSlug}` as Route}>
               Practise this topic
+            </Link>
+          )}
+          {stepByStep > 0 && (
+            <Link className="secondary-action" href={`/workspace/${subjectSlug}?topic=${topicSlug}` as Route}>
+              Work step by step
             </Link>
           )}
         </div>

@@ -13,6 +13,7 @@ import { TopicTrail } from "@/features/study/components/topic-trail";
 import { subjectStateLabel } from "@/features/study/labels";
 import { shortSummary } from "@/features/library/components/library-subjects";
 import { TopicOutline, type OutlineTopic } from "@/features/library/components/topic-outline";
+import { problemsForSubject } from "@/lib/server/maths-workspace/problems";
 
 export default async function SubjectPage({ params }: { params: Promise<{ subject: string }> }) {
   const { subject: subjectSlug } = await params;
@@ -26,6 +27,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
   const isUndergraduate = profile.educationLevel === "undergraduate";
   const overview = buildSubjectOverview(raw, profile);
   const nextLocked = overview.topics.find((t) => t.status === "locked");
+  const stepByStep = problemsForSubject(raw.id).length > 0;
 
   const topics: OutlineTopic[] = subject.topics.map((topic) => {
     const readiness = isUndergraduate ? progression.readiness(topic.id) : null;
@@ -73,6 +75,11 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
           <Link className="secondary-action" href={`/quiz/${subjectSlug}/subject` as Route}>
             {isUndergraduate ? "Take an assessment" : "Take a quiz"}
           </Link>
+          {stepByStep && (
+            <Link className="secondary-action" href={`/workspace/${subjectSlug}` as Route}>
+              Work step by step
+            </Link>
+          )}
         </div>
       </header>
 
