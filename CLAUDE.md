@@ -174,6 +174,13 @@ The review pages of UTME mocks and WAEC/NECO objective papers have a *Coach* tab
 - Pure logic is in `lib/domain/teach-back/`: the offline quick check (`text.ts`, `quick-check.ts`: stems, negation), merging AI marking (`ai.ts`: a "covered" without a quote found in the answer becomes "partly"), coverage, the badge rule and follow-up choice (`result.ts`). Coverage is always computed by code, never by the model.
 - `lib/server/teach-back/mark.ts` asks a model local-first through `runStructuredTask`; with none, the quick check stands ("Quick check" vs "AI feedback" labels). Results go to `StudentProfile.teachBack` (best, badgeOn, lastOn) and the evidence log; mastery is not changed. The last answer per subtopic is kept in the session store under the name "teach-back" (20 most recent).
 
+### Skills
+
+Study tools that work on a lesson, a highlight or the student's own text. Design: [docs/skills-implementation-plan.md](docs/skills-implementation-plan.md).
+- The registry is code, one file per skill in `lib/domain/skills/catalogue/` (command, aliases, engine, renderer, offline behaviour, `promptVersion`); `tests/guards/skills-registry.test.ts` checks it. Prepared outputs (sticky notes, handwritten notes) are content; live ones go through `runStructuredTask` and must quote their source or are dropped.
+- Dialogue skills (`/socrates`, `/analogy`, `/hint`, `/checkwork`) carry a `dialogue` spec beside their definition; the tutor request sends only the skill id and `lib/domain/tutor/prompt.ts` swaps in the skill's rule. Typing `/` in the tutor opens the palette (`lib/domain/skills/palette.ts`, `features/skills/palette/`).
+- Highlighting lesson text opens the selection menu; the server re-reads the selected blocks by their index (`lib/domain/skills/selection.ts`) rather than trusting the copied text. Skills never change mastery.
+
 ### Sign-in (app-owned) and persistence
 
 Decided 20 December 2026 and built: app-owned sign-in, not Clerk (removed), so the same code runs hosted, on a school hub and on a desktop install. Design and decisions: [docs/database-design.md](docs/database-design.md) §8.
