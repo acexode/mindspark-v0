@@ -174,6 +174,15 @@ The review pages of UTME mocks and WAEC/NECO objective papers have a *Coach* tab
 - Pure logic is in `lib/domain/teach-back/`: the offline quick check (`text.ts`, `quick-check.ts`: stems, negation), merging AI marking (`ai.ts`: a "covered" without a quote found in the answer becomes "partly"), coverage, the badge rule and follow-up choice (`result.ts`). Coverage is always computed by code, never by the model.
 - `lib/server/teach-back/mark.ts` asks a model local-first through `runStructuredTask`; with none, the quick check stands ("Quick check" vs "AI feedback" labels). Results go to `StudentProfile.teachBack` (best, badgeOn, lastOn) and the evidence log; mastery is not changed. The last answer per subtopic is kept in the session store under the name "teach-back" (20 most recent).
 
+### Step-by-step maths workspace
+
+`/workspace/[subject]` lists problems and `/workspace/[subject]/[topic]/[subtopic]/[question]` works one line at a time (plan §4.3 A). Reached from the Mathematics subject and topic pages ("Work step by step") and from practice ("Work it out step by step", before answering).
+- Problems are built in code from bank questions with a checkable answer (`lib/domain/maths-workspace/problems.ts`: one equation in one unknown whose roots match the key, or a value to work out); `lib/server/maths-workspace/problems.ts` memoises them, secondary subjects only. `toPublicProblem()` strips the answer; the key never reaches the browser.
+- Checking is pure and deterministic, on the Compute Engine plus our own evaluator: each line must have the same solution set (or value) as the line before; squaring is a caution, a solved line that doesn't fit the question is wrong. `classify.ts` names the slip (sign when moving a term, dropped term, one side only, bracket sign, (a+b)² = a²+b², dividing by the variable, lost ± root…), mapped to the misconception catalogue. Details never reveal a root.
+- Hints: the tutor in `hint` mode on the reply model through the meter (`workspace-hint`, chat bucket); a reply that states the answer, no model, a failure or a spent allowance gives the quick hint from `hints.ts`. The card says which kind.
+- Only a solved final line is graded, through `submitAnswer` with surface `workspace` (mastery, XP, one evidence event); flagged lines count as extra attempts. Working lines grade nothing.
+- Input is MathLive, imported lazily on the client (`features/maths-workspace/components/math-input.tsx`, KaTeX fonts reused). Styles are in `src/maths-workspace.css`.
+
 ### Skills
 
 Study tools that work on a lesson, a highlight or the student's own text. Design: [docs/skills-implementation-plan.md](docs/skills-implementation-plan.md).
