@@ -48,7 +48,7 @@ which `byMode` resolves from `MINDSPARK_STORE`.
 | `auth_lockouts` | `key` (`username:<name>` / `email:<address>`) | `failures`, `first_failure_at`, `locked_until` | Ours: the per-name lockout. |
 | `mock_sessions` | (`profile_id`, `store`, `id`) | `data jsonb`, `deadline`, `submitted_at`, `saved_at` | `store` is `utme-mocks` or `ssce-mocks`. Newest `saved_at` first; only 20 kept per profile and store, as before. |
 | `materials` | (`profile_id`, `id`) | `data jsonb`: the whole `StoredMaterial` | `created_at` indexed for listing. |
-| `tutor_keys` | `profile_id` | `key` | Plain text, as in the file. Encrypt before hosting (§7). |
+| `tutor_keys` | `profile_id` | `key` | AES-256-GCM sealed (`enc:v1:…`, bound to the profile id), as in the file. Older plain-text rows are sealed on first read. |
 | `evidence_events` | `id` | `profile_id`, `at`, `kind`, `payload jsonb`, `device_id`, `seq`, `recorded_at` | The append-only evidence log. `payload` is generic on purpose: the event types live in the domain layer. `device_id` and `seq` are for hub/desktop sync. No store reads or writes it yet. |
 
 There are no foreign keys yet: a guest profile exists before its account, and the file stores never enforced them.
@@ -178,8 +178,9 @@ These files use `// @vitest-environment node`; PGlite does not start under jsdom
 ## 7. Before hosting (not done here)
 
 - **Auth**: built (§8). Still to do: foreign keys from the profile-keyed tables to `profiles`, and recovery through a parent or school.
-- **Tutor keys** are plain text. Encrypt with a server key (AES-GCM, key from the environment) or stop storing student
-  keys when hosted.
+- **Tutor keys**: done. Encrypted at rest with AES-256-GCM (`lib/server/secrets/`), key derived with HKDF from
+  `MINDSPARK_SECRET_KEY`; set it when hosting (required with Neon) and keep it, or stored keys become unreadable and
+  students enter them again. Without it (development, hub, desktop) one is generated into `.dev-data/secret-key`.
 - **Neon**: run the migrations and the contract suite against a Neon branch once (`DATABASE_URL=… MINDSPARK_STORE=db`).
   Serverless Postgres needs the pooled connection string.
 - **Evidence log store**: the table exists; its store (append, list by profile) belongs with the evidence event work.

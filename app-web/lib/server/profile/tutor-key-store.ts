@@ -3,19 +3,23 @@ import { currentProfileId } from "@/lib/server/auth";
 import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
-import { createDbTutorKeyRepo, createFileTutorKeyRepo } from "./tutor-key-repo";
+import { derivedKey } from "@/lib/server/secrets/secret-key";
+import { createDbTutorKeyRepo, createFileTutorKeyRepo, createSealedTutorKeyRepo } from "./tutor-key-repo";
 
 /**
  * A student's own online-tutor API key. Kept apart from the profile: the profile is sent to the browser and
  * returned by the profile API, a key must not be.
  *
- * Stored as plain text, keyed by the same profile id as the profile: in `.dev-data/tutor-keys.json`
- * (gitignored) by default, or in the `tutor_keys` table with `MINDSPARK_STORE=db`. Anyone who can read the
- * storage can read it, so it suits a personal laptop; encrypt it before hosting (docs/database-design.md).
+ * Encrypted at rest with AES-256-GCM (key from MINDSPARK_SECRET_KEY, or a generated `.dev-data/secret-key` locally;
+ * lib/server/secrets), keyed by the same profile id as the profile: in `.dev-data/tutor-keys.json` (gitignored) by
+ * default, or in the `tutor_keys` table with `MINDSPARK_STORE=db`. Keys saved in plain text before are sealed when
+ * next read.
  */
+const tutorKeySecret = () => derivedKey("tutor-keys/v1");
+
 const repo = byMode({
-  file: () => createFileTutorKeyRepo(fileDataDir),
-  db: () => createDbTutorKeyRepo(getDb),
+  file: () => createSealedTutorKeyRepo(createFileTutorKeyRepo(fileDataDir), tutorKeySecret),
+  db: () => createSealedTutorKeyRepo(createDbTutorKeyRepo(getDb), tutorKeySecret),
 });
 
 const sessionId = currentProfileId;
