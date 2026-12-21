@@ -1,5 +1,5 @@
 import type { EducationLevel, Subject } from "@/lib/content/schema";
-import { classLevelsForSubtopic, isClassVisible } from "@/lib/content/class-visibility";
+import { classLevelsForSubtopic } from "@/lib/content/class-visibility";
 
 /**
  * The prerequisite graph for one education level: every subtopic is a node, every prerequisite an edge
@@ -105,13 +105,24 @@ export function courseOrderEdges(subject: Subject): GraphEdge[] {
   return edges;
 }
 
+/** Secondary school in teaching order: JSS content is behind every SS student. */
+const SCHOOL_ORDER = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"];
+
 /**
- * Whether the student's class has been taught this subtopic yet (same rule as the library:
- * own class and earlier, same band). An SS1 student is never sent back to an SS2 subtopic.
+ * Whether the student has been taught this subtopic by now: some class it is taught in is the
+ * student's own or earlier, counting JSS as earlier than SS (unlike the library, which keeps the
+ * bands apart, a JSS prerequisite really has been taught to an SS student). An SS1 student is
+ * never sent back to an SS2 subtopic.
  */
 export function taughtByClass(node: GraphNode, studentClass: string | undefined): boolean {
   if (!node.yearGated || !studentClass) return true;
-  return isClassVisible(studentClass, node.topicClassLevels) && isClassVisible(studentClass, node.classLevels);
+  const student = SCHOOL_ORDER.indexOf(studentClass);
+  if (student < 0) return true;
+  const reached = (levels: string[]) => {
+    const known = levels.map((l) => SCHOOL_ORDER.indexOf(l)).filter((i) => i >= 0);
+    return known.length === 0 || Math.min(...known) <= student;
+  };
+  return reached(node.topicClassLevels) && reached(node.classLevels);
 }
 
 function addEdge(graph: KnowledgeGraph, edge: GraphEdge): void {

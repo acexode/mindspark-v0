@@ -12,7 +12,7 @@ import { isStuck } from "./root-causes";
 /** Above this many subtopics a subject is shown one topic at a time. */
 export const CLUSTER_ABOVE = 40;
 /** At most this many subtopics from elsewhere in each outer lane. */
-export const OUTER_LANE_CAP = 12;
+export const OUTER_LANE_CAP = 9;
 export const BUILDS_ON_LANE = "builds-on";
 export const LEADS_TO_LANE = "leads-to";
 
@@ -109,7 +109,8 @@ export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
   const laneOf = (n: GraphNode) => (role.get(n.id) === "own" ? n.topicId : role.get(n.id)!);
   const rank = new Map(shown.map((id) => graph.nodes.get(id)!).sort(compareNodes).map((n, i) => [n.id, i]));
 
-  const edges = shown.flatMap((id) => (graph.parents.get(id) ?? []).filter((e) => role.has(e.from)));
+  // Arrows between two subtopics from elsewhere are left out: they are not what this map is about.
+  const edges = shown.flatMap((id) => (graph.parents.get(id) ?? []).filter((e) => role.has(e.from) && (role.get(e.from) === "own" || role.get(id) === "own")));
   const placed = layout({
     lanes: [
       { id: BUILDS_ON_LANE, label: focus ? "Comes first, from other topics" : "Comes first, from other subjects or classes" },

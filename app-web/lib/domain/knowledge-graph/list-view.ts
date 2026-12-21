@@ -13,6 +13,7 @@ export interface ListItem {
   name: string;
   state: MasteryState;
   score: number;
+  started: boolean;
   stuck: boolean;
   /** What it builds on, each marked when the student's class has not been taught it yet. */
   needs: { id: string; label: string; laterInSchool: boolean }[];
@@ -43,7 +44,7 @@ export function buildListView(graph: KnowledgeGraph, scope: Omit<MapScope, "focu
           laterInSchool: !taughtByClass(graph.nodes.get(e.from)!, scope.studentClass),
         }));
         const name = graph.nodes.get(id)!.name;
-        return { id, name, state: record.state, score: record.score, stuck: isStuck(record), needs, courseOrder, text: lineText(name, record.evidenceCount > 0 ? record.score : null, needs, courseOrder) };
+        return { id, name, state: record.state, score: record.score, started: record.evidenceCount > 0, stuck: isStuck(record), needs, courseOrder, text: lineText(name, record.evidenceCount > 0 ? record.score : null, needs, courseOrder) };
       }),
   }));
 }

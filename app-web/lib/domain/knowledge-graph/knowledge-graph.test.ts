@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { findCycles } from "@/lib/content/prerequisite-validate";
 import type { ContentIndex } from "@/lib/content/loader";
 import { buildGraph, taughtByClass } from "./graph";
-import { rootCauses, strongestRootCause } from "./root-causes";
+import { rootCauses, strongestRootCause, suggestionHeadline } from "./root-causes";
 import { mastery, sub, subject } from "./fixtures.test-helpers";
 
 const maths = subject("sec.maths", [
@@ -80,7 +80,7 @@ describe("rootCauses", () => {
     expect(causes[0].via).toEqual(["sec.maths.algebra.simplify"]);
     expect(causes[1].reason).toBe("Differentiation builds on Limits, and your mastery there is 30% after 6 answers.");
     expect(causes[0].reason).toBe(
-      "Differentiation builds on Simplify, which builds on Basics. In Basics, your mastery there is 10% after 6 answers.",
+      "Differentiation builds on Simplify, which builds on Basics. Your mastery in Basics is 10% after 6 answers.",
     );
   });
 
@@ -95,7 +95,7 @@ describe("rootCauses", () => {
     const seen = new Set(["sec.maths.algebra.simplify"]);
     const causes = rootCauses(graph, { mastery: m, seen }, "sec.maths.calculus.differentiation");
     expect(causes.map((c) => [c.subtopicId, c.kind])).toEqual([["sec.maths.algebra.basics", "untested"]]);
-    expect(causes[0].reason).toContain("you have not tried it yet");
+    expect(causes[0].reason).toContain("You have not tried Basics yet.");
   });
 
   it("prefers more evidence at the same score", () => {
@@ -153,5 +153,22 @@ describe("strongestRootCause", () => {
     );
     const notStuck = mastery({ "sec.maths.calculus.differentiation": [70, 5], "sec.maths.calculus.limits": [30, 5] });
     expect(strongestRootCause(graph, { mastery: notStuck, seen: new Set() }, ["sec.maths.calculus.differentiation"])).toBeNull();
+  });
+});
+
+describe("suggestionHeadline", () => {
+  it("asks for fifteen minutes on a weak ancestor and a first look at an untested one", () => {
+    expect(suggestionHeadline({ kind: "weak" }, "Differentiation", "Limits")).toBe("Before Differentiation, spend 15 minutes on Limits.");
+    expect(suggestionHeadline({ kind: "untested" }, "Differentiation", "Limits")).toBe("Before Differentiation, try Limits. You have not opened it yet.");
+  });
+});
+
+describe("taughtByClass", () => {
+  it("counts JSS content as already taught to an SS student, and SS content as later for JSS", () => {
+    const jss = subject("sec.jss", [{ slug: "t", classLevels: ["JSS1"], subtopics: [sub("sec.jss.t.a", 1)] }]);
+    const g = buildGraph([jss, maths], "secondary");
+    expect(taughtByClass(g.nodes.get("sec.jss.t.a")!, "SS1")).toBe(true);
+    expect(taughtByClass(g.nodes.get("sec.maths.algebra.basics")!, "JSS3")).toBe(false);
+    expect(taughtByClass(g.nodes.get("sec.maths.algebra.basics")!, "SS1")).toBe(true);
   });
 });

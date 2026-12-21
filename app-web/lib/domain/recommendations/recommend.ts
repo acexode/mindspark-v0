@@ -34,7 +34,16 @@ export interface Recommendation {
  *  3. Learn the next unlocked subtopic
  *  4. Quiz a subject they are strong in
  */
-export function recommendNext(candidates: RecommendationCandidate[], mastery: MasteryMap): Recommendation | null {
+export function recommendNext(
+  candidates: RecommendationCandidate[],
+  mastery: MasteryMap,
+  options: {
+    /** Subtopics already suggested elsewhere on the page (Home's root-cause card), so not offered twice. */
+    alreadySuggested?: ReadonlySet<string>;
+  } = {},
+): Recommendation | null {
+  const skip = options.alreadySuggested;
+  if (skip?.size) candidates = candidates.filter((c) => !skip.has(c.subtopicId));
   if (candidates.length === 0) return null;
 
   const unlocked = candidates.filter((c) => isUnlocked(mastery, c.prerequisites));

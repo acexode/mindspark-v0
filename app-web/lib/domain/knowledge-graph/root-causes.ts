@@ -132,7 +132,9 @@ export function reasonFor(graph: KnowledgeGraph, cause: Omit<RootCause, "reason"
   }
   if (cause.via.length === 0) return `${target} builds on ${name}, and ${evidence}.`;
   const chain = [...cause.via].reverse().map((id) => nodeLabel(graph, id, subjectId));
-  return `${target} builds on ${[...chain, name].join(", which builds on ")}. In ${name}, ${evidence}.`;
+  const counted = `${cause.evidenceCount} answer${cause.evidenceCount === 1 ? "" : "s"}`;
+  const tail = cause.kind === "untested" ? `You have not tried ${name} yet.` : `Your mastery in ${name} is ${cause.score}% after ${counted}.`;
+  return `${target} builds on ${[...chain, name].join(", which builds on ")}. ${tail}`;
 }
 
 /**
@@ -149,4 +151,14 @@ export function strongestRootCause(graph: KnowledgeGraph, input: RootCauseInput,
     }
   }
   return best;
+}
+
+/** How long a suggestion asks for: a lesson re-read and a short practice set. */
+export const ROOT_CAUSE_MINUTES = 15;
+
+/** "Before Differentiation, spend 15 minutes on Limits." */
+export function suggestionHeadline(cause: Pick<RootCause, "kind">, targetName: string, causeName: string): string {
+  return cause.kind === "untested"
+    ? `Before ${targetName}, try ${causeName}. You have not opened it yet.`
+    : `Before ${targetName}, spend ${ROOT_CAUSE_MINUTES} minutes on ${causeName}.`;
 }
