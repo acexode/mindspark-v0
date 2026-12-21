@@ -5,6 +5,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpenText, CaretDown, ListChecks, PencilSimpleLine } from "@phosphor-icons/react";
+import type { SkillLevel } from "@/lib/domain/skills/types";
 import { AskTutorPanel } from "./ask-tutor-panel";
 import { useTutorLevel, type TutorChip } from "./tutor-tone";
 import { TutorUnitPicker, type TutorSubjectGroup, type TutorUnit } from "./tutor-unit-picker";
@@ -12,6 +13,10 @@ import { TutorUnitPicker, type TutorSubjectGroup, type TutorUnit } from "./tutor
 interface TutorWorkspaceProps {
   subjects: TutorSubjectGroup[];
   initialUnitId: string;
+  /** For the "/" skills palette. */
+  skillLevel: SkillLevel;
+  /** A skill to start on arrival (`/tutor?skill=socrates`), e.g. from a lesson's Study tools. */
+  initialSkill?: string;
 }
 
 function locate(subjects: TutorSubjectGroup[], unitId: string) {
@@ -28,13 +33,15 @@ function locate(subjects: TutorSubjectGroup[], unitId: string) {
  * The full-page tutor. A slim header carries the unit picker (a popover, never a permanent rail, so the conversation gets
  * the width on a 13-inch screen); the conversation column is centred with the composer pinned underneath.
  */
-export function TutorWorkspace({ subjects, initialUnitId }: TutorWorkspaceProps) {
+export function TutorWorkspace({ subjects, initialUnitId, skillLevel, initialSkill }: TutorWorkspaceProps) {
   const router = useRouter();
   const level = useTutorLevel();
   const casual = level !== "undergraduate";
   const unitNoun = casual ? "topic" : "unit";
   const [unitId, setUnitId] = useState(initialUnitId);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Starts once, on the unit the student arrived on; switching units leaves it behind.
+  const [startSkill, setStartSkill] = useState(initialSkill);
   const pickerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const located = useMemo(() => locate(subjects, unitId) ?? locate(subjects, initialUnitId), [subjects, unitId, initialUnitId]);
@@ -62,6 +69,7 @@ export function TutorWorkspace({ subjects, initialUnitId }: TutorWorkspaceProps)
 
   function select(id: string) {
     setUnitId(id);
+    setStartSkill(undefined);
     setPickerOpen(false);
     // The URL is the source of truth, so a refresh or shared link keeps the same unit.
     router.replace(`/tutor?subtopic=${encodeURIComponent(id)}` as Route, { scroll: false });
@@ -129,6 +137,8 @@ export function TutorWorkspace({ subjects, initialUnitId }: TutorWorkspaceProps)
           variant="page"
           scope={{ subjectName: subject.name, subtopicId: unit.id, surface: "lesson" }}
           renderEmpty={(ask) => <TutorStarters unit={unit} casual={casual} onAsk={ask} />}
+          skills={{ level: skillLevel, open: unit.skills }}
+          autoSend={startSkill ? { skill: startSkill, nonce: 1 } : undefined}
         />
       </section>
     </div>

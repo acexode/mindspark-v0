@@ -6,7 +6,16 @@ import { NotesControls } from "./notes-controls";
 import { NotesSheet } from "./notes-sheet";
 
 /** Renderer views that exist, as `renderer:variant`. The registry guard test checks every available skill has one. */
-export const RENDERER_VIEWS = ["notes:handwritten", "notes:cheatsheet", "cards:sticky"] as const;
+export const RENDERER_VIEWS = [
+  "notes:handwritten",
+  "notes:cheatsheet",
+  "cards:sticky",
+  // Dialogue skills render in the tutor conversation (renderers/dialogue.tsx).
+  "dialogue:socrates",
+  "dialogue:analogy",
+  "dialogue:hint",
+  "dialogue:check-work",
+] as const;
 
 export function rendererKey(skill: Pick<SkillDefinition, "renderer" | "variant">): string {
   return `${skill.renderer}:${skill.variant ?? ""}`;

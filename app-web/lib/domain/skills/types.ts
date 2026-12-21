@@ -14,6 +14,26 @@ export type SkillLevel = "jss" | "sss" | "ug";
 /** "available" skills can be opened today; "planned" ones are listed as coming soon. */
 export type SkillStatus = "available" | "planned";
 
+/** The tutor mode a dialogue skill runs on (mirrors lib/domain/tutor TutorMode). */
+export type DialogueMode = "explain" | "hint" | "check-my-thinking";
+
+/**
+ * How a dialogue skill sits on the tutor (plan §4.4): the tutor's own provider
+ * chain, streaming, scope check and fallback, with a persona and rules on top.
+ * The prompt lives in the skill's own file and is versioned with it.
+ */
+export interface DialogueSpec {
+  /** "session" stays on for every turn until the student leaves it; "once" shapes a single reply. */
+  span: "session" | "once";
+  mode: DialogueMode;
+  /** Rule block that replaces the mode's rule in the system prompt. Absent for plain shortcuts into a mode. */
+  rule?: string;
+  /** What the student is taken to have asked when they start the skill without typing anything. */
+  opener: string;
+  /** Composer placeholder while the skill is on. */
+  placeholder: string;
+}
+
 export const RENDERER_KINDS: readonly RendererKind[] = ["notes", "cards", "diagram", "dialogue", "quiz", "session", "forecast"];
 
 export interface SkillDefinition {
@@ -41,4 +61,6 @@ export interface SkillDefinition {
   affectsMastery: boolean;
   wave: 1 | 2 | 3 | 4;
   status: SkillStatus;
+  /** Dialogue skills only: how the skill runs in the tutor conversation. */
+  dialogue?: DialogueSpec;
 }

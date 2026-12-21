@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChatsCircle } from "@phosphor-icons/react";
-import type { TutorMode } from "@/lib/domain/tutor/fallback";
 import { AskTutorPanel, type AskTutorScope } from "./ask-tutor-panel";
+import { LESSON_TUTOR_EVENT, type LessonTutorRequest } from "./lesson-tutor-events";
 import { chipLabel } from "@/lib/domain/tutor/suggestions";
 import { chipsFor, useTutorLevel, type TutorChip } from "./tutor-tone";
 
@@ -15,14 +15,13 @@ interface LessonTutorProps {
   scope: Omit<AskTutorScope, "surface" | "question">;
   heading: string;
   fullTutorHref?: string;
+  /** Turns on the "/" skills palette in the drawer. */
+  skills?: React.ComponentProps<typeof AskTutorPanel>["skills"];
 }
 
-interface Launch {
+interface Launch extends LessonTutorRequest {
   /** Changes on every open so a chip tapped twice re-sends. */
   key: number;
-  prompt?: string;
-  mode?: TutorMode;
-  quiz?: boolean;
 }
 
 /**
@@ -30,7 +29,7 @@ interface Launch {
  * same drawer, so there is a single conversation per page. A native <dialog>
  * gives focus trapping and Esc-to-close without custom code.
  */
-export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps) {
+export function LessonTutor({ scope, heading, fullTutorHref, skills }: LessonTutorProps) {
   const level = useTutorLevel();
   const casual = level !== "undergraduate";
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -41,17 +40,17 @@ export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps)
   const openerRef = useRef<HTMLElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
-  function open(prompt?: string, mode?: TutorMode, quiz?: boolean) {
+  function open(request: LessonTutorRequest = {}) {
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setMounted(true);
-    setLaunch({ key: Date.now(), prompt, mode, quiz });
+    setLaunch({ ...request, key: Date.now() });
   }
 
-  // The reading bar's "Ask tutor" button lives outside this component, so it opens the drawer by event.
+  // The reading bar and the selection menu live outside this component, so they open the drawer by event.
   useEffect(() => {
-    const onOpen = () => open();
-    window.addEventListener("tutor:open", onOpen);
-    return () => window.removeEventListener("tutor:open", onOpen);
+    const onOpen = (event: Event) => open((event as CustomEvent<LessonTutorRequest | null>).detail ?? {});
+    window.addEventListener(LESSON_TUTOR_EVENT, onOpen);
+    return () => window.removeEventListener(LESSON_TUTOR_EVENT, onOpen);
   });
 
   const [suggested, setSuggested] = useState<string[] | null>(null);
@@ -135,6 +134,11 @@ export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps)
     if (dialog.open) dialog.querySelector<HTMLTextAreaElement>("textarea")?.focus();
   }, [launch]);
 
+  // Already open: a new request (from the selection menu) still needs the message box focused.
+  useEffect(() => {
+    if (launch && dialogRef.current?.open) dialogRef.current.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+  }, [launch]);
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -188,7 +192,7 @@ export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps)
               className="tutor-chip"
               title={chip.prompt}
               aria-busy={loading}
-              onClick={() => open(chip.prompt, chip.mode, chip.quiz)}
+              onClick={() => open({ prompt: chip.prompt, mode: chip.mode, quiz: chip.quiz })}
             >
               {chip.label}
             </button>
@@ -248,7 +252,8 @@ export function LessonTutor({ scope, heading, fullTutorHref }: LessonTutorProps)
             scope={{ ...scope, surface: "lesson" }}
             fullTutorHref={fullTutorHref}
             suggestions={suggested ?? undefined}
-            autoSend={launch.prompt ? { prompt: launch.prompt, mode: launch.mode, quiz: launch.quiz, nonce: launch.key } : undefined}
+            skills={skills}
+            autoSend={launch.prompt || launch.skill || launch.attach ? { ...launch, nonce: launch.key } : undefined}
           />
         )}
       </dialog>

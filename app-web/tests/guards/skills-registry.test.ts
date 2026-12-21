@@ -75,3 +75,40 @@ describe("skills registry", () => {
     expect(getSkill("sticky-notes")?.status).toBe("available");
   });
 });
+
+describe("dialogue skills", () => {
+  const dialogue = SKILLS.filter((s) => s.renderer === "dialogue" && s.status === "available");
+
+  it("gives every available dialogue skill its tutor spec, beside its definition", () => {
+    expect(dialogue.length).toBeGreaterThan(0);
+    for (const skill of dialogue) {
+      expect(skill.dialogue, skill.id).toBeDefined();
+      expect(skill.dialogue!.opener.length, skill.id).toBeGreaterThan(10);
+      expect(skill.dialogue!.placeholder.length, skill.id).toBeGreaterThan(3);
+    }
+  });
+
+  it("versions every dialogue prompt", () => {
+    for (const skill of dialogue) expect(skill.promptVersion, skill.id).toMatch(new RegExp(`^${skill.id}-v\\d+$`));
+  });
+
+  it("only gives a tutor spec to dialogue skills", () => {
+    for (const skill of SKILLS.filter((s) => s.dialogue)) expect(skill.renderer, skill.id).toBe("dialogue");
+  });
+
+  it("never lets a dialogue skill affect mastery", () => {
+    for (const skill of SKILLS.filter((s) => s.renderer === "dialogue")) expect(skill.affectsMastery, skill.id).toBe(false);
+  });
+
+  it("keeps Socrates from ever giving the answer", () => {
+    const rule = getSkill("socrates")?.dialogue?.rule ?? "";
+    expect(rule).toMatch(/NEVER state the answer/);
+    expect(rule).toMatch(/ONE short question/);
+  });
+
+  it("answers to the commands the tutor palette documents", () => {
+    for (const command of ["/socrates", "/hint", "/check-work", "/checkwork", "/analogy"]) {
+      expect(findSkillByCommand(command)?.renderer, command).toBe("dialogue");
+    }
+  });
+});

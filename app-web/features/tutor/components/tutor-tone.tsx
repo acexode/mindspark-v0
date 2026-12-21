@@ -50,3 +50,11 @@ export function chipsFor(level: EducationLevel, surface: "lesson" | "question"):
         { label: "Exam tips", prompt: "How does this show up in WAEC/NECO/JAMB, and what should I watch out for?", mode: "explain" },
       ];
 }
+
+/** What the message box says before the student types. */
+export function composerPlaceholder({ skill, awaitingAnswer, hasPalette, casual }: { skill?: string; awaitingAnswer: boolean; hasPalette: boolean; casual: boolean }): string {
+  if (skill) return skill;
+  if (awaitingAnswer) return "Type your answer…";
+  if (hasPalette) return casual ? "Ask anything, or type / for skills" : "Ask a question, or type / for skills";
+  return casual ? "I don't get why…" : "Ask a question…";
+}

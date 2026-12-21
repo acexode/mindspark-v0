@@ -7,6 +7,8 @@ import { buildGroundingText } from "@/lib/domain/tutor/grounding";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { resolveCloudModel } from "@/lib/server/ai/cloud-models";
+import { dialogueSkill, toTutorSkill } from "@/lib/domain/skills/dialogue";
+import { resolveSelection } from "@/lib/domain/skills/selection";
 import type { TutorRequest } from "./request";
 
 /** Resolves a validated request into everything the model may see. Ids are looked up here, never trusted. */
@@ -21,6 +23,8 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
   const studentCloudModel = studentCloudKey ? await resolveCloudModel(studentCloudKey) : undefined;
 
   const groundingText = lesson ? buildGroundingText(lesson.blocks) || undefined : undefined;
+  const skill = dialogueSkill(request.skill);
+  const selection = lesson && request.selection ? resolveSelection(lesson.blocks, request.selection) : null;
 
   return {
     ageBand: profile.ageBand,
@@ -33,7 +37,11 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
     alternateExplanation: request.alternateExplanation ?? false,
     userMessage: request.userMessage || undefined,
     surface: request.surface,
-    mode: request.mode,
+    // A dialogue skill runs on its own tutor mode, whatever the mode switch says.
+    mode: skill?.dialogue.mode ?? request.mode,
+    skill: skill ? toTutorSkill(skill) : undefined,
+    skillTurn: skill ? request.skillTurn : undefined,
+    selection: selection ? { quote: selection.quote, passage: selection.passage, grounded: selection.grounded } : undefined,
     history: request.history,
     question: question ? questionContext(question, request.studentAnswer ?? {}) : undefined,
     studentCloudKey,
