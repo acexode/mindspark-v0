@@ -40,8 +40,17 @@ const saveMock = async (_p: string, s: unknown) => {
   await tick();
   state.stored = JSON.stringify(s);
 };
-vi.mock("@/lib/server/utme/mock-store", () => ({ getMock, activeMock: () => null, saveMock, updateMock: saveMock, GRACE_MS: 30_000 }));
-vi.mock("@/lib/server/ssce/mock-store", () => ({ getSsceMock: getMock, activeSsceMock: () => null, saveSsceMock: saveMock, updateSsceMock: saveMock, GRACE_MS: 30_000 }));
+// The file store's `updateMockWith`: the in-process lock round a read and a write of this slow store.
+const updateMockWith = async (_p: string, id: string, fn: (s: unknown) => Promise<{ result: unknown; write?: unknown }> | { result: unknown; write?: unknown }) => {
+  const { withSessionLock } = await import("@/lib/server/exams/session-lock");
+  return withSessionLock(id, async () => {
+    const { result, write } = await fn(await getMock());
+    if (write) await saveMock(_p, write);
+    return result;
+  });
+};
+vi.mock("@/lib/server/utme/mock-store", () => ({ getMock, activeMock: () => null, saveMock, updateMock: saveMock, updateMockWith, GRACE_MS: 30_000 }));
+vi.mock("@/lib/server/ssce/mock-store", () => ({ getSsceMock: getMock, activeSsceMock: () => null, saveSsceMock: saveMock, updateSsceMock: saveMock, updateSsceMockWith: updateMockWith, GRACE_MS: 30_000 }));
 
 const { saveMockProgress, markMockView, submitMock } = await import("@/features/utme/server/mock-actions");
 const { markSsceMockView, saveSsceMockProgress } = await import("@/features/ssce/server/mock-actions");

@@ -7,15 +7,15 @@ import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { buildPaper } from "@/lib/domain/utme/blueprint";
 import { seededRng } from "@/lib/domain/utme/random";
 import { minutesFor, scorePaper } from "@/lib/domain/utme/scoring";
+import type { StudentProfile } from "@/lib/domain/student/types";
 import type { MockKind, MockSummary } from "@/lib/domain/utme/types";
 import { logEvidence } from "@/lib/server/evidence/store";
 import { acceptProgress, acceptView, masterySnapshot } from "@/lib/server/exams/progress";
 import { paperSubtopics } from "@/lib/server/exams/paper";
-import { withSessionLock } from "@/lib/server/exams/session-lock";
 import { writeProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { subjectPool } from "@/lib/server/utme/bank";
-import { activeMock, getMock, GRACE_MS, saveMock, updateMock, type MockSession } from "@/lib/server/utme/mock-store";
+import { activeMock, GRACE_MS, saveMock, updateMockWith, type MockSession } from "@/lib/server/utme/mock-store";
 import { applyGradedAnswer } from "@/lib/server/utme/record";
 import { answeredSet, refreshTargets, todayIso } from "@/lib/server/utme/service";
 
@@ -76,16 +76,18 @@ export async function startMock(kind: MockKind, subjectId?: string): Promise<Sta
   return { ok: true, id };
 }
 
+/** Open to changes: there, not submitted, and inside its time plus a short grace for a slow connection. */
+const isOpen = (session: MockSession | null): session is MockSession =>
+  Boolean(session && !session.submittedAt && Date.now() <= Date.parse(session.deadline) + GRACE_MS);
+
 /** Autosave. Refused once time is up (after a short grace for a slow connection). */
 export async function saveMockProgress(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean }> {
-  return withSessionLock(`utme:${id}`, async () => {
-    const access = await utmeAccess();
-    if (!access.ok) return { ok: false };
-    const session = await getMock(access.profileId, id);
-    if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
+  const access = await utmeAccess();
+  if (!access.ok) return { ok: false };
+  return updateMockWith<{ ok: boolean }>(access.profileId, id, (session) => {
+    if (!isOpen(session)) return { result: { ok: false } };
     acceptProgress(session, answers, flagged, new Date());
-    await updateMock(access.profileId, session);
-    return { ok: true };
+    return { result: { ok: true }, write: session };
   });
 }
 
@@ -94,41 +96,64 @@ export async function saveMockProgress(id: string, answers: Record<string, strin
  * the server's. Pings after the deadline, for other papers' questions or repeating the last one change nothing.
  */
 export async function markMockView(id: string, questionId: string): Promise<{ ok: boolean }> {
-  return withSessionLock(`utme:${id}`, async () => {
-    const access = await utmeAccess();
-    if (!access.ok) return { ok: false };
-    const session = await getMock(access.profileId, id);
-    if (!session || session.submittedAt || Date.now() > Date.parse(session.deadline) + GRACE_MS) return { ok: false };
-    if (acceptView(session, questionId, new Date())) await updateMock(access.profileId, session);
-    return { ok: true };
+  const access = await utmeAccess();
+  if (!access.ok) return { ok: false };
+  return updateMockWith<{ ok: boolean }>(access.profileId, id, (session) => {
+    if (!isOpen(session)) return { result: { ok: false } };
+    return { result: { ok: true }, write: acceptView(session, questionId, new Date()) ? session : undefined };
   });
 }
+
+type Marked = { profile: StudentProfile; trail: EvidenceEvent[]; session: MockSession; now: number };
 
 /**
  * Grades the whole paper on the server. Answers sent after the deadline are ignored and the last
  * autosave is marked instead. Every answer feeds mastery, prediction and the review queue.
  */
 export async function submitMock(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
-  return withSessionLock(`utme:${id}`, () => submitLocked(id, answers, flagged));
-}
-
-async function submitLocked(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
   const access = await utmeAccess();
   if (!access.ok) return { ok: false, message: access.message };
-  const session = await getMock(access.profileId, id);
-  if (!session) return { ok: false, message: "Mock not found." };
-  if (session.submittedAt) return { ok: true };
+  // Marking the session is the locked part; the profile and the evidence are written after, as before.
+  const marked = await updateMockWith<{ ok: boolean; message?: string } | Marked>(access.profileId, id, (session) => {
+    if (!session) return { result: { ok: false, message: "Mock not found." } };
+    if (session.submittedAt) return { result: { ok: true } };
+    const result = markSession(session, access.profile, answers, flagged);
+    return { result, write: result.session };
+  });
+  if (!("session" in marked)) return marked;
 
+  const { profile, trail, session, now } = marked;
+  const score = scorePaper(session.sections, new Set(Object.keys(session.marks ?? {}).filter((q) => session.marks?.[q])), new Set(Object.keys(session.answers)));
+  const summary: MockSummary = {
+    id: session.id,
+    kind: session.kind,
+    at: session.submittedAt!,
+    perSubject: Object.fromEntries(Object.entries(score.perSubject).map(([k, v]) => [k, { correct: v.correct, total: v.total }])),
+    score: score.total,
+    secondsUsed: Math.round((Math.min(now, Date.parse(session.deadline)) - Date.parse(session.startedAt)) / 1000),
+  };
+
+  const utme = profile.utme!;
+  const today = todayIso();
+  const next = { ...utme, mocks: [summary, ...utme.mocks].slice(0, 40) };
+  if (session.kind === "diagnostic") next.diagnosticAt = summary.at;
+  if (session.kind === "diagnostic" || session.kind === "full" || !next.targets) next.targets = refreshTargets(next, today);
+  await writeProfile({ ...profile, utme: next });
+  await logEvidence(access.profileId, [...trail, { k: "exam", at: summary.at, session: session.id, kind: `utme-${session.kind}` }]);
+  return { ok: true };
+}
+
+/** Takes the last answers (if still in time), marks every question and applies each to the profile. Pure apart from the clock. */
+function markSession(session: MockSession, start: StudentProfile, answers: Record<string, string>, flagged: string[]): Marked {
   const now = Date.now();
   if (now <= Date.parse(session.deadline) + GRACE_MS) acceptProgress(session, answers, flagged, new Date(now));
-  session.masteryBefore = masterySnapshot(access.profile.mastery, paperSubtopics(session));
+  session.masteryBefore = masterySnapshot(start.mastery, paperSubtopics(session));
 
   const today = todayIso();
   const source = session.kind === "diagnostic" ? "d" : "m";
   const marks: Record<string, boolean> = {};
-  let profile = access.profile;
+  let profile = start;
   const trail: EvidenceEvent[] = [];
-
   for (const qid of session.sections.flatMap((s) => s.questionIds)) {
     const question = getQuestionById(qid);
     if (!question) continue;
@@ -137,26 +162,7 @@ async function submitLocked(id: string, answers: Record<string, string>, flagged
     marks[qid] = correct;
     profile = applyGradedAnswer(profile, question, correct, source, today, { opt: optionId, into: trail }, Boolean(optionId));
   }
-
-  const score = scorePaper(session.sections, new Set(Object.keys(marks).filter((q) => marks[q])), new Set(Object.keys(session.answers)));
   session.marks = marks;
   session.submittedAt = new Date(now).toISOString();
-  await updateMock(access.profileId, session);
-
-  const summary: MockSummary = {
-    id: session.id,
-    kind: session.kind,
-    at: session.submittedAt,
-    perSubject: Object.fromEntries(Object.entries(score.perSubject).map(([k, v]) => [k, { correct: v.correct, total: v.total }])),
-    score: score.total,
-    secondsUsed: Math.round((Math.min(now, Date.parse(session.deadline)) - Date.parse(session.startedAt)) / 1000),
-  };
-
-  const utme = profile.utme!;
-  const next = { ...utme, mocks: [summary, ...utme.mocks].slice(0, 40) };
-  if (session.kind === "diagnostic") next.diagnosticAt = summary.at;
-  if (session.kind === "diagnostic" || session.kind === "full" || !next.targets) next.targets = refreshTargets(next, today);
-  await writeProfile({ ...profile, utme: next });
-  await logEvidence(access.profileId, [...trail, { k: "exam", at: summary.at, session: session.id, kind: `utme-${session.kind}` }]);
-  return { ok: true };
+  return { profile, trail, session, now };
 }
