@@ -12,7 +12,7 @@ import type { MockKind, MockSummary } from "@/lib/domain/utme/types";
 import { logEvidence } from "@/lib/server/evidence/store";
 import { acceptProgress, acceptView, masterySnapshot } from "@/lib/server/exams/progress";
 import { paperSubtopics } from "@/lib/server/exams/paper";
-import { writeProfile } from "@/lib/server/profile/store";
+import { updateProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { subjectPool } from "@/lib/server/utme/bank";
 import { activeMock, GRACE_MS, saveMock, updateMockWith, type MockSession } from "@/lib/server/utme/mock-store";
@@ -104,7 +104,7 @@ export async function markMockView(id: string, questionId: string): Promise<{ ok
   });
 }
 
-type Marked = { profile: StudentProfile; trail: EvidenceEvent[]; session: MockSession; now: number };
+type Marked = { session: MockSession; now: number };
 
 /**
  * Grades the whole paper on the server. Answers sent after the deadline are ignored and the last
@@ -113,17 +113,18 @@ type Marked = { profile: StudentProfile; trail: EvidenceEvent[]; session: MockSe
 export async function submitMock(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
   const access = await utmeAccess();
   if (!access.ok) return { ok: false, message: access.message };
-  // Marking the session is the locked part; the profile and the evidence are written after, as before.
+  // Marking the session happens under the session's lock; applying the marks happens under the profile's.
   const marked = await updateMockWith<{ ok: boolean; message?: string } | Marked>(access.profileId, id, (session) => {
     if (!session) return { result: { ok: false, message: "Mock not found." } };
     if (session.submittedAt) return { result: { ok: true } };
-    const result = markSession(session, access.profile, answers, flagged);
+    const result = markSession(session, access.profile.mastery, answers, flagged);
     return { result, write: result.session };
   });
   if (!("session" in marked)) return marked;
 
-  const { profile, trail, session, now } = marked;
-  const score = scorePaper(session.sections, new Set(Object.keys(session.marks ?? {}).filter((q) => session.marks?.[q])), new Set(Object.keys(session.answers)));
+  const { session, now } = marked;
+  const marks = session.marks ?? {};
+  const score = scorePaper(session.sections, new Set(Object.keys(marks).filter((q) => marks[q])), new Set(Object.keys(session.answers)));
   const summary: MockSummary = {
     id: session.id,
     kind: session.kind,
@@ -133,36 +134,41 @@ export async function submitMock(id: string, answers: Record<string, string>, fl
     secondsUsed: Math.round((Math.min(now, Date.parse(session.deadline)) - Date.parse(session.startedAt)) / 1000),
   };
 
-  const utme = profile.utme!;
   const today = todayIso();
-  const next = { ...utme, mocks: [summary, ...utme.mocks].slice(0, 40) };
-  if (session.kind === "diagnostic") next.diagnosticAt = summary.at;
-  if (session.kind === "diagnostic" || session.kind === "full" || !next.targets) next.targets = refreshTargets(next, today);
-  await writeProfile({ ...profile, utme: next });
+  const source = session.kind === "diagnostic" ? "d" : "m";
+  const trail: EvidenceEvent[] = [];
+  await updateProfile((current) => {
+    let profile = current;
+    for (const qid of session.sections.flatMap((s) => s.questionIds)) {
+      const question = getQuestionById(qid);
+      if (!question || !(qid in marks)) continue;
+      const optionId = session.answers[qid];
+      profile = applyGradedAnswer(profile, question, marks[qid]!, source, today, { opt: optionId, into: trail }, Boolean(optionId));
+    }
+    const utme = profile.utme;
+    if (!utme) return profile;
+    const next = { ...utme, mocks: [summary, ...utme.mocks].slice(0, 40) };
+    if (session.kind === "diagnostic") next.diagnosticAt = summary.at;
+    if (session.kind === "diagnostic" || session.kind === "full" || !next.targets) next.targets = refreshTargets(next, today);
+    return { ...profile, utme: next };
+  });
   await logEvidence(access.profileId, [...trail, { k: "exam", at: summary.at, session: session.id, kind: `utme-${session.kind}` }]);
   return { ok: true };
 }
 
-/** Takes the last answers (if still in time), marks every question and applies each to the profile. Pure apart from the clock. */
-function markSession(session: MockSession, start: StudentProfile, answers: Record<string, string>, flagged: string[]): Marked {
+/** Takes the last answers (if still in time) and marks every question. Pure apart from the clock. */
+function markSession(session: MockSession, mastery: StudentProfile["mastery"], answers: Record<string, string>, flagged: string[]): Marked {
   const now = Date.now();
   if (now <= Date.parse(session.deadline) + GRACE_MS) acceptProgress(session, answers, flagged, new Date(now));
-  session.masteryBefore = masterySnapshot(start.mastery, paperSubtopics(session));
-
-  const today = todayIso();
-  const source = session.kind === "diagnostic" ? "d" : "m";
+  session.masteryBefore = masterySnapshot(mastery, paperSubtopics(session));
   const marks: Record<string, boolean> = {};
-  let profile = start;
-  const trail: EvidenceEvent[] = [];
   for (const qid of session.sections.flatMap((s) => s.questionIds)) {
     const question = getQuestionById(qid);
     if (!question) continue;
     const optionId = session.answers[qid];
-    const correct = Boolean(optionId) && gradeAnswer(question, { optionId }).correct;
-    marks[qid] = correct;
-    profile = applyGradedAnswer(profile, question, correct, source, today, { opt: optionId, into: trail }, Boolean(optionId));
+    marks[qid] = Boolean(optionId) && gradeAnswer(question, { optionId }).correct;
   }
   session.marks = marks;
   session.submittedAt = new Date(now).toISOString();
-  return { profile, trail, session, now };
+  return { session, now };
 }

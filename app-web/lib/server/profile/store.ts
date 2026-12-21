@@ -53,14 +53,22 @@ export async function readProfileOrDefault(): Promise<StudentProfile> {
 
 const ensureSessionId = ensureProfileId;
 
-/** Only callable from Server Actions and Route Handlers, which may set cookies. */
+/**
+ * Writes a whole profile, replacing whatever is stored. Not for app code: a profile read earlier and written back here
+ * loses any change made in between (a guard test enforces this). Change a profile with `updateProfile`. Kept for tests
+ * and tools. Only callable from Server Actions and Route Handlers, which may set cookies.
+ */
 export async function writeProfile(profile: StudentProfile): Promise<StudentProfile> {
   const sessionId = await ensureSessionId();
   await repo().put(sessionId, profile);
   return profile;
 }
 
-/** Read-change-write as one unit, so two requests from the same student cannot overwrite each other's change. */
+/**
+ * Read-change-write as one unit, so two requests from the same student cannot overwrite each other's change: a row lock
+ * in the database; in file mode the read and write run with no `await` between them, so one process serialises them.
+ * Keep `updater` synchronous and quick (no model calls, no evidence appends): do those before or after.
+ */
 export async function updateProfile(
   updater: (current: StudentProfile) => StudentProfile,
 ): Promise<StudentProfile> {

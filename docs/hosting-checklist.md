@@ -116,6 +116,9 @@ Shared already (nothing to do):
   limiter uses the database too.
 - The hourly sweep of expired sessions and spent rate-limit rows runs on each server; the deletes are idempotent.
 - Mock-session changes and imports: row and advisory locks (§4).
+- Profile changes: every action that changes learning state (answers, quizzes, UTME and WAEC/NECO practice, theory,
+  mocks, plans, memory, Teach Me Back, settings, school) goes through `updateProfile`, a row lock on the profile, so
+  two requests from one student at once both count. A guard test stops app code calling `writeProfile`.
 - Caches that are only caches (content index, UTME/SSCE content, the cloud-model lookup, the local-model probe, the
   study lab's "this provider failed, skip it for this run", which lasts one request): a cold server just rebuilds them.
   Every server needs the same content and the same `data/content.db`.
@@ -132,13 +135,8 @@ To do on the day:
 - **PGlite is one process.** Database mode without `DATABASE_URL` (a hub) must run exactly one app process per
   `MINDSPARK_DB_DIR`; more servers means Neon (or another Postgres).
 
-Known and accepted for now (on the plan's follow-up list, §12 "From round 5: scale"):
-- **Concurrent profile writes.** Most actions read the profile at the start of the request and write the whole of it
-  back (`writeProfile`), so two requests from the same student at the same moment (two tabs) can lose one's change.
-  `updateProfile` (a row lock) exists; the exam submissions and the answer actions should move to it.
-- **No per-student limit on model calls.** The tutor, the study lab, theory marking and the coach summary spend the
-  school's key with no per-student cap. Add one (a database counter like `attempt-store.ts`) before opening to
-  thousands of students.
+Known and accepted for now (on the plan's follow-up list, §12 "From round 5: scale"; a per-student limit on model
+calls is being built separately):
 - **Tutor suggestions are trusted per server.** A suggested question is skipped by the scope check only on the server
   that wrote it; on another it is checked like any message (one extra short model call; an on-topic question still passes). The coach
   summary's "one request at a time" is per server too: two servers may each write one (last one kept).

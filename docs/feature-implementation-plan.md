@@ -956,8 +956,6 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 ### From round 5: scale (`round5/scale`)
 
-- [ ] **Concurrent profile writes.** Most actions read the profile at the start of a request and write all of it back with `writeProfile`, so two requests from one student at the same moment (two tabs, or a submit and a practice answer) can lose one's mastery change. `updateProfile` already takes a row lock in db mode; move the exam submissions and the answer actions onto it (`docs/hosting-checklist.md` §6).
-- [ ] **Per-student limit on model calls.** The tutor, study lab, theory marking and coach summary have no per-student cap on the school's key. Add one with a database counter (the `attempt-store.ts` pattern) before opening to thousands of students; the numbers are a product decision.
 - [ ] **Tutor suggestions trusted on every server.** `isSuggestedQuestion` remembers suggestions in the process that wrote them; with several servers a tapped suggestion may get the scope check (one extra model call). Sign suggestions (HMAC with a server secret) or keep them in the database if that cost shows up.
 - [ ] **Starting a mock twice at once** on two servers can leave an unused second session (it expires unmarked). A partial unique index or an advisory lock in `startMock`/`startSsceMock` would stop it.
 - [ ] **Run `npm run db:smoke` on a Neon branch.** Built and run against PGlite only (no network database on the laptop); the cross-connection test of the row lock needs real Postgres (`docs/hosting-checklist.md` §5).

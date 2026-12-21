@@ -20,7 +20,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/content/loader", () => ({ getQuestionById: (id: string) => QUESTIONS.get(id) ?? null, getContentIndex: () => ({}), getSubject: () => null }));
 vi.mock("@/lib/content/utme", () => ({ getUtmeContent: () => ({}), utmeSubject: () => null }));
 vi.mock("@/lib/content/ssce", () => ({ getSsceContent: () => ({}), ssceSubject: () => null }));
-vi.mock("@/lib/server/profile/store", () => ({ writeProfile: async (p: StudentProfile) => (state.profile = p), readProfile: async () => state.profile }));
+vi.mock("@/lib/server/profile/store", () => ({ updateProfile: async (fn: (p: StudentProfile) => StudentProfile) => (state.profile = fn(state.profile)), readProfile: async () => state.profile }));
 vi.mock("@/lib/server/evidence/store", () => ({ logEvidence: async () => {} }));
 const access = async () => ({ ok: true, profileId: PROFILE_ID, profile: state.profile });
 vi.mock("@/lib/server/utme/access", () => ({ utmeAccess: access }));

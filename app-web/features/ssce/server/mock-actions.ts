@@ -11,7 +11,7 @@ import { seededRng } from "@/lib/domain/utme/random";
 import { logEvidence } from "@/lib/server/evidence/store";
 import { paperSubtopics } from "@/lib/server/exams/paper";
 import { acceptProgress, acceptView, masterySnapshot } from "@/lib/server/exams/progress";
-import { writeProfile } from "@/lib/server/profile/store";
+import { updateProfile } from "@/lib/server/profile/store";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { objectivePool } from "@/lib/server/ssce/bank";
 import { activeSsceMock, GRACE_MS, saveSsceMock, updateSsceMockWith, type SsceMockSession } from "@/lib/server/ssce/mock-store";
@@ -84,56 +84,61 @@ export async function markSsceMockView(id: string, questionId: string): Promise<
   });
 }
 
-type Marked = { profile: StudentProfile; trail: EvidenceEvent[]; session: SsceMockSession; now: number };
+type Marked = { session: SsceMockSession; now: number };
 
 /** Grades the paper on the server. Late answers are ignored and the last autosave is marked instead. */
 export async function submitSsceMock(id: string, answers: Record<string, string>, flagged: string[]): Promise<{ ok: boolean; message?: string }> {
   const access = await ssceAccess();
   if (!access.ok) return { ok: false, message: access.message };
-  // Marking the session is the locked part; the profile and the evidence are written after, as before.
+  // Marking the session happens under the session's lock; applying the marks happens under the profile's.
   const marked = await updateSsceMockWith<{ ok: boolean; message?: string } | Marked>(access.profileId, id, (session) => {
     if (!session) return { result: { ok: false, message: "Mock not found." } };
     if (session.submittedAt) return { result: { ok: true } };
-    const result = markSession(session, access.profile, answers, flagged);
+    const result = markSession(session, access.profile.mastery, answers, flagged);
     return { result, write: result.session };
   });
   if (!("session" in marked)) return marked;
 
-  const { profile, trail, session, now } = marked;
+  const { session, now } = marked;
+  const marks = session.marks ?? {};
   const section = session.sections[0];
   const summary: SsceMockSummary = {
     id: session.id,
     subjectId: section.subjectId,
     at: session.submittedAt!,
-    correct: section.questionIds.filter((q) => session.marks?.[q]).length,
+    correct: section.questionIds.filter((q) => marks[q]).length,
     total: section.questionIds.length,
     secondsUsed: Math.round((Math.min(now, Date.parse(session.deadline)) - Date.parse(session.startedAt)) / 1000),
   };
-  const ssce = ssceStateOf(profile);
-  await writeProfile({ ...profile, ssce: { ...ssce, mocks: [summary, ...ssce.mocks].slice(0, 40) } });
+  const today = todayIso();
+  const trail: EvidenceEvent[] = [];
+  await updateProfile((current) => {
+    let profile: StudentProfile = { ...current, ssce: ssceStateOf(current) };
+    for (const qid of session.sections.flatMap((s) => s.questionIds)) {
+      const question = getQuestionById(qid);
+      if (!question || !(qid in marks)) continue;
+      profile = applySsceAnswer(profile, question, marks[qid]!, "m", today, { opt: session.answers[qid], into: trail });
+    }
+    const ssce = ssceStateOf(profile);
+    return { ...profile, ssce: { ...ssce, mocks: [summary, ...ssce.mocks].slice(0, 40) } };
+  });
   await logEvidence(access.profileId, [...trail, { k: "exam", at: summary.at, session: session.id, kind: "ssce-objective" }]);
   return { ok: true };
 }
 
-/** Takes the last answers (if still in time), marks every question and applies each to the profile. */
-function markSession(session: SsceMockSession, start: StudentProfile, answers: Record<string, string>, flagged: string[]): Marked {
+/** Takes the last answers (if still in time) and marks every question. */
+function markSession(session: SsceMockSession, mastery: StudentProfile["mastery"], answers: Record<string, string>, flagged: string[]): Marked {
   const now = Date.now();
   if (now <= Date.parse(session.deadline) + GRACE_MS) acceptProgress(session, answers, flagged, new Date(now));
-  session.masteryBefore = masterySnapshot(start.mastery, paperSubtopics(session));
-
-  const today = todayIso();
+  session.masteryBefore = masterySnapshot(mastery, paperSubtopics(session));
   const marks: Record<string, boolean> = {};
-  let profile: StudentProfile = { ...start, ssce: ssceStateOf(start) };
-  const trail: EvidenceEvent[] = [];
   for (const qid of session.sections.flatMap((s) => s.questionIds)) {
     const question = getQuestionById(qid);
     if (!question) continue;
     const optionId = session.answers[qid];
-    const correct = Boolean(optionId) && gradeAnswer(question, { optionId }).correct;
-    marks[qid] = correct;
-    profile = applySsceAnswer(profile, question, correct, "m", today, { opt: optionId, into: trail });
+    marks[qid] = Boolean(optionId) && gradeAnswer(question, { optionId }).correct;
   }
   session.marks = marks;
   session.submittedAt = new Date(now).toISOString();
-  return { profile, trail, session, now };
+  return { session, now };
 }

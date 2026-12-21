@@ -5,7 +5,7 @@ import type { Passage } from "@/lib/content/schema";
 import { gradeAnswer } from "@/lib/domain/assessment/grading";
 import { parseConfidence } from "@/lib/domain/confidence/confidence";
 import { seededRng, shuffled } from "@/lib/domain/utme/random";
-import { writeProfile } from "@/lib/server/profile/store";
+import { updateProfile } from "@/lib/server/profile/store";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { objectivePool, publicSsceQuestions } from "@/lib/server/ssce/bank";
 import { applySsceAnswer } from "@/lib/server/ssce/record";
@@ -48,7 +48,7 @@ export async function answerObjective(questionId: string, optionId: string, conf
 
   const grade = gradeAnswer(question, { optionId });
   const trail: EvidenceEvent[] = [];
-  await writeProfile(applySsceAnswer(access.profile, question, grade.correct, "p", todayIso(), { opt: optionId, conf: conf.value, into: trail }));
+  await updateProfile((profile) => applySsceAnswer(profile, question, grade.correct, "p", todayIso(), { opt: optionId, conf: conf.value, into: trail }));
   await logEvidence(access.profileId, trail);
   return {
     ok: true,

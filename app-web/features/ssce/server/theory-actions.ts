@@ -4,7 +4,7 @@ import { getQuestionById, getSubject } from "@/lib/content/loader";
 import type { AiMarking } from "@/lib/domain/ssce/ai-marking";
 import { cleanAwarded, MAX_ANSWER_CHARS, theoryScore } from "@/lib/domain/ssce/theory";
 import { markTheoryAnswer } from "@/lib/server/ai/theory-marking";
-import { writeProfile } from "@/lib/server/profile/store";
+import { updateProfile } from "@/lib/server/profile/store";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { applyTheoryAttempt } from "@/lib/server/ssce/record";
 import { logEvidence } from "@/lib/server/evidence/store";
@@ -83,7 +83,7 @@ export async function saveTheoryMarks(
     answer: answer.trim(),
   };
   const trail: EvidenceEvent[] = [];
-  await writeProfile(applyTheoryAttempt(access.profile, q, attempt, todayIso(), trail));
+  await updateProfile((profile) => applyTheoryAttempt(profile, q, attempt, todayIso(), trail));
   await logEvidence(access.profileId, trail);
   const score = theoryScore(attempt);
   return { ok: true, marks: score.marks, outOf: score.outOf };
