@@ -33,6 +33,8 @@ export function SignUpForm() {
         </div>
       )}
 
+      {/* The choice is sent from state: React resets a form after a failed submit, which would untick the radio while it still looks chosen. */}
+      <input type="hidden" name="level" value={level} />
       <fieldset className="auth-form__levels">
         <legend className="field__label">I am a…</legend>
         <div className="auth-form__levels-grid">
@@ -41,7 +43,7 @@ export function SignUpForm() {
               <input
                 className="visually-hidden"
                 type="radio"
-                name="level"
+                name="level-choice"
                 value={value}
                 checked={level === value}
                 onChange={() => setLevel(value)}

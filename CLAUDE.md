@@ -194,6 +194,13 @@ Profile → Your data downloads a `.mindspark` file (gzip'd JSON: manifest with 
 - The file holds the profile, evidence log, study lab materials, UTME/WAEC mocks and Teach Me Back attempts, and the student's own sign-in name. Never the password, sessions or tutor key.
 - Import is for signed-in accounts with no learning progress yet (`hasProgress`); a file is never merged. Each import is recorded on `StudentProfile.imports`, as an `import` evidence event, and in the report footer. Bump `CURRENT_EXPORT_VERSION` and add a step in `migrate.ts` when the payload changes; the version 1 fixture is `tests/helpers/portable-fixture.ts`.
 
+### Privacy: notice, consent and deleting an account
+
+`/privacy` is the public privacy notice (no sign-in; linked from sign-up, log-in and Profile). Its words are content: `content/legal/privacy-notice.json` (schema `lib/content/legal-schema.ts`), filled by `fillNotice` (`lib/domain/privacy/notice.ts`) with `MINDSPARK_DATA_REGION`, `MINDSPARK_PRIVACY_CONTACT` and the configured online models. **It needs a legal review before launch** (`docs/hosting-checklist.md` §6); `legalReview` says so.
+- **Consent** is `StudentProfile.consent` (`lib/domain/privacy/consent.ts`): sign-up records the notice version; secondary students (all treated as under 18) also tick "a parent or guardian knows". No parent details are collected. An account without a current agreement is sent to `/privacy/agree` once after logging in (and by the student layout); guests are never asked. Changing the notice's `version` asks everyone again.
+- **Delete my account**: Profile → Your data → `/profile/delete`: offer the download, then the password (a guest ticks a box only), then `/account-deleted`. The re-check counts towards the sign-in lockout (`confirmPassword`).
+- **`deleteEverything(profileId)`** in `lib/server/erasure/` runs one eraser per store (each lives next to its store), the account last. "Start again" uses the same erasers without the account. A new store must add an eraser: `tests/guards/erasure-coverage.test.ts` fails for an unclaimed table, session-store name or persisting module. No soft delete; the log line holds only the time.
+
 ### Sign-in (app-owned) and persistence
 
 Decided 20 December 2026 and built: app-owned sign-in, not Clerk (removed), so the same code runs hosted, on a school hub and on a desktop install. Design and decisions: [docs/database-design.md](docs/database-design.md) §8.
