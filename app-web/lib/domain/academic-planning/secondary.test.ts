@@ -30,6 +30,12 @@ describe("term results", () => {
     term("c", "SS1", 3, {}),
   ];
 
+  it("leaves scores not typed yet out of the average and the subject lines", () => {
+    const withBlank = [{ ...terms[0], results: [...terms[0].results, { name: "Chemistry", score: null }] }];
+    expect(termAverage(withBlank[0].results)).toBe(63);
+    expect(subjectLines(withBlank).map((l) => l.name)).not.toContain("Chemistry");
+  });
+
   it("averages a term to one decimal place", () => {
     expect(termAverage(terms[0].results)).toBe(63);
     expect(termAverage([{ name: "x", score: 50 }, { name: "y", score: 55 }, { name: "z", score: 56 }])).toBe(53.7);
@@ -89,6 +95,11 @@ describe("WAEC/NECO grade targets", () => {
     expect(t.sentence).toContain("at least 29%");
   });
 
+  it("calls a target needing over 80% of the theory marks a stretch", () => {
+    const t = ssceTarget({ ...base, objective: { percent: 28, answered: 36 } });
+    expect(t).toMatchObject({ status: "stretch", theoryNeeded: 85 });
+  });
+
   it("never asks for a negative share of theory", () => {
     const t = ssceTarget({ ...base, targetGrade: "E8", objective: { percent: 100, answered: 50 } });
     expect(t).toMatchObject({ status: "reachable", theoryNeeded: 8 });
@@ -105,5 +116,14 @@ describe("WAEC/NECO grade targets", () => {
 
   it("falls back to the top band for an unknown grade", () => {
     expect(ssceTarget({ ...base, targetGrade: "Z1" }).grade).toBe("A1");
+  });
+});
+
+describe("report line", () => {
+  it("summarises the latest term, or nothing when empty", async () => {
+    const { schoolResultsLine } = await import("./summary");
+    const termResults = { terms: [term("a", "SS2", 1, { Physics: 60 }), term("b", "SS2", 2, { Physics: 66 })], updatedAt: "" };
+    expect(schoolResultsLine({ termResults, scale: null })).toBe("SS2 Second term average 66%, up 6 points on the term before, from school report cards entered by the student.");
+    expect(schoolResultsLine({ termResults: { terms: [], updatedAt: "" }, scale: null })).toBeNull();
   });
 });

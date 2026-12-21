@@ -10,7 +10,10 @@ import type { GradeBand } from "@/lib/domain/ssce/types";
  * The objective figure is the student's current estimate (the WAEC/NECO page's), so the target moves as they practise.
  */
 
-export type SsceTargetStatus = "on-track" | "reachable" | "lift-objective" | "no-evidence";
+export type SsceTargetStatus = "on-track" | "reachable" | "stretch" | "lift-objective" | "no-evidence";
+
+/** Above this share of theory marks a target is possible but a stretch: few candidates write that well. */
+export const STRETCH_THEORY = 80;
 
 export interface SsceTargetInput {
   subjectName: string;
@@ -94,7 +97,7 @@ export function ssceTarget(input: SsceTargetInput): SsceTarget {
   return {
     grade: band.grade,
     overall: T,
-    status: onTrack || theoryNeeded === 0 ? "on-track" : "reachable",
+    status: onTrack || theoryNeeded === 0 ? "on-track" : theoryNeeded > STRETCH_THEORY ? "stretch" : "reachable",
     theoryNeeded,
     objectiveFloor: null,
     sentence,

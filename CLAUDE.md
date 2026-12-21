@@ -188,6 +188,14 @@ Study tools that work on a lesson, a highlight or the student's own text. Design
 - The tutor system prompt gets `memoryPrompt()`: at most 120 words, built by code, never by a model. Each tutor turn writes one `tutor` evidence event (subtopic and strategy only, no text), which is how "what helped" is found.
 - Home (and the university dashboard) shows a welcome-back card after 3+ days away, with one published bank question from last time's subtopic. Forget everything sets a cut-off time; marks, mastery and the evidence log are untouched.
 
+### Results, GPA and grade targets
+
+`/gpa` (undergraduates) and `/results` (secondary), plan section 5.1. Each page redirects the other level to its own.
+- **Grading scales are content**: `content/grading-scales/*.json` (Nigerian university 5-point, university 4-point, polytechnic), schema and checks in `lib/content/grading-scales.ts` (run by `content:validate`). Each stays `"checked": false` until a person confirms it against an institution's handbook; the page says "Check this matches your school's handbook". A student can type their own scale (`scaleId: "custom"`).
+- **University**: `StudentProfile.academics` (semesters with course, units, grade or "not out yet", and a what-if `expected` grade; scale; target; programme length). Courses come from the programme so units fill in; free entry is allowed. GPA, CGPA, class, target solver (exact, rounds up, says when out of reach or already secured), what-if and priorities (units × room to improve) are pure in `lib/domain/academic-planning/`. Priorities feed the planner as a weight per course (`gradePriority` on `PlannerSubject`, from `academicPlannerPriorities`).
+- **Secondary**: `StudentProfile.termResults` (term scores out of 100 per subject, blank allowed) with average, trend and per-subject change; SS2/SS3 also get WAEC/NECO grade targets from the exam.json bands, the objective estimate and `objectiveShare` (exam.json, approximate). UTME is a link to `/utme`, not a second prediction.
+- The pages edit the whole state in the browser and autosave it through `saveAcademics` / `saveTermResults` (checked with the zod schemas in `lib/domain/academic-planning/schema.ts`, written through `updateProfile`). Nothing derived is stored. Both are in the export file (format version 2) and erased with the profile. The progress report prints one "School results" line. Styles are in `src/academics.css`.
+
 ### Your data: export and import (Profile)
 
 Profile → Your data downloads a `.mindspark` file (gzip'd JSON: manifest with format version, app version, date and sha256 checksum; optional password, scrypt + AES-256-GCM in `lib/server/secrets/passphrase.ts`) and brings one in. Format, schema, migrations and the restore plan are pure in `lib/domain/portable/`; reading the stores, the codec and the policy are in `lib/server/portable/`; routes are `POST /api/v1/profile/export` and `POST /api/v1/profile/import` (`step=preview|confirm`).

@@ -77,7 +77,7 @@ export const academicsSchema = z.object({
 export const termScoreSchema = z.object({
   subjectId: z.string().max(200).optional(),
   name: text(80),
-  score: z.number().min(0).max(100),
+  score: z.number().min(0).max(100).nullable(),
 });
 
 export const schoolTermSchema = z.object({

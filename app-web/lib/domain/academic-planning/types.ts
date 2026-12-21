@@ -68,14 +68,25 @@ export interface AcademicsState {
   updatedAt: string;
 }
 
+/** A course from the student's programme, as the GPA page offers it: units fill in when it is picked. */
+export interface CourseOption {
+  courseId: string;
+  code: string;
+  title: string;
+  units: number;
+  semester: 1 | 2 | null;
+  /** 1–6, from the course's earliest year. */
+  year: number | null;
+}
+
 /* ------------------------------------------------------------------ secondary */
 
 export interface TermScore {
   /** The Mindspark subject id when the subject is one we teach. */
   subjectId?: string;
   name: string;
-  /** Out of 100. */
-  score: number;
+  /** Out of 100; null while the student has not typed it yet. */
+  score: number | null;
 }
 
 export interface SchoolTerm {

@@ -53,6 +53,11 @@ export function ReportSheet({ data, audience, school }: { data: ReportData; audi
           {data.classLabel} · {data.levelLabel}
         </p>
         <p className="rpt-lead">{headline}</p>
+        {data.schoolResults && (
+          <p className="rpt-results">
+            <b>School results</b> {data.schoolResults}
+          </p>
+        )}
       </section>
 
       <dl className="rpt-kpis">

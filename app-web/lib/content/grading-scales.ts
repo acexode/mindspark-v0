@@ -53,7 +53,11 @@ export function buildGradingScales(dir = SCALES_DIR): GradingScaleContent {
     else found.push(parsed.data as GradingScale & { order: number });
   }
   if (found.length === 0 && errors.length === 0) errors.push({ file: "grading-scales", message: "No scales found" });
-  const scales = found.sort((a, b) => a.order - b.order).map(({ order: _order, ...scale }) => scale);
+  const scales = found.sort((a, b) => a.order - b.order).map((scale): GradingScale => {
+    const copy: Partial<typeof scale> = { ...scale };
+    delete copy.order;
+    return copy as GradingScale;
+  });
   return { scales, errors };
 }
 

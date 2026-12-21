@@ -51,6 +51,15 @@ const plan = (over: Partial<PlanInput> = {}) =>
   buildWeekPlan({ today: TODAY, settings: settings(), subjects: [subject("maths"), subject("physics")], mastery: {}, marks: {}, ...over });
 
 describe("buildWeekPlan", () => {
+  it("gives a course with a higher CGPA priority more of the week, and says why", () => {
+    const heavy = { ...subject("heavy"), gradePriority: { factor: 1.3, note: "4 units with room to improve." } };
+    const light = { ...subject("light"), gradePriority: { factor: 0.8, note: "" } };
+    const week = plan({ subjects: [heavy, light] });
+    const share = (id: string) => week.shares.find((s) => s.subjectId === id)!;
+    expect(share("sec.heavy").slots).toBeGreaterThan(share("sec.light").slots);
+    expect(share("sec.heavy").reason).toContain("4 units with room to improve.");
+  });
+
   it("lays out Monday to Sunday with today flagged and rest days noted", () => {
     const week = plan();
     expect(week.days.map((d) => d.label)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);

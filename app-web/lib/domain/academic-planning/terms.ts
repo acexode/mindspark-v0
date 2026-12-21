@@ -25,9 +25,10 @@ export function sortTerms<T extends Pick<SchoolTerm, "classLevel" | "term">>(ter
 
 /** One decimal place, or null for a term with no scores. */
 export function termAverage(results: readonly TermScore[]): number | null {
-  if (results.length === 0) return null;
-  const total = results.reduce((n, r) => n + r.score, 0);
-  return Math.round((total / results.length) * 10) / 10;
+  const scores = results.flatMap((r) => (r.score === null ? [] : [r.score]));
+  if (scores.length === 0) return null;
+  const total = scores.reduce((n, s) => n + s, 0);
+  return Math.round((total / scores.length) * 10) / 10;
 }
 
 /** Subjects are matched by id when both have one, otherwise by name (case and spacing ignored). */
@@ -71,12 +72,14 @@ export function subjectLines(terms: readonly SchoolTerm[]): SubjectLine[] {
   const lines: SubjectLine[] = [];
   for (const term of sortTerms(terms)) {
     for (const r of term.results) {
+      if (r.score === null) continue;
+      const score = r.score;
       let line = lines.find((l) => sameSubject({ name: l.name, subjectId: l.subjectId, score: 0 }, r));
       if (!line) {
-        line = { key: r.subjectId ?? r.name.trim().toLowerCase(), subjectId: r.subjectId, name: r.name.trim(), scores: [], latest: r.score, change: null };
+        line = { key: r.subjectId ?? r.name.trim().toLowerCase(), subjectId: r.subjectId, name: r.name.trim(), scores: [], latest: score, change: null };
         lines.push(line);
       }
-      line.scores.push({ termId: term.id, score: r.score });
+      line.scores.push({ termId: term.id, score });
     }
   }
   for (const line of lines) {
