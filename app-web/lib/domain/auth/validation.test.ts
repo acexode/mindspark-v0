@@ -3,7 +3,7 @@ import { isCommonPassword } from "./common-passwords";
 import { normaliseEmail, passwordError, passwordStrength, signInKindOf, usernameError, validateSignUp } from "./validation";
 
 const university = { name: "Ada", email: "ada@example.com", password: "correct horse 9", level: "undergraduate", terms: true };
-const secondary = { name: "Bayo", username: "bayo.ade", password: "my goat eats yam", level: "secondary", terms: true };
+const secondary = { name: "Bayo", username: "bayo.ade", password: "my goat eats yam", level: "secondary", terms: true, guardian: true };
 
 describe("validateSignUp", () => {
   it("accepts a university student with an email and a secondary student with a username", () => {
@@ -19,6 +19,12 @@ describe("validateSignUp", () => {
   it("asks university students for an email, not a username", () => {
     expect(validateSignUp({ ...university, email: "nope" })).toHaveProperty("email");
     expect(validateSignUp({ ...university, username: "" })).not.toHaveProperty("username");
+  });
+
+  it("asks a secondary student (treated as under 18) to confirm a parent or guardian knows; not a university student", () => {
+    expect(validateSignUp({ ...secondary, guardian: false })).toHaveProperty("guardian");
+    expect(validateSignUp({ ...university, guardian: false })).toEqual({});
+    expect(validateSignUp({ ...university, terms: false })).toHaveProperty("terms");
   });
 
   it("reports each problem against its own field", () => {

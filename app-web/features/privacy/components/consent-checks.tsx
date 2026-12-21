@@ -1,0 +1,57 @@
+import Link from "next/link";
+import type { EducationLevel } from "@/lib/domain/student/types";
+
+interface Props {
+  level: EducationLevel | "";
+  errors: { notice?: string; guardian?: string; terms?: string };
+  /** Field name for the notice box: sign-up has always called it "terms". */
+  noticeName?: string;
+}
+
+/**
+ * The privacy agreement, shared by sign-up and the one-time step for existing accounts. Secondary students (all
+ * treated as under 18) also confirm that a parent or guardian knows. We ask for no parent details.
+ */
+export function ConsentChecks({ level, errors, noticeName = "notice" }: Props) {
+  const noticeError = errors.notice ?? errors.terms;
+  return (
+    <fieldset className="pv-consent">
+      <legend className="visually-hidden">Privacy</legend>
+      <div>
+        <label className="checkbox">
+          <input type="checkbox" name={noticeName} aria-invalid={Boolean(noticeError)} aria-describedby={noticeError ? `${noticeName}-error` : undefined} />
+          <span>
+            I&apos;ve read the{" "}
+            <Link href="/privacy" target="_blank" rel="noopener">
+              privacy notice
+            </Link>
+            . I&apos;ll use Mindspark for my own learning and keep my password to myself.
+          </span>
+        </label>
+        {noticeError && (
+          <p id={`${noticeName}-error`} className="field__error" role="alert">
+            {noticeError}
+          </p>
+        )}
+      </div>
+      {level === "secondary" && (
+        <div>
+          <label className="checkbox">
+            <input type="checkbox" name="guardian" aria-invalid={Boolean(errors.guardian)} aria-describedby={errors.guardian ? "guardian-error" : "guardian-hint"} />
+            <span>
+              A parent or guardian knows I&apos;m using Mindspark and has read the privacy notice.
+              <small id="guardian-hint" className="pv-consent__hint">
+                Show them the notice on your phone or this screen. We don&apos;t ask for their details.
+              </small>
+            </span>
+          </label>
+          {errors.guardian && (
+            <p id="guardian-error" className="field__error" role="alert">
+              {errors.guardian}
+            </p>
+          )}
+        </div>
+      )}
+    </fieldset>
+  );
+}

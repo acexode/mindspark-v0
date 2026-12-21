@@ -1,0 +1,29 @@
+import { redirect } from "next/navigation";
+import { AgreeForm } from "@/features/privacy/components/agree-form";
+import { PublicFrame } from "@/features/privacy/components/public-frame";
+import { getPrivacyNotice } from "@/lib/content/legal";
+import { needsConsent, safeNextPath } from "@/lib/domain/privacy/consent";
+import { currentAccount } from "@/lib/server/auth";
+import { readProfile } from "@/lib/server/profile/store";
+
+export const metadata = { title: "Before you carry on — Mindspark" };
+export const dynamic = "force-dynamic";
+
+/**
+ * Asked once of an account that has not agreed to the current privacy notice (accounts made before it existed, or
+ * after it changes). Never shown to a guest: guests keep learning without it.
+ */
+export default async function AgreePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = safeNextPath((await searchParams).next);
+  if (!(await currentAccount())) redirect("/login");
+  const profile = await readProfile();
+  const level = profile?.educationLevel ?? "secondary";
+  const notice = getPrivacyNotice();
+  if (!needsConsent(profile?.consent, level, notice.version)) redirect(next);
+
+  return (
+    <PublicFrame homeHref="/privacy">
+      <AgreeForm level={level} next={next} name={profile?.preferredName ?? ""} summary={notice.summary} changed={Boolean(profile?.consent)} />
+    </PublicFrame>
+  );
+}

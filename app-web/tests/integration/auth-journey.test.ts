@@ -70,7 +70,7 @@ describe.each(STORE_MODES)("sign-up, onboarding, log out and log in (%s)", (mode
 
   it("a secondary student with a username", async () => {
     const username = `kemi.${suffix()}`;
-    expect(await submit(signUp, { level: "secondary", name: "Kemi", username, password: "my goat eats yam", terms: "on" })).toBe("/onboarding");
+    expect(await submit(signUp, { level: "secondary", name: "Kemi", username, password: "my goat eats yam", terms: "on", guardian: "on" })).toBe("/onboarding");
     expect(await currentAccount()).toMatchObject({ kind: "username", signInName: username });
     expect((await readProfile())?.educationLevel).toBe("secondary");
 
@@ -109,11 +109,11 @@ describe.each(STORE_MODES)("sign-up, onboarding, log out and log in (%s)", (mode
   it("a guest's progress is kept when they sign up, and the taken username is refused kindly", async () => {
     await updateProfile((p) => ({ ...p, preferredName: "Guest", xp: 40, onboarded: true }));
     const username = `tolu.${suffix()}`;
-    expect(await submit(signUp, { level: "secondary", name: "Tolu", username, password: "rainy season 7", terms: "on" })).toBe("/home");
+    expect(await submit(signUp, { level: "secondary", name: "Tolu", username, password: "rainy season 7", terms: "on", guardian: "on" })).toBe("/home");
     expect(await readProfile()).toMatchObject({ preferredName: "Tolu", xp: 40 });
 
     clearTestCookies();
-    const again = await submit(signUp, { level: "secondary", name: "Other", username, password: "rainy season 8", terms: "on" });
+    const again = await submit(signUp, { level: "secondary", name: "Other", username, password: "rainy season 8", terms: "on", guardian: "on" });
     expect(again).toContain("That username is taken");
   });
 

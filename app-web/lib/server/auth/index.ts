@@ -2,8 +2,9 @@ import { lockoutKey } from "@/lib/domain/auth/lockout";
 import { signInAttemptKey } from "@/lib/domain/auth/rate-limit";
 import { emailError, normaliseEmail, normaliseUsername, signInKindOf, type SignInKind } from "@/lib/domain/auth/validation";
 import { byMode } from "@/lib/server/db/by-mode";
+import type { ProfileEraser } from "@/lib/server/erasure/types";
 import { clearProfileCookie, readProfileCookie, renewProfileCookieIfDue, setProfileCookie } from "./cookies";
-import { allowSignInAttempt } from "./attempt-store";
+import { allowSignInAttempt, forgetSignInAttempts } from "./attempt-store";
 import { maybeSweepAuthRecords } from "./cleanup";
 import { createDbAuthBackend } from "./db-backend";
 import { createFileAuthBackend } from "./file-backend";
@@ -118,3 +119,43 @@ export async function signOut(): Promise<void> {
   await backend().signOut();
   await clearProfileCookie();
 }
+
+export type PasswordCheck = "ok" | "mismatch" | "locked" | "rate-limited";
+
+/**
+ * Re-checks the signed-in student's password before something that cannot be undone (deleting the account). It counts
+ * towards the same limits as signing in, so it cannot be used to guess a password faster.
+ */
+export async function confirmPassword(password: string): Promise<PasswordCheck> {
+  const account = await currentAccount();
+  if (!account) return "mismatch";
+  const key = lockoutKey(account.kind, account.signInName);
+  if (!(await allowSignInAttempt(signInAttemptKey(await requestIp(), key)))) return "rate-limited";
+  if (await lockedOut(key)) return "locked";
+  if (await backend().checkPassword(account.profileId, password)) {
+    await clearFailedSignIns(key);
+    return "ok";
+  }
+  await recordFailedSignIn(key);
+  return (await lockedOut(key)) ? "locked" : "mismatch";
+}
+
+/**
+ * Sign-in's part in deleting a student (lib/server/erasure): the account, its password hash and every session, and the
+ * lockout and rate-limit counts kept under its name. Run last, so a deletion that fails part-way leaves a way back in.
+ */
+export const accountEraser: ProfileEraser = {
+  name: "account",
+  holdsWhat: "the sign-in account: name, username or email, password hash, signed-in sessions, failed-sign-in counts",
+  tables: ["auth_users", "auth_accounts", "auth_sessions", "auth_verifications", "auth_lockouts", "auth_rate_limits"],
+  erase: async (profileId) => {
+    const account = await backend().accountForProfile(profileId);
+    if (account) {
+      const key = lockoutKey(account.kind, account.signInName);
+      await clearFailedSignIns(key);
+      await forgetSignInAttempts(key);
+    }
+    await backend().deleteAccount(profileId);
+  },
+  holds: async (profileId) => (await backend().accountForProfile(profileId)) !== null,
+};

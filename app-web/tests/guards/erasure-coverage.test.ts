@@ -1,0 +1,95 @@
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { getTableName } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+import { schema } from "@/lib/server/db/schema";
+
+vi.mock("server-only", () => ({}));
+
+const { ERASERS } = await import("@/lib/server/erasure");
+const { SESSION_STORES } = await import("@/lib/server/exams/session-erasure");
+
+/**
+ * Deleting a student must reach every store (lib/server/erasure). These checks fail when a new store appears that
+ * nobody has taught deletion about. The fix is to give the store an eraser and list it in lib/server/erasure/index.ts,
+ * or, if it truly holds nothing about a student, to say why below. Never to relax the test.
+ */
+const ROOT = process.cwd();
+
+/** Modules that persist something (a byMode store, a session store, a file or a row written). */
+const PERSISTS = /byMode\(|createMockStore(<[^>]*>)?\(|writeFileSync\(|appendFileSync\(|renameSync\(|\.insert\(/;
+
+/** Each persisting module, and the eraser that deletes what it keeps for a profile, or why it keeps nothing. */
+const COVERED: Record<string, string> = {
+  "lib/server/accounts/account-repo.ts": "account",
+  "lib/server/accounts/store.ts": "account",
+  "lib/server/auth/attempt-store.ts": "account",
+  "lib/server/auth/index.ts": "account",
+  "lib/server/auth/lockout-store.ts": "account",
+  "lib/server/evidence/db-store.ts": "evidence",
+  "lib/server/evidence/store.ts": "evidence",
+  "lib/server/exams/mock-repo.ts": "sessions",
+  "lib/server/exams/mock-store.ts": "sessions",
+  "lib/server/exams/session-erasure.ts": "sessions",
+  "lib/server/materials/material-repo.ts": "materials",
+  "lib/server/materials/store.ts": "materials",
+  "lib/server/profile/profile-repo.ts": "profile",
+  "lib/server/profile/store.ts": "profile",
+  "lib/server/profile/tutor-key-repo.ts": "tutor-key",
+  "lib/server/profile/tutor-key-store.ts": "tutor-key",
+  "lib/server/ssce/mock-store.ts": "sessions",
+  "lib/server/teach-back/attempts.ts": "sessions",
+  "lib/server/utme/mock-store.ts": "sessions",
+};
+const NO_STUDENT_DATA: Record<string, string> = {
+  "lib/server/auth/import-accounts.ts": "copies local accounts into the auth tables, which the account eraser covers",
+  "lib/server/auth/instance.ts": "writes the server's own auth secret, not a student's",
+  "lib/server/db/import-dev-data.ts": "copies .dev-data into the database tables, each covered by its own eraser",
+  "lib/server/secrets/secret-key.ts": "writes the server's own encryption key, not a student's",
+};
+
+function sourceFiles(): string[] {
+  const output = execSync(`find lib/server features app -type f \\( -name "*.ts" -o -name "*.tsx" \\)`, { cwd: ROOT, encoding: "utf-8" });
+  return output
+    .split("\n")
+    .filter(Boolean)
+    .filter((file) => !file.includes(".test."));
+}
+
+describe("deleting a student reaches every store", () => {
+  const names = new Set(ERASERS.map((eraser) => eraser.name));
+  const files = sourceFiles();
+
+  it("has one eraser per store, each with a unique name", () => {
+    expect(names.size).toBe(ERASERS.length);
+    expect(ERASERS.at(-1)?.name).toBe("account"); // the account goes last, so a failure leaves a way back in
+  });
+
+  it("claims every database table", () => {
+    const claimed = new Set(ERASERS.flatMap((eraser) => eraser.tables));
+    const unclaimed = Object.values(schema)
+      .map((table) => getTableName(table))
+      .filter((name) => !claimed.has(name));
+    expect(unclaimed).toEqual([]);
+  });
+
+  it("knows every session store made with createMockStore", () => {
+    const used = new Set<string>();
+    for (const file of files) {
+      for (const match of readFileSync(path.join(ROOT, file), "utf-8").matchAll(/createMockStore(?:<[^>]*>)?\(\s*["'`]([^"'`]+)["'`]/g)) {
+        if (match[1]) used.add(match[1]);
+      }
+    }
+    expect(used.size).toBeGreaterThan(0);
+    expect([...used].filter((name) => !(SESSION_STORES as readonly string[]).includes(name))).toEqual([]);
+  });
+
+  it("accounts for every module that persists data", () => {
+    const persisting = files.filter((file) => PERSISTS.test(readFileSync(path.join(ROOT, file), "utf-8")));
+    expect(persisting.length).toBeGreaterThan(5);
+    const unknown = persisting.filter((file) => !(file in COVERED) && !(file in NO_STUDENT_DATA));
+    expect(unknown).toEqual([]);
+    for (const [file, eraser] of Object.entries(COVERED)) expect(names.has(eraser), `${file} -> ${eraser}`).toBe(true);
+  });
+});

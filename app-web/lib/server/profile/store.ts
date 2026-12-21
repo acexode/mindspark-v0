@@ -3,13 +3,8 @@ import { currentProfileId, ensureProfileId, signOut } from "@/lib/server/auth";
 import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
-import { clearEvidenceFor } from "@/lib/server/evidence/store";
-import { clearMaterialsFor } from "@/lib/server/materials/store";
-import { clearSsceMocksFor } from "@/lib/server/ssce/mock-store";
-import { clearAttemptsFor } from "@/lib/server/teach-back/attempts";
-import { clearMocksFor } from "@/lib/server/utme/mock-store";
+import type { ProfileEraser } from "@/lib/server/erasure/types";
 import { createDbProfileRepo, createFileProfileRepo } from "./profile-repo";
-import { clearTutorKeyFor } from "./tutor-key-store";
 
 /**
  * The student profile. Which profile a request works on is decided by lib/server/auth (the signed-in account's
@@ -92,15 +87,24 @@ export async function writeProfileById(sessionId: string, profile: StudentProfil
   await repo().put(sessionId, profile);
 }
 
+/** The profile's part in deleting a student (lib/server/erasure). */
+export const profileEraser: ProfileEraser = {
+  name: "profile",
+  holdsWhat: "the profile: name, class, subjects, mastery, XP, settings, exam prep state, school name and logo, consent record",
+  tables: ["profiles"],
+  erase: (id) => repo().remove(id),
+  holds: async (id) => (await repo().get(id)) !== null,
+};
+
+/**
+ * "Start again": everything this browser's profile holds goes, in every store (the same erasers as deleting an
+ * account, so a new store cannot be missed), but an account keeps its sign-in. The browser is signed out.
+ */
 export async function resetProfile(): Promise<void> {
   const sessionId = await getSessionId();
   if (!sessionId) return;
-  await repo().remove(sessionId);
-  await clearTutorKeyFor(sessionId); // a reset student must not leave their key behind
-  await clearMaterialsFor(sessionId); // ...or their documents
-  await clearMocksFor(sessionId); // ...or their mock exams
-  await clearSsceMocksFor(sessionId);
-  await clearAttemptsFor(sessionId); // ...or what they wrote in Teach Me Back
-  await clearEvidenceFor(sessionId); // ...or their learning history
+  // Loaded on use: the erasure module imports this one.
+  const { eraseLearningData } = await import("@/lib/server/erasure");
+  await eraseLearningData(sessionId);
   await signOut(); // the browser starts again from nothing, as before
 }

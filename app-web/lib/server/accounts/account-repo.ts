@@ -27,6 +27,8 @@ export interface AccountRepo {
   insert(account: Account): Promise<boolean>;
   /** Replaces the password hash of the account for this profile (re-hashing at a higher cost). */
   setPasswordHash(profileId: string, passwordHash: string): Promise<void>;
+  /** Deletes the account for this profile, if there is one (deleting a student). */
+  remove(profileId: string): Promise<void>;
   list(): Promise<Account[]>;
 }
 
@@ -74,6 +76,13 @@ export function createFileAccountRepo(dataDir: () => string): AccountRepo {
       const key = Object.keys(store).find((k) => store[k]?.profileId === profileId);
       if (!key || !store[key]) return;
       store[key] = { ...store[key], passwordHash };
+      writeAll(store);
+    },
+    remove: async (profileId) => {
+      const store = readAll();
+      const keys = Object.keys(store).filter((k) => store[k]?.profileId === profileId);
+      if (keys.length === 0) return;
+      for (const key of keys) delete store[key];
       writeAll(store);
     },
     list: async () => Object.values(readAll()),

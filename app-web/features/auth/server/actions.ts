@@ -11,7 +11,9 @@ import {
   type SignInKind,
   type SignUpErrors,
 } from "@/lib/domain/auth/validation";
-import { DEFAULT_STUDENT_PROFILE } from "@/lib/domain/student/types";
+import { consentRecord, needsConsent } from "@/lib/domain/privacy/consent";
+import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
+import { getPrivacyNotice } from "@/lib/content/legal";
 import { guestProfileId, isTaken, signIn, signOut, signUp as createAccount } from "@/lib/server/auth";
 import { readProfileById, writeProfileById } from "@/lib/server/profile/store";
 
@@ -34,6 +36,7 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
     email: text(formData, "email"),
     password: text(formData, "password"),
     terms: formData.get("terms") === "on",
+    guardian: formData.get("guardian") === "on",
   };
   const values = { name: input.name, username: input.username, email: input.email, level: input.level };
   const errors = validateSignUp(input);
@@ -56,6 +59,12 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
     ...(base.onboarded
       ? {}
       : { educationLevel: input.level, classLevel: input.level === "undergraduate" ? "Year1" : DEFAULT_STUDENT_PROFILE.classLevel }),
+    consent: consentRecord(
+      { level: input.level, agreedToNotice: input.terms, guardianAware: input.guardian },
+      getPrivacyNotice().version,
+      "signup",
+      new Date(),
+    ),
   });
   const outcome = await createAccount({ kind, identifier, name: input.name.trim(), password: input.password, profileId });
   if (!outcome.ok) {
@@ -84,7 +93,14 @@ export async function logIn(_previous: AuthState, formData: FormData): Promise<A
     };
     return { errors: { form: messages[outcome.reason] }, values };
   }
-  redirect((await readProfileById(outcome.profileId))?.onboarded ? "/home" : "/onboarding");
+  redirect(afterSignIn(await readProfileById(outcome.profileId)));
+}
+
+/** Where a student goes after logging in: the privacy notice first if they haven't agreed to this version, then on. */
+function afterSignIn(profile: StudentProfile | null): string {
+  const next = profile?.onboarded ? "/home" : "/onboarding";
+  if (needsConsent(profile?.consent, profile?.educationLevel ?? "secondary", getPrivacyNotice().version)) return `/privacy/agree?next=${next}`;
+  return next;
 }
 
 export async function logOut(): Promise<void> {

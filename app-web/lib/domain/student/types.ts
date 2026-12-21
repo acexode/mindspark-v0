@@ -1,4 +1,5 @@
 import type { StoredMemory } from "@/lib/domain/learning-memory/types";
+import type { ConsentRecord } from "@/lib/domain/privacy/consent";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlannerState } from "@/lib/domain/planner/types";
@@ -96,6 +97,11 @@ export interface StudentProfile {
   imports?: ImportRecord[];
   /** Learning memory the student set or removed: their goals, preferences and hidden facts. The rest is derived. */
   memory?: StoredMemory;
+  /**
+   * Agreement to the privacy notice (and, for secondary students, that a parent or guardian knows). Accounts only;
+   * a guest is never asked. Not carried in a downloaded file: the account that imports keeps its own.
+   */
+  consent?: ConsentRecord;
 }
 
 /** One import: when it happened, when the file was made, and how many answers it brought. */

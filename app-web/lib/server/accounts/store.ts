@@ -37,6 +37,17 @@ export async function createAccount(input: {
   return inserted ? { ok: true } : { ok: false, reason: "exists" };
 }
 
+/** Checks the password of the account for this profile (before deleting it). Always does the hashing work. */
+export async function checkProfilePassword(profileId: string, password: string): Promise<boolean> {
+  const account = await accountForProfile(profileId);
+  const ok = await verifyPassword(password, account?.passwordHash ?? DUMMY_HASH);
+  return Boolean(account) && ok;
+}
+
+export function removeAccount(profileId: string): Promise<void> {
+  return repo().remove(profileId);
+}
+
 /**
  * Checks a password and always does the hashing work, so a missing account takes as long as a wrong password. A good
  * password on an old-format hash is re-hashed at today's cost.

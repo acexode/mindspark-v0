@@ -19,6 +19,8 @@ Set these on every server instance. Values marked *secret* go in the host's secr
 | `OPENAI_API_KEY` | optional, *secret* | Alternative online model (OpenAI); `OPENAI_TUTOR_MODEL` optional (default `gpt-4o-mini`). |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | no | A local model. Usually absent on a hosted server; students with their own key use that instead. |
 | `CONTENT_DB_PATH` | if not at `data/content.db` | The undergraduate content database (SQLite, read-only at run time; see SETUP.md for the bundle). Without it, undergraduate courses have no lessons. |
+| `MINDSPARK_DATA_REGION` | yes | Where data is held, in plain words, shown on `/privacy` ("in Neon's Frankfurt region, Germany"). Without it the notice says "on servers chosen by the school or operator". |
+| `MINDSPARK_PRIVACY_CONTACT` | yes | Where a parent writes to ask for a child's data to be downloaded or deleted (an email address; shown as a link on `/privacy`). Without it the notice says "ask the school that gave you Mindspark". |
 | `NODE_ENV` | yes | `production` (`next start` sets it). |
 | `UV_THREADPOOL_SIZE` | optional | Password hashing runs on Node's thread pool, 4 threads by default: at most 4 hashes (32 MiB each, about 0.2 s) at once per process, so roughly 20 sign-ins a second per process. Raise to 8 only if the machine has the cores and memory (8 × 32 MiB). |
 
@@ -141,3 +143,29 @@ calls is being built separately):
   that wrote it; on another it is checked like any message (one extra short model call; an on-topic question still passes). The coach
   summary's "one request at a time" is per server too: two servers may each write one (last one kept).
 - **Starting a mock twice at once** on two servers can leave a second, unused session that simply expires.
+
+## 7. Privacy and children's data (before the first school signs up)
+
+The Nigeria Data Protection Act 2023 applies as soon as the app is hosted. What is built (round 5, `round5/privacy`):
+the notice at `/privacy` (`content/legal/privacy-notice.json`), consent at sign-up (secondary students confirm a
+parent or guardian knows; existing accounts are asked once), and Profile → Your data → Delete my account
+(`deleteEverything` in `lib/server/erasure/`). What is not done and must be, by a person:
+
+1. **Legal review of the notice.** The notice is a plain-words draft written by the team, **not legal advice**. Have a
+   lawyer familiar with the NDPA 2023 read `content/legal/privacy-notice.json` (and the sign-up wording in
+   `features/privacy/components/consent-checks.tsx`), then set `"legalReview": "done"`. If the wording changes in
+   substance, change `"version"` to the new date: every signed-in student is then asked to agree again.
+2. **Is a checkbox enough consent for under-18s?** Today the student ticks "a parent or guardian knows"; no parent
+   details are collected (data minimisation). Ask the reviewer whether the Act needs verified parental consent for
+   this kind of service, and whether school enrolment covers it (a school agreement may be the better basis).
+3. **Set `MINDSPARK_DATA_REGION` and `MINDSPARK_PRIVACY_CONTACT`** (§1). Someone must read that mailbox and act on a
+   parent's request within the time the Act allows; for now that person deletes from Profile together with the
+   student, or (if the student can't) runs `deleteEverything(profileId)` from a one-off script after checking who is
+   asking. There is no admin console.
+4. **Backups.** The notice says copies in backups are overwritten when the backups expire. Set Neon's history
+   retention (point-in-time restore window) to a stated number of days and put that number in the notice.
+5. **Processors.** OpenAI (and any `CLOUD_AI_*` provider) receive students' text. Check their data processing terms
+   (no training on API data, retention), and whether a cross-border transfer basis is needed; the notice names them
+   from the environment.
+6. **Logs.** A deletion logs only `[privacy] an account and all its data were deleted at <time>`. Make sure the
+   host's request logs (which hold IP addresses and URLs) have a retention period too.

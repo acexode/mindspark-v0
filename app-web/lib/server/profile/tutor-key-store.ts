@@ -5,6 +5,7 @@ import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
 import { derivedKey } from "@/lib/server/secrets/secret-key";
 import { createDbTutorKeyRepo, createFileTutorKeyRepo, createSealedTutorKeyRepo } from "./tutor-key-repo";
+import type { ProfileEraser } from "@/lib/server/erasure/types";
 
 /**
  * A student's own online-tutor API key. Kept apart from the profile: the profile is sent to the browser and
@@ -40,6 +41,15 @@ export async function setTutorKey(key: string): Promise<boolean> {
 export function clearTutorKeyFor(id: string): Promise<void> {
   return repo().remove(id);
 }
+
+/** The tutor key's part in deleting a student (lib/server/erasure). */
+export const tutorKeyEraser: ProfileEraser = {
+  name: "tutor-key",
+  holdsWhat: "the student's own online-tutor API key (encrypted)",
+  tables: ["tutor_keys"],
+  erase: clearTutorKeyFor,
+  holds: async (id) => (await repo().get(id)) !== null,
+};
 
 export async function clearTutorKey(): Promise<void> {
   const id = await sessionId();

@@ -1,4 +1,5 @@
 /** Pure sign-up and log-in rules, shared by the forms (instant hints) and the server actions (the authority). */
+import { CONSENT_MESSAGES } from "@/lib/domain/privacy/consent";
 import { isCommonPassword } from "./common-passwords";
 
 export type AccountLevel = "secondary" | "undergraduate";
@@ -14,10 +15,13 @@ export interface SignUpInput {
   /** Read when the level is undergraduate. */
   email?: string;
   password: string;
+  /** Read the privacy notice and agrees to use Mindspark for their own learning. */
   terms: boolean;
+  /** Secondary only (all treated as under 18): a parent or guardian knows and has read the notice. */
+  guardian?: boolean;
 }
 
-export type SignUpField = "name" | "username" | "email" | "password" | "level" | "terms";
+export type SignUpField = "name" | "username" | "email" | "password" | "level" | "terms" | "guardian";
 export type SignUpErrors = Partial<Record<SignUpField, string>>;
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -95,7 +99,8 @@ export function validateSignUp(input: SignUpInput): SignUpErrors {
   const identifier = input.level === "secondary" ? input.username : undefined;
   const password = passwordError(input.password, identifier);
   if (password) errors.password = password;
-  if (!input.terms) errors.terms = "Please accept the terms to continue.";
+  if (!input.terms) errors.terms = CONSENT_MESSAGES.notice;
+  if (input.level === "secondary" && !input.guardian) errors.guardian = CONSENT_MESSAGES.guardian;
   return errors;
 }
 
