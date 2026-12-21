@@ -16,6 +16,7 @@ import { PracticeSession } from "@/features/practice/components/practice-session
 import { EmptyState } from "@/components/ui/empty-state";
 import { DraftBadge } from "@/components/ui/draft-badge";
 import { isDraftContent } from "@/lib/content/availability";
+import { workspaceLinks } from "@/lib/server/maths-workspace/problems";
 
 export const dynamic = "force-dynamic";
 
@@ -129,6 +130,7 @@ export default async function TopicPracticePage({
         gamified={experience.gamification}
         coverage={coverage}
         revisiting={revisiting}
+        workspaceHrefs={workspaceLinks(questions.map((q) => q.id), subject.id)}
         checkpointTopicId={isCheckpoint ? topic.id : undefined}
         nextTopicName={isCheckpoint ? (nextTopic?.name ?? null) : undefined}
       />

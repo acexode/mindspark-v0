@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { CheckCircle, XCircle } from "@phosphor-icons/react";
+import Link from "next/link";
+import type { Route } from "next";
+import { CheckCircle, Function as FunctionIcon, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
@@ -22,7 +24,9 @@ interface QuestionCardProps {
   deferFeedback?: boolean;
   onSelectionChange?: (answer: { optionId?: string; value?: string }) => void;
   /** Where the card is shown, recorded with the answer in the evidence log. Defaults to practice. */
-  surface?: AnswerSurface;
+  surface?: Exclude<AnswerSurface, "workspace">;
+  /** Where to work this question line by line, when it can be. Offered only before answering. */
+  workspaceHref?: string;
 }
 
 export function QuestionCard({
@@ -32,6 +36,7 @@ export function QuestionCard({
   deferFeedback = false,
   onSelectionChange,
   surface = "practice",
+  workspaceHref,
 }: QuestionCardProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [value, setValue] = useState("");
@@ -131,6 +136,12 @@ export function QuestionCard({
             placeholder="Type your answer"
           />
         </label>
+      )}
+
+      {workspaceHref && !answered && !pending && (
+        <Link className="qc-workspace-link" href={`${workspaceHref}?from=practice` as Route}>
+          <FunctionIcon size={18} aria-hidden /> Work it out step by step
+        </Link>
       )}
 
       {asks && !answered && <ConfidenceChips waiting={!hasAnswer} pending={pending} chosen={confidence} onChoose={check} />}

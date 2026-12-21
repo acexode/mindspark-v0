@@ -1,7 +1,7 @@
 import type { LimitKind } from "./limits";
 
 /** Where a limit was met, so the message can say what still works there. */
-export type LimitSurface = "tutor" | "teach-back" | "study-lab" | "theory" | "coach" | "notes" | "drafting";
+export type LimitSurface = "tutor" | "teach-back" | "study-lab" | "theory" | "coach" | "notes" | "drafting" | "workspace";
 
 export interface LimitMessage {
   title: string;
@@ -17,6 +17,7 @@ const ALLOWANCE: Record<LimitSurface, string> = {
   theory: "today's suggested marking",
   coach: "today's written summaries",
   drafting: "today's drafting allowance",
+  workspace: "today's tutor time",
 };
 
 const MEANWHILE: Record<LimitSurface, string> = {
@@ -27,6 +28,7 @@ const MEANWHILE: Record<LimitSurface, string> = {
   theory: "Meanwhile mark your own answer against the guide: tick each point you made.",
   coach: "Meanwhile the coach's findings below are complete without it.",
   drafting: "Meanwhile the room plan and traverse templates work without it.",
+  workspace: "Meanwhile every line is still checked, and the quick hints still work.",
 };
 
 /**

@@ -29,6 +29,8 @@ interface PracticeSessionProps {
   coverage?: { answered: number; total: number; percent: number; complete: boolean };
   /** True when every question has been seen and the bank has reopened for revision. */
   revisiting?: boolean;
+  /** Question id → its step-by-step workspace, for questions that can be worked line by line. */
+  workspaceHrefs?: Record<string, string>;
 }
 
 export function PracticeSession({
@@ -43,6 +45,7 @@ export function PracticeSession({
   gamified = true,
   coverage,
   revisiting = false,
+  workspaceHrefs,
 }: PracticeSessionProps) {
   const total = Math.min(sessionLength, questions.length);
   // Shuffled after mount: a different random order on the server and the client would break hydration.
@@ -186,7 +189,7 @@ export function PracticeSession({
         </div>
       </header>
 
-      <QuestionCard key={current.id} question={current} onAnswered={handleAnswered} />
+      <QuestionCard key={current.id} question={current} onAnswered={handleAnswered} workspaceHref={workspaceHrefs?.[current.id]} />
 
       {answeredCurrent && (
         <button type="button" className="primary-action" onClick={next}>

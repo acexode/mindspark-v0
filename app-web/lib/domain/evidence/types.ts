@@ -7,7 +7,7 @@ import { z } from "zod";
  *
  * The schema doubles as the parser's guard: a line that does not match is skipped and reported, never fatal.
  */
-export const ANSWER_SOURCES = ["lesson", "practice", "quiz", "utme", "ssce", "notebook", "lab", "challenge", "arena"] as const;
+export const ANSWER_SOURCES = ["lesson", "practice", "quiz", "utme", "ssce", "notebook", "lab", "challenge", "arena", "workspace"] as const;
 export type AnswerSource = (typeof ANSWER_SOURCES)[number];
 
 const at = z.string().min(10);

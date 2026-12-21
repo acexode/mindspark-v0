@@ -12,8 +12,9 @@ const SUB = "sec.mathematics.algebra.linear-equations";
 const MCQ = { id: `${SUB}.q001`, subtopicId: SUB, type: "mcq", difficulty: 2, stem: "2x = 4", explanation: "Divide by 2.", correctOptionId: "b", options: ["a", "b", "c", "d"].map((id) => ({ id, text: id })), examMeta: { board: "JAMB" } } as unknown as Question;
 const MCQ2 = { ...MCQ, id: `${SUB}.q002` } as Question;
 const NUMERIC = { id: `${SUB}.q003`, subtopicId: SUB, type: "numeric", difficulty: 1, stem: "1+1", explanation: "Add.", correctValue: 2 } as unknown as Question;
+const SOLVE = { id: `${SUB}.q005`, subtopicId: SUB, type: "numeric", difficulty: 1, stem: "Solve $2x + 3 = 11$.", explanation: "Take 3, halve.", correctValue: 4 } as unknown as Question;
 const THEORY = { id: `${SUB}.q004`, subtopicId: SUB, type: "theory", difficulty: 3, stem: "Explain.", explanation: "Model.", markingGuide: ["one", "two", "three"], examMeta: { board: "WAEC" } } as unknown as Question;
-const QUESTIONS = new Map([MCQ, MCQ2, NUMERIC, THEORY].map((q) => [q.id, q]));
+const QUESTIONS = new Map([MCQ, MCQ2, NUMERIC, THEORY, SOLVE].map((q) => [q.id, q]));
 
 const state = vi.hoisted(() => ({ profile: null as unknown as StudentProfile, session: null as Record<string, unknown> | null }));
 
@@ -41,6 +42,11 @@ const mockStore = { getMock: () => state.session, activeMock: () => null, saveMo
 vi.mock("@/lib/server/utme/mock-store", () => mockStore);
 vi.mock("@/lib/server/ssce/mock-store", () => ({ getSsceMock: mockStore.getMock, activeSsceMock: mockStore.activeMock, saveSsceMock: mockStore.saveMock, updateSsceMock: mockStore.updateMock, updateSsceMockWith: updateMockWith, GRACE_MS: 30_000 }));
 
+vi.mock("@/lib/server/maths-workspace/problems", async () => {
+  const { problemFromQuestion } = await import("@/lib/domain/maths-workspace/problems");
+  return { resolveProblem: (ref: string) => (ref === `q:${SOLVE.id}` ? problemFromQuestion(SOLVE) : null) };
+});
+
 const { setEvidenceStore } = await import("@/lib/server/evidence/store");
 const { submitAnswer } = await import("@/features/learning/server/answer-actions");
 const { recordLessonVisit } = await import("@/features/learning/server/actions");
@@ -50,6 +56,7 @@ const { submitMock } = await import("@/features/utme/server/mock-actions");
 const { answerObjective } = await import("@/features/ssce/server/practice-actions");
 const { submitSsceMock } = await import("@/features/ssce/server/mock-actions");
 const { saveTheoryMarks } = await import("@/features/ssce/server/theory-actions");
+const { submitWorkspaceAnswer } = await import("@/features/maths-workspace/server/actions");
 
 let written: Array<{ profileId: string; events: EvidenceEvent[] }>;
 const answers = () => written.flatMap((w) => w.events).filter((e) => e.k === "answer");
@@ -125,6 +132,19 @@ describe("one answer event per graded answer", () => {
     await saveTheoryMarks(THEORY.id, "A full written answer to the question.", [0, 1], "self");
     expect(answers()).toEqual([expect.objectContaining({ q: THEORY.id, ok: true, src: "ssce" })]);
     expect(answers()[0]).not.toHaveProperty("opt");
+  });
+
+  it("a finished step-by-step solution: one answer event, from the workspace", async () => {
+    const result = await submitWorkspaceAnswer(`q:${SOLVE.id}`, ["2x=8", "x=4"], { hintsUsed: 1, slips: 2, ms: 9000 });
+    expect(result).toMatchObject({ ok: true, result: { correct: true } });
+    expect(answers()).toEqual([expect.objectContaining({ q: SOLVE.id, ok: true, src: "workspace", ms: 9000 })]);
+    expect(state.profile.mastery[SUB]).toBeDefined();
+  });
+
+  it("working lines grade nothing: an unfinished or broken solution writes no event", async () => {
+    expect(await submitWorkspaceAnswer(`q:${SOLVE.id}`, ["2x=8"])).toMatchObject({ ok: false });
+    expect(await submitWorkspaceAnswer(`q:${SOLVE.id}`, ["2x=14", "x=7"])).toMatchObject({ ok: false });
+    expect(answers()).toEqual([]);
   });
 
   it("a lesson visit writes one lesson event", async () => {

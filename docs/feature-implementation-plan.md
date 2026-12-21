@@ -991,3 +991,12 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Show which examples a student has walked through.** The lesson cards and the topic page do not mark finished examples; the `end` events are in the evidence log if wanted.
 - [ ] **Compaction counts.** `worked-example` events are kept as they are by compaction (not folded into summaries). Add a count to `summary` events if the log grows enough to matter.
 - [ ] **Examples beyond Mathematics.** Physics and Chemistry next (plan 4.2), then university maths-heavy courses; `content:report` does not yet show example coverage per subject.
+
+### From round 6: workspace (`round6/workspace`)
+
+- [ ] **Wire worked examples in.** `problemFromStatement()` (statement + known final answer) and the `ex:` reference are ready; `resolveProblem()` still returns null for `ex:` until the worked-example work is merged.
+- [ ] **More problems.** 95 of 2,809 Mathematics questions are workable today (solve one equation in one unknown, or work out a value). Next: plain-text stems beyond "Solve the equation …", simplify and factorise with variables (equivalent expressions), simultaneous equations, inequalities (said "can't be checked yet"), and Further Mathematics and Physics formula rearranging.
+- [ ] **University courses.** Off on purpose (`subjectHasWorkspace` is secondary only): their banks are in the content database and few have a single checkable answer.
+- [ ] **Slips the classifier doesn't name yet.** Wrong inverse for division (`x/2 = 6 → x = 3`), cancelling terms across a fraction, logs (`log(a+b) = log a + log b`). They are still marked as not following; only the named reason is missing.
+- [ ] **Save work in progress.** Lines live in the page only; a reload starts again. A per-problem draft in the session store would let a student come back.
+- [ ] **MathLive's own keyboard layouts.** The default numeric layout shows e, i, ∫ and ∀, which SS students rarely need; a slimmer custom layout (digits, x y, powers, roots, fractions, or) would be calmer on a phone.
