@@ -1,7 +1,7 @@
 import "server-only";
-import { getQuestionById, getQuestionsForSubject, getSubject, getSubtopic, idSlug } from "@/lib/content/loader";
+import { getQuestionById, getQuestionsForSubject, getSubject, getSubtopic, getWorkedExample, idSlug } from "@/lib/content/loader";
 import type { Question, Subject } from "@/lib/content/schema";
-import { problemFromQuestion, type KeyedProblem } from "@/lib/domain/maths-workspace/problems";
+import { problemFromQuestion, problemFromStatement, type KeyedProblem } from "@/lib/domain/maths-workspace/problems";
 
 /**
  * The workspace's problems, worked out from the question bank on first use and remembered per question (keyed by
@@ -40,8 +40,34 @@ export function problemsForTopic(subjectId: string, topicId: string): KeyedProbl
   return problemsForSubject(subjectId).filter((p) => p.subtopicId?.startsWith(`${topicId}.`));
 }
 
-/** The problem behind a workspace reference. "ex:" problems (worked examples) are wired in at integration. */
+/** A worked example id is `{subtopicId}.weNN`. */
+function exampleSubtopicId(exampleId: string): string {
+  return exampleId.replace(/\.we\d+$/, "");
+}
+
+const exampleMemo = new Map<string, KeyedProblem | null>();
+
+/**
+ * A worked example as a workspace problem, worked without looking: its problem and final answer are read here on
+ * the server, never from the public example. Null when the example is not one equation or value the checker can
+ * follow. Nothing is graded for these.
+ */
+function exampleProblem(exampleId: string): KeyedProblem | null {
+  const example = getWorkedExample(exampleId);
+  if (!example) return null;
+  const entry = getSubtopic(exampleSubtopicId(example.id));
+  if (!entry || !subjectHasWorkspace(entry.subject)) return null;
+  const key = [example.id, example.problem, example.answer].join("\u0000");
+  if (!exampleMemo.has(key)) {
+    if (exampleMemo.size >= MEMO_LIMIT) exampleMemo.clear();
+    exampleMemo.set(key, problemFromStatement({ id: example.id, statement: example.problem, finalAnswer: example.answer, subtopicId: exampleSubtopicId(example.id) }));
+  }
+  return exampleMemo.get(key)!;
+}
+
+/** The problem behind a workspace reference: "q:<question id>" (graded) or "ex:<worked example id>" (not graded). */
 export function resolveProblem(ref: string): KeyedProblem | null {
+  if (ref.startsWith("ex:")) return exampleProblem(ref.slice(3));
   if (!ref.startsWith("q:")) return null;
   const question = getQuestionById(ref.slice(2));
   if (!question) return null;
@@ -56,6 +82,30 @@ export function workspaceHref(questionId: string): string | null {
   const entry = question ? getSubtopic(question.subtopicId) : null;
   if (!question || !entry) return null;
   return `/workspace/${idSlug(entry.subject.id)}/${idSlug(entry.topic.id)}/${idSlug(entry.subtopic.id)}/${idSlug(question.id)}`;
+}
+
+/** Where a worked example is worked without looking: /workspace/<subject>/<topic>/<subtopic>/<we01>. */
+export function exampleWorkspaceHref(exampleId: string): string | null {
+  const example = getWorkedExample(exampleId);
+  const entry = example ? getSubtopic(exampleSubtopicId(example.id)) : null;
+  if (!example || !entry || !exampleProblem(exampleId)) return null;
+  return `/workspace/${idSlug(entry.subject.id)}/${idSlug(entry.topic.id)}/${idSlug(entry.subtopic.id)}/${idSlug(example.id)}`;
+}
+
+/**
+ * "Try it yourself" after a worked example: a graded bank problem from the same subtopic when there is one (a new
+ * problem, not the one just shown), otherwise the example itself, worked without looking. Null when neither works.
+ */
+export function tryItYourselfFor(exampleId: string): { href: string; kind: "similar" | "same" } | null {
+  const example = getWorkedExample(exampleId);
+  if (!example) return null;
+  const entry = getSubtopic(exampleSubtopicId(example.id));
+  if (!entry) return null;
+  const similar = problemsForSubject(entry.subject.id).find((p) => p.subtopicId === exampleSubtopicId(example.id) && p.questionId);
+  const similarHref = similar?.questionId ? workspaceHref(similar.questionId) : null;
+  if (similarHref) return { href: similarHref, kind: "similar" };
+  const sameHref = exampleWorkspaceHref(exampleId);
+  return sameHref ? { href: sameHref, kind: "same" } : null;
 }
 
 /** Question ids, from a set, that can be worked in the workspace, with where to go. */

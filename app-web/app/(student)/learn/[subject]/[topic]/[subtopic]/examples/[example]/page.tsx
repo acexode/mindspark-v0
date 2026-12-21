@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, ArrowRight, PencilLine } from "@phosphor-icons/react/dist/ssr";
 import { getQuestions, getWorkedExamples, idSlug } from "@/lib/content/loader";
 import { toPublicExample } from "@/lib/content/examples-schema";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
+import { tryItYourselfFor } from "@/lib/server/maths-workspace/problems";
 import { resolveLessonScope } from "@/features/skills/server/lesson-scope";
 import { Walkthrough } from "@/features/worked-examples/components/walkthrough";
 import { DIFFICULTY_LABEL } from "@/features/worked-examples/components/examples-section";
@@ -29,6 +30,7 @@ export default async function WorkedExamplePage({ params }: { params: Params }) 
   const example = examples[index];
   const next = examples[index + 1] ?? null;
   const exampleHref = (id: string) => `${scope.lessonHref}/examples/${idSlug(id)}`;
+  const tryIt = tryItYourselfFor(example.id);
   const practiceHref = getQuestions(scope.subtopic.id).length > 0 ? `/practice/${slugs.subject}/${slugs.topic}?subtopic=${idSlug(scope.subtopic.id)}` : null;
 
   return (
@@ -56,14 +58,21 @@ export default async function WorkedExamplePage({ params }: { params: Params }) 
       <Walkthrough
         key={example.id}
         example={toPublicExample(example)}
+        tryItYourself={
+          tryIt ? (
+            <Link className="btn btn--primary" href={tryIt.href as Route}>
+              <PencilLine size={18} aria-hidden /> {tryIt.kind === "similar" ? "Try one like it" : "Try it yourself"}
+            </Link>
+          ) : null
+        }
         nextLinks={
           <>
             {next ? (
-              <Link className="btn btn--primary" href={exampleHref(next.id) as Route}>
+              <Link className={`btn ${tryIt ? "btn--secondary" : "btn--primary"}`} href={exampleHref(next.id) as Route}>
                 Next example <ArrowRight size={18} aria-hidden />
               </Link>
             ) : practiceHref ? (
-              <Link className="btn btn--primary" href={practiceHref as Route}>
+              <Link className={`btn ${tryIt ? "btn--secondary" : "btn--primary"}`} href={practiceHref as Route}>
                 Practise {scope.subtopic.name} <ArrowRight size={18} aria-hidden />
               </Link>
             ) : null}

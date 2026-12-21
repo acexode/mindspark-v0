@@ -21,20 +21,24 @@ export default async function WorkspacePage({ params, searchParams }: { params: 
   const { subject, topic, subtopic } = resolvePath(slugs.subject, slugs.topic, slugs.subtopic);
   if (!subject || !topic || !subtopic || subject.level !== profile.educationLevel) notFound();
 
-  const problem = resolveProblem(`q:${subtopic.id}.${slugs.question}`);
+  // A bank question (q007) is graded; a worked example (we01), worked without looking, is not.
+  const isExample = /^we\d+$/.test(slugs.question);
+  const problem = resolveProblem(`${isExample ? "ex" : "q"}:${subtopic.id}.${slugs.question}`);
   if (!problem) notFound();
 
   // The next problem in this topic, then in the subject, so a student can keep going.
   const all = problemsForSubject(subject.id);
   const here = all.findIndex((p) => p.ref === problem.ref);
   const next = all.slice(here + 1).find((p) => p.subtopicId?.startsWith(`${topic.id}.`)) ?? all[here + 1] ?? null;
-  const nextHref = next?.questionId ? workspaceHref(next.questionId) : null;
+  const nextHref = isExample ? null : next?.questionId ? workspaceHref(next.questionId) : null;
 
   const fromPractice = from === "practice";
-  const backHref = fromPractice
-    ? `/practice/${slugs.subject}/${slugs.topic}?subtopic=${idSlug(subtopic.id)}`
-    : `/workspace/${slugs.subject}?topic=${slugs.topic}`;
-  const backLabel = fromPractice ? "Back to practice" : "All problems";
+  const backHref = isExample
+    ? `/learn/${slugs.subject}/${slugs.topic}/${slugs.subtopic}/examples/${slugs.question}`
+    : fromPractice
+      ? `/practice/${slugs.subject}/${slugs.topic}?subtopic=${idSlug(subtopic.id)}`
+      : `/workspace/${slugs.subject}?topic=${slugs.topic}`;
+  const backLabel = isExample ? "Back to the example" : fromPractice ? "Back to practice" : "All problems";
 
   return (
     <div className="page mw-page" style={{ ["--accent" as string]: subject.accentColor }}>
@@ -48,7 +52,11 @@ export default async function WorkspacePage({ params, searchParams }: { params: 
             <span>{topic.name}</span>
           </p>
           <h1>{subtopic.name}</h1>
-          <p className="mw-head__lead">Solve it one line at a time. Each line is checked as you write it, so you find a slip where it happens.</p>
+          <p className="mw-head__lead">
+            {isExample
+              ? "The worked example, now on your own. Solve it one line at a time without looking back; each line is checked as you write it."
+              : "Solve it one line at a time. Each line is checked as you write it, so you find a slip where it happens."}
+          </p>
         </div>
         <Link className="btn btn--ghost" href={backHref as Route}>
           <ArrowLeft size={18} aria-hidden /> {backLabel}
