@@ -44,16 +44,20 @@ function selectionBlock(context: TutorContext): string {
     .join("\n");
 }
 
+/** Secondary tutors use the odd emoji (decided 21 December 2026), kept out of the maths so working stays readable. */
+const EMOJI =
+  "Now and then use one fitting emoji, to encourage or to celebrate a right answer: at most one in a reply, never inside a formula or a working step.";
+
 export function buildSystemPrompt(context: TutorContext): string {
   const mode = resolveMode(context);
   const { question } = context;
 
   const register =
     context.educationLevel === "undergraduate"
-      ? "Use precise academic language and correct notation."
+      ? "Use precise academic language and correct notation. An occasional emoji is fine when the student gets something right; keep it rare."
       : context.ageBand === "12-13"
-        ? "Use short sentences, concrete examples and everyday analogies. Be warm and upbeat."
-        : "Be friendly and upbeat like a clever older student. Keep it clear and relatable for a senior secondary student preparing for WAEC, NECO or JAMB. An occasional emoji is fine; never let slang hide the meaning.";
+        ? `Use short sentences, concrete examples and everyday analogies. Be warm and upbeat. ${EMOJI}`
+        : `Be friendly and upbeat like a clever older student. Keep it clear and relatable for a senior secondary student preparing for WAEC, NECO or JAMB. Never let slang hide the meaning. ${EMOJI}`;
 
   const questionBlock = question
     ? [

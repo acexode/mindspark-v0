@@ -952,7 +952,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 ### From round 4: integration review
 
 - [x] **Tutor replies: markdown lists and headings.** `MathText` renders bold, italics, code and maths, but a model's `- ` and `1. ` lists and `###` headings show as plain text. Render them in tutor replies (not in lesson content, which has its own blocks). *Done in `round5/ailimits`: `features/tutor/components/tutor-reply.tsx` on `lib/domain/tutor/reply-blocks.ts`; every piece still goes through `MathText`.*
-- [ ] **Emoji in tutor replies.** The secondary tutor tone (`lib/domain/tutor/prompt.ts`) allows "an occasional emoji"; the rest of the app uses none. Decide whether to keep it.
+- [x] **Emoji in tutor replies.** *Decided 21 December 2026: keep them. Every level may use one now and then (at most one a reply, never inside maths; rarer for university), in `lib/domain/tutor/prompt.ts`. The rest of the app uses none.*
 
 ### From round 5: scale (`round5/scale`)
 

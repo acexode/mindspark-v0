@@ -10,8 +10,9 @@ export interface LimitMessage {
 
 const ALLOWANCE: Record<LimitSurface, string> = {
   tutor: "today's tutor time",
-  "teach-back": "today's tutor time",
-  notes: "today's tutor time",
+  // Teach Me Back and sticky notes share the tutor's allowance; each names what the student was using.
+  "teach-back": "today's AI feedback",
+  notes: "today's AI help",
   "study-lab": "today's Study lab allowance",
   theory: "today's suggested marking",
   coach: "today's written summaries",
