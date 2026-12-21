@@ -5,6 +5,7 @@ import { progressionContextFor, subjectProgression } from "@/lib/content/topic-p
 import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { buildWeekPlan } from "@/lib/domain/planner/schedule";
+import { academicPlannerPriorities } from "@/lib/server/academics/service";
 import type { PlannerSubject, WeekPlan } from "@/lib/domain/planner/types";
 
 /**
@@ -13,6 +14,8 @@ import type { PlannerSubject, WeekPlan } from "@/lib/domain/planner/types";
  */
 export function plannerSubjects(profile: StudentProfile): PlannerSubject[] {
   const ctx = progressionContextFor(profile);
+  // University: courses that matter more for the CGPA (units × room to improve, from the GPA page) get more time.
+  const priorities = academicPlannerPriorities(profile);
   return profile.selectedSubjectIds.flatMap((id) => {
     const subject = getSubject(id);
     if (!subject) return [];
@@ -23,7 +26,7 @@ export function plannerSubjects(profile: StudentProfile): PlannerSubject[] {
       .map((c, i) => ({ c, i }))
       .sort((a, b) => (topicOrder.get(a.c.topicId) ?? 0) - (topicOrder.get(b.c.topicId) ?? 0) || a.i - b.i)
       .map(({ c }) => c);
-    return [{ id, name: subject.name, slug: idSlug(id), accent: subject.accentColor, candidates }];
+    return [{ id, name: subject.name, slug: idSlug(id), accent: subject.accentColor, candidates, gradePriority: priorities[id] }];
   });
 }
 

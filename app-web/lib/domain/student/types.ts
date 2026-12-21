@@ -1,3 +1,4 @@
+import type { AcademicsState, TermResultsState } from "@/lib/domain/academic-planning/types";
 import type { StoredMemory } from "@/lib/domain/learning-memory/types";
 import type { ConsentRecord } from "@/lib/domain/privacy/consent";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
@@ -102,6 +103,10 @@ export interface StudentProfile {
    * a guest is never asked. Not carried in a downloaded file: the account that imports keeps its own.
    */
   consent?: ConsentRecord;
+  /** Undergraduate results per semester, the grading scale and a CGPA target. Absent until the first entry. */
+  academics?: AcademicsState;
+  /** Secondary school term scores and WAEC/NECO grade targets. Absent until the first entry. */
+  termResults?: TermResultsState;
 }
 
 /** One import: when it happened, when the file was made, and how many answers it brought. */

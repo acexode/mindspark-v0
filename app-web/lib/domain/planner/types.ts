@@ -46,6 +46,11 @@ export interface PlannerSubject {
   accent: string;
   /** Subtopics the student can work on now, in curriculum order. */
   candidates: RecommendationCandidate[];
+  /**
+   * University only: how much this course matters for the CGPA (credit units × room to improve, from the GPA page),
+   * as a weight multiplier around 1 and a short note for the reason line. Absent when there is nothing to go on.
+   */
+  gradePriority?: { factor: number; note: string };
 }
 
 export interface PlanSlot {

@@ -1000,3 +1000,12 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Slips the classifier doesn't name yet.** Wrong inverse for division (`x/2 = 6 → x = 3`), cancelling terms across a fraction, logs (`log(a+b) = log a + log b`). They are still marked as not following; only the named reason is missing.
 - [ ] **Save work in progress.** Lines live in the page only; a reload starts again. A per-problem draft in the session store would let a student come back.
 - [ ] **MathLive's own keyboard layouts.** The default numeric layout shows e, i, ∫ and ∀, which SS students rarely need; a slimmer custom layout (digits, x y, powers, roots, fractions, or) would be calmer on a phone.
+
+### From round 6: gpa (`round6/gpa`)
+
+- [ ] **Check the grading scales against real handbooks.** The three scales in `content/grading-scales/` (and their class lines) are from general knowledge; the 4-point university scale varies most between schools. Set `"checked": true` per scale once a person has matched it to a named institution's handbook.
+- [ ] **Check `objectiveShare` in the SSCE exam.json.** WAEC/NECO grade targets assume the objective paper is about 35% of a subject's marks (one exam-wide figure). Replace it with per-subject figures (`objectiveShare` on a subject) from WAEC's mark allocation; practical papers are not modelled.
+- [ ] **Retakes and carry-overs.** A failed course entered again in a later semester counts twice in the CGPA (as most Nigerian universities do); schools that replace the old grade are not handled. Add a per-scale or per-student rule if students ask.
+- [ ] **Rounding versus truncation.** CGPA is rounded to two places before the class is decided; some schools cut it off. A per-scale `rounding` field would settle a CGPA right on a class line.
+- [ ] **Theory paper marks as marks.** Grade targets speak of a share of the theory marks, not "X marks", because exam.json does not hold each theory paper's total.
+- [ ] **Learning memory in the export file** was missing from `.mindspark` files (the profile schema dropped it); version 2 now carries it. Check an older hub's files if any were made before this.

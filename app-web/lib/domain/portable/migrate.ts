@@ -2,12 +2,17 @@ import { CURRENT_EXPORT_VERSION } from "./format";
 import { payloadV1Schema, type ExportPayload } from "./payload";
 
 /**
- * Older files are brought up to the current shape one version at a time before they are checked. Version 1 is the
- * first, so there is nothing to migrate yet; when version 2 changes the payload, add `1: (v1) => v2` here and keep
- * the version 1 test file in `portable.test.ts` passing. Steps work on `unknown`: the result is validated afterwards.
+ * Older files are brought up to the current shape one version at a time before they are checked. When a version
+ * changes the payload, add `n: (vn) => vn+1` here and keep the version 1 test file in `portable.test.ts` passing.
+ * Steps work on `unknown`: the result is validated afterwards.
+ *
+ * Version 2 added the profile's `academics` (university results and CGPA target), `termResults` (school terms and
+ * WAEC/NECO targets) and `memory`. All are optional, so a version 1 payload is already a valid version 2 one.
  */
 type Step = (previous: unknown) => unknown;
-const STEPS: Record<number, Step> = {};
+const STEPS: Record<number, Step> = {
+  1: (v1) => v1,
+};
 
 export type MigrateResult = { ok: true; payload: ExportPayload } | { ok: false; problem: "newer" | "invalid" };
 

@@ -46,7 +46,7 @@ export function buildWeekPlan(input: PlanInput): WeekPlan {
       const exam = examDateFor(settings, subject.id);
       const daysToExam = exam ? daysBetween(today, exam) : null;
       const average = averageMastery(subject, mastery);
-      return { subject, exam, daysToExam, average, weight: subjectWeight(average, daysToExam), quota: 0, remaining: 0, queue: [], assigned: 0 };
+      return { subject, exam, daysToExam, average, weight: subjectWeight(average, daysToExam) * (subject.gradePriority?.factor ?? 1), quota: 0, remaining: 0, queue: [], assigned: 0 };
     })
     .filter((a) => a.subject.candidates.length > 0 && (a.daysToExam === null || a.daysToExam > 0));
 
@@ -109,7 +109,7 @@ export function buildWeekPlan(input: PlanInput): WeekPlan {
         slots,
         averageMastery: a.average,
         daysToExam: a.daysToExam,
-        reason: shareReason({ slots, average: a.average, attempted: attempted(a), weakest: active.length > 1 && a === weakest, daysToExam: a.daysToExam, sharedExam }),
+        reason: shareReason({ slots, average: a.average, attempted: attempted(a), weakest: active.length > 1 && a === weakest, daysToExam: a.daysToExam, sharedExam, priorityNote: a.subject.gradePriority?.note }),
       };
     })
     .filter((s) => s.slots > 0)
