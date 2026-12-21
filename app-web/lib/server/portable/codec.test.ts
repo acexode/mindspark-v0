@@ -18,7 +18,13 @@ describe(".mindspark files", () => {
     const bytes = await encode();
     const decoded = await decodeExport(bytes);
     expect(decoded.ok && decoded.payload).toEqual(v1Payload());
-    expect(decoded.ok && decoded.manifest).toMatchObject({ format: "mindspark-export", formatVersion: 1, appVersion: "0.3.0", encrypted: false });
+    expect(decoded.ok && decoded.manifest).toMatchObject({ format: "mindspark-export", formatVersion: 2, appVersion: "0.3.0", encrypted: false });
+  });
+
+  it("still opens a version 1 file", async () => {
+    const old = rewrap(await encode(), (e) => ({ ...e, manifest: { ...(e.manifest as object), formatVersion: 1 } }));
+    const decoded = await decodeExport(old);
+    expect(decoded.ok && decoded.payload).toEqual(v1Payload());
   });
 
   it("round-trips with a password, and says when one is missing or wrong", async () => {
@@ -46,7 +52,7 @@ describe(".mindspark files", () => {
     expect(await decodeExport(gzipSync(Buffer.from('{"hello":"world"}')))).toEqual({ ok: false, problem: "not-mindspark" });
     const good = await encode();
     expect(await decodeExport(good.subarray(0, good.length - 20))).toEqual({ ok: false, problem: "corrupt" });
-    const newer = rewrap(good, (e) => ({ ...e, manifest: { ...(e.manifest as object), formatVersion: 2 } }));
+    const newer = rewrap(good, (e) => ({ ...e, manifest: { ...(e.manifest as object), formatVersion: 3 } }));
     expect(await decodeExport(newer)).toEqual({ ok: false, problem: "newer" });
   });
 

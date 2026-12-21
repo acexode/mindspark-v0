@@ -982,3 +982,30 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Repeat the model comparison when OpenAI's line-up or prices change.** Ten turns is a small sample: add questions per subject, and try newer models against gpt-4o on quality and cost before pricing is settled.
 - [ ] **Price the plans.** Pricing is still to be discussed; the research and measured costs are in `reports/Mindspark willingness to pay Nigeria.md`.
 
+
+### From round 6: examples (`round6/examples`)
+
+- [ ] **Wire "Try it yourself".** The walkthrough's closing area takes a `tryItYourself` node (`features/worked-examples/components/walkthrough.tsx`), rendered first beside the next links; at integration, pass the maths workspace entry with the example's `problem` and `answer` (both read on the server from `getWorkedExample`, never from the public shape).
+- [ ] **Predictions and misconception detection.** A wrong predict pick that maps to a misconception is named to the student and recorded as a `worked-example` evidence event (`opt` and `ok`), but it does not feed the misconception signal: learning memory finds mistake patterns from `answer` events through `misconceptionFor(questionId, optionId)`, and a prediction is not a bank question. When 3.2's suspected/confirmed state machine is built, decide whether a predict hit counts as a hit (probably a weaker one).
+- [ ] **Worked examples in learning memory and the tutor.** "What helped" (3.4) could count a walkthrough finished before a practice improvement, and the tutor could link a worked example (`/learn/.../examples/weNN`) in `explain` mode or in the fix-it pathway of 3.2. Neither is wired.
+- [ ] **Show which examples a student has walked through.** The lesson cards and the topic page do not mark finished examples; the `end` events are in the evidence log if wanted.
+- [ ] **Compaction counts.** `worked-example` events are kept as they are by compaction (not folded into summaries). Add a count to `summary` events if the log grows enough to matter.
+- [ ] **Examples beyond Mathematics.** Physics and Chemistry next (plan 4.2), then university maths-heavy courses; `content:report` does not yet show example coverage per subject.
+
+### From round 6: workspace (`round6/workspace`)
+
+- [ ] **Wire worked examples in.** `problemFromStatement()` (statement + known final answer) and the `ex:` reference are ready; `resolveProblem()` still returns null for `ex:` until the worked-example work is merged.
+- [ ] **More problems.** 95 of 2,809 Mathematics questions are workable today (solve one equation in one unknown, or work out a value). Next: plain-text stems beyond "Solve the equation …", simplify and factorise with variables (equivalent expressions), simultaneous equations, inequalities (said "can't be checked yet"), and Further Mathematics and Physics formula rearranging.
+- [ ] **University courses.** Off on purpose (`subjectHasWorkspace` is secondary only): their banks are in the content database and few have a single checkable answer.
+- [ ] **Slips the classifier doesn't name yet.** Wrong inverse for division (`x/2 = 6 → x = 3`), cancelling terms across a fraction, logs (`log(a+b) = log a + log b`). They are still marked as not following; only the named reason is missing.
+- [ ] **Save work in progress.** Lines live in the page only; a reload starts again. A per-problem draft in the session store would let a student come back.
+- [ ] **MathLive's own keyboard layouts.** The default numeric layout shows e, i, ∫ and ∀, which SS students rarely need; a slimmer custom layout (digits, x y, powers, roots, fractions, or) would be calmer on a phone.
+
+### From round 6: gpa (`round6/gpa`)
+
+- [ ] **Check the grading scales against real handbooks.** The three scales in `content/grading-scales/` (and their class lines) are from general knowledge; the 4-point university scale varies most between schools. Set `"checked": true` per scale once a person has matched it to a named institution's handbook.
+- [ ] **Check `objectiveShare` in the SSCE exam.json.** WAEC/NECO grade targets assume the objective paper is about 35% of a subject's marks (one exam-wide figure). Replace it with per-subject figures (`objectiveShare` on a subject) from WAEC's mark allocation; practical papers are not modelled.
+- [ ] **Retakes and carry-overs.** A failed course entered again in a later semester counts twice in the CGPA (as most Nigerian universities do); schools that replace the old grade are not handled. Add a per-scale or per-student rule if students ask.
+- [ ] **Rounding versus truncation.** CGPA is rounded to two places before the class is decided; some schools cut it off. A per-scale `rounding` field would settle a CGPA right on a class line.
+- [ ] **Theory paper marks as marks.** Grade targets speak of a share of the theory marks, not "X marks", because exam.json does not hold each theory paper's total.
+- [ ] **Learning memory in the export file** was missing from `.mindspark` files (the profile schema dropped it); version 2 now carries it. Check an older hub's files if any were made before this.

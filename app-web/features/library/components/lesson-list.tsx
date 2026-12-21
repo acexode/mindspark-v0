@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import type { MasteryRecord } from "@/lib/domain/mastery/mastery";
-import { SealCheck } from "@phosphor-icons/react/dist/ssr";
+import { Footprints, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import { MasteryBadge } from "@/components/ui/mastery-badge";
 
 export interface LessonListItem {
@@ -19,6 +19,8 @@ export interface LessonListItem {
   suggestion: string | null;
   /** Teach Me Back, offered once the student has reached the lesson. */
   teachBack?: { href: string; best?: number; badge: boolean } | null;
+  /** Worked examples for this subtopic: how many, and the first one's walkthrough. */
+  examples?: { count: number; href: string } | null;
 }
 
 /** A topic's units in order, numbered like a syllabus, ticked once the student has reached them. */
@@ -41,6 +43,12 @@ export function LessonList({ items }: { items: LessonListItem[] }) {
                 ))}
               </ul>
             </details>
+            {item.examples && (
+              <Link className="lesson-row-examples" href={item.examples.href as Route}>
+                <Footprints size={16} weight="duotone" aria-hidden />
+                {item.examples.count === 1 ? "1 worked example" : `${item.examples.count} worked examples`}
+              </Link>
+            )}
             {item.suggestion && <p className="readiness-note">{item.suggestion}</p>}
           </div>
           <div className="lesson-row-side">

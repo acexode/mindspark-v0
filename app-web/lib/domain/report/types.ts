@@ -79,4 +79,6 @@ export interface ReportData {
   importedAt?: string | null;
   /** Lessons explained in Teach Me Back and badges earned. Absent or null when none were. */
   teachBack?: TeachBackReport | null;
+  /** One line from the GPA or term results page (entered by the student), or null when nothing is entered. */
+  schoolResults?: string | null;
 }

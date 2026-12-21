@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { academicsSchema, termResultsSchema } from "@/lib/domain/academic-planning/schema";
 import type { StudentProfile } from "@/lib/domain/student/types";
 
 /**
@@ -76,6 +77,10 @@ export const profileSchema = z.object({
     .array(z.object({ at: iso, exportedAt: iso, appVersion: shortText(40), answers: count }))
     .max(50)
     .optional(),
+  memory: block.optional(),
+  // Added in format version 2. Checked strictly: the GPA and results pages read them as they are.
+  academics: academicsSchema.optional(),
+  termResults: termResultsSchema.optional(),
 });
 
 /**

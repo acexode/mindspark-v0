@@ -9,6 +9,8 @@ import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import type { Calibration } from "@/lib/domain/confidence/calibration";
 import { hubView } from "@/lib/server/ssce/service";
+import { schoolResultsLine } from "@/lib/domain/academic-planning/summary";
+import { scaleOf } from "@/lib/server/academics/service";
 import { overview as utmeOverview } from "@/lib/server/utme/service";
 
 /** Below this many answers a prediction is not shown; the same bar as the UTME page uses to call it an estimate. */
@@ -97,6 +99,11 @@ export function buildReport(profile: StudentProfile, today = localDate(), calibr
     ssce: ssceSection(profile),
     calibration,
     importedAt: profile.imports?.at(-1)?.at ?? null,
+    schoolResults: schoolResultsLine({
+      academics: undergraduate ? profile.academics : undefined,
+      termResults: undergraduate ? undefined : profile.termResults,
+      scale: undergraduate && profile.academics ? scaleOf(profile.academics, profile) : null,
+    }),
     teachBack: teachBackSummary(profile.teachBack, (id) => getSubtopic(id)?.subtopic.name ?? null),
   };
 }

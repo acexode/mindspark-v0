@@ -51,6 +51,8 @@ export function shareReason(input: {
   daysToExam: number | null;
   /** Every subject shares one exam date, which the page already shows: leave it out. */
   sharedExam?: boolean;
+  /** From the GPA page: why this course gets more (or less) time for the CGPA. */
+  priorityNote?: string;
 }): string {
   const sessions = `${input.slots} session${input.slots === 1 ? "" : "s"}`;
   const mastery = !input.attempted
@@ -66,7 +68,7 @@ export function shareReason(input: {
         : input.daysToExam <= 70
           ? `; exam in ${input.daysToExam} days`
           : `; exam in ${Math.round(input.daysToExam / 7)} weeks`;
-  return `${sessions}: ${mastery}${exam}.`;
+  return `${sessions}: ${mastery}${exam}.${input.priorityNote ? ` ${input.priorityNote}` : ""}`;
 }
 
 const PATTERNS: Record<Phase, Array<"learn" | "repair" | "review">> = {

@@ -46,6 +46,7 @@ const SECONDARY_NAV: NavItem[] = [
   { href: "/quiz", label: "Quiz", icon: "Exam" },
   { href: "/tutor", label: "Tutor", icon: "ChatsCircle" },
   { href: "/skills", label: "Skills", icon: "Toolbox" },
+  { href: "/results", label: "Results", icon: "ChartLineUp" },
   { href: "/progress", label: "Progress", icon: "ChartBar" },
   { href: "/profile", label: "Profile", icon: "User" },
 ];
@@ -59,6 +60,7 @@ const UNDERGRADUATE_NAV: NavItem[] = [
   { href: "/study-lab", label: "Study lab", icon: "Flask" },
   { href: "/tutor", label: "Tutor", icon: "ChatsCircle" },
   { href: "/skills", label: "Skills", icon: "Toolbox" },
+  { href: "/gpa", label: "GPA", icon: "Calculator" },
   { href: "/progress", label: "Progress", icon: "ChartBar" },
   { href: "/profile", label: "Profile", icon: "User" },
 ];

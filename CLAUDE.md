@@ -174,6 +174,23 @@ The review pages of UTME mocks and WAEC/NECO objective papers have a *Coach* tab
 - Pure logic is in `lib/domain/teach-back/`: the offline quick check (`text.ts`, `quick-check.ts`: stems, negation), merging AI marking (`ai.ts`: a "covered" without a quote found in the answer becomes "partly"), coverage, the badge rule and follow-up choice (`result.ts`). Coverage is always computed by code, never by the model.
 - `lib/server/teach-back/mark.ts` asks a model local-first through `runStructuredTask`; with none, the quick check stands ("Quick check" vs "AI feedback" labels). Results go to `StudentProfile.teachBack` (best, badgeOn, lastOn) and the evidence log; mastery is not changed. The last answer per subtopic is kept in the session store under the name "teach-back" (20 most recent).
 
+### Worked examples
+
+`/learn/[subject]/[topic]/[subtopic]/examples/[weNN]`: a problem solved one step at a time, each step with its reason; at one or two key steps the student picks the next line from four options before it is shown. Listed in a "Worked examples" section at the end of the lesson (`#worked-examples`) and on the topic page. Design: plan section 4.2.
+- Content is `topics/<topic>/<subtopic>.examples.json` (schema `lib/content/examples-schema.ts`, contract in the authoring guide §8e, ids `{subtopicId}.weNN`), loaded into `examplesBySubtopicId`/`workedExampleById` and checked by `content:validate` (`examples-validate.ts`: KaTeX, misconception ids). Mathematics only so far.
+- `toPublicExample()` is the only shape that reaches the browser: no `correctOptionId`, `optionMisconceptions`, `answer` or `check`, and a predict step carries only its prompt and options (its own line is the correct option). A guard test keeps client components from importing the schema module's values.
+- The step-reveal state is a pure reducer in `lib/domain/worked-examples/walkthrough.ts`; grading a pick is `grade.ts`. The `checkPredict` and `finishExample` actions (`features/worked-examples/server/`, logic in `lib/server/worked-examples/walk.ts`) return the step with the verdict, the misconception's student wording for a mapped wrong pick, and the closing check.
+- Each checked pick and each finished walkthrough is a `worked-example` evidence event (`act: "predict" | "end"`). Mastery is never changed. The closing area takes a `tryItYourself` node for the maths workspace.
+
+### Step-by-step maths workspace
+
+`/workspace/[subject]` lists problems and `/workspace/[subject]/[topic]/[subtopic]/[question]` works one line at a time (plan §4.3 A). Reached from the Mathematics subject and topic pages ("Work step by step") and from practice ("Work it out step by step", before answering).
+- Problems are built in code from bank questions with a checkable answer (`lib/domain/maths-workspace/problems.ts`: one equation in one unknown whose roots match the key, or a value to work out); `lib/server/maths-workspace/problems.ts` memoises them, secondary subjects only. `toPublicProblem()` strips the answer; the key never reaches the browser.
+- Checking is pure and deterministic, on the Compute Engine plus our own evaluator: each line must have the same solution set (or value) as the line before; squaring is a caution, a solved line that doesn't fit the question is wrong. `classify.ts` names the slip (sign when moving a term, dropped term, one side only, bracket sign, (a+b)² = a²+b², dividing by the variable, lost ± root…), mapped to the misconception catalogue. Details never reveal a root.
+- Hints: the tutor in `hint` mode on the reply model through the meter (`workspace-hint`, chat bucket); a reply that states the answer, no model, a failure or a spent allowance gives the quick hint from `hints.ts`. The card says which kind.
+- Only a solved final line is graded, through `submitAnswer` with surface `workspace` (mastery, XP, one evidence event); flagged lines count as extra attempts. Working lines grade nothing.
+- Input is MathLive, imported lazily on the client (`features/maths-workspace/components/math-input.tsx`, KaTeX fonts reused). Styles are in `src/maths-workspace.css`.
+
 ### Skills
 
 Study tools that work on a lesson, a highlight or the student's own text. Design: [docs/skills-implementation-plan.md](docs/skills-implementation-plan.md).
@@ -187,6 +204,14 @@ Study tools that work on a lesson, a highlight or the student's own text. Design
 - Only goals, preferences and removed facts are stored, on `StudentProfile.memory`. Everything else is worked out on read from the evidence log by `deriveMemory` in `lib/domain/learning-memory/`, and removed facts never come back.
 - The tutor system prompt gets `memoryPrompt()`: at most 120 words, built by code, never by a model. Each tutor turn writes one `tutor` evidence event (subtopic and strategy only, no text), which is how "what helped" is found.
 - Home (and the university dashboard) shows a welcome-back card after 3+ days away, with one published bank question from last time's subtopic. Forget everything sets a cut-off time; marks, mastery and the evidence log are untouched.
+
+### Results, GPA and grade targets
+
+`/gpa` (undergraduates) and `/results` (secondary), plan section 5.1. Each page redirects the other level to its own.
+- **Grading scales are content**: `content/grading-scales/*.json` (Nigerian university 5-point, university 4-point, polytechnic), schema and checks in `lib/content/grading-scales.ts` (run by `content:validate`). Each stays `"checked": false` until a person confirms it against an institution's handbook; the page says "Check this matches your school's handbook". A student can type their own scale (`scaleId: "custom"`).
+- **University**: `StudentProfile.academics` (semesters with course, units, grade or "not out yet", and a what-if `expected` grade; scale; target; programme length). Courses come from the programme so units fill in; free entry is allowed. GPA, CGPA, class, target solver (exact, rounds up, says when out of reach or already secured), what-if and priorities (units × room to improve) are pure in `lib/domain/academic-planning/`. Priorities feed the planner as a weight per course (`gradePriority` on `PlannerSubject`, from `academicPlannerPriorities`).
+- **Secondary**: `StudentProfile.termResults` (term scores out of 100 per subject, blank allowed) with average, trend and per-subject change; SS2/SS3 also get WAEC/NECO grade targets from the exam.json bands, the objective estimate and `objectiveShare` (exam.json, approximate). UTME is a link to `/utme`, not a second prediction.
+- The pages edit the whole state in the browser and autosave it through `saveAcademics` / `saveTermResults` (checked with the zod schemas in `lib/domain/academic-planning/schema.ts`, written through `updateProfile`). Nothing derived is stored. Both are in the export file (format version 2) and erased with the profile. The progress report prints one "School results" line. Styles are in `src/academics.css`.
 
 ### Your data: export and import (Profile)
 
