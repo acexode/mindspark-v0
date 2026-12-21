@@ -53,7 +53,7 @@ export interface ValidationResult {
  * Cross-file integrity checks. Schema validity is already enforced by the
  * loader; this catches broken references and unmet content targets.
  */
-const CLEANED_SUBJECT_PREFIXES = ["sec.mathematics."];
+const CLEANED_SUBJECT_PREFIXES = [""];
 const CONTROL_CHARACTER = /[\u0000-\u0008\u000b-\u001f]/;
 
 export function validateContent(options: { enforceTiers?: boolean } = {}): ValidationResult {
