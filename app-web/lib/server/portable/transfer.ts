@@ -62,7 +62,9 @@ export async function applyRestore(profileId: string, plan: RestorePlan): Promis
     for (const session of plan.sessions["utme-mocks"]) await saveMock(profileId, session as unknown as MockSession);
     for (const session of plan.sessions["ssce-mocks"]) await saveSsceMock(profileId, session as unknown as SsceMockSession);
     for (const attempt of plan.sessions["teach-back"]) await saveAttempt(profileId, attempt as unknown as TeachBackAttempt);
-    await writeProfileById(profileId, plan.profile);
+    // The account's own agreement to the privacy notice stays with the account, never taken from a file.
+    const consent = (await readProfileById(profileId))?.consent;
+    await writeProfileById(profileId, consent ? { ...plan.profile, consent } : plan.profile);
   } catch (error) {
     await Promise.allSettled([
       clearEvidenceFor(profileId),

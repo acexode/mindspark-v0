@@ -6,6 +6,7 @@ import { At, CheckCircle, EnvelopeSimple, GraduationCap, Notebook, User, Warning
 import { signUp, type AuthState } from "@/features/auth/server/actions";
 import { PasswordField } from "./password-field";
 import { TextField } from "./text-field";
+import { ConsentChecks } from "@/features/privacy/components/consent-checks";
 
 const LEVELS = [
   { value: "secondary", title: "Secondary school student", hint: "JSS1 to SS3, WAEC, NECO and JAMB", Icon: Notebook },
@@ -106,23 +107,16 @@ export function SignUpForm() {
 
       <PasswordField autoComplete="new-password" error={errors.password} meter />
 
-      <div>
-        <label className="checkbox">
-          <input type="checkbox" name="terms" />
-          <span>I agree to use Mindspark for my own learning, and to keep my password to myself.</span>
-        </label>
-        {errors.terms && (
-          <p className="field__error" role="alert">
-            {errors.terms}
-          </p>
-        )}
-      </div>
+      <ConsentChecks level={level === "secondary" || level === "undergraduate" ? level : ""} errors={errors} noticeName="terms" />
 
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}
       </button>
       <p className="auth-form__switch">
         Already have an account? <Link href="/login">Log in</Link>
+      </p>
+      <p className="auth-form__privacy text-xs text-muted">
+        <Link href="/privacy">How Mindspark looks after your data</Link>
       </p>
     </form>
   );

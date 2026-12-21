@@ -3,11 +3,11 @@ import { cache } from "react";
 import { parseSetCookieHeader } from "better-auth/cookies";
 import type { SignInKind } from "@/lib/domain/auth/validation";
 import { getDb } from "@/lib/server/db/client";
-import { authAccounts, authUsers } from "@/lib/server/db/schema";
+import { authAccounts, authUsers, authVerifications } from "@/lib/server/db/schema";
 import { AUTH_BASE_PATH, AUTH_BASE_URL, authCallContext, NO_EMAIL_DOMAIN } from "./better-auth";
 import { clearProfileCookie, deleteCookie, readCookie, requestIsHttps, setCookie } from "./cookies";
 import { getAuth } from "./instance";
-import { hashPassword, needsRehash } from "./password";
+import { DUMMY_HASH, hashPassword, needsRehash, verifyPassword } from "./password";
 import { clientRequest } from "./request-context";
 import type { AccountSummary, AuthBackend, SignInOutcome, SignUpOutcome } from "./types";
 
@@ -168,6 +168,26 @@ export function createDbAuthBackend(): AuthBackend {
         returnHeaders: true,
       });
       return (await copySetCookies(headers)) > 0;
+    },
+    checkPassword: async (profileId, password) => {
+      const [row] = await (await getDb())
+        .select({ password: authAccounts.password })
+        .from(authAccounts)
+        .innerJoin(authUsers, eq(authUsers.id, authAccounts.userId))
+        .where(and(eq(authUsers.profileId, profileId), eq(authAccounts.providerId, "credential")))
+        .limit(1);
+      // Always hash, so "no such account" takes as long as a wrong password.
+      const ok = await verifyPassword(password, row?.password ?? DUMMY_HASH);
+      return Boolean(row?.password) && ok;
+    },
+    deleteAccount: async (profileId) => {
+      const db = await getDb();
+      await db.transaction(async (tx) => {
+        const users = await tx.delete(authUsers).where(eq(authUsers.profileId, profileId)).returning({ email: authUsers.email });
+        // Credentials and sessions go with the user (ON DELETE CASCADE). Verification rows are keyed by address; none are
+        // made today (no email is ever sent), but any there would name the student.
+        for (const user of users) await tx.delete(authVerifications).where(eq(authVerifications.identifier, user.email));
+      });
     },
     signOut: async () => {
       const name = await sessionCookieName();

@@ -39,6 +39,10 @@ export interface AuthBackend {
   /** Checks the password and, if it matches, signs this browser in. "mismatch" covers a missing account too. */
   signIn(kind: SignInKind, identifier: string, password: string): Promise<SignInOutcome>;
   signOut(): Promise<void>;
+  /** Checks the password of the account that owns this profile, without signing anyone in. False when there is none. */
+  checkPassword(profileId: string, password: string): Promise<boolean>;
+  /** Deletes the account for this profile and every session and credential it has. Nothing else. Idempotent. */
+  deleteAccount(profileId: string): Promise<void>;
   /**
    * Sliding session: if this browser's signed-in session is past half its life, extend it to full length and re-send
    * its cookie. Only where cookies can be set (Server Actions, Route Handlers). True when it renewed.

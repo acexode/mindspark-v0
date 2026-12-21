@@ -101,6 +101,9 @@ export function LoginForm() {
         </Link>
         <p className="field__hint">Your progress stays on this laptop only, and you can create an account later.</p>
       </div>
+      <p className="auth-form__privacy text-xs text-muted">
+        <Link href="/privacy">How Mindspark looks after your data</Link>
+      </p>
     </form>
   );
 }

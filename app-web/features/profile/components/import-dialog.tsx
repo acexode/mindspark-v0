@@ -13,6 +13,11 @@ interface Props {
   file: File | null;
   onClose: () => void;
   onChooseAnother: () => void;
+  /**
+   * Set where an import replaces what the student is doing (onboarding): once the file is in, the dialog offers only
+   * "Go to Home", and this runs first (to clear the wizard's draft).
+   */
+  onImported?: () => void;
 }
 
 type State =
@@ -32,7 +37,7 @@ const TITLES: Partial<Record<ClientProblem, string>> = {
 };
 
 /** Bring progress from another device: read the file, ask for its password if it has one, show what it holds, then bring it in. */
-export function ImportDialog({ file, onClose, onChooseAnother }: Props) {
+export function ImportDialog({ file, onClose, onChooseAnother, onImported }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "reading" });
@@ -63,7 +68,8 @@ export function ImportDialog({ file, onClose, onChooseAnother }: Props) {
     const result = await confirmFile(file, password);
     if (result.ok) {
       setState({ kind: "done", answers: result.answers });
-      router.refresh();
+      onImported?.();
+      if (!onImported) router.refresh();
     } else {
       setState({ kind: "preview", preview, error: result.message });
     }
@@ -182,12 +188,14 @@ export function ImportDialog({ file, onClose, onChooseAnother }: Props) {
               stopped.
             </p>
             <div className="data-dialog__actions">
-              <Link href="/home" className="btn btn--primary">
+              <Link href="/home" className="btn btn--primary" autoFocus={Boolean(onImported)}>
                 Go to Home
               </Link>
-              <button type="button" className="btn btn--secondary" onClick={onClose}>
-                Stay on Profile
-              </button>
+              {!onImported && (
+                <button type="button" className="btn btn--secondary" onClick={onClose}>
+                  Stay on Profile
+                </button>
+              )}
             </div>
           </>
         )}

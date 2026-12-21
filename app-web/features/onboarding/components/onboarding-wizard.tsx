@@ -22,12 +22,13 @@ import type { EducationLevel } from "@/lib/domain/student/types";
 import { CoursesStep } from "./courses-step";
 import { GoalStep, LevelStep, StudiesStep, TutorStep } from "./wizard-steps";
 import { WizardDone } from "./wizard-done";
+import { ImportEntry } from "./import-entry";
 
 interface OnboardingWizardProps {
   subjects: SelectableSubject[];
   programmes: Programme[];
   /** What sign-up already told us. A guest has no name yet, so the first step asks for it. */
-  initial: { name: string; level: EducationLevel; isGuest: boolean };
+  initial: { name: string; level: EducationLevel; isGuest: boolean; signedIn: boolean };
 }
 
 const STEP_BLURBS = [
@@ -174,6 +175,7 @@ export function OnboardingWizard({ subjects, programmes, initial }: OnboardingWi
           </h1>
           <p className="wizard__blurb">{STEP_BLURBS[step - 1]}</p>
 
+          {step === 1 && initial.signedIn && <ImportEntry onImported={clearDraft} />}
           {step === 1 && <LevelStep data={data} patch={patch} askName={initial.isGuest || !initial.name} onLevel={changeLevel} />}
           {step === 2 && <StudiesStep data={data} patch={patch} programmes={programmes} />}
           {step === 3 && (

@@ -26,7 +26,8 @@ async function signUpSs3(page: Page) {
   await page.getByLabel("Your name").fill("Tolu Exam");
   await page.getByLabel("Choose a username").fill(`ssce_${Date.now()}`);
   await page.getByLabel("Password", { exact: true }).fill("Local-e2e-only-1");
-  await page.getByText(/I agree to use Mindspark/).click();
+  await page.locator('input[name="terms"]').check();
+  await page.locator('input[name="guardian"]').check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/onboarding**", SLOW);
 

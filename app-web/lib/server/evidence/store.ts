@@ -7,6 +7,7 @@ import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
 import { createDbEvidenceStore } from "./db-store";
+import type { ProfileEraser } from "@/lib/server/erasure/types";
 
 /**
  * The learning evidence log: append-only, one JSON line per event, one file per profile under
@@ -116,6 +117,15 @@ export async function readEvidence(profileId: string, query: EvidenceQuery = {})
 }
 
 /** A student who resets their profile must not leave their history behind. */
+/** The learning evidence log's part in deleting a student (lib/server/erasure). */
+export const evidenceEraser: ProfileEraser = {
+  name: "evidence",
+  holdsWhat: "the learning evidence log: every answer, lesson, exam and tutor turn, with times",
+  tables: ["evidence_events"],
+  erase: (profileId) => clearEvidenceFor(profileId),
+  holds: async (profileId) => (await readEvidence(profileId)).length > 0,
+};
+
 export async function clearEvidenceFor(profileId: string): Promise<void> {
   await current().clear(profileId);
 }

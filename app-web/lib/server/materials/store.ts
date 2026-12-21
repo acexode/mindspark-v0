@@ -7,6 +7,7 @@ import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
 import { fileDataDir } from "@/lib/server/db/config";
 import { createDbMaterialRepo, createFileMaterialRepo } from "./material-repo";
+import type { ProfileEraser } from "@/lib/server/erasure/types";
 
 /**
  * A student's own study materials and what was generated from them, per profile, behind a narrow interface in
@@ -133,3 +134,12 @@ export async function restoreMaterials(profileId: string, materials: readonly St
 export function clearMaterialsFor(profileId: string): Promise<void> {
   return repo().clear(profileId);
 }
+
+/** Study lab's part in deleting a student (lib/server/erasure). */
+export const materialsEraser: ProfileEraser = {
+  name: "materials",
+  holdsWhat: "study lab materials: the student's own notes and uploads, guides, questions and chat about them",
+  tables: ["materials"],
+  erase: clearMaterialsFor,
+  holds: async (profileId) => (await listMaterials(profileId)).length > 0,
+};

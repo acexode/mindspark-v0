@@ -8,12 +8,14 @@ import { downloadProgress } from "@/features/profile/lib/portable-client";
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** Called once the file has been saved. */
+  onDone?: () => void;
 }
 
 type State = { kind: "form" } | { kind: "working" } | { kind: "done"; fileName: string; locked: boolean } | { kind: "error"; message: string };
 
 /** Download my progress: an optional password, then the browser saves the file. */
-export function ExportDialog({ open, onClose }: Props) {
+export function ExportDialog({ open, onClose, onDone }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -38,6 +40,7 @@ export function ExportDialog({ open, onClose }: Props) {
     if (tooShort) return;
     setState({ kind: "working" });
     const result = await downloadProgress(password);
+    if (result.ok) onDone?.();
     setState(result.ok ? { kind: "done", fileName: result.fileName, locked: password.length > 0 } : { kind: "error", message: result.message });
   }
 
