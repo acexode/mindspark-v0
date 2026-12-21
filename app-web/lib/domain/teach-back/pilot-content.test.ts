@@ -115,4 +115,10 @@ describe.each(WRITTEN.map(({ file, lesson }) => ({ name: path.relative(TOPICS, f
   it("never flags the lesson's own wording as an error", () => {
     expect(quickCheck(built, lessonText(lesson)).incorrect).toEqual([]);
   });
+
+  it("never flags its own corrections or follow-up questions as errors", () => {
+    const corrections = built.errors.map((e) => e.correction).join(" ");
+    const asks = built.points.map((p) => p.ask ?? "").join(" ");
+    expect(quickCheck(built, `${corrections} ${asks}`).incorrect).toEqual([]);
+  });
 });
