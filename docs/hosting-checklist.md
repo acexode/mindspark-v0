@@ -139,8 +139,8 @@ To do on the day:
 - **PGlite is one process.** Database mode without `DATABASE_URL` (a hub) must run exactly one app process per
   `MINDSPARK_DB_DIR`; more servers means Neon (or another Postgres).
 
-Known and accepted for now (on the plan's follow-up list, §12 "From round 5: scale"; a per-student limit on model
-calls is being built separately):
+Known and accepted for now (on the plan's follow-up list, §12 "From round 5: scale"; per-student limits on model
+calls are in §8):
 - **Tutor suggestions are trusted per server.** A suggested question is skipped by the scope check only on the server
   that wrote it; on another it is checked like any message (one extra short model call; an on-topic question still passes). The coach
   summary's "one request at a time" is per server too: two servers may each write one (last one kept).

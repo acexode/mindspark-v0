@@ -20,9 +20,16 @@ const ROOT = process.cwd();
 /** Modules that persist something (a byMode store, a session store, a file or a row written). */
 const PERSISTS = /byMode\(|createMockStore(<[^>]*>)?\(|writeFileSync\(|appendFileSync\(|renameSync\(|\.insert\(/;
 
+/** Tables that hold nothing about any one student, and why. */
+const NO_STUDENT_TABLES: Record<string, string> = {
+  ai_reply_cache: "replies the same for everyone; no profile id, and the prompt holds no student's words, memory or history",
+};
+
 /** Each persisting module, and the eraser that deletes what it keeps for a profile, or why it keeps nothing. */
 const COVERED: Record<string, string> = {
   "lib/server/accounts/account-repo.ts": "account",
+  "lib/server/ai/usage/store.ts": "ai-usage",
+  "lib/server/ai/usage/usage-repo.ts": "ai-usage",
   "lib/server/accounts/store.ts": "account",
   "lib/server/auth/attempt-store.ts": "account",
   "lib/server/auth/index.ts": "account",
@@ -43,6 +50,7 @@ const COVERED: Record<string, string> = {
   "lib/server/utme/mock-store.ts": "sessions",
 };
 const NO_STUDENT_DATA: Record<string, string> = {
+  "lib/server/ai/usage/reply-cache-repo.ts": "model replies shared by every student, keyed by a prompt that holds nothing of a student's",
   "lib/server/auth/import-accounts.ts": "copies local accounts into the auth tables, which the account eraser covers",
   "lib/server/auth/instance.ts": "writes the server's own auth secret, not a student's",
   "lib/server/db/import-dev-data.ts": "copies .dev-data into the database tables, each covered by its own eraser",
@@ -70,7 +78,7 @@ describe("deleting a student reaches every store", () => {
     const claimed = new Set(ERASERS.flatMap((eraser) => eraser.tables));
     const unclaimed = Object.values(schema)
       .map((table) => getTableName(table))
-      .filter((name) => !claimed.has(name));
+      .filter((name) => !claimed.has(name) && !(name in NO_STUDENT_TABLES));
     expect(unclaimed).toEqual([]);
   });
 

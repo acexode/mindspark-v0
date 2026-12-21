@@ -24,6 +24,7 @@ const { setTutorKey } = await import("@/lib/server/profile/tutor-key-store");
 const { saveMock } = await import("@/lib/server/utme/mock-store");
 const { saveSsceMock } = await import("@/lib/server/ssce/mock-store");
 const { saveAttempt } = await import("@/lib/server/teach-back/attempts");
+const { usageRepo } = await import("@/lib/server/ai/usage/store");
 
 const SESSION = "mindspark-session";
 const unique = () => Math.random().toString(36).slice(2, 8);
@@ -55,6 +56,7 @@ async function seedStudent(withAccount: boolean) {
   await saveSsceMock(profileId, { id: "ssce-1", ...MOCK, kind: "objective" } as unknown as Parameters<typeof saveSsceMock>[1]);
   await saveAttempt(profileId, { id: "sec.mathematics.algebra.linear-equations", answer: "Balance both sides", coverage: 50, savedAt: "2026-12-01T08:00:00.000Z", deadline: "2999-12-31T00:00:00.000Z" } as unknown as TeachBackAttempt);
   expect(await setTutorKey("sk-test-delete-me")).toBe(true);
+  await usageRepo().add({ day: "2026-12-21", profileId, feature: "tutor", calls: 1, inputTokens: 3000, outputTokens: 300, costMicros: 630 });
   return { profileId, username };
 }
 
@@ -136,10 +138,10 @@ describe.each(STORE_MODES)("deleteEverything (%s)", (mode) => {
     expect(await storesHolding(guest.profileId)).toEqual([]);
   });
 
-  it("'Start again' clears every store but keeps the account", async () => {
+  it("'Start again' clears every store but keeps the account and today's AI usage (no free allowance reset)", async () => {
     const student = await seedStudent(true);
     await eraseLearningData(student.profileId);
-    expect(await storesHolding(student.profileId)).toEqual(["account"]);
+    expect(await storesHolding(student.profileId)).toEqual(["ai-usage", "account"]);
   });
 
   it("re-checks the password before a deletion, counting wrong ones towards the lockout", async () => {

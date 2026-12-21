@@ -1,4 +1,5 @@
 import { accountEraser } from "@/lib/server/auth";
+import { usageEraser } from "@/lib/server/ai/usage/store";
 import { evidenceEraser } from "@/lib/server/evidence/store";
 import { sessionsEraser } from "@/lib/server/exams/session-erasure";
 import { materialsEraser } from "@/lib/server/materials/store";
@@ -20,8 +21,11 @@ export type { ProfileEraser } from "./types";
 /** Everything a profile has except its sign-in. "Start again" uses these too. */
 export const LEARNING_ERASERS: readonly ProfileEraser[] = [evidenceEraser, materialsEraser, sessionsEraser, tutorKeyEraser, profileEraser];
 
+/** Erased only when the account goes: "Start again" keeps today's AI usage, so it cannot reset an allowance. */
+const ACCOUNT_ONLY_ERASERS: readonly ProfileEraser[] = [usageEraser];
+
 /** Every eraser, the account last. */
-export const ERASERS: readonly ProfileEraser[] = [...LEARNING_ERASERS, accountEraser];
+export const ERASERS: readonly ProfileEraser[] = [...LEARNING_ERASERS, ...ACCOUNT_ONLY_ERASERS, accountEraser];
 
 async function runAll(erasers: readonly ProfileEraser[], profileId: string): Promise<void> {
   const results = await Promise.allSettled(erasers.map((eraser) => eraser.erase(profileId)));
@@ -42,7 +46,7 @@ export function eraseLearningData(profileId: string): Promise<void> {
  */
 export async function deleteEverything(profileId: string, now = new Date()): Promise<{ deletedAt: string }> {
   const hadAccount = await accountEraser.holds(profileId);
-  await runAll(LEARNING_ERASERS, profileId);
+  await runAll([...LEARNING_ERASERS, ...ACCOUNT_ONLY_ERASERS], profileId);
   await accountEraser.erase(profileId);
   const deletedAt = now.toISOString();
   console.info(`[privacy] ${hadAccount ? "an account" : "a guest profile"} and all its data were deleted at ${deletedAt}`);

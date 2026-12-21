@@ -29,6 +29,9 @@ export interface UsageRepo {
   dayTotals(days: readonly string[]): Promise<DayTotals[]>;
   /** The `limit` profiles that cost most from `from` to `to` (inclusive), most first. */
   topProfiles(from: string, to: string, limit: number): Promise<ProfileTotals[]>;
+  /** Deletes every row for the profile (deleting a student). */
+  removeProfile(profileId: string): Promise<void>;
+  hasProfile(profileId: string): Promise<boolean>;
 }
 
 const zero = (): UsageTotals => ({ calls: 0, inputTokens: 0, outputTokens: 0, costMicros: 0 });
@@ -92,6 +95,11 @@ export function createFileUsageRepo(dataDir: () => string): UsageRepo {
         .sort((a, b) => b.costMicros - a.costMicros)
         .slice(0, limit);
     },
+    removeProfile: async (profileId) => {
+      const rows = readAll();
+      if (rows.some((r) => r.profileId === profileId)) writeAll(rows.filter((r) => r.profileId !== profileId));
+    },
+    hasProfile: async (profileId) => readAll().some((r) => r.profileId === profileId),
   };
 }
 
@@ -147,6 +155,13 @@ export function createDbUsageRepo(getDb: () => Promise<Db>): UsageRepo {
         .groupBy(aiUsage.profileId)
         .orderBy(desc(sums.costMicros))
         .limit(limit);
+    },
+    removeProfile: async (profileId) => {
+      await (await getDb()).delete(aiUsage).where(eq(aiUsage.profileId, profileId));
+    },
+    hasProfile: async (profileId) => {
+      const rows = await (await getDb()).select({ day: aiUsage.day }).from(aiUsage).where(eq(aiUsage.profileId, profileId)).limit(1);
+      return rows.length > 0;
     },
   };
 }
