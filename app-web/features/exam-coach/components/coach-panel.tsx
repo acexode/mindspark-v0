@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ClockCountdown, Compass } from "@phosphor-icons/react/dist/ssr";
 import type { DrillSuggestion } from "@/lib/domain/exam-analytics/wording";
 import type { CoachView } from "@/lib/server/exams/coach";
@@ -10,12 +10,16 @@ interface Props {
   view: CoachView;
   /** Where a finding's timed drill opens; null or absent when drills are not available for this exam. */
   drillHref?: (drill: DrillSuggestion) => string | null;
+  /** The optional AI-written paragraph, shown under the headline. */
+  summary?: ReactNode;
+  /** "Since your last mocks", shown after the findings. */
+  trend?: ReactNode;
 }
 
 const mins = (s: number) => Math.round(s / 60);
 
 /** The Coach tab: one headline, the findings that cost the most, and where the time went. */
-export function CoachPanel({ view, drillHref }: Props) {
+export function CoachPanel({ view, drillHref, summary, trend }: Props) {
   const { analysis, findings, headline, unit, subjects, score } = view;
   const pctOf = (n: number) => Math.max(0, Math.min(100, (n / Math.max(1, score.max)) * 100));
   return (
@@ -50,6 +54,8 @@ export function CoachPanel({ view, drillHref }: Props) {
         </div>
       </section>
 
+      {summary}
+
       {analysis.capped && <p className="banner banner--info">This paper had an unusual amount of going back and forth, so timing after a point was not recorded. The findings use what was.</p>}
 
       {findings.length > 0 && (
@@ -71,6 +77,8 @@ export function CoachPanel({ view, drillHref }: Props) {
       {analysis.hasEvents && findings.length === 0 && (
         <p className="card coach-empty">Nothing in how you used your time cost you {unit.many} on this paper. Keep the same pace next time and put your practice into the topics on the Results tab.</p>
       )}
+
+      {trend}
 
       {analysis.hasEvents && (
         <section className="utme-section" aria-labelledby="time-title">

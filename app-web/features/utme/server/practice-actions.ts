@@ -12,6 +12,7 @@ import { writeProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { publicQuestions, type PublicPaperQuestion } from "@/lib/server/utme/bank";
 import { applyGradedAnswer } from "@/lib/server/utme/record";
+import { utmePacingDrill } from "@/lib/server/utme/coach";
 import { buildToday, todayIso } from "@/lib/server/utme/service";
 
 export interface TodayPayload {
@@ -34,9 +35,9 @@ export async function openToday(): Promise<{ ok: true; today: TodayPayload } | {
   const date = todayIso();
   let set = state.todaySet?.date === date ? state.todaySet : null;
   if (!set) {
-    const built = buildToday(access.profile, date);
+    const built = buildToday(access.profile, date, await utmePacingDrill(access.profileId, access.profile, date));
     if (!built) return { ok: false, message: "No plan yet." };
-    set = { date, ...built };
+    set = { date, questionIds: built.questionIds, reviewCount: built.reviewCount, focus: built.focus };
     await writeProfile({
       ...access.profile,
       utme: { ...state, todaySet: set, planDays: { ...state.planDays, [date]: { assigned: built.questionIds.length, done: state.planDays[date]?.done ?? 0 } } },

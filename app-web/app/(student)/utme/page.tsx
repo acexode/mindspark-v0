@@ -9,7 +9,8 @@ import { TargetTable } from "@/features/utme/components/target-table";
 import { UtmeGate } from "@/features/utme/components/utme-gate";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { activeMock } from "@/lib/server/utme/mock-store";
-import { buildToday, minutesOn, overview, todayIso } from "@/lib/server/utme/service";
+import { utmePacingDrill } from "@/lib/server/utme/coach";
+import { buildToday, minutesOn, overview, subjectMeta, todayIso } from "@/lib/server/utme/service";
 
 export const metadata = { title: "UTME — Mindspark" };
 
@@ -29,9 +30,10 @@ export default async function UtmeHubPage() {
   const novel = content.novel;
   const hasEvidence = view.prediction.subjects.some((s) => s.evidence > 0);
   const frozen = view.state.todaySet?.date === today ? view.state.todaySet : null;
-  const preview = frozen ?? (view.targets ? buildToday(access.profile, today) : null);
+  const [running, drill] = await Promise.all([activeMock(access.profileId), view.targets ? utmePacingDrill(access.profileId, access.profile, today) : null]);
+  const preview = frozen ?? (view.targets ? buildToday(access.profile, today, drill) : null);
   const minutes = minutesOn(view.state, today);
-  const running = await activeMock(access.profileId);
+  const drillMeta = drill ? subjectMeta(drill.subjectId) : null;
   const year = view.state.examDate.slice(0, 4);
 
   return (
@@ -83,6 +85,11 @@ export default async function UtmeHubPage() {
             reviewsDue={view.reviewsDue}
             focus={preview.focus}
             subjects={view.subjects}
+            drill={
+              drill && drillMeta
+                ? { drill, subjectName: drillMeta.name, accent: drillMeta.accent, href: `/utme/drill?subject=${encodeURIComponent(drillMeta.slug)}&pace=${drill.seconds}`, reviewHref: `/utme/mock/${drill.sessionId}/review` }
+                : undefined
+            }
           />
         ) : (
           <article className="card utme-card">

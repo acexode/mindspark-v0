@@ -1,3 +1,4 @@
+import type { PacingDrill } from "@/lib/domain/exam-analytics/pacing";
 import { apportion, seededRng, shuffled } from "./random";
 import type { FocusLine, LineStats, Phase, QuestionRef, SubjectTarget } from "./types";
 
@@ -20,6 +21,8 @@ export interface PlanInput {
   /** Question ids due for review today, oldest first. */
   reviewDue: string[];
   minutes: number;
+  /** The timed drill the latest mock calls for (see exam-analytics/pacing), if its pacing went wrong. */
+  drill?: PacingDrill | null;
 }
 
 export type PlanFocus = FocusLine;
@@ -28,6 +31,8 @@ export interface DailySet {
   questionIds: string[];
   reviewCount: number;
   focus: PlanFocus[];
+  /** Offered as one item of the day, beside the questions; its minutes come out of the day's time. */
+  drill?: PacingDrill;
 }
 
 /** About 40 seconds to answer plus time to read the explanation. */
@@ -66,7 +71,8 @@ export function lineScore(line: PlanLine, meanWeight: number, target: number, st
  * subjects this phase is about. Advisory: the student can always choose something else.
  */
 export function buildDailySet(input: PlanInput): DailySet {
-  const total = questionsForMinutes(input.minutes);
+  const drill = input.drill ?? undefined;
+  const total = questionsForMinutes(Math.max(0, input.minutes - (drill?.minutes ?? 0)));
   const reviews = input.reviewDue.slice(0, Math.floor(total * REVIEW_SHARE));
   const fresh = total - reviews.length;
   const rng = seededRng(input.today);
@@ -99,7 +105,7 @@ export function buildDailySet(input: PlanInput): DailySet {
     }
   }
 
-  return { questionIds: [...reviews, ...shuffled(picked, rng)], reviewCount: reviews.length, focus };
+  return { questionIds: [...reviews, ...shuffled(picked, rng)], reviewCount: reviews.length, focus, ...(drill ? { drill } : {}) };
 }
 
 function pickFromLine(pool: QuestionRef[], n: number, answered: ReadonlySet<string>, used: Set<string>, gentle: boolean, rng: () => number): string[] {
