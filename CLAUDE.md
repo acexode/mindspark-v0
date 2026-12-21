@@ -36,7 +36,7 @@ No database or auth setup is required for local development — the student prof
 | `npm run content:report` | Coverage table and gap list |
 | `npm run content:index` | Write the generated content manifest |
 
-Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts`.
+Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts`. When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
 
 ## Architecture
 
@@ -172,7 +172,7 @@ Decided 20 December 2026 and built: app-owned sign-in, not Clerk (removed), so t
 - Tests: `lib/server/auth/auth-modes.test.ts` (contract in both modes, rate limit, origin, lockout, import), `tests/integration/auth-journey.test.ts` (sign-up → onboarding → log out → log in through the real actions, both modes).
 - [middleware.ts](app-web/middleware.ts) stays empty on purpose (edge runtime cannot open PGlite).
 
-**Database layer (built, off by default).** `MINDSPARK_STORE=db` switches every store (profiles, sign-in, tutor keys, mock sessions, materials) to Postgres: Neon when `DATABASE_URL` is set, otherwise PGlite in `MINDSPARK_DB_DIR` (default `.dev-data/db`; one server process per folder). The default is `file`. Schema, client and checked-in migrations are in `lib/server/db/`; each store keeps its exports and delegates raw persistence to a `*-repo.ts` with a file and a database version. Store functions are async: `await` them. After changing `schema.ts`, run `npm run db:generate` and commit the migration. `npm run db:import-dev` copies `.dev-data` into the database (idempotent, `--dry-run`). Store tests run against both stores (`describe.each(STORE_MODES)` from `tests/helpers/store-modes.ts`, node environment). `db:import-dev` also brings local accounts into Better Auth with their hashes, so passwords keep working. Students' own tutor API keys are encrypted at rest (AES-256-GCM, `lib/server/secrets/`, wrapped round the repo in `tutor-key-store.ts`) with a key from `MINDSPARK_SECRET_KEY` (required with Neon), or a generated `.dev-data/secret-key` locally; plain-text keys from before are sealed when next read. Never log a key. Design and run modes: [docs/database-design.md](docs/database-design.md).
+**Database layer (built, off by default).** `MINDSPARK_STORE=db` switches every store (profiles, sign-in, tutor keys, mock sessions, materials) to Postgres: Neon when `DATABASE_URL` is set, otherwise PGlite in `MINDSPARK_DB_DIR` (default `.dev-data/db`; one server process per folder). The default is `file`. Schema, client and checked-in migrations are in `lib/server/db/`; each store keeps its exports and delegates raw persistence to a `*-repo.ts` with a file and a database version. Store functions are async: `await` them. After changing `schema.ts`, run `npm run db:generate` and commit the migration. `npm run db:import-dev` copies `.dev-data` into the database (idempotent, `--dry-run`). Store tests run against both stores (`describe.each(STORE_MODES)` from `tests/helpers/store-modes.ts`, node environment). `db:import-dev` also brings local accounts into Better Auth with their hashes, so passwords keep working. Students' own tutor API keys are encrypted at rest (AES-256-GCM, `lib/server/secrets/`, wrapped round the repo in `tutor-key-store.ts`) with a key from `MINDSPARK_SECRET_KEY` (required with Neon), or a generated `.dev-data/secret-key` locally; plain-text keys from before are sealed when next read. Never log a key. Design and run modes: [docs/database-design.md](docs/database-design.md); before hosting, work through [docs/hosting-checklist.md](docs/hosting-checklist.md).
 
 ## Content authoring — quick reference
 
@@ -191,7 +191,7 @@ Full contract: [docs/content-authoring-guide.md](docs/content-authoring-guide.md
 
 ## Worktrees
 
-Agent and integration work happens in git worktrees under `.claude/worktrees/`. As soon as a worktree's work is committed and pushed, remove it with `git worktree remove` and delete its branch once fully merged. Don't keep finished worktrees around: each carries its own `node_modules` and the dev laptop is short on disk and memory. A fresh worktree needs the gitignored `app-web/data/content.db` copied in before the content guard tests pass.
+Agent and integration work happens in git worktrees under `.claude/worktrees/`. As soon as a worktree's work is committed and pushed, remove it with `git worktree remove` and delete its branch once fully merged. Don't keep finished worktrees around: each carries its own `node_modules` and the dev laptop is short on disk and memory. A fresh worktree has no `app-web/data/content.db` (gitignored); the tests still pass, because Vitest's global setup (`tests/global-setup.ts`) then builds a catalogue-only database (course trees and programmes, no lessons) in a temp folder. Copy or restore the real one only to see undergraduate lessons in the app.
 
 ## Engineering guidelines
 

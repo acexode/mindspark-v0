@@ -177,6 +177,9 @@ These files use `// @vitest-environment node`; PGlite does not start under jsdom
 
 ## 7. Before hosting (not done here)
 
+The step-by-step list for the hosting day (environment variables, proxy, https, the Neon test plan) is
+[hosting-checklist.md](hosting-checklist.md).
+
 - **Auth**: built (§8). Still to do: foreign keys from the profile-keyed tables to `profiles`, and recovery through a parent or school.
 - **Tutor keys**: done. Encrypted at rest with AES-256-GCM (`lib/server/secrets/`), key derived with HKDF from
   `MINDSPARK_SECRET_KEY`; set it when hosting (required with Neon) and keep it, or stored keys become unreadable and
