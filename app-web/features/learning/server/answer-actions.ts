@@ -1,6 +1,7 @@
 "use server";
 
 import { getQuestionById } from "@/lib/content/loader";
+import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
 import { describeOutcome, recordInNotebook, type MistakeOutcome } from "@/lib/domain/mistakes/notebook";
@@ -28,6 +29,8 @@ export interface AnswerResult {
   notebookOutcome?: MistakeOutcome;
   /** One short line when the student's rating changed what the answer means (a right guess, a confident miss). */
   confidenceNote?: { tone: "guess" | "surprise"; text: string };
+  /** The mistake behind the chosen wrong option, when the question maps it. Only ever sent after grading. */
+  misconception?: MisconceptionNote;
 }
 
 /** Where a single answer was given. Only a label for the evidence log: it changes nothing about grading. */
@@ -126,5 +129,6 @@ export async function submitAnswer(
     notebookNote: describeOutcome(notebook.outcome) ?? undefined,
     notebookOutcome: notebook.outcome,
     confidenceNote: confidenceFeedback(grade.correct, confidence.value) ?? undefined,
+    misconception: misconceptionNote(question, answer.optionId, grade.correct) ?? undefined,
   };
 }

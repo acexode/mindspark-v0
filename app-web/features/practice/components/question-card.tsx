@@ -12,6 +12,7 @@ import { ConfidenceChips, ConfidenceMeter } from "@/components/ui/confidence-chi
 import { useAsksConfidence } from "@/features/learning/components/confidence-context";
 import { CONFIDENCE_LEVELS, type Confidence } from "@/lib/domain/confidence/confidence";
 import { describeMasteryChange } from "@/lib/domain/mastery/describe";
+import { MisconceptionNote } from "@/components/ui/misconception-note";
 
 interface QuestionCardProps {
   question: PublicQuestion;
@@ -161,7 +162,12 @@ export function QuestionCard({
             )}
           </p>
           {result.confidenceNote && <p className={`conf-note is-${result.confidenceNote.tone}`}>{result.confidenceNote.text}</p>}
-          {result.distractorNote && <p className="feedback-distractor">{result.distractorNote}</p>}
+          {result.distractorNote && (
+            <p className="feedback-distractor">
+              <MathText text={result.distractorNote} />
+            </p>
+          )}
+          {result.misconception && <MisconceptionNote note={result.misconception} />}
           <p className="feedback-explanation">
             <MathText text={result.explanation} />
           </p>

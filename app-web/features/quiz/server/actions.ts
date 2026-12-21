@@ -1,6 +1,7 @@
 "use server";
 
 import { getQuestionById } from "@/lib/content/loader";
+import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
 import { recordInNotebook } from "@/lib/domain/mistakes/notebook";
@@ -20,6 +21,8 @@ export interface QuizReviewItem {
   yourAnswerLabel: string;
   correctAnswerLabel: string;
   explanation: string;
+  /** The mistake behind the chosen wrong option, when the question maps it. Sent only with the graded paper. */
+  misconception?: MisconceptionNote;
 }
 
 export interface QuizSubmission {
@@ -82,6 +85,7 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
       yourAnswerLabel: labelFor(question, submission.answer),
       correctAnswerLabel: grade.correctAnswerLabel,
       explanation: grade.explanation,
+      misconception: (!pendingReview && misconceptionNote(question, submission.answer.optionId, correct)) || undefined,
     });
   }
 
