@@ -14,6 +14,14 @@ import { applyRestore, collectExport, holdingsOf } from "./transfer";
  * Import policy: only into a signed-in account with no learning progress yet (a new hosted account, or a fresh
  * laptop). Merging two histories properly needs device ids and recomputed mastery, which is the sync work (plan
  * §6.1 C); until then an account that has progress refuses an import rather than mixing two students' records.
+ *
+ * Forged files. A file is not signed (a laptop could not keep a signing key from its own user), so a student can edit
+ * theirs before importing it. What that can do: set their own mastery, XP, streak and history to anything within the
+ * schema's limits, in their own fresh account only. What it cannot do: reach any other profile (the target is always
+ * the signed-in account), add or change a password, session, sign-in name or tutor key (none are read from the file),
+ * import twice or over real progress (refused), skip the checks (size, gzip bomb, checksum, zod schema, image-only
+ * school logo, no unknown fields), or hide that it happened (the profile, the report and the evidence log record each
+ * import). Teachers should read imported progress as self-reported until it is confirmed by work done here.
  */
 export const APP_VERSION: string = packageJson.version;
 

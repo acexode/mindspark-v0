@@ -918,7 +918,15 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **AI summary for the coach.** An optional one-paragraph summary written by the online model from the findings, labelled AI-written; the template wording stays the default (3.5).
 - [ ] **Teach Me Back key points beyond the six pilots.** Only six SS Mathematics lessons have `teachBack` key points. Bulk authoring goes to Sonnet subagents, subject by subject, then a person spot-checks the common errors (a valid method must never be flagged as a mistake).
 - [ ] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built.
-- [ ] **Teach Me Back end-to-end test.** A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
+- [x] **Teach Me Back end-to-end test.** Done on `round4/portable`: `tests/e2e/teach-back-journey.spec.ts`; the e2e server now runs with no model keys. A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
 - [ ] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4).
-- [ ] **Slow sign-in test.** One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
+- [x] **Slow sign-in test.** Done on `round4/portable`: the file allows 30 s per test; scrypt keeps its production cost. One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
 - [ ] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched.
+
+### From round 4: profile export and import (`round4/portable`)
+
+- [ ] **Merge an import into an account that has progress.** Today an import is refused unless the account has no learning progress. Merging needs the sync work (6.1 C): events with a device id and sequence number, a union of the logs, and mastery recomputed from evidence (the log has no difficulty or hint counts yet, so mastery cannot be rebuilt from it alone).
+- [ ] **Signed exports.** A `.mindspark` file is checked (checksum, schema, limits) but not signed, so a student can edit their own file before importing it (see the forged-file note in `lib/server/portable/service.ts`). When files move between a school hub and the hosted app, sign them with the hub's key (Ed25519, as planned for content packs) and show unsigned imports as such to teachers.
+- [ ] **Import from onboarding.** A student moving online goes through sign-up and the six-step wizard before reaching Profile. Offer "I have a progress file" on the first onboarding step so they can skip the wizard.
+- [ ] **Delete my data.** The Data Protection Act also asks for erasure on request. "Start again" (`resetProfile`) clears every store for the profile but leaves the account; add a delete-account path (and a parent's request route) before hosting.
+- [ ] **Import is not one transaction.** The restore writes several stores and the profile last, and clears the others if anything fails. In database mode it could be one transaction once the stores accept a transaction handle.
