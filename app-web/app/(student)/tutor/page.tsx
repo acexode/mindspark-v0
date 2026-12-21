@@ -1,4 +1,7 @@
-import { getLesson, getQuestions, getSubject, getSubjects, idSlug } from "@/lib/content/loader";
+import { getLesson, getQuestions, getSubject, getSubjects, idSlug, preparedSkillIdsFor } from "@/lib/content/loader";
+import { dialogueSkill } from "@/lib/domain/skills/dialogue";
+import { lessonSkills } from "@/lib/domain/skills/catalogue";
+import { skillLevelFor } from "@/lib/domain/skills/levels";
 import { filterTopicsForClass, isYearGated } from "@/lib/content/class-visibility";
 import { TutorWorkspace } from "@/features/tutor/components/tutor-workspace";
 import type { TutorSubjectGroup } from "@/features/tutor/components/tutor-unit-picker";
@@ -10,10 +13,12 @@ export const metadata = { title: "Tutor — Mindspark" };
 export default async function TutorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ subtopic?: string }>;
+  searchParams: Promise<{ subtopic?: string; skill?: string }>;
 }) {
-  const { subtopic: requested } = await searchParams;
+  const { subtopic: requested, skill: requestedSkill } = await searchParams;
   const profile = await readProfileOrDefault();
+  const skillLevel = skillLevelFor(profile);
+  const openableSkills = lessonSkills(skillLevel).filter((skill) => skill.renderer !== "dialogue");
   const subjects =
     profile.selectedSubjectIds.length > 0
       ? profile.selectedSubjectIds.map((id) => getSubject(id)).filter((s) => s !== null)
@@ -33,11 +38,16 @@ export default async function TutorPage({
           .sort((a, b) => a.order - b.order)
           .map((subtopic) => {
             const base = `${subjectSlug}/${idSlug(topic.id)}`;
+            const lessonHref = getLesson(subtopic.id) ? `/learn/${base}/${idSlug(subtopic.id)}` : null;
+            const prepared = lessonHref ? new Set(preparedSkillIdsFor(subtopic.id)) : null;
             return {
               id: subtopic.id,
               name: subtopic.name,
               objectives: subtopic.objectives.map((o) => o.text),
-              lessonHref: getLesson(subtopic.id) ? `/learn/${base}/${idSlug(subtopic.id)}` : null,
+              lessonHref,
+              skills: prepared
+                ? openableSkills.filter((skill) => prepared.has(skill.id)).map((skill) => ({ id: skill.id, href: `${lessonHref}/skills/${skill.id}` }))
+                : [],
               practiceHref: getQuestions(subtopic.id).length > 0 ? `/practice/${base}?subtopic=${idSlug(subtopic.id)}` : null,
             };
           }),
@@ -66,7 +76,12 @@ export default async function TutorPage({
 
   return (
     <section className="page tutor-page">
-      <TutorWorkspace subjects={groups} initialUnitId={initialUnitId} />
+      <TutorWorkspace
+        subjects={groups}
+        initialUnitId={initialUnitId}
+        skillLevel={skillLevel}
+        initialSkill={dialogueSkill(requestedSkill)?.levels.includes(skillLevel) ? requestedSkill : undefined}
+      />
     </section>
   );
 }

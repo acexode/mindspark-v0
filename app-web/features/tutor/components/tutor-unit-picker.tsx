@@ -8,6 +8,8 @@ export interface TutorUnit {
   objectives: string[];
   lessonHref: string | null;
   practiceHref: string | null;
+  /** Lesson skills already prepared for this unit (sticky notes, …); the slash palette can open them. */
+  skills?: Array<{ id: string; href: string }>;
 }
 
 export interface TutorTopicGroup {

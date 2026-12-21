@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getPreparedSkill, preparedSkillIdsFor } from "@/lib/content/loader";
 import { getSkill, lessonSkills } from "@/lib/domain/skills/catalogue";
 import { skillLevelFor } from "@/lib/domain/skills/levels";
@@ -24,10 +24,14 @@ export default async function LessonSkillPage({ params }: { params: Params }) {
   if (!skill || !skill.inputs.includes("subtopic") || !scope) notFound();
 
   const { subject, topic, subtopic, lessonHref } = scope;
+  // Dialogue skills are conversations: they run in the tutor, on this lesson.
+  if (skill.renderer === "dialogue" && skill.status === "available" && !scope.locked) {
+    redirect(`/tutor?subtopic=${encodeURIComponent(subtopic.id)}&skill=${skill.id}` as never);
+  }
   const level = skillLevelFor(profile);
   const prepared = scope.locked || !scope.lesson ? null : getPreparedSkill(subtopic.id, skill.id);
   const ready = new Set(preparedSkillIdsFor(subtopic.id));
-  const tabs = lessonSkills(level).map((s) => ({ id: s.id, name: s.name, icon: s.icon, href: skillHref(lessonHref, s.id), ready: ready.has(s.id) }));
+  const tabs = lessonSkills(level).map((s) => ({ id: s.id, name: s.name, icon: s.icon, href: skillHref(lessonHref, s.id), ready: ready.has(s.id) || s.renderer === "dialogue" }));
   const output = prepared ? renderPrepared(skill, prepared, `${subject.name} · ${topic.name}`) : null;
 
   return (

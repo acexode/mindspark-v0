@@ -6,7 +6,41 @@
 export function SkillPreview({ renderer, variant }: { renderer: string; variant?: string }) {
   if (renderer === "notes" && variant === "handwritten") return <HandwrittenPreview />;
   if (renderer === "cards" && variant === "sticky") return <StickyPreview />;
+  if (renderer === "dialogue") return <DialoguePreview variant={variant} />;
   return null;
+}
+
+const DIALOGUE_PREVIEWS: Record<string, Array<{ who: "tutor" | "you"; text: string }>> = {
+  socrates: [
+    { who: "tutor", text: "What happens to both sides if you add 3?" },
+    { who: "you", text: "They stay equal?" },
+    { who: "tutor", text: "Yes. So what could you add to get x alone?" },
+  ],
+  analogy: [
+    { who: "tutor", text: "Think of a current like okada traffic on one road…" },
+    { who: "tutor", text: "Where it stops working: charge isn't used up." },
+  ],
+  hint: [
+    { who: "you", text: "I'm stuck on 2x + 5 = 17" },
+    { who: "tutor", text: "Small nudge: what is stopping 2x being alone?" },
+  ],
+  "check-work": [
+    { who: "you", text: "2x = 17 + 5, so x = 11" },
+    { who: "tutor", text: "Line 1 is where it slips: check the sign of 5." },
+  ],
+};
+
+function DialoguePreview({ variant }: { variant?: string }) {
+  const lines = DIALOGUE_PREVIEWS[variant ?? ""] ?? DIALOGUE_PREVIEWS.socrates;
+  return (
+    <div className="skp skp--dialogue" aria-hidden>
+      {lines.map((line, index) => (
+        <span key={index} className="skp-bubble" data-who={line.who}>
+          {line.text}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 function HandwrittenPreview() {

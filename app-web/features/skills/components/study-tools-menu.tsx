@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useId, useRef, useState } from "react";
 import { CaretDown, Toolbox } from "@phosphor-icons/react";
+import { openLessonTutor } from "@/features/tutor/components/lesson-tutor-events";
 import { SkillIcon } from "./skill-icon";
 
 export interface StudyTool {
@@ -12,6 +13,8 @@ export interface StudyTool {
   icon: string;
   href: string;
   ready: boolean;
+  /** Dialogue skills run in the lesson's tutor drawer instead of opening a page. */
+  inTutor?: boolean;
 }
 
 /** The lesson's "Study tools" button: the skills that work on this lesson, ready ones first. */
@@ -59,19 +62,39 @@ export function StudyToolsMenu({ tools }: { tools: StudyTool[] }) {
       <div className="study-tools__menu" id={menuId} hidden={!open}>
         <p className="study-tools__label">For this lesson</p>
         <ul>
-          {sorted.map((tool) => (
-            <li key={tool.id}>
-              <Link href={tool.href as Route} className="study-tools__item" onClick={() => setOpen(false)}>
+          {sorted.map((tool) => {
+            const inside = (
+              <>
                 <span className="study-tools__icon">
                   <SkillIcon name={tool.icon} size={18} weight="duotone" />
                 </span>
                 <span className="study-tools__name">{tool.name}</span>
                 <span className="study-tools__state" data-ready={tool.ready}>
-                  {tool.ready ? "Ready" : "Soon"}
+                  {tool.inTutor ? "Tutor" : tool.ready ? "Ready" : "Soon"}
                 </span>
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={tool.id}>
+                {tool.inTutor ? (
+                  <button
+                    type="button"
+                    className="study-tools__item"
+                    onClick={() => {
+                      setOpen(false);
+                      openLessonTutor({ skill: tool.id });
+                    }}
+                  >
+                    {inside}
+                  </button>
+                ) : (
+                  <Link href={tool.href as Route} className="study-tools__item" onClick={() => setOpen(false)}>
+                    {inside}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
         </ul>
         <Link href="/skills" className="study-tools__all" onClick={() => setOpen(false)}>
           All skills

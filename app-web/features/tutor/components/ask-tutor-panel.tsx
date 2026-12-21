@@ -2,15 +2,20 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { MAX_HISTORY_TURNS, MAX_MESSAGE_CHARS } from "@/features/tutor/server/request";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { MAX_HISTORY_TURNS } from "@/features/tutor/server/request";
 import type { TutorMode, TutorSurface } from "@/lib/domain/tutor/fallback";
-import { defaultModeFor } from "@/lib/domain/tutor/prompt";
 import { chipLabel } from "@/lib/domain/tutor/suggestions";
-import { streamReply } from "./stream-reply";
-import { TutorMessages, type TutorMessage } from "./tutor-messages";
+import { getSkill } from "@/lib/domain/skills/catalogue";
+import { parseSlashCommand, tutorPalette, type PaletteMatch } from "@/lib/domain/skills/palette";
+import type { SelectionInput } from "@/lib/domain/skills/selection";
+import type { SkillLevel } from "@/lib/domain/skills/types";
+import { TutorComposer } from "./tutor-composer";
+import { TutorMessages } from "./tutor-messages";
 import { TutorModeSwitch } from "./tutor-mode-switch";
-import { chipsFor, useTutorLevel, type TutorChip } from "./tutor-tone";
+import { chipsFor, composerPlaceholder, useTutorLevel, type TutorChip } from "./tutor-tone";
+import { useTutorChat } from "./use-tutor-chat";
 
 export interface AskTutorScope {
   subjectName?: string;
@@ -21,94 +26,53 @@ export interface AskTutorScope {
   question?: { id: string; answer: { optionId?: string; optionIds?: string[]; value?: string } };
 }
 
+/** Something to do as the panel opens: send a message, start a skill, or attach a highlighted passage. */
+export interface TutorLaunch {
+  prompt?: string;
+  mode?: TutorMode;
+  quiz?: boolean;
+  skill?: string;
+  selection?: SelectionInput;
+  /** Attach the selection to the message box and wait for the student to type. */
+  attach?: boolean;
+  /** A new nonce acts again. */
+  nonce: number;
+}
+
 interface AskTutorPanelProps {
   scope: AskTutorScope;
   /** "compact" fits the drawer and question cards; "page" is the full tutor notebook. */
   variant?: "compact" | "page";
   /** Where "Open full tutor" goes; omitted when there is no subtopic to preselect. */
   fullTutorHref?: string;
-  /** A message to send for a chip tapped outside the panel. A new nonce sends again. */
-  autoSend?: { prompt: string; mode?: TutorMode; quiz?: boolean; nonce: number };
+  autoSend?: TutorLaunch;
   /** Page variant: what to show before the first message (usually starters built from objectives). */
   renderEmpty?: (ask: (chip: TutorChip) => void) => ReactNode;
   /** Lesson-specific opening questions; replaced by fresh follow-ups after every tutor reply. */
   suggestions?: string[];
+  /** Turns on the "/" skills palette: the student's skill level, and lesson skills ready for this unit. */
+  skills?: { level: SkillLevel; open?: Array<{ id: string; href: string }> };
 }
 
-function endsWithQuestion(text: string): boolean {
-  return /\?[\s"'”’)*_]*$/.test(text.trim());
-}
+const STUCK = "I'm stuck. Can you ask me an easier question?";
 
-export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoSend, renderEmpty, suggestions }: AskTutorPanelProps) {
+export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoSend, renderEmpty, suggestions, skills }: AskTutorPanelProps) {
+  const router = useRouter();
   const level = useTutorLevel();
   const casual = level !== "undergraduate";
   const isPage = variant === "page";
   const isQuestion = Boolean(scope.question);
-  const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [input, setInput] = useState("");
-  const [mode, setMode] = useState<TutorMode>(defaultModeFor(scope.surface));
-  /** The tutor just asked a question, so what the student types next is an answer, not a new question. */
-  const [awaitingAnswer, setAwaitingAnswer] = useState(false);
-  const [pending, startTransition] = useTransition();
-  const messagesRef = useRef<TutorMessage[]>([]);
+  const [attached, setAttached] = useState<SelectionInput | null>(null);
   /** Follow-up questions written after the latest reply; null until ready, "loading" while the model writes them. */
   const [followUps, setFollowUps] = useState<string[] | "loading" | null>(null);
   const followUpRun = useRef(0);
   const sentNonce = useRef<number | null>(null);
-
-  messagesRef.current = messages;
-
-  function send(text: string, sendMode: TutorMode = mode, asksQuestion = false) {
-    const message = text.trim().slice(0, MAX_MESSAGE_CHARS);
-    if (!message || pending) return;
-
-    const history = messagesRef.current.slice(-MAX_HISTORY_TURNS).map(({ role, text: t }) => ({ role, text: t }));
-    followUpRun.current++;
-    setFollowUps(null);
-    setMessages((m) => [...m, { role: "student", text: message }]);
-    setInput("");
-    // Checking an answer is a one-off; the student's chosen mode stays for their next question.
-    if (sendMode !== "check-my-thinking") setMode(sendMode);
-    setAwaitingAnswer(asksQuestion);
-
-    startTransition(async () => {
-      let replyStarted = false;
-      let finalText = "";
-      let note: string | undefined;
-      const source = await streamReply(
-        {
-          subjectName: scope.subjectName,
-          subtopicId: scope.subtopicId,
-          topicId: scope.topicId,
-          surface: scope.surface,
-          mode: sendMode,
-          userMessage: message,
-          history,
-          questionId: scope.question?.id,
-          studentAnswer: scope.question?.answer,
-        },
-        (reply) => {
-          // The first chunk adds the tutor bubble; later chunks grow it in place. Decide now, not inside
-          // the updater: React runs updaters later, when the flag would already have flipped.
-          const firstChunk = !replyStarted;
-          replyStarted = true;
-          finalText = reply;
-          setMessages((m) =>
-            firstChunk ? [...m, { role: "tutor", text: reply }] : [...m.slice(0, -1), { role: "tutor", text: reply }],
-          );
-        },
-        (text) => {
-          note = text;
-        },
-      );
-      setMessages((m) => [...m.slice(0, -1), { ...m[m.length - 1], source, note }]);
-      // Hints, explanations and checks often end by posing a question; what the student types next is their attempt at it.
-      setAwaitingAnswer(asksQuestion || (source !== "scope" && endsWithQuestion(finalText)));
-      if (source !== "scope" && source !== "fallback" && finalText && !isQuestion) {
-        loadFollowUps([...history, { role: "student" as const, text: message }, { role: "tutor" as const, text: finalText }]);
-      }
-    });
-  }
+  const chat = useTutorChat(scope, loadFollowUps);
+  const { messages, pending, mode, awaitingAnswer } = chat;
+  const activeSkill = chat.activeSkillId ? getSkill(chat.activeSkillId) : null;
+  const socratic = activeSkill?.id === "socrates";
+  const palette = useMemo(() => (skills ? tutorPalette(skills.level, skills.open) : []), [skills]);
 
   /** Asks the server for next questions based on the conversation; a stale answer from an older turn is ignored. */
   function loadFollowUps(turns: Array<{ role: "student" | "tutor"; text: string }>) {
@@ -117,12 +81,7 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
     fetch("/api/v1/tutor/suggestions", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        subjectName: scope.subjectName,
-        subtopicId: scope.subtopicId,
-        topicId: scope.topicId,
-        history: turns.slice(-MAX_HISTORY_TURNS),
-      }),
+      body: JSON.stringify({ subjectName: scope.subjectName, subtopicId: scope.subtopicId, topicId: scope.topicId, history: turns.slice(-MAX_HISTORY_TURNS) }),
     })
       .then((r) => (r.ok ? r.json() : { questions: [] }))
       .then((data: { questions?: string[] }) => {
@@ -133,17 +92,58 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
       });
   }
 
-  const ask = (chip: TutorChip) => send(chip.prompt, chip.mode, chip.quiz);
+  function send(text: string, options: Parameters<typeof chat.send>[1] = {}) {
+    followUpRun.current++;
+    setFollowUps(null);
+    return chat.send(text, options);
+  }
+
+  function runSkill(skillId: string, rest = "", selection?: SelectionInput) {
+    const skill = getSkill(skillId);
+    if (!skill) return;
+    followUpRun.current++;
+    setFollowUps(null);
+    setAttached(null);
+    chat.runSkill(skill, rest, selection ?? attached ?? undefined);
+  }
+
+  function chooseSkill(match: PaletteMatch, how: "run" | "insert") {
+    if (match.action === "open" && match.href) {
+      setInput("");
+      router.push(match.href as Route);
+    } else if (how === "insert") {
+      setInput(`${match.skill.command} `);
+    } else {
+      setInput("");
+      runSkill(match.skill.id);
+    }
+  }
+
+  const ask = (chip: TutorChip) => send(chip.prompt, { mode: chip.mode, quiz: chip.quiz });
 
   useEffect(() => {
     if (!autoSend || sentNonce.current === autoSend.nonce) return;
     sentNonce.current = autoSend.nonce;
-    send(autoSend.prompt, autoSend.mode, autoSend.quiz);
+    if (autoSend.skill) runSkill(autoSend.skill, autoSend.prompt, autoSend.selection);
+    else if (autoSend.attach && autoSend.selection) setAttached(autoSend.selection);
+    else if (autoSend.prompt) send(autoSend.prompt, { mode: autoSend.mode, quiz: autoSend.quiz, selection: autoSend.selection });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoSend?.nonce]);
 
   function submit() {
-    send(input, awaitingAnswer ? "check-my-thinking" : mode);
+    const command = palette.length > 0 ? parseSlashCommand(input) : null;
+    const entry = command && palette.find((e) => e.skill.id === command.skill.id);
+    if (command && entry) {
+      setInput("");
+      if (entry.action === "open" && entry.href) router.push(entry.href as Route);
+      else runSkill(entry.skill.id, command.rest);
+      return;
+    }
+    const sent = send(input, { mode: awaitingAnswer ? "check-my-thinking" : mode, selection: attached ?? undefined });
+    if (sent) {
+      setInput("");
+      setAttached(null);
+    }
   }
 
   const dynamic = Array.isArray(followUps) ? followUps : messages.length === 0 ? suggestions : undefined;
@@ -152,8 +152,9 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
       ? dynamic.map((q) => ({ label: chipLabel(q), prompt: q, mode: "explain" as const }))
       : chipsFor(level, isQuestion ? "question" : "lesson");
   const writingFollowUps = followUps === "loading" && !pending;
-  const offline = messages.some((m) => m.source === "fallback");
+  const offline = messages.some((m) => m.source === "fallback" && !m.skillState);
   const inputId = `ask-tutor-${variant}-${scope.question?.id ?? scope.subtopicId ?? scope.topicId}`;
+  const hasPalette = palette.length > 0;
 
   const empty =
     isPage && renderEmpty ? (
@@ -167,12 +168,36 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
           : isQuestion
             ? "Ask about this question and your answer."
             : "Ask a question about this unit."}
+        {hasPalette && <span className="ask-tutor-empty__slash"> Type / for skills like Socrates.</span>}
       </p>
     );
 
+  const placeholder = composerPlaceholder({ skill: activeSkill?.dialogue?.placeholder, awaitingAnswer, hasPalette, casual });
+
+  let trailing: ReactNode = null;
+  if (socratic) {
+    trailing = (
+      <button type="button" className="secondary-action" disabled={pending || messages.length === 0} onClick={() => send(STUCK)}>
+        I&apos;m stuck
+      </button>
+    );
+  } else if (awaitingAnswer) {
+    trailing = (
+      <button type="button" className="secondary-action" disabled={pending} onClick={() => send("I give up. What is the answer? Please explain it.", { mode: "explain" })}>
+        {casual ? "Show me the answer 👀" : "Show the answer"}
+      </button>
+    );
+  } else if (!isPage && mode === "hint" && messages.length > 0) {
+    trailing = (
+      <button type="button" className="secondary-action" disabled={pending} onClick={() => send("Please explain it fully.", { mode: "explain" })}>
+        {casual ? "Just explain it 🙏" : "Explain fully"}
+      </button>
+    );
+  }
+
   return (
     <div className={`ask-tutor ${isPage ? "is-page" : ""}`}>
-      <TutorMessages messages={messages} pending={pending} empty={empty} showSpeaker={isPage} />
+      <TutorMessages messages={messages} pending={pending} empty={empty} showSpeaker={isPage} onTrySkill={(id) => runSkill(id)} />
 
       {offline && (
         <p className="ask-tutor-note" role="note">
@@ -181,7 +206,7 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
       )}
 
       <div className="ask-tutor-dock">
-        {(!isPage || messages.length > 0) && (
+        {!activeSkill && (!isPage || messages.length > 0) && (
           <div className="ask-tutor-chips" role="group" aria-label="Quick questions">
             {writingFollowUps ? (
               <span className="ask-tutor-note" role="status">
@@ -197,55 +222,33 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
           </div>
         )}
 
-        <form
-          className="ask-tutor-compose"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <label className="sr-only" htmlFor={inputId}>
-            {awaitingAnswer ? "Your answer" : "Your question"}
-          </label>
-          <textarea
-            id={inputId}
-            rows={2}
-            maxLength={MAX_MESSAGE_CHARS}
-            value={input}
-            placeholder={awaitingAnswer ? "Type your answer…" : casual ? "I don't get why…" : "Ask a question…"}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submit();
-              }
-            }}
-          />
-          <div className="ask-tutor-actions">
-            {isPage && !awaitingAnswer && <TutorModeSwitch value={mode} onChange={setMode} disabled={pending} />}
-            <button type="submit" className="primary-action" disabled={pending || input.trim().length === 0}>
-              {awaitingAnswer ? "Check my answer" : "Ask"}
-            </button>
-            {awaitingAnswer ? (
-              <button type="button" className="secondary-action" disabled={pending} onClick={() => send("I give up. What is the answer? Please explain it.", "explain")}>
-                {casual ? "Show me the answer 👀" : "Show the answer"}
-              </button>
-            ) : (
-              !isPage &&
-              mode === "hint" &&
-              messages.length > 0 && (
-                <button type="button" className="secondary-action" disabled={pending} onClick={() => send("Please explain it fully.", "explain")}>
-                  {casual ? "Just explain it 🙏" : "Explain fully"}
-                </button>
-              )
-            )}
-            {fullTutorHref && (
-              <Link className="ask-tutor-full" href={fullTutorHref as Route}>
-                Open full tutor →
-              </Link>
-            )}
-          </div>
-        </form>
+        <TutorComposer
+          inputId={inputId}
+          input={input}
+          onInput={setInput}
+          onSubmit={submit}
+          label={awaitingAnswer || socratic ? "Your answer" : "Your question"}
+          placeholder={placeholder}
+          submitLabel={socratic ? "Reply" : awaitingAnswer ? "Check my answer" : "Ask"}
+          pending={pending}
+          palette={palette}
+          onChooseSkill={chooseSkill}
+          activeSkill={activeSkill}
+          onLeaveSkill={chat.leaveSkill}
+          attachedQuote={attached?.text ?? null}
+          onDetachQuote={() => setAttached(null)}
+          leading={isPage && !awaitingAnswer && !activeSkill ? <TutorModeSwitch value={mode} onChange={chat.setMode} disabled={pending} /> : null}
+          trailing={
+            <>
+              {trailing}
+              {fullTutorHref && (
+                <Link className="ask-tutor-full" href={fullTutorHref as Route}>
+                  Open full tutor →
+                </Link>
+              )}
+            </>
+          }
+        />
       </div>
     </div>
   );

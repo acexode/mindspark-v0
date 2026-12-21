@@ -129,3 +129,35 @@ describe("tutor with no internet", () => {
     expect(reply.response.length).toBeGreaterThan(0);
   });
 });
+
+describe("dialogue skills with no model", () => {
+  const offline = { ...context, studentCloudKey: undefined, studentCloudModel: undefined, userMessage: undefined };
+
+  it("runs Socrates from the objectives and reports it, with the skill's prompt version", async () => {
+    stubNetwork({ ollamaUp: false });
+    const { dialogueSkill, toTutorSkill } = await import("@/lib/domain/skills/dialogue");
+    const result = await streamTutorTurn({ ...offline, skill: toTutorSkill(dialogueSkill("socrates")!), skillTurn: 0 });
+
+    expect(result.source).toBe("fallback");
+    expect(result.skillState).toBe("plan");
+    expect(result.promptVersion).toMatch(/\+socrates-v1$/);
+    expect(await readAll(result.stream)).toMatch(/what do you already know about Cell Structure and Functions\?$/);
+  });
+
+  it("says plainly that an analogy needs a model rather than faking one", async () => {
+    stubNetwork({ ollamaUp: false });
+    const { dialogueSkill, toTutorSkill } = await import("@/lib/domain/skills/dialogue");
+    const result = await streamTutorTurn({ ...offline, skill: toTutorSkill(dialogueSkill("analogy")!) });
+
+    expect(result.skillState).toBe("needs-model");
+  });
+
+  it("uses the model when it is there, with no offline state", async () => {
+    stubNetwork({ ollamaUp: true });
+    const { dialogueSkill, toTutorSkill } = await import("@/lib/domain/skills/dialogue");
+    const result = await streamTutorTurn({ ...offline, skill: toTutorSkill(dialogueSkill("socrates")!) });
+
+    expect(result.source).toBe("ollama");
+    expect(result.skillState).toBeUndefined();
+  });
+});

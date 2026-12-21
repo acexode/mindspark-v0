@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type {
   ContentBlock,
   PublicLesson,
@@ -17,6 +17,7 @@ import { ReadingBar } from "./reading-bar";
 import { ReviseLink } from "@/features/revision/components/revise-link";
 import { ReadAloud } from "./read-aloud/read-aloud";
 import { StudyToolsMenu, type StudyTool } from "@/features/skills/components/study-tools-menu";
+import { SelectionMenu } from "@/features/skills/components/selection-menu";
 
 interface AdjacentUnit {
   name: string;
@@ -35,6 +36,8 @@ interface LessonPlayerProps {
   reviseHref?: string | null;
   /** Skills that work on this lesson (handwritten notes, sticky notes, …). */
   studyTools?: StudyTool[];
+  /** The tutor's "/" palette: the student's skill level and the lesson skills ready here. */
+  tutorSkills?: React.ComponentProps<typeof LessonTutor>["skills"];
   breadcrumb: { subjectHref: string; topicHref: string };
   /** "Library" for secondary, "Courses" for undergraduates — matches the sidebar. */
   catalogueLabel?: string;
@@ -58,6 +61,7 @@ export function LessonPlayer({
   practiceHref,
   reviseHref,
   studyTools = [],
+  tutorSkills,
   breadcrumb,
   catalogueLabel = "Library",
   unitPosition,
@@ -67,6 +71,7 @@ export function LessonPlayer({
   teachBack,
 }: LessonPlayerProps) {
   const [completedChecks, setCompletedChecks] = useState<string[]>([]);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void recordLessonVisit(subjectId, lesson.subtopicId);
@@ -107,7 +112,7 @@ export function LessonPlayer({
           </div>
         </header>
 
-        <div className="lesson-body">
+        <div className="lesson-body" ref={bodyRef}>
           {lesson.blocks.map((block, index) => (
             // Read aloud finds each block by its index; the wrapper is display: contents.
             <div key={index} className="speak-block" data-speak-block={index}>
@@ -124,12 +129,19 @@ export function LessonPlayer({
           ))}
         </div>
 
+        <SelectionMenu
+          containerRef={bodyRef}
+          subtopicId={lesson.subtopicId}
+          lessonNotesHref={tutorSkills?.open?.find((skill) => skill.id === "sticky-notes")?.href}
+        />
+
         {teachBack}
 
         <LessonTutor
           scope={{ subjectName, subtopicId: lesson.subtopicId }}
           heading={`Ask about ${subtopicName}`}
           fullTutorHref={fullTutorHref}
+          skills={tutorSkills}
         />
 
         <footer className="lesson-footer">

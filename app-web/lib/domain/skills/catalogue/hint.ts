@@ -1,6 +1,6 @@
 import type { SkillDefinition } from "../types";
 
-/** The existing Hint tutor mode, made progressive: three levels, each a little stronger. */
+/** The existing Hint tutor mode, as a skill: one nudge at a time, never the whole answer. */
 export const hint: SkillDefinition = {
   id: "hint",
   command: "/hint",
@@ -10,13 +10,19 @@ export const hint: SkillDefinition = {
   icon: "Lightbulb",
   category: "maths-science",
   levels: ["jss", "sss", "ug"],
-  inputs: ["question"],
-  engine: "hybrid",
+  inputs: ["question", "own-text"],
+  engine: "live",
   renderer: "dialogue",
   variant: "hint",
   offline: "degraded",
   promptVersion: "hint-v1",
   affectsMastery: false,
   wave: 1,
-  status: "planned",
+  status: "available",
+  dialogue: {
+    span: "session",
+    mode: "hint",
+    opener: "Give me a small hint to get started, not the answer.",
+    placeholder: "What are you stuck on?",
+  },
 };

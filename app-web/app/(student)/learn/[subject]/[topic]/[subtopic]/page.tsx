@@ -89,13 +89,16 @@ export default async function LessonPage({
   const nextUnit = unitIndex >= 0 && unitIndex < orderedUnits.length - 1 ? orderedUnits[unitIndex + 1] : null;
   const unitHref = (unit: (typeof orderedUnits)[number]) => `/learn/${subjectSlug}/${topicSlug}/${idSlug(unit.id)}`;
   const preparedSkills = new Set(preparedSkillIdsFor(subtopic.id));
-  const studyTools = lessonSkills(skillLevelFor(profile)).map((skill) => ({
+  const skillLevel = skillLevelFor(profile);
+  const studyTools = lessonSkills(skillLevel).map((skill) => ({
     id: skill.id,
     name: skill.name,
     icon: skill.icon,
     href: `${unitHref(subtopic)}/skills/${skill.id}`,
-    ready: preparedSkills.has(skill.id),
+    ready: preparedSkills.has(skill.id) || skill.renderer === "dialogue",
+    inTutor: skill.renderer === "dialogue",
   }));
+  const tutorSkills = { level: skillLevel, open: studyTools.filter((tool) => tool.ready && !tool.inTutor).map(({ id, href }) => ({ id, href })) };
 
   const offersTeachBack = teachBackOffered(lesson, lesson.teachBack ? true : await teachBackModelAvailable());
   const teachBackRecord = profile.teachBack?.[subtopic.id];
@@ -114,6 +117,7 @@ export default async function LessonPage({
         practiceHref={`/practice/${subjectSlug}/${topicSlug}?subtopic=${idSlug(subtopic.id)}`}
         reviseHref={getRevisionCard(topic.id) ? `/revise/${subjectSlug}/${topicSlug}` : null}
         studyTools={studyTools}
+        tutorSkills={tutorSkills}
         catalogueLabel={experienceFor(profile).copy.catalogue}
         breadcrumb={{
           subjectHref: `/library/${subjectSlug}`,
