@@ -21,6 +21,20 @@ describe("tutorProviders", () => {
   });
 });
 
+describe("model tiers on the operator's OpenAI key", () => {
+  const openai = (env: Record<string, string>, tier?: "reply" | "helper") => tutorProviders(env, undefined, undefined, tier).find((p) => p.name === "ai")?.modelId;
+  it("gives tutor replies the stronger model and everything else the helper model", () => {
+    expect(openai({ OPENAI_API_KEY: "sk" }, "reply")).toBe("gpt-4o");
+    expect(openai({ OPENAI_API_KEY: "sk" }, "helper")).toBe("gpt-4o-mini");
+    expect(openai({ OPENAI_API_KEY: "sk" })).toBe("gpt-4o-mini");
+  });
+  it("lets the operator choose each model", () => {
+    const env = { OPENAI_API_KEY: "sk", OPENAI_TUTOR_MODEL: "gpt-4.1", OPENAI_HELPER_MODEL: "gpt-4.1-nano" };
+    expect(openai(env, "reply")).toBe("gpt-4.1");
+    expect(openai(env, "helper")).toBe("gpt-4.1-nano");
+  });
+});
+
 describe("a student's own key", () => {
   it("enables the cloud provider with Groq defaults and puts it first", () => {
     expect(tutorProviders({}, "gsk_student_key_1234567890").map((p) => p.name)).toEqual(["cloud", "ollama"]);

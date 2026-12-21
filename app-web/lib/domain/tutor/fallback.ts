@@ -67,7 +67,7 @@ export interface TutorContext {
   studentCloudModel?: string;
 }
 
-export const PROMPT_VERSION = "tutor-v3.1.0";
+export const PROMPT_VERSION = "tutor-v3.2.0";
 
 /**
  * Deterministic replies used whenever no AI provider is configured or a call

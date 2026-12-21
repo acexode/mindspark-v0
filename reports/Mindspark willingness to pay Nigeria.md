@@ -71,3 +71,28 @@ Several figures in the bands are inferences rather than measurements. Every band
 The binding constraint on Mindspark's pricing is not what Nigerians will pay. It is how many will pay at all, and how much free and capped AI usage each payer has to fund. The evidence supports prices well above the AI cost of a typical student but well below dollar-indexed global prices. The ₦7,000 of ChatGPT Go is a ceiling Mindspark should stay under, not a target. The two caps as specified are out of line with the price evidence. The secondary $0.03 daily cap is survivable inside a paid plan. The university $0.10 daily cap is not, and needs a monthly budget on top of it.
 
 The most useful next step is a measurement, not more desk research. Sell the exam-season pass for the 2027 UTME window (November–March) at two price points, ₦12,000 and ₦15,000. Run one school pilot at ₦3,000 per SS3 seat billed through the school. Record actual AI spend per active day. Those three numbers would replace the inferences in this report with Mindspark's own data before a wider launch.
+
+## Addendum, 21 December 2026: measured AI cost per tutor turn
+
+Measured through the running app with real OpenAI calls, read from Mindspark's own usage meter: three study sessions (Mathematics, Chemistry, Physics), 10 tutor turns in all, each with the scope check where it runs and the follow-up suggestions the tutor panel asks for after every reply. This replaces the estimate of $0.001 per exchange used above.
+
+| Tutor model | Cost per turn (everything) | Reply share | Suggestions share |
+|---|---|---|---|
+| gpt-4o-mini (today) | $0.00064 | 53% | 43% |
+| gpt-4.1-mini | $0.00167 | 52% | 45% |
+| gpt-4o | $0.0107 | 53% | 43% |
+| gpt-4o replies, gpt-4o-mini for suggestions and scope check | about $0.0060 | | |
+
+A tutor turn's prompt is about 1,500 tokens (not 3,000 as assumed) and the reply about 170. The follow-up suggestions cost nearly as much as the reply itself.
+
+Monthly cost per student at ₦1,450/$ (turns a day × active days a month):
+
+| Usage | Turns a month | gpt-4o-mini | gpt-4.1-mini | gpt-4o | gpt-4o + mini helpers |
+|---|---|---|---|---|---|
+| Light: 5 a day, 12 days | 60 | ₦56 | ₦145 | ₦930 | ₦525 |
+| Typical: 10 a day, 15 days | 150 | ₦140 | ₦365 | ₦2,330 | ₦1,310 |
+| Heavy: 20 a day, 25 days | 500 | ₦465 | ₦1,210 | ₦7,760 | ₦4,380 |
+
+So the ₦450 a month used in the body of this report is a heavy user on gpt-4o-mini; a typical one costs about ₦140. On a stronger model the AI cost becomes the main input to price. The current secondary tutor allowance of $0.02 a day is about 31 turns on gpt-4o-mini but only about 2 on gpt-4o, so a model change needs new allowances. Teach Me Back marking, theory marking and the study lab were not measured here.
+
+**Decision, 21 December 2026.** After the side-by-side test (`reports/Tutor model comparison.html`: gpt-4o 9 good replies and none wrong, gpt-4o-mini 2 wrong and gpt-4.1-mini 3, including oxygen at a copper anode, against our own lesson), tutor replies moved to gpt-4o, with gpt-4o-mini kept for suggestions, the scope check and every other feature. Re-measured on the new setup: $0.0058 a tutor turn, about ₦1,300 a month for a typical student. Daily tutor allowances rose to $0.12 (secondary) and $0.15 (university), and the global ceiling default to $100 a day.

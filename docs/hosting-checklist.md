@@ -16,8 +16,8 @@ Set these on every server instance. Values marked *secret* go in the host's secr
 | `MINDSPARK_PUBLIC_URL` | yes | The site's public origin, e.g. `https://app.mindspark.ng`. Used as the trusted origin for the CSRF check, and an `https://` value turns on Secure (`__Secure-`) cookies. |
 | `MINDSPARK_TRUSTED_PROXY_HOPS` | if more than one proxy | How many proxies sit in front of the app (default 1). See §2. |
 | `CLOUD_AI_BASE_URL`, `CLOUD_AI_API_KEY`, `CLOUD_AI_MODEL` | optional, key *secret* | The school's own online model for the tutor and marking, set together. `CLOUD_AI_TIMEOUT_MS` optional (default 25 s). |
-| `OPENAI_API_KEY` | optional, *secret* | Alternative online model (OpenAI); `OPENAI_TUTOR_MODEL` optional (default `gpt-4o-mini`). |
-| `AI_GLOBAL_DAILY_USD` | strongly advised | The whole app's online model spend per Lagos day, in US dollars (default 25; `0` turns the ceiling off). See §8. |
+| `OPENAI_API_KEY` | optional, *secret* | Alternative online model (OpenAI); `OPENAI_TUTOR_MODEL` sets the model for tutor replies (default `gpt-4o`) and `OPENAI_HELPER_MODEL` the model for everything else: suggestions, scope check, marking, study lab, drafting (default `gpt-4o-mini`). |
+| `AI_GLOBAL_DAILY_USD` | strongly advised | The whole app's online model spend per Lagos day, in US dollars (default 100; `0` turns the ceiling off). See §8. |
 | `AI_LIMIT_SECONDARY_CHAT_USD`, `AI_LIMIT_UNIVERSITY_CHAT_USD`, `…_EXAM_USD`, `…_STUDY_USD` | no | One student's daily allowances on the operator's key. Defaults in §8. |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | no | A local model. Usually absent on a hosted server; students with their own key use that instead. |
 | `CONTENT_DB_PATH` | if not at `data/content.db` | The undergraduate content database (SQLite, read-only at run time; see SETUP.md for the bundle). Without it, undergraduate courses have no lessons. |
@@ -183,23 +183,25 @@ so a used-up tutor does not block marking, and a long study guide does not eat t
 
 | Bucket | Features | Secondary | University | Variables |
 |--------|----------|-----------|------------|-----------|
-| chat | tutor, its scope check and follow-up chips, Teach Me Back marking, sticky notes from a highlight | $0.02 | $0.03 | `AI_LIMIT_SECONDARY_CHAT_USD`, `AI_LIMIT_UNIVERSITY_CHAT_USD` |
+| chat | tutor, its scope check and follow-up chips, Teach Me Back marking, sticky notes from a highlight | $0.12 | $0.15 | `AI_LIMIT_SECONDARY_CHAT_USD`, `AI_LIMIT_UNIVERSITY_CHAT_USD` |
 | exam | WAEC/NECO theory pre-marking, the coach's written summary | $0.01 | $0.01 | `AI_LIMIT_SECONDARY_EXAM_USD`, `AI_LIMIT_UNIVERSITY_EXAM_USD` |
 | study | Study lab (explain, questions, topic guides, ask), drafting | $0.02 | $0.06 | `AI_LIMIT_SECONDARY_STUDY_USD`, `AI_LIMIT_UNIVERSITY_STUDY_USD` |
 
-What they buy at gpt-4o-mini prices ($0.15 per million input tokens, $0.60 per million output): a tutor exchange is about
-$0.001 (about 3,000 prompt tokens with the lesson text and history, 300 reply tokens, plus the scope check and the
-follow-up chips), so $0.02 is about 20 exchanges; a theory pre-marking is about $0.0005, so $0.01 is about 20; a full
-topic guide with questions is about $0.01 to $0.015, so $0.06 is four or five a day.
+What they buy. Tutor replies run on gpt-4o and everything else on gpt-4o-mini (chosen 21 December 2026 after a
+side-by-side test, `reports/Tutor model comparison.html`). Measured through the app that day, a tutor turn costs about
+$0.006: about 1,500 prompt tokens and 170 reply tokens on gpt-4o ($0.0057), plus the follow-up chips and the scope
+check on gpt-4o-mini ($0.0003). So $0.12 is about 20 turns a day and $0.15 about 25. A theory pre-marking is about
+$0.0005, so $0.01 is about 20; a full topic guide with questions is about $0.01 to $0.015, so $0.06 is four or five.
 
-At 5,000 students the most they could spend if every one used every allowance every day is about $150 a day (secondary
-chat and exam, $0.03 each). Expected use is far lower: if a third are active on a day and spend about $0.01 each,
-that is about $17 a day, roughly $500 a month. Check the real figures with `npm run ai:usage` after the first week.
+At 5,000 secondary students the most they could spend if every one used every allowance every day is about $650 a day
+($0.13 each). Expected use is far lower: a typical student asks about 10 questions on about 15 days a month, about
+$0.90 a month (₦1,300). If a third are active on a day at about $0.06 each, that is about $100 a day, roughly $3,000 a
+month. Check the real figures with `npm run ai:usage` after the first week, and set the ceiling below from them.
 
-**The global ceiling.** `AI_GLOBAL_DAILY_USD` (default $25) stops online calls for everyone until midnight Lagos time
+**The global ceiling.** `AI_GLOBAL_DAILY_USD` (default $100) stops online calls for everyone until midnight Lagos time
 once the day's estimated spend reaches it. At 80% the server logs one line per process:
 
-    [ai-usage] WARNING: online model spend today (2027-01-05, Lagos) is $20.13, 81% of AI_GLOBAL_DAILY_USD=$25.00.
+    [ai-usage] WARNING: online model spend today (2027-01-05, Lagos) is $81.40, 81% of AI_GLOBAL_DAILY_USD=$100.00.
 
 and at 100% a `[ai-usage] CEILING REACHED` line. No email is sent: route `[ai-usage]` lines to an alert in the host's
 log service. With several app servers each process re-reads the day's total every 30 seconds, so the ceiling can be

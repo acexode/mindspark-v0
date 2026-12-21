@@ -42,31 +42,31 @@ describe("limits", () => {
   const usage = (byFeature: UsageNow["byFeature"], globalToday = 0): UsageNow => ({ byFeature, globalToday });
 
   it("has defaults per level and bucket, and reads overrides from the environment", () => {
-    expect(limits.student.secondary.chat).toBe(20_000);
+    expect(limits.student.secondary.chat).toBe(120_000);
     expect(limits.student.undergraduate.study).toBe(60_000);
-    expect(limits.globalDaily).toBe(25_000_000);
+    expect(limits.globalDaily).toBe(100_000_000);
     const custom = readLimits({ AI_LIMIT_SECONDARY_CHAT_USD: "0.05", AI_GLOBAL_DAILY_USD: "0", AI_LIMIT_UNIVERSITY_CHAT_USD: "lots" });
     expect(custom.student.secondary.chat).toBe(50_000);
     expect(custom.globalDaily).toBe(0);
-    expect(custom.student.undergraduate.chat).toBe(30_000);
+    expect(custom.student.undergraduate.chat).toBe(150_000);
   });
 
   it("adds the features of one bucket together and keeps buckets apart", () => {
-    expect(decideBudget("tutor", "secondary", usage({ tutor: 15_000, "tutor-scope": 5_000 }), limits)).toEqual({ allowed: false, kind: "student", bucket: "chat" });
+    expect(decideBudget("tutor", "secondary", usage({ tutor: 100_000, "tutor-scope": 20_000 }), limits)).toEqual({ allowed: false, kind: "student", bucket: "chat" });
     // Tutor time used up: theory marking is a separate allowance.
     expect(decideBudget("theory-marking", "secondary", usage({ tutor: 30_000 }), limits)).toEqual({ allowed: true });
     expect(decideBudget("topic-guide", "undergraduate", usage({ tutor: 30_000, "study-lab": 59_000 }), limits)).toEqual({ allowed: true });
   });
 
   it("stops everyone at the global ceiling, and a ceiling of 0 means none", () => {
-    expect(decideBudget("tutor", "secondary", usage({}, 25_000_000), limits)).toMatchObject({ allowed: false, kind: "global" });
-    expect(decideBudget("tutor", "secondary", usage({}, 99_000_000), readLimits({ AI_GLOBAL_DAILY_USD: "0" }))).toEqual({ allowed: true });
+    expect(decideBudget("tutor", "secondary", usage({}, 100_000_000), limits)).toMatchObject({ allowed: false, kind: "global" });
+    expect(decideBudget("tutor", "secondary", usage({}, 999_000_000), readLimits({ AI_GLOBAL_DAILY_USD: "0" }))).toEqual({ allowed: true });
   });
 
   it("warns the operator from 80% of the ceiling", () => {
-    expect(globalAlertLevel(19_999_999, limits)).toBe("none");
-    expect(globalAlertLevel(20_000_000, limits)).toBe("alert");
-    expect(globalAlertLevel(25_000_000, limits)).toBe("cap");
+    expect(globalAlertLevel(79_999_999, limits)).toBe("none");
+    expect(globalAlertLevel(80_000_000, limits)).toBe("alert");
+    expect(globalAlertLevel(100_000_000, limits)).toBe("cap");
   });
 
   it("counts an unknown task name as tutor time", () => {

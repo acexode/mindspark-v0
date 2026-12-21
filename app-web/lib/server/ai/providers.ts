@@ -43,7 +43,27 @@ export function providerOrder(env: Record<string, string | undefined> = process.
  * The "cloud" provider is any OpenAI-compatible hosted API (Groq, Google AI Studio, OpenRouter, Cerebras, ...),
  * enabled by setting CLOUD_AI_BASE_URL, CLOUD_AI_API_KEY and CLOUD_AI_MODEL together.
  */
-export function tutorProviders(env: Record<string, string | undefined> = process.env, studentCloudKey?: string, studentCloudModel?: string): TutorProvider[] {
+/**
+ * Which OpenAI model a call gets on the operator's key. Tutor replies are what students read, so they get the stronger
+ * model (`OPENAI_TUTOR_MODEL`, default gpt-4o: in a side-by-side test gpt-4o-mini contradicted the lesson it was given).
+ * Everything else (suggestions, the scope check, marking, the study lab, drafting) is the helper model
+ * (`OPENAI_HELPER_MODEL`, default gpt-4o-mini), where the cheaper model does well.
+ */
+export type ModelTier = "reply" | "helper";
+
+export const DEFAULT_REPLY_MODEL = "gpt-4o";
+export const DEFAULT_HELPER_MODEL = "gpt-4o-mini";
+
+export function openaiModelFor(tier: ModelTier, env: Record<string, string | undefined> = process.env): string {
+  return tier === "reply" ? (env.OPENAI_TUTOR_MODEL ?? DEFAULT_REPLY_MODEL) : (env.OPENAI_HELPER_MODEL ?? DEFAULT_HELPER_MODEL);
+}
+
+export function tutorProviders(
+  env: Record<string, string | undefined> = process.env,
+  studentCloudKey?: string,
+  studentCloudModel?: string,
+  tier: ModelTier = "helper",
+): TutorProvider[] {
   const baseUrl = (env.OLLAMA_BASE_URL ?? "http://localhost:11434").replace(/\/+$/, "");
   const available: Partial<Record<ProviderName, TutorProvider>> = {
     ollama: {
@@ -71,11 +91,12 @@ export function tutorProviders(env: Record<string, string | undefined> = process
   }
 
   if (env.OPENAI_API_KEY) {
+    const openaiModel = openaiModelFor(tier, env);
     available.ai = {
       name: "ai",
-      modelId: env.OPENAI_TUTOR_MODEL ?? "gpt-4o-mini",
+      modelId: openaiModel,
       // "strict" asks OpenAI to report token usage on streamed replies too, which the usage meter needs.
-      model: createOpenAI({ apiKey: env.OPENAI_API_KEY, compatibility: "strict" })(env.OPENAI_TUTOR_MODEL ?? "gpt-4o-mini"),
+      model: createOpenAI({ apiKey: env.OPENAI_API_KEY, compatibility: "strict" })(openaiModel),
       timeoutMs: 30_000,
       billing: "operator",
     };

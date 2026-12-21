@@ -94,7 +94,7 @@ export function buildSystemPrompt(context: TutorContext): string {
     // Late in the prompt, next to the rules, so a small model still acts on it.
     context.memory ? `${context.memory}\n${MEMORY_RULE}` : "",
     context.skill?.rule ?? MODE_RULES[mode],
-    "Never invent curriculum facts; if you are unsure, say so plainly. Write maths in LaTeX between $ signs. Keep replies under 150 words.",
+    "Never invent curriculum facts; if you are unsure, say so plainly. Never claim to remember the student or an earlier session unless facts about them are given above. Write maths in LaTeX between $ signs. Keep replies under 150 words.",
   ]
     .filter(Boolean)
     .join("\n\n");

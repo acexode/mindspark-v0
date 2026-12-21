@@ -55,14 +55,14 @@ export interface AiLimits {
 }
 
 /**
- * Defaults, in dollars, at gpt-4o-mini prices ($0.15 in, $0.60 out per million tokens). A tutor exchange is about
- * $0.001 (about 3,000 prompt tokens with the lesson, 300 reply tokens, plus the scope check and follow-up chips),
- * so $0.02 is about 20 exchanges a day. See docs/hosting-checklist.md for the arithmetic at 5,000 students.
+ * Defaults, in dollars. Measured 21 December 2026 through the app: a tutor turn (gpt-4o reply, gpt-4o-mini follow-up
+ * chips and scope check) costs about $0.006, so the chat allowance is about 20 turns a day for secondary and 25 for
+ * university. Exam and study features run on gpt-4o-mini. See docs/hosting-checklist.md §8 for the arithmetic.
  */
 export const DEFAULT_LIMITS_USD = {
-  secondary: { chat: 0.02, exam: 0.01, study: 0.02 },
-  undergraduate: { chat: 0.03, exam: 0.01, study: 0.06 },
-  globalDaily: 25,
+  secondary: { chat: 0.12, exam: 0.01, study: 0.02 },
+  undergraduate: { chat: 0.15, exam: 0.01, study: 0.06 },
+  globalDaily: 100,
   alertAt: 0.8,
 } as const;
 

@@ -98,7 +98,7 @@ describe.each(STORE_MODES)("AI usage (%s store)", (mode) => {
 
   it("leaves the operator's model out once the student's allowance is used, keeping their own key unlimited", async () => {
     const profileId = newProfileId();
-    await usageRepo().add({ day: lagosDay(), profileId, feature: "tutor", calls: 40, inputTokens: 1, outputTokens: 1, costMicros: 20_000 });
+    await usageRepo().add({ day: lagosDay(), profileId, feature: "tutor", calls: 20, inputTokens: 1, outputTokens: 1, costMicros: 120_000 });
 
     const limited = await meter("tutor-scope", [provider("local", "ollama"), provider("operator")], { profileId, level: "secondary" });
     expect(limited.limited).toBe("student");

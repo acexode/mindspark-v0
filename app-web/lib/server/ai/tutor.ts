@@ -107,7 +107,7 @@ function singleChunkStream(text: string): ReadableStream<Uint8Array> {
 
 /** The tutor's providers through the usage meter: operator-paid ones are recorded, and left out once a limit is met. */
 function tutorChain(context: TutorContext): Promise<{ providers: TutorProvider[]; limited: LimitKind | null }> {
-  return meter("tutor", tutorProviders(process.env, context.studentCloudKey, context.studentCloudModel), { level: levelOf(context) });
+  return meter("tutor", tutorProviders(process.env, context.studentCloudKey, context.studentCloudModel, "reply"), { level: levelOf(context) });
 }
 
 /** The cache key for a turn whose prompt holds nothing about this student; null for every other turn. */

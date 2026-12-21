@@ -976,3 +976,9 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **An operator page.** `npm run ai:usage` is the only view; a small admin page (today, 7 days, top profiles, ceiling status) needs admin accounts first.
 - [ ] **Show the allowance before it runs out.** Students only learn of the limit when they meet it. A quiet "about 5 tutor replies left today" in the tutor once 80% is used may be kinder; decide after watching real use.
 
+### From the tutor model decision (21 December 2026)
+
+- [ ] **Check the other features on the helper model.** Only tutor replies moved to gpt-4o. Teach Me Back marking, theory pre-marking, the coach summary, sticky notes and the Study lab still run on gpt-4o-mini; give each the same side-by-side test (`reports/Tutor model comparison.html`) with real answers, and move any that get facts wrong.
+- [ ] **Repeat the model comparison when OpenAI's line-up or prices change.** Ten turns is a small sample: add questions per subject, and try newer models against gpt-4o on quality and cost before pricing is settled.
+- [ ] **Price the plans.** Pricing is still to be discussed; the research and measured costs are in `reports/Mindspark willingness to pay Nigeria.md`.
+
