@@ -7,8 +7,8 @@ const facts: SummaryFacts = {
   score: "Score: 212 of 400. Target: 230.",
   time: "Time: 118 of 120 minutes used.",
   findings: [
-    { title: "9 questions held you up", body: "Between them they took 14 minutes more than your usual pace.", action: "When a question passes 90 seconds, choose your best guess, flag it and move on.", keep: false },
-    { title: "Your second looks earned marks", body: "You changed 6 answers; 4 of those changes made them right.", action: "Keep flagging the questions you doubt.", keep: true },
+    { kind: "sinks", title: "9 questions held you up", body: "Between them they took 14 minutes more than your usual pace.", action: "When a question passes 90 seconds, choose your best guess, flag it and move on.", keep: false },
+    { kind: "changes", title: "Your second looks earned marks", body: "You changed 6 answers; 4 of those changes made them right.", action: "Keep flagging the questions you doubt.", keep: true },
   ],
   trend: [],
 };
@@ -44,8 +44,8 @@ describe("summarySchema", () => {
 describe("prompt", () => {
   it("carries only the templated findings, with no question text or answer key", () => {
     const text = factsText(facts);
-    expect(text).toContain("A habit to fix: 9 questions held you up.");
-    expect(text).toContain("A habit to keep: Your second looks earned marks.");
+    expect(text).toContain("A habit to fix (staying too long on a few questions): 9 questions held you up.");
+    expect(text).toContain("A habit to keep (changing answers): Your second looks earned marks.");
     expect(summaryPrompt(facts)).not.toMatch(/correctOptionId|option [a-d]\b/i);
   });
 });

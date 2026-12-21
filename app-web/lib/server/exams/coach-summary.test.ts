@@ -12,7 +12,7 @@ const facts: SummaryFacts = {
   headline: "Your quickest win is moving on from questions that hold you up: about 9.5 marks on this paper.",
   score: "Score: 212 of 400. Aim: Target 230.",
   time: "Time: 118 of 120 minutes used.",
-  findings: [{ title: "9 questions held you up", body: "Between them they took 14 minutes more than your usual pace.", action: "Flag it and move on.", keep: false }],
+  findings: [{ kind: "sinks", title: "9 questions held you up", body: "Between them they took 14 minutes more than your usual pace.", action: "Flag it and move on.", keep: false }],
   trend: [],
 };
 const tail = " Next time, when a question has taken twice your usual time, choose your best guess, flag it and come back at the end if time allows.";

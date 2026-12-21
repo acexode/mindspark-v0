@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { FindingKind } from "./types";
 
 /**
  * The optional AI-written coach summary: one short paragraph from the findings the code already worked out. The
@@ -9,6 +10,17 @@ import { z } from "zod";
 /** Stored with each summary; a summary written by an older prompt is written again. */
 export const COACH_SUMMARY_VERSION = "coach-summary-v1";
 
+/** What each kind of finding is about, in words the model can reuse, so it does not call a slow habit "rushing". */
+const HABIT: Record<FindingKind, string> = {
+  rushed: "answering too fast",
+  changes: "changing answers",
+  fatigue: "losing accuracy late in the paper",
+  sinks: "staying too long on a few questions",
+  "skipped-strengths": "leaving blanks in strong topics",
+  blanks: "leaving questions blank",
+  avoidable: "slips in topics the student knows well",
+};
+
 export interface SummaryFacts {
   /** "UTME mock", "WAEC Physics objective paper". */
   paper: string;
@@ -18,7 +30,7 @@ export interface SummaryFacts {
   score: string;
   /** "Time: 104 of 120 minutes used." or null for an untimed paper. */
   time: string | null;
-  findings: ReadonlyArray<{ title: string; body: string; action: string; keep: boolean }>;
+  findings: ReadonlyArray<{ kind: FindingKind; title: string; body: string; action: string; keep: boolean }>;
   /** The trend reading's sentences, when there are at least two papers. */
   trend: readonly string[];
 }
@@ -52,7 +64,7 @@ export function factsText(f: SummaryFacts): string {
     f.score,
     f.time ?? "This paper has no timing.",
     `Coach's headline: ${f.headline}`,
-    ...f.findings.map((x) => `- A habit to ${x.keep ? "keep" : "fix"}: ${x.title}. ${x.body} Suggested action: ${x.action}`),
+    ...f.findings.map((x) => `- A habit to ${x.keep ? "keep" : "fix"} (${HABIT[x.kind]}): ${x.title}. ${x.body} Suggested action: ${x.action}`),
     ...(f.trend.length > 0 ? [`Compared with earlier papers: ${f.trend.join(" ")}`] : []),
   ].join("\n");
 }
@@ -80,8 +92,9 @@ export function summarySchema(facts: SummaryFacts) {
 export function summarySystem(): string {
   return [
     "You are an exam coach for a Nigerian secondary school student preparing for the UTME or WAEC/NECO.",
-    "Write one short paragraph (3 to 4 sentences, under 90 words) that tells the student, in plain warm English, what their last paper says about how they sat it and the one or two things to do next time.",
-    "Use only the findings given. Do not add advice, topics or causes that are not in them. Do not mention questions, subjects or topics that are not named in them.",
+    "Write one short paragraph (3 to 4 sentences, under 90 words) that tells the student, in plain warm English, what this paper says about how they sat it and what to do differently in the next one.",
+    "The score and target are already shown beside your paragraph: do not repeat them. Open with the habit that cost the most, in the student's terms (not 'Your last paper shows'). Then, if it matters, the second one. If there is a habit to keep or the comparison with earlier papers shows progress, say so in one short clause. End with one concrete thing to do in the next paper.",
+    "Use only the findings given, and name each habit as its label in brackets says. Do not add advice, topics or causes that are not in them. Never say one finding caused or led to another, or to the score: words like 'leading to', 'causing' and 'which caused' are not allowed. Do not mention questions, subjects or topics that are not named in them.",
     "Every number you write must appear in the findings exactly as given. Do not add, subtract, round or combine numbers. If in doubt, leave the number out.",
     "Speak to the student as 'you'. No exclamation marks, no emoji, no hype words like 'amazing' or 'great job', no headings or lists.",
     'Reply as JSON: {"summary": "<the paragraph>"}.',

@@ -15,7 +15,7 @@ export function summaryFacts(view: CoachView, paper: string, trend: TrendReading
     headline: view.headline.line,
     score: `Score: ${formatMarks(score.value)} of ${score.max}.${score.target === null ? "" : ` Aim: ${score.targetShort}.`}`,
     time: analysis.hasEvents ? `Time: ${mins(analysis.secondsUsed)} of ${mins(analysis.secondsAllowed)} minutes used.` : null,
-    findings: view.findings.map((f) => ({ title: f.copy.title, body: f.copy.body, action: f.copy.action, keep: f.tone === "keep" })),
+    findings: view.findings.map((f) => ({ kind: f.kind, title: f.copy.title, body: f.copy.body, action: f.copy.action, keep: f.tone === "keep" })),
     trend: trend?.enough ? trend.lines : [],
   };
 }
@@ -34,7 +34,7 @@ export async function writeCoachSummary(facts: SummaryFacts, providers?: Structu
     prompt: summaryPrompt(facts),
     order: "online-first",
     maxTokens: 400,
-    temperature: 0.3,
+    temperature: 0.2,
     providers,
   });
   if (!result.ok) return null;

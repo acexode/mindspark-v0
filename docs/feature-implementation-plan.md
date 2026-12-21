@@ -913,12 +913,18 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 ### From round 3 (exam coach, Teach Me Back, Skills; merged 21 December 2026)
 
-- [ ] **Planner suggests the timed drill.** The UTME and WAEC/NECO study plans (`lib/domain/utme/plan.ts`) don't yet offer the coach's 10-question timed drill when the latest mock shows pacing trouble.
-- [ ] **Coach trend across mocks.** The coach reads one paper at a time. Add a "since your last three mocks" view: time per question, slips and blanks over time (3.5).
-- [ ] **AI summary for the coach.** An optional one-paragraph summary written by the online model from the findings, labelled AI-written; the template wording stays the default (3.5).
+- [x] **Planner suggests the timed drill.** The UTME and WAEC/NECO study plans (`lib/domain/utme/plan.ts`) don't yet offer the coach's 10-question timed drill when the latest mock shows pacing trouble. *Done in `round4/coach`: `lib/domain/exam-analytics/pacing.ts`; the UTME daily plan carries it as one item (its minutes come out of the day); WAEC/NECO has no daily plan, so it shows on the hub and the subject page.*
+- [x] **Coach trend across mocks.** The coach reads one paper at a time. Add a "since your last three mocks" view: time per question, slips and blanks over time (3.5). *Done in `round4/coach`: "Since your last mocks" on the Coach tab, last five comparable papers (`trend.ts`).*
+- [x] **AI summary for the coach.** An optional one-paragraph summary written by the online model from the findings, labelled AI-written; the template wording stays the default (3.5). *Done in `round4/coach`: `summary.ts`, `lib/server/exams/coach-summary.ts`; numbers checked against the findings, stored on the session with a prompt version.*
 - [ ] **Teach Me Back key points beyond the six pilots.** Only six SS Mathematics lessons have `teachBack` key points. Bulk authoring goes to Sonnet subagents, subject by subject, then a person spot-checks the common errors (a valid method must never be flagged as a mistake).
 - [ ] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built.
 - [ ] **Teach Me Back end-to-end test.** A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
 - [ ] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4).
 - [ ] **Slow sign-in test.** One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
-- [ ] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched.
+- [x] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched. *Done in `round4/coach`: `use-exam-recording.ts` (232 lines now).*
+
+### From round 4: exam coach (`round4/coach`)
+
+- [ ] **The planner does not know a drill was done.** The suggested timed drill stays in the plan until the next timed paper (which re-reads the pacing) or for 14 days. Drills are graded as ordinary practice and leave no record of their own; record a finished drill (date, subject, pace) and drop the suggestion for that day once it is done.
+- [ ] **Trend on the UTME and WAEC/NECO home pages.** §3.5 puts a small trend on the hubs once three coached mocks exist; for now it is only on the Coach tab.
+- [ ] **Saving a summary moves an old paper to the front of the store.** `saveMock` makes the saved session the newest, and only 20 are kept; writing an AI summary onto an old paper could push out a newer one. Give the repo an "update in place" or keep by `submittedAt`.

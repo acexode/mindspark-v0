@@ -35,7 +35,20 @@ function session(id: string, day: number, build: (t: ReturnType<typeof trail>) =
 const slow = (t: ReturnType<typeof trail>) => t.run("phy", 1, 20, 40).visit(qid("phy", 21), 240, ["a"]).visit(qid("phy", 22), 250, ["b"]).visit(qid("phy", 23), 260, ["a"]);
 const steady = (t: ReturnType<typeof trail>) => t.run("phy", 1, 30, 55);
 
-const viewOf = (s: Session) => ({ analysis: analyseSession({ ...(s as never), sections: [{ subjectId: "phy", name: "Physics", questionIds: s.sections[0].questionIds, weight: 1 }], questions: Object.fromEntries(s.sections[0].questionIds.map((q) => [q, { subtopicId: "t", correctOptionId: "a" }])) }) }) as unknown as CoachView;
+function viewOf(s: Session): CoachView {
+  const ids = s.sections[0].questionIds;
+  const analysis = analyseSession({
+    startedAt: s.startedAt,
+    deadline: s.deadline,
+    submittedAt: s.submittedAt!,
+    sections: [{ subjectId: "phy", name: "Physics", questionIds: ids, weight: 1 }],
+    questions: Object.fromEntries(ids.map((q) => [q, { subtopicId: "t", correctOptionId: "a" }])),
+    answers: s.answers,
+    marks: s.marks!,
+    events: s.events,
+  });
+  return { analysis } as CoachView;
+}
 const src = { today: "2026-12-10", view: viewOf, label: () => "Your last mock", examPace: () => 40 };
 
 describe("latestPacingDrill", () => {
