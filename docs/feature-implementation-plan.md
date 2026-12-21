@@ -1009,3 +1009,14 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Rounding versus truncation.** CGPA is rounded to two places before the class is decided; some schools cut it off. A per-scale `rounding` field would settle a CGPA right on a class line.
 - [ ] **Theory paper marks as marks.** Grade targets speak of a share of the theory marks, not "X marks", because exam.json does not hold each theory paper's total.
 - [ ] **Learning memory in the export file** was missing from `.mindspark` files (the profile schema dropped it); version 2 now carries it. Check an older hub's files if any were made before this.
+
+### From round 7: lab (`round7/lab`)
+
+- [ ] **More experiments on the three engines.** One each so far: simple pendulum, Ohm's law, acid–base titration. Next with no new code: resistors in series and in parallel (`arrangement` is already in the dc-circuit setup), a pendulum against a different `oscillations` count, titrations with other ratios (Na₂CO₃ against HCl, 1 : 2).
+- [ ] **More engines** from plan 4.4: lens and mirror (focal length from $1/u + 1/v$), metre bridge, moments, Hooke's law, heat capacity, rates of reaction, qualitative analysis. Each is a model in `lib/domain/simulations/<engine>/`, an `ENGINE_SPECS` entry and a bench component.
+- [ ] **University labs.** The schema takes `ug.` ids, but no undergraduate experiment is written and the Practicals section shows only on secondary subject pages that have labs.
+- [ ] **The bench's unknowns are in the browser.** The client gets the attempt's seed and runs the model, so the resistor's value and the acid's concentration can be found in the page's code by a determined student. Marks are still made on the server; if this matters, move the readings (meters, burette, stopwatch) behind a server action per reading.
+- [ ] **Export version 3.** `StudentProfile.labs` is in the export (version 3, identity step from 2). The misconceptions work in round 7 may also bump to 3: at merge keep one version 3 step that carries both, or make labs version 4.
+- [ ] **Check AI marking of lab answers on real answers.** `lab-marking` goes through the helper model in the exam bucket, pre-ticking only; tested with fake providers, plus a few real calls on the reference answers.
+- [ ] **"Try this experiment" in the quiz review and UTME/SSCE practice.** Only the practice question card shows it (`AnswerResult.experiment`); the quiz review and exam practice feedback do not. `practiceMatch` finds 26 titration, 2 pendulum and 2 Ohm's law WAEC/NECO questions today.
+- [ ] **Teachers.** Lab results per class (plan §8) once teacher accounts exist; attempts are on the profile (`labs.attempts`, newest 60).
