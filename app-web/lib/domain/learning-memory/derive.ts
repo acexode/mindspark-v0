@@ -86,7 +86,7 @@ function deriveStruggles(answers: readonly AnswerEvent[], mastery: MasteryMap, s
 
   return found
     .sort((a, b) => b.last.localeCompare(a.last))
-    .map(({ last: _last, ...struggle }) => struggle);
+    .map((s) => ({ subtopicId: s.subtopicId, name: s.name, since: s.since, reason: s.reason }));
 }
 
 function deriveMisconceptions(events: readonly EvidenceEvent[], catalogue: MemoryCatalogue): MisconceptionFact[] {

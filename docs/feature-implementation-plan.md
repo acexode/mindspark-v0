@@ -917,8 +917,16 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Coach trend across mocks.** The coach reads one paper at a time. Add a "since your last three mocks" view: time per question, slips and blanks over time (3.5).
 - [ ] **AI summary for the coach.** An optional one-paragraph summary written by the online model from the findings, labelled AI-written; the template wording stays the default (3.5).
 - [ ] **Teach Me Back key points beyond the six pilots.** Only six SS Mathematics lessons have `teachBack` key points. Bulk authoring goes to Sonnet subagents, subject by subject, then a person spot-checks the common errors (a valid method must never be flagged as a mistake).
-- [ ] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built.
+- [x] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built. Done in `round4/memory`: missed key points are a "Still to explain" fact in memory and in the tutor's summary; `/report` shows lessons explained, badges and the best three in student and parent wording.
 - [ ] **Teach Me Back end-to-end test.** A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
 - [ ] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4).
 - [ ] **Slow sign-in test.** One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
 - [ ] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched.
+
+### From round 4: learning memory (`round4/memory`)
+
+- [ ] **The tutor proposes a preference.** Plan 3.4's "You seem to like examples first. Remember that?" was left out: preferences are set only by the student on `/profile/memory`. If added, the suggestion must come from code reading tutor events, never from a model reply.
+- [ ] **Memory reads the misconception check's statuses.** 3.2's suspected/confirmed/resolved state machine is not built yet, so memory remembers a mistake pattern after it shows up on two different questions in 30 days (straight from the evidence log). It already honours `misconception` events, so once 3.2 writes them nothing else needs to change. The report's "Patterns we're working on" line waits for 3.2.
+- [ ] **Welcome-back question for university courses.** The card only offers a question when the subtopic has a published multiple-choice or true/false bank question; most undergraduate units have none, so the card shows without one.
+- [ ] **Learning memory end-to-end test.** A Playwright journey: seed evidence, see the Home card, remove a fact, forget everything. It was checked by hand-run scripts this round.
+- [ ] **Memory read cost.** Home, Profile and every tutor turn read up to 180 days of the evidence log. Fine at today's sizes; cache per request or keep a small derived summary if a busy student's log makes these pages slow.
