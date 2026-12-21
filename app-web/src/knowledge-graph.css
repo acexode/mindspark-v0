@@ -18,6 +18,7 @@
 
 /* ------------------------------------------------------------------ frame */
 .kg { display: grid; gap: 16px; }
+.kg > * { min-width: 0; }
 .kg-bar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .kg-title { font: 600 var(--fs-xl)/1.2 var(--font-ui); letter-spacing: -0.01em; margin: 0 0 4px; }
 .kg-sub { margin: 0; color: var(--text-2); font-size: var(--fs-sm); max-width: 64ch; }
@@ -176,7 +177,9 @@
   .kg-panel { position: static; }
 }
 @media (max-width: 760px) {
-  .kg-mini ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* One scrolling strip of topics, so the map is not pushed below the fold. */
+  .kg-mini ol { display: flex; overflow-x: auto; padding: 2px 2px 6px; scroll-snap-type: x proximity; }
+  .kg-mini li { flex: 0 0 140px; scroll-snap-align: start; }
   .kg-list__group { padding: 12px 14px; }
 }
 

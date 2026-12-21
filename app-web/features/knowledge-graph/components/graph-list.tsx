@@ -48,7 +48,7 @@ export function GraphList({
                         {courseOrder ? "After " : "Needs "}
                         {item.needs.map((n, i) => (
                           <span key={n.id} className={n.laterInSchool ? "is-later" : undefined}>
-                            {i > 0 ? (i === item.needs.length - 1 ? " and " : ", ") : ""}
+                            {i > 0 ? " · " : ""}
                             {n.label}
                             {n.laterInSchool ? " (later in school)" : ""}
                           </span>
