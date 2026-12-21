@@ -1,6 +1,8 @@
 import "server-only";
 import { resolveCloudModel } from "@/lib/server/ai/cloud-models";
 import { tutorProviders, type TutorProvider } from "@/lib/server/ai/providers";
+import { meter } from "@/lib/server/ai/usage/meter";
+import type { AiFeature, LimitKind } from "@/lib/domain/ai-usage/limits";
 import { currentSessionId, readProfile } from "@/lib/server/profile/store";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 
@@ -27,18 +29,21 @@ export async function textMayLeaveThisLaptop(): Promise<boolean> {
   return tutorProviders(process.env, key).some((provider) => provider.name !== "ollama");
 }
 
-/** The models to try for this student, in the tutor's order, so a laptop with no internet falls back to Ollama. */
-export async function providersForStudent(): Promise<{ providers: TutorProvider[] }> {
+/**
+ * The models to try for this student, in the tutor's order, so a laptop with no internet falls back to Ollama.
+ * Through the usage meter: `limited` is set when today's Study lab allowance left the operator's model out.
+ */
+export async function providersForStudent(feature: AiFeature = "study-lab"): Promise<{ providers: TutorProvider[]; limited: LimitKind | null }> {
   const key = (await getTutorKey()) ?? undefined;
   const model = key ? await resolveCloudModel(key) : undefined;
-  return { providers: tutorProviders(process.env, key, model) };
+  return meter(feature, tutorProviders(process.env, key, model), { level: "undergraduate" });
 }
 
 /** Topic guides are written from the model's own knowledge, so the better online model goes first and the local one is the fallback. */
-export async function providersOnlineFirst(): Promise<{ providers: TutorProvider[]; online: boolean }> {
-  const { providers } = await providersForStudent();
+export async function providersOnlineFirst(feature: AiFeature = "study-lab"): Promise<{ providers: TutorProvider[]; online: boolean; limited: LimitKind | null }> {
+  const { providers, limited } = await providersForStudent(feature);
   const online = providers.filter((p) => p.name !== "ollama");
-  return { providers: [...online, ...providers.filter((p) => p.name === "ollama")], online: online.length > 0 };
+  return { providers: [...online, ...providers.filter((p) => p.name === "ollama")], online: online.length > 0, limited };
 }
 
 /** Who a topic guide is for, from the profile, e.g. "Year2, MBBS". Never taken from the browser. */

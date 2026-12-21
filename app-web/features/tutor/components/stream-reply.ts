@@ -1,5 +1,6 @@
 import type { TutorRequest } from "@/features/tutor/server/request";
 import type { SkillOfflineState } from "@/lib/domain/skills/dialogue";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 
 export type TutorSource = "ollama" | "cloud" | "ai" | "fallback" | "scope";
 
@@ -7,10 +8,13 @@ export interface StreamResult {
   source: TutorSource;
   /** Set when a dialogue skill ran without a model ("plan" or "needs-model"). */
   skillState?: SkillOfflineState;
+  /** The reply fell back because today's allowance (or the app's daily ceiling) was used up. */
+  limited?: LimitKind;
 }
 
 const OFFLINE_TEXT = "I can't reach the tutor right now. Check your connection and try again.";
 const SKILL_STATES: readonly string[] = ["plan", "needs-model"];
+const LIMIT_KINDS: readonly string[] = ["student", "global"];
 
 /**
  * Posts to the streaming route and reports the growing reply through `onText`.
@@ -33,6 +37,8 @@ export async function streamReply(
     const source = (response.headers.get("x-tutor-source") as TutorSource | null) ?? "fallback";
     const state = response.headers.get("x-skill-state");
     const skillState = state && SKILL_STATES.includes(state) ? (state as SkillOfflineState) : undefined;
+    const limit = response.headers.get("x-tutor-limit");
+    const limited = limit && LIMIT_KINDS.includes(limit) ? (limit as LimitKind) : undefined;
     const note = response.headers.get("x-tutor-note");
     if (note && onNote) onNote(decodeURIComponent(note));
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -43,7 +49,7 @@ export async function streamReply(
       text += value;
       onText(text);
     }
-    return { source, skillState };
+    return { source, skillState, limited };
   } catch {
     onText(OFFLINE_TEXT);
     return { source: "fallback" };

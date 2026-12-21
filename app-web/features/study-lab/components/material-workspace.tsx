@@ -6,6 +6,7 @@ import { BookOpenText, ChatsCircle, ListChecks, Sparkle, Stop, Warning } from "@
 import type { ChatMessage } from "@/lib/domain/materials/chat";
 import type { PublicMaterialQuestion } from "@/lib/domain/materials/questions";
 import type { MaterialTask } from "@/lib/server/ai/materials";
+import { LimitNotice } from "@/components/ui/limit-notice";
 import { ExplanationView } from "./explanation-view";
 import { MaterialChat } from "./material-chat";
 import { MaterialQuestions } from "./material-questions";
@@ -111,6 +112,7 @@ export function MaterialWorkspace({ materialId, isTopic, guide, explanation, que
           {note}
         </p>
       ))}
+      {state.limited && <LimitNotice kind={state.limited} surface="study-lab" />}
       {state.error && (
         <p className="banner banner--error" role="alert">
           {state.error}

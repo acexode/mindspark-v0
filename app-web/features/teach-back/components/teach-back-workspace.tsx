@@ -4,7 +4,9 @@ import { useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { ArrowCounterClockwise, Sparkle } from "@phosphor-icons/react";
+import { LimitNotice } from "@/components/ui/limit-notice";
 import { MathText } from "@/components/ui/math-text";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import type { TeachBackView } from "@/lib/domain/teach-back/view";
 import { answerTeachBackFollowUp, submitTeachBack } from "../server/actions";
 import { BadgeMoment, CoveragePanel } from "./coverage-panel";
@@ -70,6 +72,8 @@ export function TeachBackWorkspace({ subtopicId, subtopicName, prompt, pointCoun
   const [rereading, setRereading] = useState(Boolean(last));
   const [draft, setDraft] = useState<{ answer: string; followUp?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Set when the last marking fell back to the quick check because today's tutor time was used up. */
+  const [limited, setLimited] = useState<LimitKind | null>(null);
   const [pending, startTransition] = useTransition();
 
   const send = (text: string, step: "first" | "follow-up") => {
@@ -83,6 +87,7 @@ export function TeachBackWorkspace({ subtopicId, subtopicName, prompt, pointCoun
         return;
       }
       if (step === "first") setFirst(result.view);
+      setLimited(result.limited ?? null);
       setView(result.view);
       setDraft(null);
     });
@@ -93,6 +98,7 @@ export function TeachBackWorkspace({ subtopicId, subtopicName, prompt, pointCoun
     setFirst(null);
     setRereading(false);
     setError(null);
+    setLimited(null);
   };
 
   const followUp = view?.followUp;
@@ -143,6 +149,7 @@ export function TeachBackWorkspace({ subtopicId, subtopicName, prompt, pointCoun
               <Feedback view={(first ?? view)!} opening={openingFor((first ?? view)!, false)} />
             </TutorSays>
           )}
+          {limited && !followUpDone && <LimitNotice kind={limited} surface="teach-back" />}
 
           {followUp && (
             <TutorSays label="One more question">
@@ -177,6 +184,7 @@ export function TeachBackWorkspace({ subtopicId, subtopicName, prompt, pointCoun
               <Feedback view={view} opening={openingFor(view, true)} since={first} />
             </TutorSays>
           )}
+          {limited && followUpDone && <LimitNotice kind={limited} surface="teach-back" />}
 
           {view?.badge.isNew && <BadgeMoment subtopicName={subtopicName} />}
         </div>

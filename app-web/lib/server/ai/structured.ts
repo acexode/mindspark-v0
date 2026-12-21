@@ -5,7 +5,9 @@ import { buildStructuredPrompt, describeIssues, extractJson, retryMessage, type 
 import { failureNote } from "@/lib/domain/tutor/provider-errors";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { resolveCloudModel } from "./cloud-models";
+import { asFeature, type AiFeature, type LimitKind } from "@/lib/domain/ai-usage/limits";
 import { tutorProviders, type ProviderName, type TutorProvider } from "./providers";
+import { meter, type Metered } from "./usage/meter";
 
 /**
  * "Ask a model, get validated JSON back, fall back cleanly." One helper for every feature that needs a structured
@@ -40,17 +42,19 @@ export interface StructuredTask<T> {
   signal?: AbortSignal;
 }
 
-export type StructuredResult<T> = { ok: true; value: T; source: ProviderName } | { ok: false; reason: string };
+/** `limited` is set when the operator's online model was left out because today's allowance or ceiling was used up. */
+export type StructuredResult<T> = { ok: true; value: T; source: ProviderName } | { ok: false; reason: string; limited?: LimitKind };
 
 const NO_MODEL = "No model is available. Start Ollama on this laptop, or save an online key in your profile.";
 const NO_VISION = "This needs an online model. Save an online key in your profile to use it.";
 const ALL_FAILED = "No model could finish this just now. Please try again in a moment.";
+const LIMITED = "Today's online model time is used up. It comes back tomorrow.";
 
-/** The current student's providers, as the tutor resolves them. */
-async function studentProviders(): Promise<TutorProvider[]> {
+/** The current student's providers, as the tutor resolves them, through the usage meter (the task name is the feature). */
+async function studentProviders(feature: AiFeature): Promise<Metered> {
   const key = (await getTutorKey()) ?? undefined;
   const model = key ? await resolveCloudModel(key) : undefined;
-  return tutorProviders(process.env, key, model);
+  return meter(feature, tutorProviders(process.env, key, model));
 }
 
 export function orderProviders(all: readonly TutorProvider[], order: StructuredTask<unknown>["order"], needsVision = false): TutorProvider[] {
@@ -70,10 +74,13 @@ function check<T>(schema: StructuredTask<T>["schema"], reply: string): Attempt<T
 }
 
 export async function runStructuredTask<T>(spec: StructuredTask<T>): Promise<StructuredResult<T>> {
-  const all = spec.providers ? [...spec.providers] : await studentProviders();
+  const { providers: all, limited } = spec.providers ? { providers: [...spec.providers], limited: null } : await studentProviders(asFeature(spec.task));
   const failed = spec.failed ?? new Set<ProviderName>();
   const candidates = orderProviders(all, spec.order, spec.needsVision).filter((p) => !failed.has(p.name));
-  if (candidates.length === 0) return { ok: false, reason: spec.needsVision ? NO_VISION : NO_MODEL };
+  if (candidates.length === 0) {
+    if (limited) return { ok: false, reason: LIMITED, limited };
+    return { ok: false, reason: spec.needsVision ? NO_VISION : NO_MODEL };
+  }
 
   const { system, prompt } = buildStructuredPrompt(spec.system, spec.prompt, spec.data);
   const log = (text: string) => console.warn(`[structured:${spec.task}] ${text}`);
@@ -105,5 +112,5 @@ export async function runStructuredTask<T>(spec: StructuredTask<T>): Promise<Str
       log(failureNote(provider.name, error, provider.modelId));
     }
   }
-  return { ok: false, reason: ALL_FAILED };
+  return limited ? { ok: false, reason: LIMITED, limited } : { ok: false, reason: ALL_FAILED };
 }

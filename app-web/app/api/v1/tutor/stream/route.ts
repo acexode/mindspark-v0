@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid tutor request" }, { status: 400 });
 
   const context = await buildTutorContext(parsed.data);
-  const { source, promptVersion, stream, note, skillState } = await streamTutorTurn(context);
+  const { source, promptVersion, stream, note, skillState, limited } = await streamTutorTurn(context);
   await recordTutorTurn(context, source);
   return new Response(stream, {
     headers: {
@@ -20,6 +20,7 @@ export async function POST(request: NextRequest) {
       "x-tutor-source": source,
       "x-tutor-prompt-version": promptVersion,
       ...(skillState ? { "x-skill-state": skillState } : {}),
+      ...(limited ? { "x-tutor-limit": limited } : {}),
       ...(note ? { "x-tutor-note": encodeURIComponent(note) } : {}),
     },
   });

@@ -2,6 +2,7 @@
 
 import { combinedAnswer, coverage, followUpQuestion, keepBest, MAX_ANSWER_CHARS, MIN_WORDS, pickFollowUp } from "@/lib/domain/teach-back/result";
 import { wordCount } from "@/lib/domain/teach-back/text";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import type { TeachBackAttempt } from "@/lib/domain/teach-back/types";
 import type { TeachBackView } from "@/lib/domain/teach-back/view";
 import { currentSessionId, readProfileOrDefault } from "@/lib/server/profile/store";
@@ -10,7 +11,8 @@ import { teachBackContext } from "@/lib/server/teach-back/context";
 import { markExplanation } from "@/lib/server/teach-back/mark";
 import { recordTeachBack } from "@/lib/server/teach-back/record";
 
-export type TeachBackActionResult = { ok: true; view: TeachBackView } | { ok: false; message: string };
+/** `limited`: today's tutor time was used up, so the quick check marked this one (said once, on this result). */
+export type TeachBackActionResult = { ok: true; view: TeachBackView; limited?: LimitKind } | { ok: false; message: string };
 
 /** Follow-up answers can be short: one good sentence is enough. */
 const MIN_FOLLOW_UP_WORDS = 3;
@@ -53,7 +55,7 @@ export async function submitTeachBack(subtopicId: string, answer: string): Promi
     savedAt: now.toISOString(),
     deadline: NEVER,
   };
-  return { ok: true, view: await recordTeachBack(ctx.spec, attempt, now) };
+  return { ok: true, view: await recordTeachBack(ctx.spec, attempt, now), limited: marked.limited };
 }
 
 /** Marks the answer to the follow-up together with the first explanation; the result can only improve. */
@@ -79,5 +81,5 @@ export async function answerTeachBackFollowUp(subtopicId: string, answer: string
     coverage: coverage(marking.points),
     savedAt: now.toISOString(),
   };
-  return { ok: true, view: await recordTeachBack(ctx.spec, attempt, now) };
+  return { ok: true, view: await recordTeachBack(ctx.spec, attempt, now), limited: marked.limited };
 }

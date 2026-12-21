@@ -7,6 +7,7 @@ import { parseQuestionBatch, toPublicMaterialQuestion, type MaterialQuestion, ty
 import { planSections } from "@/lib/domain/materials/sections";
 import { writeGuide } from "./topic-guide";
 import { failureNote } from "@/lib/domain/tutor/provider-errors";
+import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import type { ProviderName, TutorProvider } from "./providers";
 
 /** "topic" writes a study guide from the material's saved topic first, then questions from that guide. */
@@ -25,6 +26,8 @@ export type MaterialEvent =
   | { type: "note"; text: string }
   /** Good news worth showing whatever happens next, e.g. that a guide was built from course content. */
   | { type: "info"; text: string }
+  /** Today's allowance left the online model out; said once, kindly, instead of an error. */
+  | { type: "limit"; kind: LimitKind }
   | { type: "done"; source: ProviderName | null }
   | { type: "error"; message: string };
 

@@ -4,6 +4,8 @@ import { buildDraftingSystemPrompt, extractScript, repairPrompt, type ScriptFail
 import { roomPlanScript, traverseScript } from "@/lib/domain/drafting/templates";
 import type { DraftingRequest } from "@/lib/domain/drafting/request";
 import { tutorProviders } from "@/lib/server/ai/providers";
+import { meter } from "@/lib/server/ai/usage/meter";
+import { limitLine } from "@/lib/domain/ai-usage/wording";
 import { runDraftingScript, type DraftingResult, type DraftingSuccess } from "./python";
 
 const MAX_ATTEMPTS = 3;
@@ -24,9 +26,9 @@ function asOutcome(script: string, result: DraftingResult, source: string, attem
 
 /** Asks each provider in turn, feeding script errors back so the model can correct itself. */
 async function describeDrawing(request: Extract<DraftingRequest, { kind: "describe" }>): Promise<DraftingOutcome> {
-  const providers = tutorProviders();
+  const { providers, limited } = await meter("drafting", tutorProviders(), { level: "undergraduate" });
   const system = buildDraftingSystemPrompt(request);
-  let lastError = "no model is available; start Ollama or set OPENAI_API_KEY";
+  let lastError = limited ? limitLine(limited, "drafting") : "no model is available; start Ollama or set OPENAI_API_KEY";
 
   for (const provider of providers) {
     const messages: CoreMessage[] = [{ role: "user", content: request.prompt }];

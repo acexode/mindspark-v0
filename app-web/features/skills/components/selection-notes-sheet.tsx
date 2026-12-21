@@ -7,6 +7,7 @@ import { CloudSlash, Key, Note, X } from "@phosphor-icons/react";
 import { CardGrid } from "@/features/skills/renderers/card-grid";
 import { SelectionQuote } from "@/features/skills/renderers/dialogue";
 import type { SelectionInput } from "@/lib/domain/skills/selection";
+import { limitMessage } from "@/lib/domain/ai-usage/wording";
 import { makeSelectionNotes, type SelectionNotesResult } from "../server/selection-actions";
 
 /** Sticky notes from a highlighted passage, in a sheet over the lesson. */
@@ -95,20 +96,23 @@ function NotesLoading() {
 
 function NotesUnavailable({ result, lessonNotesHref }: { result: Exclude<SelectionNotesResult, { status: "ready" }>; lessonNotesHref?: string }) {
   const noModel = result.status === "unavailable" && result.reason === "no-model";
+  const limit = result.status === "unavailable" && result.reason === "limited" ? limitMessage(result.kind, "notes") : null;
   return (
     <div className="dlg-offline is-sheet">
       <span className="dlg-offline__art" aria-hidden>
         <CloudSlash size={26} weight="duotone" />
       </span>
       <div className="dlg-offline__body">
-        <p className="dlg-offline__title">{noModel ? "Notes from a highlight need the tutor's model" : "These notes didn't hold up"}</p>
+        <p className="dlg-offline__title">{limit ? limit.title : noModel ? "Notes from a highlight need the tutor's model" : "These notes didn't hold up"}</p>
         <p className="dlg-offline__text">
-          {noModel
+          {limit
+            ? limit.body
+            : noModel
             ? "No model is reachable right now: the local tutor isn't running on this laptop and no online key is saved."
             : result.status === "invalid"
               ? "That highlight couldn't be matched to this lesson. Try highlighting a sentence or two of the lesson text."
               : "The notes written for this passage didn't match what the lesson says, so they aren't shown. Try a slightly longer highlight."}
-          {lessonNotesHref ? " This lesson's own sticky notes work offline." : ""}
+          {lessonNotesHref && !limit ? " This lesson's own sticky notes work offline." : ""}
         </p>
         <div className="dlg-offline__actions">
           {lessonNotesHref && (
