@@ -21,6 +21,11 @@ export async function saveAttempt(profileId: string, attempt: TeachBackAttempt):
   await store.saveMock(profileId, attempt);
 }
 
+/** Every kept attempt, newest saved first (for the student's own export). */
+export async function listAttempts(profileId: string): Promise<TeachBackAttempt[]> {
+  return store.listMocks(profileId);
+}
+
 export async function clearAttemptsFor(profileId: string): Promise<void> {
   await store.clearMocksFor(profileId);
 }

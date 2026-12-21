@@ -37,6 +37,11 @@ const tutorEvent = z.object({ k: z.literal("tutor"), at, sub: id.optional(), mod
 const teachbackEvent = z.object({ k: z.literal("teachback"), at, sub: id, score: z.number(), missing: z.array(z.string()) });
 const misconceptionEvent = z.object({ k: z.literal("misconception"), at, id, status: z.enum(["suspected", "confirmed", "resolved"]) });
 const examEvent = z.object({ k: z.literal("exam"), at, session: id, kind: z.string().min(1).max(40) });
+/**
+ * Progress brought in from a `.mindspark` file (another device). Provenance only: it counts nothing itself, but it
+ * dates the moment everything before it arrived, and how much came, so a teacher or parent can see it.
+ */
+const importEvent = z.object({ k: z.literal("import"), at, from: at, events: count, answers: count });
 
 /**
  * What compaction leaves behind for events older than its cut-off: exact counts, per subtopic (or with no `sub`
@@ -62,6 +67,7 @@ export const evidenceEventSchema = z.discriminatedUnion("k", [
   teachbackEvent,
   misconceptionEvent,
   examEvent,
+  importEvent,
   summaryEvent,
 ]);
 
