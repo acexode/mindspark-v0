@@ -293,7 +293,7 @@ interface MisconceptionState {
 
 **Marking.**
 - **Deterministic baseline** (always runs, offline): normalise the answer, check `accept` phrases and simple stems per key point, check `commonErrors`. It is generous by design and labelled "quick check".
-- **AI marking** (`runStructuredTask`, local model first, online if the student chose it): given the lesson text, key points and the answer, return per key point `covered | partly | missing`, a quote from the answer as evidence, and any incorrect statements with a correction. A claimed `covered` without a quote that appears in the answer is downgraded to `partly`. Labelled "AI feedback".
+- **AI marking** (`runStructuredTask`, online model first when one is configured, then the local one): given the lesson text, key points and the answer, return per key point `covered | partly | missing`, a quote from the answer as evidence, and any incorrect statements with a correction. A claimed `covered` without a quote that appears in the answer is downgraded to `partly`. Labelled "AI feedback".
 - The final coverage is computed on the server from the per-point results. The AI does not produce a score.
 
 **Effect on mastery.** None at first. Teach-back results go to the evidence log, the learning memory (3.4) and the report. A later decision may give a small mastery bonus once we have seen how reliable the marking is (9, question 2).

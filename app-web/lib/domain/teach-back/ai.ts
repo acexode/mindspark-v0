@@ -32,6 +32,8 @@ export function markingSystem(audience: string): string {
     "For each key point say \"covered\" (clearly explained, in any words), \"partly\" (touched on but incomplete or vague) or \"missing\".",
     "For covered or partly, give \"quote\": the exact words from the student's answer that show it, copied character for character. If you cannot quote it, it is missing.",
     "List incorrect statements in \"incorrect\": the exact words quoted from the answer, a short correction in plain English, and the key point id it belongs to. Do not list spelling or grammar slips, and do not list things that are merely missing.",
+    "Only list a statement that is actually false or would lead to a wrong answer. A correct step, a correct result, or an informal but valid way of saying something (for example \"move the 5 to the other side\") is never incorrect. If it is only incomplete or loosely worded, mark the key point partly instead.",
+    "A method that differs from the lesson but is mathematically valid is not incorrect.",
     "Give \"followUp\": one short question that would help the student explain the biggest missing point, without giving the answer away.",
     'Shape: {"points":[{"id":"kp1","status":"covered","quote":"..."}],"incorrect":[{"quote":"...","correction":"...","keyPoint":"kp2"}],"followUp":"..."}',
   ].join("\n");

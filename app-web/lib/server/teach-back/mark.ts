@@ -18,7 +18,7 @@ export interface MarkInput {
 export type MarkOutcome = { ok: true; marking: Marking; modelFollowUp?: string } | { ok: false; message: string };
 
 /**
- * Marks an explanation: the quick check always runs; a model, local first, then refines it. With written key
+ * Marks an explanation: the quick check always runs; a model, online first when one is configured, then refines it. With written key
  * points the quick check is the fallback when no model answers. With points built from objectives there is no
  * quick check, so no model means no marking (the page hides the feature then, but a model can stop mid-session).
  */
@@ -30,7 +30,7 @@ export async function markExplanation({ spec, answer, lesson, audience, provider
     system: markingSystem(audience),
     prompt: markingPrompt(spec, lesson),
     data: [{ label: "answer", text: answer }],
-    order: "local-first",
+    order: "online-first",
     maxTokens: 900,
     temperature: 0,
     providers,
