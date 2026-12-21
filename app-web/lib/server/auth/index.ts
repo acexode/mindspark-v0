@@ -2,7 +2,7 @@ import { lockoutKey } from "@/lib/domain/auth/lockout";
 import { signInAttemptKey } from "@/lib/domain/auth/rate-limit";
 import { emailError, normaliseEmail, normaliseUsername, signInKindOf, type SignInKind } from "@/lib/domain/auth/validation";
 import { byMode } from "@/lib/server/db/by-mode";
-import { clearProfileCookie, readProfileCookie, setProfileCookie } from "./cookies";
+import { clearProfileCookie, readProfileCookie, renewProfileCookieIfDue, setProfileCookie } from "./cookies";
 import { allowSignInAttempt } from "./attempt-store";
 import { maybeSweepAuthRecords } from "./cleanup";
 import { createDbAuthBackend } from "./db-backend";
@@ -39,13 +39,30 @@ export async function currentProfileId(): Promise<string | null> {
   return (await backend().accountForProfile(guestId)) ? null : guestId;
 }
 
-/** The current profile id, starting a guest profile if there is none. Server Actions and Route Handlers only. */
+/**
+ * The current profile id, starting a guest profile if there is none. Server Actions and Route Handlers only. Every
+ * saved change comes through here (the profile store's writes), so this is also where an active student's session is
+ * kept alive: renewed to full length once past half its life.
+ */
 export async function ensureProfileId(): Promise<string> {
   const existing = await currentProfileId();
-  if (existing) return existing;
+  if (existing) {
+    await keepSessionAlive();
+    return existing;
+  }
   const id = crypto.randomUUID();
   await setProfileCookie(id);
   return id;
+}
+
+/** Renews the signed-in session (or a guest's cookie) at half-life. Never throws: a failed renewal must not stop a save. */
+async function keepSessionAlive(): Promise<void> {
+  try {
+    if (await currentAccount()) await backend().renewSession();
+    else await renewProfileCookieIfDue();
+  } catch (error) {
+    console.error("[auth] renewing the session failed:", error instanceof Error ? error.message : String(error));
+  }
 }
 
 /** This browser's guest profile, if it has one that no account owns: sign-up adopts it. */

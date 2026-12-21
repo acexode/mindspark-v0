@@ -254,8 +254,13 @@ read a cookie. Pages, features and the access checks use `currentAccount()`.
   (3) Better Auth's per-address ceiling (`storage: "database"`, db mode): 150 sign-ins and 90 sign-ups a minute.
   Deliberately loose: a whole class of 60 behind one school router must be able to sign up or sign in within a
   minute, with room for typos (tested). (1) and (2) are what protect a single account.
-- **Cookies.** Session cookie `mindspark.session_token`: httpOnly, SameSite=Lax, path `/`, 30 days (refreshed daily in
-  the database). Secure when the request came over https or `MINDSPARK_PUBLIC_URL` is https (then also the `__Secure-`
+- **Cookies.** Session cookie `mindspark.session_token`: httpOnly, SameSite=Lax, path `/`, 30 days, **sliding**: once a
+  session is past half its life (15 days), the student's next saved change extends the row and re-sends the cookie
+  for another 30 days, so an active student is never signed out. That happens in `ensureProfileId()`, which every
+  profile write goes through and which only runs in Server Actions and Route Handlers: Server Components cannot set
+  cookies, and middleware runs on the edge runtime, which cannot open PGlite. Page reads pass `disableRefresh`, so
+  the row never moves without the cookie. Guests' `mindspark-session` cookie (a year, and in file mode also the
+  account's session) slides the same way, with `mindspark-session-at` recording when it was set. Secure when the request came over https or `MINDSPARK_PUBLIC_URL` is https (then also the `__Secure-`
   prefix). A hub on plain http on a LAN cannot use Secure cookies; that is expected.
 - **Guests.** The `mindspark-session` cookie still holds a guest's profile id in both modes. In database mode,
   signing in clears it, and an id that belongs to an account is ignored if found there, so knowing a profile id is

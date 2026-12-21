@@ -1,5 +1,5 @@
 import { accountForProfile, checkLogin, createAccount, findAccount, type Account } from "@/lib/server/accounts/store";
-import { clearProfileCookie, readProfileCookie, setProfileCookie } from "./cookies";
+import { clearProfileCookie, readProfileCookie, renewProfileCookieIfDue, setProfileCookie } from "./cookies";
 import type { AccountSummary, AuthBackend } from "./types";
 
 /**
@@ -46,5 +46,7 @@ export function createFileAuthBackend(): AuthBackend {
     signOut: async () => {
       await clearProfileCookie();
     },
+    // The profile cookie is the session here (a year, renewed at half-life).
+    renewSession: () => renewProfileCookieIfDue(),
   };
 }

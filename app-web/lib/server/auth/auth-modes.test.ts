@@ -163,6 +163,27 @@ describe.each(STORE_MODES)("sign-in (%s)", (mode) => {
     expect(await auth.signIn(identifier, password)).toMatchObject({ ok: true });
   }, 60_000);
 
+  it("renews the profile cookie of an active guest (and a file-mode account) past half its year, not before", async () => {
+    const DAY = 24 * 60 * 60_000;
+    const SET_AT = "mindspark-session-at";
+    if (mode === "file") await makeAccount("username"); // here the profile cookie is the account's session too
+    else await auth.ensureProfileId();
+    const profileId = testCookies.get(GUEST_COOKIE)?.value;
+    expect(profileId).toBeTruthy();
+    expect(Number(testCookies.get(SET_AT)?.value)).toBeGreaterThan(Date.now() - 60_000);
+
+    const young = String(Date.now() - 100 * DAY);
+    testCookies.set(SET_AT, young);
+    expect(await auth.ensureProfileId()).toBe(profileId);
+    expect(testCookies.get(SET_AT)?.value).toBe(young);
+
+    testCookies.set(SET_AT, String(Date.now() - 200 * DAY));
+    testCookies.set(GUEST_COOKIE, profileId ?? "", {}); // forget the attributes, to see them set again
+    expect(await auth.ensureProfileId()).toBe(profileId);
+    expect(Number(testCookies.get(SET_AT)?.value)).toBeGreaterThan(Date.now() - 60_000);
+    expect(optionsOf(GUEST_COOKIE)).toMatchObject({ httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  });
+
   it("sets session cookies that scripts cannot read and other sites cannot send", async () => {
     await makeAccount("username");
     const names = testCookies.getAll().map((c) => c.name);
@@ -216,6 +237,38 @@ describe("Better Auth specifics (db)", () => {
     newBrowser(); // another address is not affected
     expect(await auth.signIn(unique("guess."), "wrong password")).toEqual({ ok: false, reason: "mismatch" });
   }, 240_000);
+
+  it("keeps an active student signed in: past half its life the session is renewed, row and cookie together", async () => {
+    const { getDb } = await import("@/lib/server/db/client");
+    const { authSessions } = await import("@/lib/server/db/schema");
+    const { SESSION_DAYS } = await import("./better-auth");
+    const { eq } = await import("drizzle-orm");
+    const DAY = 24 * 60 * 60_000;
+    const { profileId } = await makeAccount("username");
+    const cookieName = testCookies.getAll().find((c) => c.name.endsWith("session_token"))?.name ?? "";
+    const signed = testCookies.get(cookieName)?.value ?? "";
+    const token = signed.split(".")[0] ?? "";
+    const db = await getDb();
+    const expiry = async () => (await db.select().from(authSessions).where(eq(authSessions.token, token)))[0]?.expiresAt.getTime() ?? 0;
+    const ageSession = async (days: number) => {
+      await db.update(authSessions).set({ expiresAt: new Date(Date.now() + (SESSION_DAYS - days) * DAY) }).where(eq(authSessions.token, token));
+      testCookies.set(cookieName, signed, {}); // forget the attributes, to see whether they are sent again
+      return expiry();
+    };
+
+    let before = await ageSession(10); // first half: nothing changes
+    expect(await auth.ensureProfileId()).toBe(profileId);
+    expect(await expiry()).toBe(before);
+    expect(optionsOf(cookieName)).toEqual({});
+
+    before = await ageSession(20); // second half: reading (a page) changes nothing...
+    expect(await auth.currentProfileId()).toBe(profileId);
+    expect(await expiry()).toBe(before);
+    expect(await auth.ensureProfileId()).toBe(profileId); // ...saving something renews both
+    expect(await expiry()).toBeGreaterThan(Date.now() + (SESSION_DAYS - 1) * DAY);
+    expect(optionsOf(cookieName)).toMatchObject({ httpOnly: true, sameSite: "lax", maxAge: SESSION_DAYS * 24 * 60 * 60 });
+    expect(await auth.currentProfileId()).toBe(profileId);
+  });
 
   it("refuses a request whose Origin is another site", async () => {
     const { identifier, password } = await makeAccount("username");

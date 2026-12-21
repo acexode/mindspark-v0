@@ -39,4 +39,9 @@ export interface AuthBackend {
   /** Checks the password and, if it matches, signs this browser in. "mismatch" covers a missing account too. */
   signIn(kind: SignInKind, identifier: string, password: string): Promise<SignInOutcome>;
   signOut(): Promise<void>;
+  /**
+   * Sliding session: if this browser's signed-in session is past half its life, extend it to full length and re-send
+   * its cookie. Only where cookies can be set (Server Actions, Route Handlers). True when it renewed.
+   */
+  renewSession(): Promise<boolean>;
 }

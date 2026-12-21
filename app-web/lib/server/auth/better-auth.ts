@@ -26,6 +26,8 @@ export const RATE_LIMITS = {
 } as const;
 
 export const SESSION_DAYS = 30;
+/** Sliding session: renewed to a full SESSION_DAYS when the student is active in its second half (db-backend.ts). */
+export const SESSION_RENEW_AFTER_DAYS = SESSION_DAYS / 2;
 
 /** Placeholder domain for students with no email. `.invalid` is reserved (RFC 2606): nothing is ever delivered there. */
 export const NO_EMAIL_DOMAIN = "no-email.mindspark.invalid";
@@ -79,7 +81,8 @@ export function createMindsparkAuth(db: Db, secret: string) {
     },
     session: {
       expiresIn: 60 * 60 * 24 * SESSION_DAYS,
-      updateAge: 60 * 60 * 24,
+      // Only renewSession() lets Better Auth refresh (reads pass disableRefresh), so the row and the cookie move together.
+      updateAge: 60 * 60 * 24 * SESSION_RENEW_AFTER_DAYS,
     },
     plugins: [
       username({
