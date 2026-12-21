@@ -10,6 +10,7 @@ import { ssceAccess } from "@/lib/server/ssce/access";
 import { objectivePool, publicSsceQuestions } from "@/lib/server/ssce/bank";
 import { applySsceAnswer } from "@/lib/server/ssce/record";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { recordMisconceptions } from "@/lib/server/misconceptions/record";
 import { examPracticeFeedback, type ExamPracticeFeedback } from "@/lib/server/exams/feedback";
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { answeredSet, todayIso } from "@/lib/server/utme/service";
@@ -50,6 +51,7 @@ export async function answerObjective(questionId: string, optionId: string, conf
   const trail: EvidenceEvent[] = [];
   await updateProfile((profile) => applySsceAnswer(profile, question, grade.correct, "p", todayIso(), { opt: optionId, conf: conf.value, into: trail }));
   await logEvidence(access.profileId, trail);
+  await recordMisconceptions(access.profileId, trail);
   return {
     ok: true,
     feedback: examPracticeFeedback(question, question.correctOptionId, optionId, grade, conf.value),

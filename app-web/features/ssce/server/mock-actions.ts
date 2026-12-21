@@ -9,6 +9,7 @@ import type { StudentProfile } from "@/lib/domain/student/types";
 import { buildPaper } from "@/lib/domain/utme/blueprint";
 import { seededRng } from "@/lib/domain/utme/random";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { recordMisconceptions } from "@/lib/server/misconceptions/record";
 import { paperSubtopics } from "@/lib/server/exams/paper";
 import { acceptProgress, acceptView, masterySnapshot } from "@/lib/server/exams/progress";
 import { updateProfile } from "@/lib/server/profile/store";
@@ -123,6 +124,8 @@ export async function submitSsceMock(id: string, answers: Record<string, string>
     return { ...profile, ssce: { ...ssce, mocks: [summary, ...ssce.mocks].slice(0, 40) } };
   });
   await logEvidence(access.profileId, [...trail, { k: "exam", at: summary.at, session: session.id, kind: "ssce-objective" }]);
+  // Only now the paper is submitted: nothing about patterns shows while a mock is in progress.
+  await recordMisconceptions(access.profileId, trail);
   return { ok: true };
 }
 

@@ -35,7 +35,8 @@ const answerEvent = z.object({
 const lessonEvent = z.object({ k: z.literal("lesson"), at, sub: id });
 const tutorEvent = z.object({ k: z.literal("tutor"), at, sub: id.optional(), mode: z.string().min(1).max(40), helpful: z.boolean().optional() });
 const teachbackEvent = z.object({ k: z.literal("teachback"), at, sub: id, score: z.number(), missing: z.array(z.string()) });
-const misconceptionEvent = z.object({ k: z.literal("misconception"), at, id, status: z.enum(["suspected", "confirmed", "resolved"]) });
+/** A misconception's status changed (lib/domain/misconceptions). "dismissed" is a false alarm from the check. */
+const misconceptionEvent = z.object({ k: z.literal("misconception"), at, id, status: z.enum(["suspected", "confirmed", "resolved", "dismissed"]) });
 /**
  * A worked-example walkthrough: one event for each prediction the server checked (`act: "predict"`, with the
  * step index, the option picked and whether it was right), and one when the last step is on screen (`act: "end"`).

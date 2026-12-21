@@ -10,6 +10,7 @@ import { localDate, recordActivity } from "@/lib/domain/student/activity";
 import { answerEvent } from "@/lib/domain/evidence/log";
 import { confidenceFeedback, parseConfidence } from "@/lib/domain/confidence/confidence";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { recordMisconceptions } from "@/lib/server/misconceptions/record";
 import { currentSessionId, readProfileOrDefault, updateProfile } from "@/lib/server/profile/store";
 
 export interface AnswerResult {
@@ -103,7 +104,8 @@ export async function submitAnswer(
       lastActiveDate: new Date().toISOString().slice(0, 10),
     };
   });
-  await logEvidence(await currentSessionId(), [
+  const profileId = await currentSessionId();
+  const events = [
     answerEvent({
       questionId: question.id,
       subtopicId: question.subtopicId,
@@ -115,7 +117,9 @@ export async function submitAnswer(
       tries: context.attempts,
       conf: confidence.value,
     }),
-  ]);
+  ];
+  await logEvidence(profileId, events);
+  await recordMisconceptions(profileId, events);
 
   return {
     correct: grade.correct,
