@@ -2,6 +2,7 @@ import { narrate } from "@/lib/domain/report/narrative";
 import type { Audience, ReportData, SchoolBranding } from "@/lib/domain/report/types";
 import { ReportExams } from "./report-exams";
 import { ReportTeachBack } from "./report-teach-back";
+import { ReportPatterns } from "./report-patterns";
 
 const MAX_SUBJECT_ROWS = 12;
 
@@ -120,6 +121,8 @@ export function ReportSheet({ data, audience, school }: { data: ReportData; audi
               </ol>
             </section>
           )}
+
+          {data.patterns && <ReportPatterns report={data.patterns} audience={audience} studentName={data.studentName} />}
 
           <section className="rpt-block" aria-labelledby="rpt-weeks">
             <h2 id="rpt-weeks">Questions per week</h2>

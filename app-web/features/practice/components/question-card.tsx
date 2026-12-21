@@ -96,6 +96,7 @@ export function QuestionCard({
   return (
     <div
       data-conf-scope
+      data-question-id={question.id}
       className={`question-card ${compact ? "is-compact" : ""} ${
         answered ? (result.pendingReview ? "is-pending" : result.correct ? "is-correct" : "is-incorrect") : ""
       }`}

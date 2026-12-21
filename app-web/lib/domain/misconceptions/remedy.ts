@@ -13,6 +13,8 @@ export type RemedyBlock =
   | { type: string };
 
 export const MAX_REMEDY_BLOCKS = 2;
+/** Words a second block must share with the misconception to be shown beside the best one. */
+const MIN_SECOND_OVERLAP = 2;
 
 const STOP = new Set(
   "a an and are as at be by for from has have in into is it its of on or so that the their them then this to was were when with you your sometimes instead only not do does".split(" "),
@@ -44,7 +46,9 @@ function blockText(block: RemedyBlock): string | null {
   }
 }
 
-const bonus = (block: RemedyBlock) => (block.type === "callout" && "variant" in block && block.variant === "warning" ? 2 : block.type === "worked_example" ? 1 : 0);
+/** Warnings are written about mistakes, and worked examples show the right way; plain text and lists explain in general. */
+const bonus = (block: RemedyBlock) =>
+  block.type === "callout" && "variant" in block && block.variant === "warning" ? 2 : block.type === "worked_example" ? 1 : block.type === "callout" ? 0 : -1;
 
 /** Indexes of the blocks to show, in lesson order. Empty when the lesson has nothing that fits. */
 export function pickRemedyBlocks(blocks: readonly RemedyBlock[], misconceptionText: string, max = MAX_REMEDY_BLOCKS): number[] {
@@ -57,6 +61,11 @@ export function pickRemedyBlocks(blocks: readonly RemedyBlock[], misconceptionTe
     return [{ index, overlap, score: overlap + bonus(block) }];
   });
   const matching = scored.filter((s) => s.overlap > 0);
-  const chosen = (matching.length > 0 ? matching : scored.filter((s) => s.score > 0)).sort((a, b) => b.score - a.score || a.index - b.index).slice(0, max);
+  const ranked = (matching.length > 0 ? matching : scored.filter((s) => s.score > 0)).sort((a, b) => b.score - a.score || a.index - b.index);
+  const best = ranked[0];
+  if (!best) return [];
+  // A second block has to earn its place: a word or two in common (like "square" in a block about square roots) is chance.
+  const enough = Math.max(MIN_SECOND_OVERLAP, Math.ceil(best.score / 2));
+  const chosen = [best, ...ranked.slice(1).filter((s) => matching.length === 0 || (s.overlap >= MIN_SECOND_OVERLAP && s.score >= enough))].slice(0, max);
   return chosen.map((s) => s.index).sort((a, b) => a - b);
 }

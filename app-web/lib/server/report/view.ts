@@ -1,6 +1,9 @@
 import "server-only";
 import { getSubject, getSubjects, getSubtopic } from "@/lib/content/loader";
 import { teachBackSummary } from "@/lib/domain/report/teach-back";
+import { patternsSummary } from "@/lib/domain/report/patterns";
+import { readMisconceptionMap } from "@/lib/domain/misconceptions/summary";
+import { getMisconception } from "@/lib/content/loader";
 import { scopeSubjectForStudent } from "@/lib/content/courses";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { activitySummary, overallMastery, pickFocusTopics, type FocusCandidate } from "@/lib/domain/report/summary";
@@ -105,5 +108,6 @@ export function buildReport(profile: StudentProfile, today = localDate(), calibr
       scale: undergraduate && profile.academics ? scaleOf(profile.academics, profile) : null,
     }),
     teachBack: teachBackSummary(profile.teachBack, (id) => getSubtopic(id)?.subtopic.name ?? null),
+    patterns: patternsSummary(readMisconceptionMap(profile.misconceptions), (id) => getMisconception(id)?.name ?? null),
   };
 }

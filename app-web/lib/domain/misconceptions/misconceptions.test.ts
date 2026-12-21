@@ -277,6 +277,14 @@ describe("remedy blocks", () => {
     expect(pickRemedyBlocks(blocks, "Squares each term in a bracket separately, missing the middle term")).toEqual([2, 3]);
   });
 
+  it("leaves out a second block that shares only a word by chance", () => {
+    const chance = [
+      { type: "worked_example", title: "Simplifying a surd", prompt: "Simplify $\\sqrt{50}$", steps: [{ text: "Find the largest perfect square" }, { text: "Take its root" }], answer: "5\\sqrt2" },
+      { type: "callout", variant: "warning", title: "Expand brackets carefully", text: "Square the whole bracket: the middle term is the one lost." },
+    ];
+    expect(pickRemedyBlocks(chance, "Squares each term in a bracket separately, so the middle term is lost")).toEqual([1]);
+  });
+
   it("falls back to warnings and worked examples when no words match", () => {
     expect(pickRemedyBlocks(blocks, "zzz qqq")).toEqual([2, 3]);
     expect(pickRemedyBlocks([{ type: "hook" }], "zzz")).toEqual([]);
