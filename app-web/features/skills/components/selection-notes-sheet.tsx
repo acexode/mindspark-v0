@@ -54,7 +54,7 @@ export function SelectionNotesSheet({
         </span>
         <div>
           <p className="eyebrow">Sticky notes</p>
-          <h2 id="sel-notes-title">From the part you highlighted</h2>
+          <h2 id="sel-notes-title" tabIndex={-1} autoFocus>From the part you highlighted</h2>
         </div>
         <button type="button" className="sel-notes__close" onClick={() => dialogRef.current?.close()} aria-label="Close">
           <X size={18} aria-hidden />

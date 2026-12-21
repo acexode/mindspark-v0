@@ -76,7 +76,7 @@ function ReadySkillCard({ entry }: { entry: LibrarySkill }) {
         <p className="sk-card__summary">{skill.summary}</p>
         <p className="sk-card__meta">
           <span>
-            <BookOpenText size={15} aria-hidden /> {skill.renderer === "dialogue" ? "Works in the tutor" : describeInputs(["subtopic"])}
+            <BookOpenText size={15} aria-hidden /> {describeInputs(["subtopic"])}
           </span>
           <span>
             <WifiHigh size={15} aria-hidden /> {describeOffline(skill.offline)}
@@ -84,8 +84,9 @@ function ReadySkillCard({ entry }: { entry: LibrarySkill }) {
         </p>
         {skill.renderer === "dialogue" ? (
           <div className="sk-card__try">
-            <p>
-              Type <code>{skill.command}</code> in the tutor, or pick it from a lesson&apos;s Study tools.
+            <p>Works in the tutor</p>
+            <p className="sk-card__how">
+              Type <code>{skill.command}</code> in the tutor, highlight a passage in a lesson, or pick it from a lesson&apos;s Study tools.
             </p>
             <ul>
               <li>

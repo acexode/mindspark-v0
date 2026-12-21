@@ -49,8 +49,10 @@ function renumber(cards: CardSet["cards"]): CardSet["cards"] {
 
 /** Reviewed notes for the lesson that come from the highlighted passage, or null when too few do. */
 export function preparedNotesForSelection(set: CardSet, passage: string, quote: string): CardSet | null {
-  const sources = [passage, quote].filter(Boolean);
-  const cards = set.cards.filter((card) => card.sourceRef && isGrounded(card.sourceRef, sources));
+  const from = (sources: string[]) => set.cards.filter((card) => card.sourceRef && isGrounded(card.sourceRef, sources));
+  // Notes from the highlighted words themselves when there are enough; else from the blocks around them.
+  const inQuote = from([quote]);
+  const cards = inQuote.length >= MIN_SELECTION_NOTES ? inQuote : from([passage, quote].filter(Boolean));
   return cards.length >= MIN_SELECTION_NOTES ? { title: set.title, cards: renumber(cards) } : null;
 }
 

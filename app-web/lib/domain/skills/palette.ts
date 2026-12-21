@@ -32,13 +32,15 @@ export interface PaletteMatch extends PaletteEntry {
  */
 export function tutorPalette(level: SkillLevel, openable: ReadonlyArray<{ id: string; href: string }> = []): PaletteEntry[] {
   const hrefs = new Map(openable.map((entry) => [entry.id, entry.href]));
-  const entries: PaletteEntry[] = [];
+  const converse: PaletteEntry[] = [];
+  const open: PaletteEntry[] = [];
   for (const skill of SKILLS) {
     if (skill.status !== "available" || !skill.levels.includes(level)) continue;
-    if (skill.renderer === "dialogue" && skill.dialogue) entries.push({ skill, action: "converse" });
-    else if (hrefs.has(skill.id)) entries.push({ skill, action: "open", href: hrefs.get(skill.id) });
+    if (skill.renderer === "dialogue" && skill.dialogue) converse.push({ skill, action: "converse" });
+    else if (hrefs.has(skill.id)) open.push({ skill, action: "open", href: hrefs.get(skill.id) });
   }
-  return entries;
+  // In a conversation, the skills that run in it come first.
+  return [...converse, ...open];
 }
 
 function words(text: string): string[] {
@@ -58,6 +60,8 @@ export function scoreEntry(skill: SkillDefinition, query: string): { score: numb
   const alias = names.findIndex((name, i) => i > 0 && name.startsWith(q));
   if (alias > 0) return { score: 90, matched: `/${names[alias]}` };
   if (words(skill.name).some((word) => word.startsWith(q))) return { score: 70, matched: skill.command };
+  // One letter inside a word matches almost everything, so substrings need two.
+  if (q.length < 2) return { score: 0, matched: skill.command };
   const inside = names.findIndex((name) => name.replace(/-/g, "").includes(q.replace(/-/g, "")));
   if (inside >= 0) return { score: 50, matched: `/${names[inside]}` };
   if (skill.name.toLowerCase().includes(q)) return { score: 40, matched: skill.command };
@@ -67,7 +71,8 @@ export function scoreEntry(skill: SkillDefinition, query: string): { score: numb
 
 /**
  * Entries that match, grouped by category. With no query, groups follow the
- * library's order; while typing, the group holding the best match comes first.
+ * order of the entries (conversation skills first); while typing, the group
+ * holding the best match comes first.
  */
 export function filterPalette(entries: readonly PaletteEntry[], query: string): PaletteGroup[] {
   const order = new Map(entries.map((entry, index) => [entry.skill.id, index]));
@@ -83,6 +88,7 @@ export function filterPalette(entries: readonly PaletteEntry[], query: string): 
   })).filter((group) => group.entries.length > 0);
 
   if (query.trim().replace(/^\//, "")) groups.sort((a, b) => b.entries[0].score - a.entries[0].score);
+  else groups.sort((a, b) => order.get(a.entries[0].skill.id)! - order.get(b.entries[0].skill.id)!);
   return groups;
 }
 
@@ -111,8 +117,12 @@ const PALETTE_TAGS: Partial<Record<SkillOffline, string>> = {
   "online-only": "Needs internet",
 };
 
+export type PaletteTagTone = "offline" | "partial" | "online";
+
 /** The small tag beside a palette row, when the skill's offline behaviour is worth knowing. */
-export function paletteTag(entry: PaletteEntry): string | null {
-  if (entry.action === "open") return "Offline";
-  return PALETTE_TAGS[entry.skill.offline] ?? null;
+export function paletteTag(entry: PaletteEntry): { label: string; tone: PaletteTagTone } | null {
+  const offline = entry.action === "open" ? "full" : entry.skill.offline;
+  const label = PALETTE_TAGS[offline];
+  if (!label) return null;
+  return { label, tone: offline === "full" ? "offline" : offline === "degraded" ? "partial" : "online" };
 }

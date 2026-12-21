@@ -31,10 +31,15 @@ describe("tutor palette", () => {
     expect(flattenGroups(filterPalette(tutorPalette("sss"), "check-w"))[0].skill.id).toBe("check-work");
   });
 
-  it("groups by category in the library's order when nothing is typed", () => {
-    const groups = filterPalette(tutorPalette("sss"), "");
-    expect(groups.map((g) => g.category)).toEqual(["understand", "maths-science"]);
-    expect(flattenGroups(groups)).toHaveLength(4);
+  it("groups by category, conversation skills first, when nothing is typed", () => {
+    const groups = filterPalette(tutorPalette("sss", [{ id: "sticky-notes", href: "/x" }]), "");
+    expect(groups.map((g) => g.category)).toEqual(["understand", "maths-science", "revise"]);
+    expect(flattenGroups(groups)).toHaveLength(5);
+  });
+
+  it("needs two letters before matching inside a word", () => {
+    const ids = flattenGroups(filterPalette(tutorPalette("sss"), "s")).map((m) => m.skill.id);
+    expect(ids).toEqual(["socrates"]);
   });
 
   it("puts the group with the best match first while typing", () => {
@@ -58,8 +63,8 @@ describe("tutor palette", () => {
 
   it("tags skills that need internet or work offline", () => {
     const entries = tutorPalette("sss", [{ id: "sticky-notes", href: "/x" }]);
-    expect(paletteTag(entries.find((e) => e.skill.id === "analogy")!)).toBe("Needs internet");
-    expect(paletteTag(entries.find((e) => e.skill.id === "socrates")!)).toBe("Simpler offline");
-    expect(paletteTag(entries.find((e) => e.skill.id === "sticky-notes")!)).toBe("Offline");
+    expect(paletteTag(entries.find((e) => e.skill.id === "analogy")!)).toEqual({ label: "Needs internet", tone: "online" });
+    expect(paletteTag(entries.find((e) => e.skill.id === "socrates")!)).toEqual({ label: "Simpler offline", tone: "partial" });
+    expect(paletteTag(entries.find((e) => e.skill.id === "sticky-notes")!)).toEqual({ label: "Offline", tone: "offline" });
   });
 });

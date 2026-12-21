@@ -67,3 +67,19 @@ describe("sticky notes from a selection", () => {
     expect(set?.cards.map((c) => c.id)).toEqual(["c1", "c2"]);
   });
 });
+
+describe("prepared notes, narrowed to the highlight", () => {
+  it("prefers notes quoting the highlighted words over the rest of the block", () => {
+    const set = {
+      title: "Equations",
+      cards: [
+        { id: "c1", front: "One", sourceRef: "two expressions are equal" },
+        { id: "c2", front: "Two", sourceRef: "An equation is a statement" },
+        { id: "c3", front: "Three", sourceRef: "Whatever you do to one side" },
+      ],
+    };
+    const passage = "An equation is a statement that two expressions are equal. Whatever you do to one side, do to the other.";
+    const quote = "An equation is a statement that two expressions are equal.";
+    expect(preparedNotesForSelection(set, passage, quote)?.cards.map((c) => c.front)).toEqual(["One", "Two"]);
+  });
+});

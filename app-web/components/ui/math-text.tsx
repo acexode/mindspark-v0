@@ -13,6 +13,7 @@ export function MathText({ text }: { text: string }) {
           <span
             key={i}
             className={part.display ? "math-block" : undefined}
+            data-tex={part.value}
             dangerouslySetInnerHTML={{ __html: renderLatex(part.value, part.display) }}
           />
         ) : (
@@ -24,7 +25,7 @@ export function MathText({ text }: { text: string }) {
 }
 
 export function MathBlock({ latex }: { latex: string }) {
-  return <div className="math-block" dangerouslySetInnerHTML={{ __html: renderLatex(latex, true) }} />;
+  return <div className="math-block" data-tex={latex} dangerouslySetInnerHTML={{ __html: renderLatex(latex, true) }} />;
 }
 
 function renderLatex(latex: string, displayMode: boolean): string {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ChatTeardropText, CloudSlash, Key, Quotes } from "@phosphor-icons/react";
+import { MathText } from "@/components/ui/math-text";
 import { getSkill } from "@/lib/domain/skills/catalogue";
 import { SkillIcon } from "@/features/skills/components/skill-icon";
 
@@ -40,6 +41,14 @@ export function SkillStartRow({ skillId, quote, typed }: { skillId: string; quot
   );
 }
 
+/** Cuts a long quote, never inside a `$…$` formula. */
+function shorten(quote: string, max = 280): string {
+  if (quote.length <= max) return quote;
+  let cut = quote.slice(0, max - 1);
+  if ((cut.match(/\$/g) ?? []).length % 2 === 1) cut = cut.slice(0, cut.lastIndexOf("$"));
+  return `${cut.trimEnd()}…`;
+}
+
 /** The passage a student highlighted, shown with their message. */
 export function SelectionQuote({ quote }: { quote: string }) {
   return (
@@ -47,7 +56,7 @@ export function SelectionQuote({ quote }: { quote: string }) {
       <Quotes size={14} weight="fill" aria-hidden />
       <span>
         <span className="sr-only">From the lesson: </span>
-        {quote.length > 280 ? `${quote.slice(0, 277)}…` : quote}
+        <MathText text={shorten(quote)} />
       </span>
     </blockquote>
   );
@@ -87,16 +96,16 @@ export function SkillOfflineCard({ skillId, onTry }: { skillId: string; onTry?: 
       </span>
       <div className="dlg-offline__body">
         <p id={`dlg-offline-${skillId}`} className="dlg-offline__title">
-          {skill?.name ?? "This skill"} needs the tutor&apos;s model
+          No model to write {skill?.id === "analogy" ? "an analogy" : "this"} just now
         </p>
         <p className="dlg-offline__text">
-          Nothing is wrong with your work. There is no model to write this right now: the local tutor isn&apos;t running on this laptop and
-          no online key is saved. {socrates ? "Asking you questions still works offline." : ""}
+          {skill?.name ?? "This skill"} is written by the tutor&apos;s model, and none is reachable: the local tutor isn&apos;t running on this
+          laptop and no online key is saved. {socrates ? "Being asked questions still works offline." : ""}
         </p>
         <div className="dlg-offline__actions">
           {socrates && onTry && (
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => onTry(socrates.id)}>
-              <SkillIcon name={socrates.icon} size={16} /> Try {socrates.name.toLowerCase()}
+              <SkillIcon name={socrates.icon} size={16} /> Ask me questions instead
             </button>
           )}
           <Link className="btn btn--ghost btn--sm" href="/profile#tutor-key">

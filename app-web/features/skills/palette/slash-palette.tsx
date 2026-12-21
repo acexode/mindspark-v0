@@ -77,8 +77,8 @@ export function SlashPaletteList({
                   <span className="slash-option__meta">
                     <code className="slash-option__cmd">{match.matched}</code>
                     {tag && (
-                      <span className="slash-option__tag" data-tag={tag === "Needs internet" ? "online" : "offline"}>
-                        {tag}
+                      <span className="slash-option__tag" data-tag={tag.tone}>
+                        {tag.label}
                       </span>
                     )}
                   </span>

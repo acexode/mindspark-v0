@@ -67,11 +67,11 @@ export function TutorMessages({ messages, pending, empty, showSpeaker = false, o
             <div className="tutor-message-body">
               {firstPlanTurn && <SocraticPlanNote />}
               {socratic && <SocraticLabel turn={message.turn} />}
-              {message.role === "student" && message.skill && <span className="dlg-tag">{getSkill(message.skill)?.name}</span>}
+              {message.role === "student" && message.skill && messages[i - 1]?.skill !== message.skill && <span className="dlg-tag">{getSkill(message.skill)?.name}</span>}
               {message.quote && <SelectionQuote quote={message.quote} />}
               <MathText text={message.text} />
               {message.source === "fallback" && !message.skillState && <span className="tutor-source">Offline guidance</span>}
-              {message.role === "tutor" && message.note && message.source !== "scope" && (
+              {message.role === "tutor" && message.note && message.source !== "scope" && !message.skillState && (
                 <span className="tutor-source is-note" title={message.note}>
                   {message.note}
                 </span>
