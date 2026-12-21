@@ -982,3 +982,12 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Repeat the model comparison when OpenAI's line-up or prices change.** Ten turns is a small sample: add questions per subject, and try newer models against gpt-4o on quality and cost before pricing is settled.
 - [ ] **Price the plans.** Pricing is still to be discussed; the research and measured costs are in `reports/Mindspark willingness to pay Nigeria.md`.
 
+
+### From round 6: examples (`round6/examples`)
+
+- [ ] **Wire "Try it yourself".** The walkthrough's closing area takes a `tryItYourself` node (`features/worked-examples/components/walkthrough.tsx`), rendered first beside the next links; at integration, pass the maths workspace entry with the example's `problem` and `answer` (both read on the server from `getWorkedExample`, never from the public shape).
+- [ ] **Predictions and misconception detection.** A wrong predict pick that maps to a misconception is named to the student and recorded as a `worked-example` evidence event (`opt` and `ok`), but it does not feed the misconception signal: learning memory finds mistake patterns from `answer` events through `misconceptionFor(questionId, optionId)`, and a prediction is not a bank question. When 3.2's suspected/confirmed state machine is built, decide whether a predict hit counts as a hit (probably a weaker one).
+- [ ] **Worked examples in learning memory and the tutor.** "What helped" (3.4) could count a walkthrough finished before a practice improvement, and the tutor could link a worked example (`/learn/.../examples/weNN`) in `explain` mode or in the fix-it pathway of 3.2. Neither is wired.
+- [ ] **Show which examples a student has walked through.** The lesson cards and the topic page do not mark finished examples; the `end` events are in the evidence log if wanted.
+- [ ] **Compaction counts.** `worked-example` events are kept as they are by compaction (not folded into summaries). Add a count to `summary` events if the log grows enough to matter.
+- [ ] **Examples beyond Mathematics.** Physics and Chemistry next (plan 4.2), then university maths-heavy courses; `content:report` does not yet show example coverage per subject.
