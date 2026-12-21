@@ -7,8 +7,9 @@ import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizz
  * - `auth_users`: one row per person who can sign in. `profile_id` points at `profiles.id`, the id every other store
  *   uses, so nothing outside lib/server/auth needs to know about users. Secondary students have a `username` and a
  *   placeholder email that is never shown or mailed (`…@no-email.mindspark.invalid`; Better Auth requires an email).
- * - `auth_accounts`: the password (provider `credential`). Hashes are scrypt `salt:hash`, the same format the local
- *   accounts file uses, so imported accounts keep their passwords.
+ * - `auth_accounts`: the password (provider `credential`). Hashes are scrypt `scrypt:N:r:p:salt:hash` (older rows
+ *   `salt:hash`, re-hashed on the next good sign-in), the same format the local accounts file uses, so imported
+ *   accounts keep their passwords.
  * - `auth_sessions`: one row per signed-in browser. The cookie holds a signed token; the row is the authority.
  * - `auth_rate_limits`: Better Auth's per-IP request counters, in the database so every server instance shares them.
  * - `auth_lockouts`: ours. Failed sign-ins per username or email, for the lockout (lib/server/auth/lockout.ts).

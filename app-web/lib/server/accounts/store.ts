@@ -1,6 +1,6 @@
 import type { SignInKind } from "@/lib/domain/auth/validation";
 import { fileDataDir } from "@/lib/server/db/config";
-import { DUMMY_HASH, hashPassword, verifyPassword } from "@/lib/server/auth/password";
+import { DUMMY_HASH, hashPassword, needsRehash, verifyPassword } from "@/lib/server/auth/password";
 import { createFileAccountRepo, type Account } from "./account-repo";
 
 export type { Account } from "./account-repo";
@@ -37,9 +37,15 @@ export async function createAccount(input: {
   return inserted ? { ok: true } : { ok: false, reason: "exists" };
 }
 
-/** Checks a password and always does the hashing work, so a missing account takes as long as a wrong password. */
+/**
+ * Checks a password and always does the hashing work, so a missing account takes as long as a wrong password. A good
+ * password on an old-format hash is re-hashed at today's cost.
+ */
 export async function checkLogin(kind: SignInKind, identifier: string, password: string): Promise<Account | null> {
   const account = await findAccount(kind, identifier);
   const ok = await verifyPassword(password, account?.passwordHash ?? DUMMY_HASH);
-  return account && ok ? account : null;
+  if (!account || !ok) return null;
+  // An older, cheaper hash is replaced now, while the password is at hand.
+  if (needsRehash(account.passwordHash)) await repo().setPasswordHash(account.profileId, await hashPassword(password));
+  return account;
 }

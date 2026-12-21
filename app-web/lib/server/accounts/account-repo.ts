@@ -14,7 +14,7 @@ export interface Account {
   email?: string;
   /** Normalised (trimmed, lowercase). Absent for email accounts. */
   username?: string;
-  /** `salt:hash`, both hex (lib/server/auth/password.ts). */
+  /** scrypt, `scrypt:N:r:p:salt:hash` (or the older `salt:hash`); see lib/server/auth/password.ts. */
   passwordHash: string;
   createdAt: string;
 }
@@ -25,6 +25,8 @@ export interface AccountRepo {
   findByProfileId(profileId: string): Promise<Account | null>;
   /** False when the email or username already has an account. */
   insert(account: Account): Promise<boolean>;
+  /** Replaces the password hash of the account for this profile (re-hashing at a higher cost). */
+  setPasswordHash(profileId: string, passwordHash: string): Promise<void>;
   list(): Promise<Account[]>;
 }
 
@@ -66,6 +68,13 @@ export function createFileAccountRepo(dataDir: () => string): AccountRepo {
       store[keyFor(account)] = account;
       writeAll(store);
       return true;
+    },
+    setPasswordHash: async (profileId, passwordHash) => {
+      const store = readAll();
+      const key = Object.keys(store).find((k) => store[k]?.profileId === profileId);
+      if (!key || !store[key]) return;
+      store[key] = { ...store[key], passwordHash };
+      writeAll(store);
     },
     list: async () => Object.values(readAll()),
   };

@@ -41,7 +41,7 @@ which `byMode` resolves from `MINDSPARK_STORE`.
 |---|---|---|---|
 | `profiles` | `id` (the session/profile id) | `data jsonb`: the whole `StudentProfile` | `updated_at` indexed. Not normalised yet: the profile type is unchanged and every read is by id. |
 | `auth_users` | `id` | `name`, `email` (unique; a never-mailed placeholder for username accounts), `username` (unique), `display_username`, `profile_id` (unique), `email_verified`, timestamps | Better Auth's user. `profile_id` links it to `profiles`. See §8. |
-| `auth_accounts` | `id` | `user_id` → `auth_users` (cascade), `provider_id` (`credential`), `account_id`, `password` (scrypt `salt:hash`), OAuth columns unused | Better Auth's credentials. |
+| `auth_accounts` | `id` | `user_id` → `auth_users` (cascade), `provider_id` (`credential`), `account_id`, `password` (scrypt `scrypt:N:r:p:salt:hash`; older rows `salt:hash`), OAuth columns unused | Better Auth's credentials. |
 | `auth_sessions` | `id` | `token` (unique), `user_id` → `auth_users` (cascade), `expires_at`, `ip_address`, `user_agent` | One row per signed-in browser; deleted on sign-out. |
 | `auth_verifications` | `id` | `identifier`, `value`, `expires_at` | Required by Better Auth; unused (no email flows). |
 | `auth_rate_limits` | `id` | `key` (unique: ip + path), `count`, `last_request` | Better Auth's rate-limit counters, shared by every instance. |
@@ -232,9 +232,12 @@ read a cookie. Pages, features and the access checks use `currentAccount()`.
 - **Usernames without email.** Better Auth requires an email. Username accounts get `u-<uuid>@no-email.mindspark.invalid`
   (`.invalid` is reserved: nothing is ever delivered). It is never shown; sign-up refuses `.invalid` addresses and
   sign-in refuses them before Better Auth sees them, so the placeholder is not a second way in.
-- **Passwords.** Better Auth is configured with our own `hash`/`verify` (scrypt N=16384, r=8, p=1, 64-byte key,
-  `salt:hash` hex), the format `.dev-data/accounts.json` always used. So imported and migrated accounts log in with the
-  same password with **no rehash step**, and both modes share one hashing module. Rules: 8–128 characters, not on a
+- **Passwords.** Better Auth is configured with our own `hash`/`verify` (`lib/server/auth/password.ts`), so both modes
+  share one hashing module. New hashes are `scrypt:N:r:p:salt:hash` (hex, 64-byte key) with N=2^15, r=8, p=3, one of
+  OWASP's equivalent scrypt settings: 32 MiB of memory per hash, about 0.2 s, and at most 4 at once per server process
+  (libuv's thread pool), so 128 MiB at peak. The older `salt:hash` format (N=16384, r=8, p=1), used by
+  `.dev-data/accounts.json` before, still verifies, so imported and migrated accounts log in with the same password;
+  any hash weaker than today's settings is **re-hashed on the next good sign-in** (`needsRehash`), in both modes. Rules: 8–128 characters, not on a
   short common-password list (`lib/domain/auth/common-passwords.ts`), not equal to the username. No composition rules.
 - **Handler not mounted.** There is no `/api/auth/*` route. Sign-up, sign-in and sign-out are Next server actions that
   build a `Request` with the browser's address (`X-Forwarded-For`), Origin, Sec-Fetch-Site and cookies, call

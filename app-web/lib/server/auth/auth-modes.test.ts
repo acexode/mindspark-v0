@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearTestCookies, optionsOf, testCookies, testRequest } from "@/tests/helpers/cookie-jar";
+import { legacyHash } from "@/tests/helpers/legacy-hash";
 import { newProfileId, STORE_MODES, useStoreMode } from "@/tests/helpers/store-modes";
 import * as auth from "./index";
 
@@ -29,6 +30,30 @@ async function makeAccount(kind: "username" | "email", password = "chalk and che
   const profileId = newProfileId();
   expect(await auth.signUp({ kind, identifier, name: "Ada", password, profileId })).toEqual({ ok: true });
   return { identifier, profileId, password };
+}
+
+/** Puts an account with an old-format (`salt:hash`) password straight into storage, and reads its hash back. */
+async function legacyAccount(mode: "file" | "db", username: string, password: string, profileId: string) {
+  const account = { profileId, name: "Tunde", username, passwordHash: legacyHash(password), createdAt: "2026-12-01T08:00:00.000Z" };
+  if (mode === "file") {
+    const { createFileAccountRepo } = await import("@/lib/server/accounts/account-repo");
+    const { fileDataDir } = await import("@/lib/server/db/config");
+    expect(await createFileAccountRepo(fileDataDir).insert(account)).toBe(true);
+    return async () => (await createFileAccountRepo(fileDataDir).findByProfileId(profileId))?.passwordHash ?? "";
+  }
+  const { getDb } = await import("@/lib/server/db/client");
+  const { importLocalAccount } = await import("./import-accounts");
+  const { authAccounts, authUsers } = await import("@/lib/server/db/schema");
+  const { eq } = await import("drizzle-orm");
+  expect(await importLocalAccount(await getDb(), account)).toBe(true);
+  return async () => {
+    const [row] = await (await getDb())
+      .select({ password: authAccounts.password })
+      .from(authAccounts)
+      .innerJoin(authUsers, eq(authUsers.id, authAccounts.userId))
+      .where(eq(authUsers.profileId, profileId));
+    return row?.password ?? "";
+  };
 }
 
 /** The same contract for local accounts (file) and Better Auth (db). */
@@ -104,6 +129,26 @@ describe.each(STORE_MODES)("sign-in (%s)", (mode) => {
     // File mode has no sessions apart from this cookie (local development only); database mode is the boundary.
     expect(await auth.currentProfileId()).toBe(mode === "db" ? null : profileId);
     expect(await auth.guestProfileId()).toBeNull();
+  });
+
+  it("re-hashes an old-format password at today's cost on a good sign-in, and only then", async () => {
+    const { needsRehash, SCRYPT_PARAMS } = await import("./password");
+    const profileId = newProfileId();
+    const username = unique("old.");
+    const storedHash = await legacyAccount(mode, username, "kept password", profileId);
+    const before = await storedHash();
+
+    expect(await auth.signIn(username, "wrong password")).toEqual({ ok: false, reason: "mismatch" });
+    expect(await storedHash()).toBe(before);
+
+    expect(await auth.signIn(username, "kept password")).toEqual({ ok: true, profileId });
+    const after = await storedHash();
+    expect(after.startsWith(`scrypt:${SCRYPT_PARAMS.N}:${SCRYPT_PARAMS.r}:${SCRYPT_PARAMS.p}:`)).toBe(true);
+    expect(needsRehash(after)).toBe(false);
+
+    await auth.signOut();
+    expect(await auth.signIn(username, "kept password")).toEqual({ ok: true, profileId });
+    expect(await storedHash()).toBe(after); // nothing more to do
   });
 
   it("sets session cookies that scripts cannot read and other sites cannot send", async () => {

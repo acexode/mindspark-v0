@@ -64,8 +64,9 @@ export function createMindsparkAuth(db: Db, secret: string) {
       requireEmailVerification: false,
       minPasswordLength: MIN_PASSWORD_LENGTH,
       maxPasswordLength: MAX_PASSWORD_LENGTH,
-      // Our scrypt format, so accounts imported from the local accounts file keep their passwords.
-      password: { hash: hashPassword, verify: ({ hash, password }) => verifyPassword(password, hash) },
+      // Our scrypt format, so accounts imported from the local accounts file keep their passwords. Old-format hashes
+      // are re-hashed after a good sign-in by db-backend.ts.
+      password: { hash: (password) => hashPassword(password), verify: ({ hash, password }) => verifyPassword(password, hash) },
     },
     user: {
       additionalFields: {
