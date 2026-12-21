@@ -47,7 +47,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         console.warn("[study-lab] ask failed", error instanceof Error ? error.message : error);
       }
       if (!answer.trim()) {
-        send("Sorry, I could not answer that just now. Check that a model is available, then try again.");
+        send(limited ? limitLine(limited, "study-lab") : "Sorry, I could not answer that just now. Check that a model is available, then try again.");
       } else {
         await appendChat(profileId, id, [
           { role: "student", text: question },

@@ -149,7 +149,9 @@ nothing even past a limit. Nothing a student typed, their learning memory or the
 
 1. Set `AI_GLOBAL_DAILY_USD` to what the budget allows, and set a hard monthly limit in the OpenAI dashboard as a
    second line of defence (the app's figures are estimates).
-2. Point a log alert at `[ai-usage] WARNING` and `[ai-usage] CEILING REACHED`.
-3. Run `npm run db:migrate` (migration `0004_ai_usage` adds `ai_usage` and `ai_reply_cache`).
-4. Look at `npm run ai:usage` daily for the first two weeks; adjust allowances with the env variables, no deploy needed
+2. Set `TUTOR_PROVIDER_ORDER=cloud,openai`. A hosted server has no local model; without this every call first tries
+   one on localhost, and a student past a limit waits for that to fail before getting the fallback.
+3. Point a log alert at `[ai-usage] WARNING` and `[ai-usage] CEILING REACHED`.
+4. Run `npm run db:migrate` (migration `0004_ai_usage` adds `ai_usage` and `ai_reply_cache`).
+5. Look at `npm run ai:usage` daily for the first two weeks; adjust allowances with the env variables, no deploy needed
    beyond a restart.

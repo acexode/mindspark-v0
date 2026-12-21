@@ -56,11 +56,12 @@ export function useMaterialRun(materialId: string, initial: Initial) {
         case "note":
           return { ...s, notes: s.notes.includes(event.text) ? s.notes : [...s.notes, event.text] };
         case "error":
-          return { ...s, status: "error", error: event.message };
+          // After a limit, the run only tried the laptop model; its failure is not news. The limit notice says enough.
+          return s.limited ? { ...s, status: "done", notes: [] } : { ...s, status: "error", error: event.message };
         case "limit":
           return { ...s, limited: event.kind };
         case "done":
-          return { ...s, status: s.status === "error" ? "error" : "done", part: undefined };
+          return { ...s, status: s.status === "error" ? "error" : "done", part: undefined, notes: s.limited ? [] : s.notes };
       }
     });
   }, []);
