@@ -7,6 +7,7 @@ import { validateRevisionCards } from "./revision-validate";
 import { validatePreparedSkills } from "./skills-validate";
 import { validateMisconceptions } from "./misconception-validate";
 import { validatePrerequisites } from "./prerequisite-validate";
+import { validateTeachBack } from "./teach-back-validate";
 
 export interface ValidationIssue {
   severity: "error" | "warning";
@@ -206,6 +207,7 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
   }
 
   issues.push(...validatePrerequisites(index));
+  issues.push(...validateTeachBack(index.lessonBySubtopicId.values()));
 
   if (options.enforceTiers) {
     for (const requirement of TIER_REQUIREMENTS) {
