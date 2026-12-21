@@ -17,7 +17,7 @@ export const MAX_REMEDY_BLOCKS = 2;
 const MIN_SECOND_OVERLAP = 2;
 
 const STOP = new Set(
-  "a an and are as at be by for from has have in into is it its of on or so that the their them then this to was were when with you your sometimes instead only not do does".split(" "),
+  "a an and are as at be by for from has have in into is it its of on or so that the their them then this to was were when with you your sometimes instead only not do does become becomes get gets student".split(" "),
 );
 
 /** Lower-case word stems, without maths markup, short words or common words. */
@@ -28,7 +28,8 @@ export function stems(text: string): Set<string> {
     .replace(/\\[a-z]+/g, " ")
     .split(/[^a-z]+/)
     .filter((w) => w.length > 2 && !STOP.has(w));
-  return new Set(words.map((w) => w.replace(/(ing|ed|es|s)$/, "")));
+  // "squaring", "squares" and "square" all become "squar".
+  return new Set(words.map((w) => w.replace(/(ing|ed|es|s)$/, "").replace(/e$/, "")));
 }
 
 function blockText(block: RemedyBlock): string | null {
@@ -46,9 +47,10 @@ function blockText(block: RemedyBlock): string | null {
   }
 }
 
-/** Warnings are written about mistakes, and worked examples show the right way; plain text and lists explain in general. */
+/** Warnings and exam tips are written about mistakes, and worked examples show the right way; plain text and lists explain in general. */
+const MISTAKE_CALLOUTS = new Set(["warning", "exam-tip"]);
 const bonus = (block: RemedyBlock) =>
-  block.type === "callout" && "variant" in block && block.variant === "warning" ? 2 : block.type === "worked_example" ? 1 : block.type === "callout" ? 0 : -1;
+  block.type === "callout" && "variant" in block && MISTAKE_CALLOUTS.has(block.variant) ? 2 : block.type === "worked_example" ? 1 : block.type === "callout" ? 0 : -1;
 
 /** Indexes of the blocks to show, in lesson order. Empty when the lesson has nothing that fits. */
 export function pickRemedyBlocks(blocks: readonly RemedyBlock[], misconceptionText: string, max = MAX_REMEDY_BLOCKS): number[] {

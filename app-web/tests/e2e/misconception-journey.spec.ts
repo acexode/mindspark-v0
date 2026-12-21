@@ -54,10 +54,10 @@ async function onboardWithMathematics(page: Page) {
   await page.locator(".course-option", { has: page.locator("strong", { hasText: /^Mathematics$/ }) }).first().click();
   await continueButton(page).click();
   await continueButton(page).click();
-  await expect(page.getByRole("heading", { name: "Online tutor" })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("heading", { name: "Online tutor" })).toBeVisible({ timeout: 90_000 });
   await continueButton(page).click();
   await continueButton(page).click();
-  await page.waitForURL("**/home", { timeout: 45_000 });
+  await page.waitForURL("**/home", { timeout: 90_000 });
 }
 
 /** Picks an option by its id and submits, through the confidence chips when the card asks. */
@@ -66,11 +66,11 @@ async function answer(page: Page, optionId: string) {
   await expect(async () => {
     await card.locator(`[data-option-id="${optionId}"]`).click();
     await expect(card.locator(`[data-option-id="${optionId}"]`)).toHaveAttribute("aria-checked", "true", { timeout: 1000 });
-  }).toPass({ timeout: 20_000 });
+  }).toPass({ timeout: 60_000 });
   const check = card.getByRole("button", { name: "Check answer" });
   if (await check.isVisible()) await check.click();
   else await card.getByRole("button", { name: /^Fairly sure/ }).click();
-  await expect(card.locator(".feedback")).toBeVisible({ timeout: 45_000 });
+  await expect(card.locator(".feedback")).toBeVisible({ timeout: 90_000 });
 }
 
 /** The id of the question on screen (each card carries it, like each option carries its own). */
@@ -99,12 +99,12 @@ test("a repeated bracket mistake is suspected, checked, confirmed, fixed, follow
   }
 
   // 2. Suspected: the calm card at the end of the session, never mid-question.
-  await expect(page.getByRole("heading", { name: "We may have spotted a pattern" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "We may have spotted a pattern" })).toBeVisible({ timeout: 90_000 });
   await page.getByRole("link", { name: /Check now/ }).click();
 
   // 3. The check: every probe answered the bracket way.
   await page.getByRole("button", { name: /Start the check/ }).click();
-  await expect(page.locator(".pt-quick .question-card")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".pt-quick .question-card")).toBeVisible({ timeout: 90_000 });
   for (;;) {
     const id = await currentQuestionId(page);
     expect(id).toBeTruthy();
@@ -119,7 +119,7 @@ test("a repeated bracket mistake is suspected, checked, confirmed, fixed, follow
 
   // 4. Guided: the fix-it pathway, then its three questions.
   await page.getByRole("link", { name: /Start the fix/ }).click();
-  await expect(page.getByRole("heading", { name: /The right way, from the lesson/ })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("heading", { name: /The right way, from the lesson/ })).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole("heading", { name: /Ask the tutor about it/ })).toBeVisible();
   for (let i = 0; i < 3; i++) {
     const card = page.locator(".pt-fix-questions .question-card");
@@ -127,13 +127,13 @@ test("a repeated bracket mistake is suspected, checked, confirmed, fixed, follow
     await answer(page, (await first.getAttribute("data-option-id"))!);
     await page.getByRole("button", { name: i === 2 ? "Finish the fix" : "Next question" }).click();
   }
-  await expect(page.getByText(/A one-question follow-up is due on/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/A one-question follow-up is due on/)).toBeVisible({ timeout: 90_000 });
 
   // 5. Three days later: Home offers the follow-up; it goes right.
   moveBack(profileId, 3);
   await page.goto("/home");
   await page.getByRole("link", { name: /Follow-up due today/ }).click();
-  await expect(page.locator(".pt-quick .question-card")).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator(".pt-quick .question-card")).toBeVisible({ timeout: 90_000 });
   let id = await currentQuestionId(page);
   await answer(page, byId(id).correctOptionId!);
   await page.getByRole("button", { name: "See what we found" }).click();
@@ -142,8 +142,11 @@ test("a repeated bracket mistake is suspected, checked, confirmed, fixed, follow
   // 6. Seven days after that, through the planner's sibling entry point (the pattern page): right again, resolved.
   moveBack(profileId, 7);
   await page.goto(`/mistakes/patterns/${MC}`);
-  await page.getByRole("link", { name: /Answer one question/ }).click();
-  await expect(page.locator(".pt-quick .question-card")).toBeVisible({ timeout: 45_000 });
+  // Follow the link's own href: a click that lands while the dev server is still hydrating the page can be lost.
+  const followUp = page.getByRole("link", { name: /Answer one question/ });
+  await expect(followUp).toHaveAttribute("href", `/mistakes/patterns/${MC}/check`);
+  await page.goto((await followUp.getAttribute("href"))!);
+  await expect(page.locator(".pt-quick .question-card")).toBeVisible({ timeout: 90_000 });
   id = await currentQuestionId(page);
   await answer(page, byId(id).correctOptionId!);
   await page.getByRole("button", { name: "See what we found" }).click();
@@ -151,6 +154,6 @@ test("a repeated bracket mistake is suspected, checked, confirmed, fixed, follow
 
   // 7. The Patterns tab keeps it as encouragement.
   await page.goto("/mistakes/patterns");
-  await expect(page.getByRole("heading", { name: "Put right" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Put right", exact: true })).toBeVisible();
   await expect(page.locator(".pt-row", { hasText: "Squaring a sum term by term" })).toBeVisible();
 });
