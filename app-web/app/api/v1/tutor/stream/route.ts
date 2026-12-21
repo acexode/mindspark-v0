@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildTutorContext } from "@/features/tutor/server/context";
+import { recordTutorTurn } from "@/features/tutor/server/record";
 import { tutorRequestSchema } from "@/features/tutor/server/request";
 import { streamTutorTurn } from "@/lib/server/ai/tutor";
 
@@ -9,7 +10,9 @@ export async function POST(request: NextRequest) {
   const parsed = tutorRequestSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid tutor request" }, { status: 400 });
 
-  const { source, promptVersion, stream, note, skillState } = await streamTutorTurn(await buildTutorContext(parsed.data));
+  const context = await buildTutorContext(parsed.data);
+  const { source, promptVersion, stream, note, skillState } = await streamTutorTurn(context);
+  await recordTutorTurn(context, source);
   return new Response(stream, {
     headers: {
       "content-type": "text/plain; charset=utf-8",

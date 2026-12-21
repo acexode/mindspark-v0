@@ -43,7 +43,7 @@ const STREAM_CEILING_MS = 5 * 60_000;
 /** Low enough to keep small models from drifting on arithmetic, high enough to avoid canned wording. */
 const TEMPERATURE = 0.3;
 
-/** The tutor's version, plus the dialogue skill's when one shaped the prompt: "tutor-v3.0.0+socrates-v1". */
+/** The tutor's version, plus the dialogue skill's when one shaped the prompt: "tutor-v3.1.0+socrates-v1". */
 function promptVersionFor(context: TutorContext): string {
   return context.skill ? `${PROMPT_VERSION}+${context.skill.promptVersion}` : PROMPT_VERSION;
 }

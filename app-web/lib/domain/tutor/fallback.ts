@@ -52,13 +52,17 @@ export interface TutorContext {
   /** Tutor replies so far in the skill, so the offline Socrates plan asks the right question next. */
   skillTurn?: number;
   selection?: TutorSelection;
+  /** The subtopic the turn is about, resolved on the server; recorded with the turn in the evidence log. */
+  subtopicId?: string;
+  /** The learning-memory summary (`memoryPrompt`), built by code from the student's own work. Empty or absent: none. */
+  memory?: string;
   /** Server-only: the student's own online-model key. Never put in a prompt or a response. */
   studentCloudKey?: string;
   /** Server-only: the model chosen for that key from what the provider says it can use. */
   studentCloudModel?: string;
 }
 
-export const PROMPT_VERSION = "tutor-v3.0.0";
+export const PROMPT_VERSION = "tutor-v3.1.0";
 
 /**
  * Deterministic replies used whenever no AI provider is configured or a call

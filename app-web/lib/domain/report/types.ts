@@ -1,5 +1,6 @@
 import type { Calibration } from "@/lib/domain/confidence/calibration";
 import type { MasteryState } from "@/lib/domain/mastery/mastery";
+import type { TeachBackReport } from "./teach-back";
 
 /** Who the page is written for. The numbers are identical; only the wording and a few labels change. */
 export type Audience = "student" | "parent";
@@ -76,4 +77,6 @@ export interface ReportData {
   calibration?: Calibration | null;
   /** When progress was brought from another device (a `.mindspark` file), the latest such day, ISO. Shown in the footer. */
   importedAt?: string | null;
+  /** Lessons explained in Teach Me Back and badges earned. Absent or null when none were. */
+  teachBack?: TeachBackReport | null;
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Route } from "next";
+import type { ReactNode } from "react";
 import { ArrowRight, Clock, Target } from "@phosphor-icons/react/dist/ssr";
 import { getLesson, getSubject, getSubtopic } from "@/lib/content/loader";
 import { learnHref, practiceHref, subjectHref } from "@/lib/content/navigation";
@@ -18,7 +19,8 @@ function programmeLine(profile: StudentProfile): string {
   return [profile.programme, profile.classLevel.replace("Year", "Year "), `Semester ${profile.currentSemester ?? 1}`].filter(Boolean).join(" · ");
 }
 
-export function UndergradDashboard({ profile }: { profile: StudentProfile }) {
+/** `welcome` is the welcome-back card, built by the page (it reads the evidence log), shown under the mistakes strip. */
+export function UndergradDashboard({ profile, welcome }: { profile: StudentProfile; welcome?: ReactNode }) {
   const courses = profile.selectedSubjectIds.map((id) => getSubject(id)).filter((s) => s !== null);
   const name = profile.preferredName;
   const title = name ? `${greeting(localHour())}, ${name}` : greeting(localHour());
@@ -87,6 +89,8 @@ export function UndergradDashboard({ profile }: { profile: StudentProfile }) {
       </header>
 
       <MistakesDueStrip due={dueMistakeCount(profile)} />
+
+      {welcome}
 
       <div className="dashboard-top">
         {continueEntry ? (
