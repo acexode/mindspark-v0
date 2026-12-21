@@ -53,8 +53,13 @@ export interface ValidationResult {
  * Cross-file integrity checks. Schema validity is already enforced by the
  * loader; this catches broken references and unmet content targets.
  */
-const CLEANED_SUBJECT_PREFIXES = [""];
 const CONTROL_CHARACTER = /[\u0000-\u0008\u000b-\u001f]/;
+/** Maths regions MathText renders, plus code, which may hold backslashes legitimately. */
+const DELIMITED = /\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$[^$]*\$|`{3}[\s\S]*?`{3}|`[^`]*`/g;
+/** A LaTeX command (or escaped brace) left outside any maths region shows up as raw code. */
+export function hasBareLatex(text: string): boolean {
+  return /\\[a-zA-Z{}]/.test(text.replace(DELIMITED, ""));
+}
 
 export function validateContent(options: { enforceTiers?: boolean } = {}): ValidationResult {
   const index = buildContentIndex();
@@ -142,15 +147,17 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
             issues.push({ severity: "error", scope: question.id, message: "Placeholder explanation: it restates the answer instead of explaining why" });
           }
 
-          // Only subjects already cleaned are held to the next two checks; widen the list as other subjects are repaired.
-          const isCleanedSubject = CLEANED_SUBJECT_PREFIXES.some((prefix) => question.id.startsWith(prefix));
           // A lost backslash in JSON ("\frac" written as "\f" + "rac") leaves a control character that renders as garbage.
           const texts = [question.stem, question.explanation, ...(question.options ?? []).map((o) => o.text), ...Object.values(question.distractorRationale ?? {})];
-          if (isCleanedSubject && texts.some((t) => typeof t === "string" && CONTROL_CHARACTER.test(t))) {
+          if (texts.some((t) => typeof t === "string" && CONTROL_CHARACTER.test(t))) {
             issues.push({ severity: "error", scope: question.id, message: "Control character in question text (a LaTeX backslash was lost: \\f, \\t, \\b or \\r)" });
           }
-          if (isCleanedSubject && question.options) {
-            const seen = new Set(question.options.map((o) => o.text.trim().toLowerCase()));
+          if (texts.some((t) => typeof t === "string" && hasBareLatex(t))) {
+            issues.push({ severity: "error", scope: question.id, message: "LaTeX outside maths markers: wrap it in $…$ so it renders" });
+          }
+          if (question.options) {
+            // Exact text: capitals can be the whole point (word stress "eDUcation", genotypes "Tt", "John" vs "john").
+            const seen = new Set(question.options.map((o) => o.text.trim().replace(/\s+/g, " ")));
             if (seen.size !== question.options.length) {
               issues.push({ severity: "error", scope: question.id, message: "Duplicate option text: two options read the same" });
             }
