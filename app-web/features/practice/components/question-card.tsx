@@ -11,6 +11,7 @@ import { QuestionHelp } from "@/features/tutor/components/question-help";
 import { ConfidenceChips, ConfidenceMeter } from "@/components/ui/confidence-chips";
 import { useAsksConfidence } from "@/features/learning/components/confidence-context";
 import { CONFIDENCE_LEVELS, type Confidence } from "@/lib/domain/confidence/confidence";
+import { describeMasteryChange } from "@/lib/domain/mastery/describe";
 
 interface QuestionCardProps {
   question: PublicQuestion;
@@ -166,8 +167,7 @@ export function QuestionCard({
           </p>
           {!result.pendingReview && (
             <p className="feedback-mastery">
-              Mastery {result.masteryDelta >= 0 ? "+" : ""}
-              {result.masteryDelta} → {result.masteryScore}%
+              {describeMasteryChange(result.masteryDelta, result.masteryScore)}
               {result.xpAwarded > 0 && ` · +${result.xpAwarded} XP`}
             </p>
           )}
