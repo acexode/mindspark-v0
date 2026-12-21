@@ -188,6 +188,10 @@ Full contract: [docs/content-authoring-guide.md](docs/content-authoring-guide.md
 
 `/drafting` (shown only to students enrolled in `ug.cve-autocad-drafting`) turns a prompt or template into a DXF. The model writes a short Python script against `app-web/drafting/mindspark_draft/drawing.py`; `lib/server/drafting/` spawns `python -I drafting/run.py` (AST-allowlisted, time-limited) and returns DXF + SVG preview + AutoCAD command equivalents. Needs `npm run drafting:setup` once (Python 3.9+, private venv). Keep the API reference in `lib/domain/drafting/prompt.ts` in sync with `drawing.py`. Tests: `npm run drafting:test` (Python) and the vitest files under `lib/*/drafting`.
 
+## Worktrees
+
+Agent and integration work happens in git worktrees under `.claude/worktrees/`. As soon as a worktree's work is committed and pushed, remove it with `git worktree remove` and delete its branch once fully merged. Don't keep finished worktrees around: each carries its own `node_modules` and the dev laptop is short on disk and memory. A fresh worktree needs the gitignored `app-web/data/content.db` copied in before the content guard tests pass.
+
 ## Engineering guidelines
 
 Full rules: [docs/engineering-guidelines.md](docs/engineering-guidelines.md). Points most likely to matter day-to-day:
