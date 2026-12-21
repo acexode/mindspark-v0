@@ -2,15 +2,17 @@ import { lt } from "drizzle-orm";
 import { storeMode } from "@/lib/server/db/config";
 import { getDb } from "@/lib/server/db/client";
 import { authRateLimits, authSessions, authVerifications } from "@/lib/server/db/schema";
+import { sweepSignInAttempts } from "./attempt-store";
 import { sweepLockouts } from "./lockout-store";
 
 /**
  * Deletes sign-in records that can no longer matter, so the tables do not grow for ever:
  * - `auth_sessions` and `auth_verifications` past their expiry (Better Auth ignores them but never deletes them);
  * - `auth_rate_limits` rows untouched for an hour (the longest window is a minute);
- * - lockouts whose lock is over or whose window ran out (`auth_lockouts`, or the in-memory map in file mode).
+ * - lockouts whose lock is over or whose window ran out (`auth_lockouts`, or the in-memory map in file mode);
+ * - per-address sign-in counts (attempt-store.ts): rows in `auth_rate_limits` too, or the in-memory map in file mode.
  *
- * File mode keeps no sessions or rate-limit rows (the profile cookie is the session), so there only lockouts are swept.
+ * File mode keeps no sessions (the profile cookie is the session), so there only the in-memory counts are swept.
  * Run at most once an hour per server process, from sign-in and sign-up: cheap, needs no scheduler, and a hosted
  * deployment with several instances just sweeps a little more often.
  */
@@ -26,7 +28,8 @@ export interface SweepCounts {
 
 export async function sweepAuthRecords(now = Date.now()): Promise<SweepCounts> {
   const lockouts = await sweepLockouts(now);
-  if (storeMode() !== "db") return { sessions: 0, verifications: 0, rateLimits: 0, lockouts };
+  const attempts = await sweepSignInAttempts(now);
+  if (storeMode() !== "db") return { sessions: 0, verifications: 0, rateLimits: attempts, lockouts };
   const db = await getDb();
   const at = new Date(now);
   const sessions = await db.delete(authSessions).where(lt(authSessions.expiresAt, at)).returning({ id: authSessions.id });

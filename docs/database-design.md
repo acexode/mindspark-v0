@@ -247,10 +247,13 @@ read a cookie. Pages, features and the access checks use `currentAccount()`.
 - **CSRF.** Two layers: Next's own Origin-vs-Host check on server actions, and Better Auth's origin check with the
   trusted origin set per call to this server's own origin (`MINDSPARK_PUBLIC_URL`, else the Host header). Better Auth
   turns its check off under test by default; we set `disableOriginCheck: false` so tests exercise it.
-- **Rate limiting** (Better Auth, `storage: "database"`): per client address and path, 30 sign-ins and 20 sign-ups per
-  minute. Deliberately generous: a whole class behind one school router can log in at once. Brute force against one
-  account is stopped by the **lockout**: 5 wrong passwords for a username or email within 10 minutes locks that name
-  for 10 minutes, counted for names that do not exist too, so it reveals nothing.
+- **Rate limiting**, narrowest first. (1) Per client address + username or email: 10 sign-in attempts a minute, any
+  outcome (`lib/domain/auth/rate-limit.ts`, `attempt-store.ts`; memory in file mode, rows in `auth_rate_limits` under
+  `mindspark:` keys in db mode). (2) The **lockout**: 5 wrong passwords for a username or email within 10 minutes
+  locks that name for 10 minutes from every address, counted for names that do not exist too, so it reveals nothing.
+  (3) Better Auth's per-address ceiling (`storage: "database"`, db mode): 150 sign-ins and 90 sign-ups a minute.
+  Deliberately loose: a whole class of 60 behind one school router must be able to sign up or sign in within a
+  minute, with room for typos (tested). (1) and (2) are what protect a single account.
 - **Cookies.** Session cookie `mindspark.session_token`: httpOnly, SameSite=Lax, path `/`, 30 days (refreshed daily in
   the database). Secure when the request came over https or `MINDSPARK_PUBLIC_URL` is https (then also the `__Secure-`
   prefix). A hub on plain http on a LAN cannot use Secure cookies; that is expected.

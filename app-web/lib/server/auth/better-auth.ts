@@ -15,11 +15,14 @@ import { hashPassword, verifyPassword } from "./password";
  * and sign-out, and there is no public endpoint that could create a user pointing at someone else's profile.
  */
 
-/** Per client address, per minute. Generous, because a whole class behind one school router may log in at once; the
- * per-name lockout (lockout-store.ts) is what stops guessing at one account. */
+/**
+ * Ceilings per client address, per minute. Loose on purpose: a whole class of 60 behind one school router must be able
+ * to sign up or sign in within a minute, with room for typos. One account is protected by the narrower limits in
+ * lib/server/auth/index.ts: 10 attempts a minute per address + name (attempt-store.ts) and the per-name lockout.
+ */
 export const RATE_LIMITS = {
-  signIn: { window: 60, max: 30 },
-  signUp: { window: 60, max: 20 },
+  signIn: { window: 60, max: 150 },
+  signUp: { window: 60, max: 90 },
 } as const;
 
 export const SESSION_DAYS = 30;

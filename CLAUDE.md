@@ -168,7 +168,7 @@ Decided 20 December 2026 and built: app-owned sign-in, not Clerk (removed), so t
 - **File mode** (default, `npm run dev` with no setup): local accounts in `.dev-data/accounts.json`, and the profile cookie is the session. Not a security boundary; database mode is.
 - **Guests** hold their profile id in the `mindspark-session` cookie in both modes. In database mode a profile id that belongs to an account is never accepted from that cookie.
 - **Passwords** (both modes, `lib/server/auth/password.ts`): scrypt N=2^15, r=8, p=3 (OWASP; 32 MiB per hash), stored as `scrypt:N:r:p:salt:hash`. Old `salt:hash` hashes still verify and are re-hashed on the next good sign-in.
-- **Lockout**: 5 wrong passwords for one username or email in 10 minutes locks it for 10 minutes (`lib/domain/auth/lockout.ts`; memory in file mode, `auth_lockouts` in db mode). Messages are generic ("That username and password don't match").
+- **Lockout**: 5 wrong passwords for one username or email in 10 minutes locks it for 10 minutes (`lib/domain/auth/lockout.ts`; memory in file mode, `auth_lockouts` in db mode). Messages are generic ("That username and password don't match"). Rate limits: 10 sign-in attempts a minute per address + name (`attempt-store.ts`), and in db mode a loose per-address ceiling (150 sign-ins, 90 sign-ups a minute) so a class of 60 behind one school address gets in.
 - Tests: `lib/server/auth/auth-modes.test.ts` (contract in both modes, rate limit, origin, lockout, import), `tests/integration/auth-journey.test.ts` (sign-up → onboarding → log out → log in through the real actions, both modes).
 - [middleware.ts](app-web/middleware.ts) stays empty on purpose (edge runtime cannot open PGlite).
 

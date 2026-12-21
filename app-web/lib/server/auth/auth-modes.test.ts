@@ -151,6 +151,18 @@ describe.each(STORE_MODES)("sign-in (%s)", (mode) => {
     expect(await storedHash()).toBe(after); // nothing more to do
   });
 
+  it("slows one address trying one name over and over, without touching other names or addresses", async () => {
+    const { identifier, password } = await makeAccount("username");
+    const other = await makeAccount("username");
+    const { SIGN_IN_PER_NAME } = await import("@/lib/domain/auth/rate-limit");
+    // Sign-up does not count; every sign-in does, right password or not.
+    for (let i = 0; i < SIGN_IN_PER_NAME.max; i++) expect(await auth.signIn(identifier, password)).toMatchObject({ ok: true });
+    expect(await auth.signIn(identifier, password)).toEqual({ ok: false, reason: "rate-limited" });
+    expect(await auth.signIn(other.identifier, other.password)).toMatchObject({ ok: true });
+    newBrowser();
+    expect(await auth.signIn(identifier, password)).toMatchObject({ ok: true });
+  }, 60_000);
+
   it("sets session cookies that scripts cannot read and other sites cannot send", async () => {
     await makeAccount("username");
     const names = testCookies.getAll().map((c) => c.name);
@@ -176,15 +188,34 @@ describe("Better Auth specifics (db)", () => {
     expect((await db.select().from(authSessions)).length).toBe(before.length - 1);
   });
 
-  it("rate-limits sign-in attempts from one address, whatever names they try", async () => {
+  it("lets a class of 60 sign in from one school address within a minute, but still caps the address", async () => {
+    const { getDb } = await import("@/lib/server/db/client");
+    const { importLocalAccount } = await import("./import-accounts");
+    const { hashPassword } = await import("./password");
     const { RATE_LIMITS } = await import("./better-auth");
-    for (let i = 0; i < RATE_LIMITS.signIn.max; i++) {
+    const passwordHash = await hashPassword("class password"); // one hash for all, so setting up is quick
+    const usernames = Array.from({ length: 60 }, (_, i) => unique(`pupil${i}.`));
+    const db = await getDb();
+    for (const username of usernames) {
+      const account = { profileId: newProfileId(), name: "Pupil", username, passwordHash, createdAt: "2026-12-01T08:00:00.000Z" };
+      expect(await importLocalAccount(db, account)).toBe(true);
+    }
+
+    const started = Date.now();
+    for (const username of usernames) {
+      clearTestCookies(); // each pupil on their own laptop, all behind the same address
+      expect(await auth.signIn(username, "class password")).toMatchObject({ ok: true });
+    }
+    expect(Date.now() - started).toBeLessThan(60_000);
+
+    // The ceiling still holds for that address, whatever names are tried.
+    for (let i = usernames.length; i < RATE_LIMITS.signIn.max; i++) {
       expect(await auth.signIn(unique("guess."), "wrong password")).toEqual({ ok: false, reason: "mismatch" });
     }
     expect(await auth.signIn(unique("guess."), "wrong password")).toEqual({ ok: false, reason: "rate-limited" });
     newBrowser(); // another address is not affected
     expect(await auth.signIn(unique("guess."), "wrong password")).toEqual({ ok: false, reason: "mismatch" });
-  }, 60_000);
+  }, 240_000);
 
   it("refuses a request whose Origin is another site", async () => {
     const { identifier, password } = await makeAccount("username");

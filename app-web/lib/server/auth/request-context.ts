@@ -24,6 +24,12 @@ export function clientIp(forwardedFor: string | null, realIp: string | null, hop
   return chain[Math.max(0, index)] ?? realIp?.trim() ?? "unknown";
 }
 
+/** Just the client address (see clientIp). */
+export async function requestIp(): Promise<string> {
+  const h = await headers();
+  return clientIp(h.get("x-forwarded-for"), h.get("x-real-ip"));
+}
+
 function originOf(value: string | null): string | null {
   if (!value) return null;
   try {

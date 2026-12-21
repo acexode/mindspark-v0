@@ -1,11 +1,14 @@
 import { lockoutKey } from "@/lib/domain/auth/lockout";
+import { signInAttemptKey } from "@/lib/domain/auth/rate-limit";
 import { emailError, normaliseEmail, normaliseUsername, signInKindOf, type SignInKind } from "@/lib/domain/auth/validation";
 import { byMode } from "@/lib/server/db/by-mode";
 import { clearProfileCookie, readProfileCookie, setProfileCookie } from "./cookies";
+import { allowSignInAttempt } from "./attempt-store";
 import { maybeSweepAuthRecords } from "./cleanup";
 import { createDbAuthBackend } from "./db-backend";
 import { createFileAuthBackend } from "./file-backend";
 import { clearFailedSignIns, lockedOut, recordFailedSignIn } from "./lockout-store";
+import { requestIp } from "./request-context";
 import type { AccountSummary, NewAccount, SignInOutcome, SignUpOutcome } from "./types";
 
 export type { AccountSummary, SignInOutcome, SignUpOutcome } from "./types";
@@ -68,12 +71,16 @@ export async function signUp(account: NewAccount): Promise<SignUpOutcome> {
 /**
  * Signs in with a username or an email (an @ decides which). Wrong passwords count towards the lockout for that name
  * whether or not it exists, and every refusal looks the same to the caller except "locked" and "rate-limited".
+ * Limits, narrowest first: 10 attempts a minute per address + name (any outcome), 5 wrong passwords per name in 10
+ * minutes from anywhere (lockout), and in database mode a per-address ceiling loose enough for a class (RATE_LIMITS).
  */
 export async function signIn(identifier: string, password: string): Promise<SignInOutcome> {
   const kind = signInKindOf(identifier);
   const name = kind === "email" ? normaliseEmail(identifier) : normaliseUsername(identifier);
   const key = lockoutKey(kind, name);
   await maybeSweepAuthRecords();
+  // One address trying one name too often is slowed here; the per-address ceiling (db mode) is loose for classes.
+  if (!(await allowSignInAttempt(signInAttemptKey(await requestIp(), key)))) return { ok: false, reason: "rate-limited" };
   if (await lockedOut(key)) return { ok: false, reason: "locked" };
 
   // Placeholder addresses of username accounts are not a way in.
