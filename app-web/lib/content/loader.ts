@@ -20,6 +20,8 @@ import { revisionCardSchema, type RevisionCard } from "./revision-schema";
 import { preparedSkillFileSchema, type PreparedSkill } from "./skills-schema";
 import { misconceptionFileSchema, type Misconception } from "./misconception-schema";
 import { workedExampleFileSchema, type WorkedExample } from "./examples-schema";
+import type { Lab } from "./lab-schema";
+import { loadLabs } from "./labs-load";
 
 export const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SUBJECTS_DIR = path.join(CONTENT_ROOT, "subjects");
@@ -46,6 +48,9 @@ export interface ContentIndex {
   misconceptionsBySubtopicId: Map<string, Misconception[]>;
   programmes: Programme[];
   programmeBySlug: Map<string, Programme>;
+  /** Virtual practical experiments (`content/labs/<subject>/<lab>.json`), by id and by subject id, in file order. */
+  labById: Map<string, Lab>;
+  labsBySubjectId: Map<string, Lab[]>;
   errors: ContentError[];
 }
 
@@ -99,6 +104,8 @@ export function buildContentIndex(): ContentIndex {
     misconceptionsBySubtopicId: new Map(),
     programmes: [],
     programmeBySlug: new Map(),
+    labById: new Map(),
+    labsBySubjectId: new Map(),
     errors: [],
   };
 
@@ -183,6 +190,13 @@ export function buildContentIndex(): ContentIndex {
   }
 
   loadFromDatabase(index);
+
+  const labs = loadLabs(CONTENT_ROOT);
+  index.errors.push(...labs.errors);
+  for (const lab of labs.labs) {
+    index.labById.set(lab.id, lab);
+    index.labsBySubjectId.set(lab.subjectId, [...(index.labsBySubjectId.get(lab.subjectId) ?? []), lab]);
+  }
 
   index.subjects.sort((a, b) => a.name.localeCompare(b.name));
   return index;

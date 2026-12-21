@@ -84,6 +84,8 @@ export const profileSchema = z.object({
   termResults: termResultsSchema.optional(),
   // Added in format version 3. Each entry is checked, and one that does not parse is dropped, not stored.
   misconceptions: block.optional().transform((value) => (value === undefined ? undefined : readMisconceptionMap(value))),
+  // Also added in format version 3: the virtual lab's experiments in progress and finished attempts.
+  labs: block.optional(),
 });
 
 /**

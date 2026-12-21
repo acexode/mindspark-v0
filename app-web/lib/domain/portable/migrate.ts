@@ -11,6 +11,7 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  *
  * Version 3 added the profile's `misconceptions` (the misconception check's statuses, plan 3.2). Optional too: a
  * version 2 file simply has no patterns yet, and the student starts with none.
+ * It also added `labs` (virtual lab attempts), likewise optional, so the step changes nothing.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {

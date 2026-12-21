@@ -55,6 +55,12 @@ describe("migratePayload", () => {
     expect(v2.ok && v2.payload.profile.misconceptions).toBeUndefined();
   });
 
+  it("carries version 3's virtual lab record", () => {
+    const labs = { active: {}, attempts: [{ labId: "sec.physics.lab.simple-pendulum", at: "2026-12-21T10:00:00.000Z", seed: 7, percent: 80 }] };
+    const result = migratePayload(2, { ...v1Payload(), profile: { ...v1Payload().profile, labs } });
+    expect(result.ok && result.payload.profile.labs).toEqual(labs);
+  });
+
   it("drops fields it does not know rather than storing them", () => {
     const result = migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, isTeacher: true } });
     expect(result.ok && "isTeacher" in result.payload.profile).toBe(false);

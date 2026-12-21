@@ -455,6 +455,57 @@ A problem solved one step at a time, each step with the reason for it. At one or
 - What reaches the browser: `toPublicExample()` drops `correctOptionId`, `optionMisconceptions`, `misconceptionIds`, `answer` and `check`, and sends a predict step without its own `math` and `why` (the step is the correct option word for word). They arrive from the server after the pick, and `check` after the last step.
 - `content:validate` checks the shape and all of the rules above, that the subtopic exists and the file is named after it, misconception ids, KaTeX in every line, option and `$…$` span, unbalanced `$`, and LaTeX left outside `$…$`.
 
+## 8f. Virtual practicals (`content/labs/<subject>/<slug>.json`)
+
+A practical the student carries out on a drawn bench: predict, take readings, plot their own graph, work out the result, answer conclusion questions. The bench is one of a small set of **engines** written in code (`lib/domain/simulations/<engine>/`); a lab file picks an engine and sets its values, its table, its checks and its questions. One file per experiment, in `content/labs/<subject-slug>/<slug>.json`, the file named after the id's slug. Schema: `lib/content/lab-schema.ts`. References: `content/labs/physics/simple-pendulum.json`, `ohms-law.json`, `content/labs/chemistry/acid-base-titration.json`.
+
+```jsonc
+{
+  "id": "sec.physics.lab.ohms-law",                 // {subject id}.lab.{slug}
+  "subjectId": "sec.physics",
+  "title": "Ohm's law and an unknown resistor",
+  "summary": "Read the ammeter and voltmeter …",     // one line, on the subject page card
+  "examinedBy": ["WAEC", "NECO"],
+  "minutes": 20,
+  "subtopicIds": ["sec.physics.electricity.current-and-ohms-law"],   // the result counts as evidence for these
+  "objective": "To verify Ohm's law for a resistor $R$ …",
+  "apparatus": ["Two 1.5 V dry cells in a holder", "…"],
+  "method": ["Connect the cells, key, rheostat …", "…"],
+  "setup": { "engine": "dc-circuit", "emf": 3.0, "internalResistance": 0.4, "arrangement": "single",
+             "resistorChoices": [3.3, 3.9, 4.7, 5.6], "rheostat": { "min": 0, "max": 20, "step": 0.5, "start": 12 },
+             "ammeter": { "max": 1.0, "step": 0.01 }, "voltmeter": { "max": 3.0, "step": 0.05 } },
+  "prediction": { "prompt": "…", "options": [ /* a–d */ ], "correctOptionId": "c", "explanation": "…" },
+  "table": { "columns": [ { "id": "current", "label": "$I$", "unit": "A", "decimals": 2 }, … ], "rows": { "min": 5, "max": 8 } },
+  "graph": { "x": "current", "y": "pd", "title": "$V$ against $I$" },
+  "analysis": [ { "id": "gradient", "label": "Gradient of your line", "unit": "V A⁻¹", "decimals": 2,
+                  "hint": "Draw a large triangle …", "tolerance": { "percent": 8 } }, … ],
+  "conclusion": [
+    { "id": "c1", "kind": "mcq", "prompt": "…", "options": [ … ], "correctOptionId": "b", "explanation": "…" },
+    { "id": "c2", "kind": "short", "prompt": "Why should the key be opened between readings?",
+      "guide": ["…", "…", "…"], "modelAnswer": "…" }
+  ],
+  "practiceMatch": ["ammeter", "voltmeter", "rheostat"]
+}
+```
+
+**Engines** (`lib/domain/labs/engines.ts`). Each fixes the table's column ids, which values it can check, the result it must ask for, and the graph it can draw:
+
+| Engine | Columns (`*` = worked out by the student) | Analysis ids (result in bold) | Graph |
+|---|---|---|---|
+| `pendulum` | `length`, `time`, `period`*, `periodSquared`* | `gradient`, `intercept`, **`gravity`** | `periodSquared` against `length` |
+| `dc-circuit` | `current`, `pd` | `gradient`, **`resistance`** | `pd` against `current` |
+| `titration` | `final`, `initial`, `titre`* | `meanTitre`, **`concentration`** | none (rows need `labels`: Rough, 1st, …) |
+
+- The table must list exactly the engine's columns, each once; `label` is maths in `$…$`, `decimals` is how many places a reading is written to.
+- `setup` holds the bench. Values the student must find (the resistor, the acid's concentration) are given as a choice or a range, and one is drawn per attempt from a seed, so two students, or two attempts, get different benches. `content:validate` checks the bench works: meters stay on scale at every rheostat setting, titres fit the burette with room to spare and are at least 10 cm³.
+- **Tolerance** on an analysis value is `percent` or `absolute`. Gradient and intercept are checked against a line through the student's own points, the mean titre against their own concordant titres, the result against the accepted value. Set it to what a careful student with these instruments really achieves (the references use 3–8%).
+- **Prediction**: four options, one right, an `explanation`. It is never marked; the outcome is shown once the readings are in.
+- **Conclusion**: 2 to 6 questions. `mcq` as in a question file; `short` with a marking `guide` of 1 to 6 points (one mark each, ticked by the student as in WAEC/NECO theory) and a `modelAnswer`. Ask what a practical paper asks: precautions, sources of error, reading the graph, why the method works.
+- `practiceMatch`: words that mark a WAEC/NECO bank question in the lab's subtopics as being about this experiment (for a "Try this experiment" link).
+- Prose fields take maths in `$…$` and must render in KaTeX.
+- What reaches the browser: `toPublicLab()` drops the prediction answer and explanation, the analysis tolerances, the guides, model answers, mcq keys and `practiceMatch`. The engine's model runs in the browser from the attempt's seed (as a real bench shows its behaviour), but every check and mark is made on the server.
+- `content:validate` checks the schema, that the subject and subtopics exist and the subtopics are in the lab's subject, the engine's columns, analysis ids and graph, the bench (above), the file's folder and name, and KaTeX.
+
 ---
 
 ## 9. Validate

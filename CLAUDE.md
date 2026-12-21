@@ -156,6 +156,14 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 
 `/revise/[subject]/[topic]` is a one-screen, printable summary of a topic, reached from the topic page and its lessons. Cards are content: `topics/<topic>/<topic>.revision.json` (schema `lib/content/revision-schema.ts`, contract in the authoring guide §8a). A card summarises our lessons only; every item cites the subtopic it came from, and `content:validate` checks those, the 48-point cap, diagram files and KaTeX. Print styles are in `src/revision.css`; the two columns are split in `lib/domain/revision/columns.ts` because browsers don't balance CSS columns across printed pages. Cards exist for the six UTME secondary subjects so far.
 
+### Virtual practicals (labs)
+
+`/labs/[subject]/[lab]` is a WAEC/NECO-style practical on a drawn bench: predict, take readings, plot, work out the result, answer conclusion questions. Listed as Practicals on the subject page (`#labs`) and on linked topic pages. Design: plan section 4.4; content contract: authoring guide §8f.
+- Experiments are content: `content/labs/<subject>/<slug>.json` (schema `lib/content/lab-schema.ts`, checks `lib/content/lab-validate.ts`, loaded into `labById`/`labsBySubjectId`). Engines are code: a pure model per engine in `lib/domain/simulations/<engine>/` (pendulum, dc-circuit, titration) with seeded noise (`random.ts`), registered in `lib/domain/labs/engines.ts`, drawn by `features/labs/engines/`.
+- Each attempt has a server-chosen seed; `benchFor(setup, seed)` gives the same bench in the browser and on the server. Readings are checked on the server against the noiseless model with a realistic tolerance, worked-out columns against the student's own values, gradient/intercept/mean titre against the student's own data, the result against the accepted value (two tries, the second earns half). `toPublicLab()` strips the prediction key, tolerances, guides and model answers.
+- Marks: readings 40%, graph and working 30%, conclusion 30% (short answers ticked against the guide as in SSCE theory; optional AI suggestion `lab-marking`, online only, pre-ticks). The prediction is never marked. State is `StudentProfile.labs` (active attempt per lab, last 60 attempts), in the export from version 3. A finished attempt is evidence (`src: "lab"`, one per linked subtopic) through `applyCourseEvidence`; 60% or more counts as correct. It does not touch question coverage or the mistakes notebook.
+- A WAEC/NECO practice question whose stem matches a lab's `practiceMatch` words shows "Try this experiment" (`AnswerResult.experiment`). Styles: `src/labs.css`, `labs-bench.css`, `labs-results.css`.
+
 ### WAEC/NECO prep (SS2 and SS3 with an account)
 
 `/ssce` prepares secondary students for the SSCE: objective papers and theory. Design is in [docs/ssce-design.md](docs/ssce-design.md).

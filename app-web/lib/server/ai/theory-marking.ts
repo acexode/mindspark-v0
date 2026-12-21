@@ -3,7 +3,7 @@ import { generateText } from "ai";
 import { buildMarkingMessages, parseMarking, type AiMarking } from "@/lib/domain/ssce/ai-marking";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { resolveCloudModel } from "./cloud-models";
-import type { LimitKind } from "@/lib/domain/ai-usage/limits";
+import type { AiFeature, LimitKind } from "@/lib/domain/ai-usage/limits";
 import { tutorProviders } from "./providers";
 import { meter, type Metered } from "./usage/meter";
 
@@ -11,10 +11,10 @@ import { meter, type Metered } from "./usage/meter";
  * Only online models mark theory answers. The small local model cannot judge a written answer reliably,
  * so with no online model configured the student marks their own (and is told why).
  */
-async function onlineProviders(): Promise<Metered> {
+async function onlineProviders(feature: AiFeature): Promise<Metered> {
   const key = (await getTutorKey()) ?? undefined;
   const model = key ? await resolveCloudModel(key) : undefined;
-  return meter("theory-marking", tutorProviders(process.env, key, model).filter((p) => p.name !== "ollama"));
+  return meter(feature, tutorProviders(process.env, key, model).filter((p) => p.name !== "ollama"));
 }
 
 export async function aiMarkingAvailable(): Promise<boolean> {
@@ -22,9 +22,15 @@ export async function aiMarkingAvailable(): Promise<boolean> {
   return Boolean(key) || tutorProviders(process.env).some((p) => p.name !== "ollama");
 }
 
-/** The marking, or null with `limited` set when today's allowance stopped it (the student then marks their own). */
-export async function markTheoryAnswer(input: { subject: string; stem: string; guide: readonly string[]; answer: string }): Promise<{ marking: AiMarking | null; limited: LimitKind | null }> {
-  const { providers, limited } = await onlineProviders();
+/**
+ * The marking, or null with `limited` set when today's allowance stopped it (the student then marks their own).
+ * Lab conclusions are marked the same way and metered as "lab-marking".
+ */
+export async function markTheoryAnswer(
+  input: { subject: string; stem: string; guide: readonly string[]; answer: string },
+  feature: AiFeature = "theory-marking",
+): Promise<{ marking: AiMarking | null; limited: LimitKind | null }> {
+  const { providers, limited } = await onlineProviders(feature);
   for (const provider of providers) {
     try {
       const { text } = await generateText({

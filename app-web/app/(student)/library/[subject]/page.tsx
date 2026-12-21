@@ -17,6 +17,9 @@ import { problemsForSubject } from "@/lib/server/maths-workspace/problems";
 import { subjectMapData } from "@/lib/server/knowledge-graph/subject-map";
 import { SubjectMap } from "@/features/knowledge-graph/components/subject-map";
 import { SubjectViewTabs } from "@/features/knowledge-graph/components/subject-view-tabs";
+import { getLabsForSubject } from "@/lib/content/labs";
+import { labStateOf } from "@/lib/domain/labs/state";
+import { LabsSection } from "@/features/labs/components/labs-section";
 
 export default async function SubjectPage({
   params,
@@ -129,6 +132,8 @@ export default async function SubjectPage({
           </div>
         </dl>
       </section>
+
+      <LabsSection labs={getLabsForSubject(raw.id)} state={labStateOf(profile)} place="subject" />
 
       <SubjectViewTabs subjectSlug={subjectSlug} current={showMap ? "map" : "outline"} />
       {showMap ? (

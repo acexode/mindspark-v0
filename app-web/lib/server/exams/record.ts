@@ -14,7 +14,8 @@ import type { StudentProfile } from "@/lib/domain/student/types";
  * an answer whose profile write failed.
  */
 export interface AnswerTrail {
-  src: "utme" | "ssce";
+  /** "lab": a finished virtual practical, once per linked subtopic (the "question" is the experiment). */
+  src: "utme" | "ssce" | "lab";
   /** The chosen option id; absent for a blank or a written (theory) answer. */
   opt?: string;
   /**
@@ -26,13 +27,14 @@ export interface AnswerTrail {
 }
 
 /**
- * The course-side effect of one graded exam-prep answer (UTME or SSCE): subtopic mastery and XP, so the
- * work shows in Progress, plus coverage, the activity log and exactly one evidence event. Returns a new profile;
- * the caller adds its own exam state and writes once.
+ * The course-side effect of one graded exam-prep answer (UTME or SSCE) or a finished lab: subtopic mastery and XP,
+ * so the work shows in Progress, plus coverage, the activity log and exactly one evidence event. Returns a new
+ * profile; the caller adds its own state and writes once. A lab is not a bank question, so it adds nothing to
+ * question coverage or the mistakes notebook.
  */
 export function applyCourseEvidence(
   profile: StudentProfile,
-  question: Question,
+  question: Pick<Question, "id" | "subtopicId" | "difficulty">,
   correct: boolean,
   today: string,
   trail: AnswerTrail,
@@ -47,13 +49,14 @@ export function applyCourseEvidence(
     confidence: trail.conf,
   });
   trail.into.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: trail.src, optionId: trail.opt, conf: trail.conf }));
+  const bankQuestion = trail.src !== "lab";
   return {
     ...profile,
     xp: profile.xp + mastery.xpAwarded,
     mastery: { ...profile.mastery, [question.subtopicId]: mastery.record },
-    answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
+    answeredQuestionIds: bankQuestion ? recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id) : profile.answeredQuestionIds,
     activity: recordActivity(profile.activity, today, { answered: { correct } }),
     lastActiveDate: today,
-    mistakes: answered ? recordInNotebook(profile.mistakes, question.id, correct, today, trail.conf).notebook : profile.mistakes,
+    mistakes: answered && bankQuestion ? recordInNotebook(profile.mistakes, question.id, correct, today, trail.conf).notebook : profile.mistakes,
   };
 }
