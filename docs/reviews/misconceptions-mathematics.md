@@ -46,7 +46,7 @@
   - Perimeter and area ← approximation. Rounding an answer is not a prerequisite.
 - `content:validate` finds no cycles. Mathematics no longer raises the missing-prerequisite warning.
 
-## Problems found in the question bank (not fixed: answer keys, stems and options were out of scope)
+## Problems found in the question bank (found 20 December; fixed 21 December, see "Fixes" below)
 
 **Answer keys that look wrong.** All 110 are left unmapped. Confirmed examples:
 - `hire-purchase.q001`: the deposit plus instalments come to ₦60,000, but the key is ₦65,000.
@@ -108,4 +108,51 @@ These subtopics need an answer-key audit before students rely on them: hire purc
   - an answer not reduced mod n
   - a quotient given as the remainder
 - **No prerequisites:** `sets.set-language`, `jss-number.whole-numbers-and-primes` and `jss-shapes-and-graphs.plane-shapes`. All three are foundational, so this is intended.
-- **Second review not run.** The plan calls for the `content-reviewer` agent and a person to spot-check 20 before merging. Neither has been done.
+- **Second review.** Done by an independent agent on 21 December (see "Fixes"). A person's spot-check of the 20 items below is still to do.
+
+## Fixes (21 December 2026)
+
+Every SS Mathematics question file was re-worked from the stems, not only the 110 on the list. Sonnet agents worked each answer out and fixed the key, options, stem, explanation and rationales; I re-checked a sample.
+
+| Item | Count |
+|---|---|
+| Questions whose key, options or stem changed (vs. the 20 December bank) | 510 |
+| of which the answer key changed | 247 |
+| Questions with LaTeX repaired (lost backslashes: `\frac`, `\times`, `\text`, `\begin`, `\sqrt`, `\neq`) | 72 |
+| Duplicate-option questions fixed | 18 flagged by the new check, plus equal-valued options found by hand |
+| New exam-pattern probe questions | 7 |
+| New misconceptions | 9 (catalogue now 82); all 7 subtopics without one now have one |
+| Misconceptions with fewer than 3 probes | 0 |
+
+- **Stems that were broken or unanswerable** were changed where needed (for example hire purchase where the price equalled the cash price, matrices with no integer solution, stems that gave no value of pi). Figures were never altered to fit a key.
+- `surds.q011` and `q012` are now genuine surds questions with the same ids.
+- **Validator.** `content:validate` now rejects control characters and duplicate option text in `sec.mathematics` questions (list in `CLEANED_SUBJECT_PREFIXES`, `lib/content/validate.ts`). Other subjects still have both problems (roughly 16 control-character and 40 duplicate-option questions in biology, English and some undergraduate courses when checked); add them to the list once repaired.
+- **Second review.** An independent agent, given only stems and options, re-worked 40 changed questions (30 with a changed key, 10 with changed options or stem). It agreed with the key on all 40. It judged `lcm-and-hcf.q030` ambiguous, so the stem was reworded.
+- **Judgement calls to confirm.** Interquartile range uses the median of each half without the median (`measures-of-dispersion.q010`, `q020`). Standard deviation divides by n. `set-language.q018` treats natural numbers as starting at 1. Figure questions (mensuration, sine/cosine, trigonometric functions) have no stored figure data: they were checked only against their own explanations.
+- Questions that look ambiguous but were left alone: `fractions-and-decimals.q039` (simple versus compound 10% rise), `arithmetic-progression.q043` (original past-paper item; holds for n ≥ 2), `sine-and-cosine-rules.q010` (ambiguous case).
+
+### 20 items for a person to spot-check
+
+| Question | Stem (shortened) | Old key | New key |
+|---|---|---|---|
+| `geometry.circle-theorems.q018` | In a circle, the angle between a tangent and a chord is 25°. What is the angle subtended b | b | a |
+| `statistics.measures-of-dispersion.q020` | A data set consists of the following numbers: 4, 8, 10, 12, 16. Calculate the interquartil | b | a |
+| `jss-shapes-and-graphs.scale-drawing.q014` | If a scale drawing is made with a scale of 1 cm : 25 m, what would be the drawing length o | c | b |
+| `statistics.measures-of-dispersion.q010` | Given the data set 5, 7, 9, 10, 12, calculate the interquartile range. | b | a |
+| `trigonometry.bearings-and-distances.q030` | From point A, a person travels 10 km on a bearing of $150°$ to reach point B. What is the  | c | a |
+| `sets.applications-of-sets.q020` | In a class of 100 students, 60 study Mathematics, 50 study Physics, and 30 study both subj | c | a |
+| `indices-and-logarithms.indices.q017` | Evaluate $64^{-\frac{1}{2}}$. | a | d |
+| `indices-and-logarithms.surds.q027` | What is the simplified form of $\sqrt{50} + \sqrt{18}$? | b | a |
+| `statistics.measures-of-central-tendency.q026` | Estimate the mean of the grouped data, to the nearest whole number: Class 0-5 (4), Class 5 | a | d |
+| `mensuration.arcs-and-sectors.q015` | What is the angle in degrees of a sector if the area of the sector is 157 cm² and the radi | b | d |
+| `commercial-arithmetic.hire-purchase.q026` | A sound system costs ₦70,000 cash. If it is offered on hire purchase with a deposit of ₦15 | b | a |
+| `commercial-arithmetic.hire-purchase.q025` | A laptop is sold for ₦120,000 cash or on hire purchase with a deposit of ₦30,000 and 10 mo | b | a |
+| `sets.applications-of-sets.q030` | In a class of 120 students, 70 study Physics, 50 study Chemistry, and 30 study both subjec | c | b |
+| `indices-and-logarithms.surds.q032` | What is the result of $\sqrt{12} \times \sqrt{3}$? | c | a |
+| `indices-and-logarithms.indices.q022` | Evaluate $x^{-1} + x^{-2}$ when $x = 2$. | b | a |
+| `number-and-numeration.approximation-and-standard-form.q027` | Round the number 78.654 to 1 decimal place. | a | b |
+| `mensuration.perimeter-and-area.q014` | Find the area of a trapezium with bases of 6 cm and 10 cm, and a height of 4 cm. | b | a |
+| `sets.applications-of-sets.q026` | In a survey of 400 people, 200 like reading novels, 150 like watching movies, and 100 like | b | a |
+| `algebra.quadratic-equations.q027` | Find the quadratic equation whose roots are 1 and -3. | b | a |
+| `geometry.circle-theorems.q015` | In a circle, the angle between the tangent at A and the chord AB is 40°. What is the angle | b | a |
+
