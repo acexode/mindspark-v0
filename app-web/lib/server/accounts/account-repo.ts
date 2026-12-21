@@ -1,29 +1,42 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { eq } from "drizzle-orm";
-import type { Db } from "@/lib/server/db/client";
-import { accounts } from "@/lib/server/db/schema";
 
+/**
+ * A local account in `.dev-data/accounts.json` (file mode). University students have an email, secondary students a
+ * username; each points at a profile. In database mode Better Auth keeps accounts instead (lib/server/auth), and
+ * `npm run db:import-dev` copies these across with their hashes.
+ */
 export interface Account {
-  /** The profile store's session id: what the session cookie holds once this account is logged in. */
+  /** The profile id: what the session cookie holds once this account is logged in. */
   profileId: string;
   name: string;
-  email: string;
-  /** `salt:hash`, both hex. */
+  /** Normalised (trimmed, lowercase). Absent for username accounts. */
+  email?: string;
+  /** Normalised (trimmed, lowercase). Absent for email accounts. */
+  username?: string;
+  /** scrypt, `scrypt:N:r:p:salt:hash` (or the older `salt:hash`); see lib/server/auth/password.ts. */
   passwordHash: string;
   createdAt: string;
 }
 
-/** Raw account persistence. Emails arrive already normalised (lowercase, trimmed) from the store. */
 export interface AccountRepo {
   findByEmail(email: string): Promise<Account | null>;
+  findByUsername(username: string): Promise<Account | null>;
   findByProfileId(profileId: string): Promise<Account | null>;
-  /** False when the email already has an account. */
+  /** False when the email or username already has an account. */
   insert(account: Account): Promise<boolean>;
+  /** Replaces the password hash of the account for this profile (re-hashing at a higher cost). */
+  setPasswordHash(profileId: string, passwordHash: string): Promise<void>;
   list(): Promise<Account[]>;
 }
 
+/**
+ * Keyed by email, as the file always was; username accounts are keyed `username:<name>`, which can never collide
+ * with an email because a username has no @.
+ */
 type AccountFile = Record<string, Account>;
+
+const keyFor = (account: Account) => account.email ?? `username:${account.username}`;
 
 export function createFileAccountRepo(dataDir: () => string): AccountRepo {
   const file = () => path.join(dataDir(), "accounts.json");
@@ -39,56 +52,30 @@ export function createFileAccountRepo(dataDir: () => string): AccountRepo {
     mkdirSync(dataDir(), { recursive: true });
     writeFileSync(file(), `${JSON.stringify(store, null, 2)}\n`, { mode: 0o600 });
   };
+  const find = (match: (a: Account) => boolean) => Object.values(readAll()).find(match) ?? null;
 
   return {
-    findByEmail: async (email) => readAll()[email] ?? null,
-    findByProfileId: async (profileId) => Object.values(readAll()).find((a) => a.profileId === profileId) ?? null,
+    findByEmail: async (email) => find((a) => a.email === email),
+    findByUsername: async (username) => find((a) => a.username === username),
+    findByProfileId: async (profileId) => find((a) => a.profileId === profileId),
     insert: async (account) => {
+      if (!account.email && !account.username) throw new Error("An account needs an email or a username.");
       const store = readAll();
-      if (store[account.email]) return false;
-      store[account.email] = account;
+      const clash = Object.values(store).some(
+        (a) => (account.email && a.email === account.email) || (account.username && a.username === account.username),
+      );
+      if (clash || store[keyFor(account)]) return false;
+      store[keyFor(account)] = account;
       writeAll(store);
       return true;
     },
+    setPasswordHash: async (profileId, passwordHash) => {
+      const store = readAll();
+      const key = Object.keys(store).find((k) => store[k]?.profileId === profileId);
+      if (!key || !store[key]) return;
+      store[key] = { ...store[key], passwordHash };
+      writeAll(store);
+    },
     list: async () => Object.values(readAll()),
-  };
-}
-
-type AccountRow = typeof accounts.$inferSelect;
-
-const toAccount = (row: AccountRow): Account => ({
-  profileId: row.profileId,
-  name: row.name,
-  email: row.email ?? "",
-  passwordHash: row.passwordHash,
-  createdAt: new Date(row.createdAt).toISOString(),
-});
-
-export function createDbAccountRepo(getDb: () => Promise<Db>): AccountRepo {
-  return {
-    findByEmail: async (email) => {
-      const [row] = await (await getDb()).select().from(accounts).where(eq(accounts.email, email));
-      return row ? toAccount(row) : null;
-    },
-    findByProfileId: async (profileId) => {
-      const [row] = await (await getDb()).select().from(accounts).where(eq(accounts.profileId, profileId)).limit(1);
-      return row ? toAccount(row) : null;
-    },
-    insert: async (account) => {
-      const inserted = await (await getDb())
-        .insert(accounts)
-        .values({
-          id: crypto.randomUUID(),
-          profileId: account.profileId,
-          name: account.name,
-          email: account.email,
-          passwordHash: account.passwordHash,
-          createdAt: account.createdAt,
-        })
-        .onConflictDoNothing()
-        .returning({ id: accounts.id });
-      return inserted.length > 0;
-    },
-    list: async () => (await (await getDb()).select().from(accounts)).map(toAccount),
   };
 }

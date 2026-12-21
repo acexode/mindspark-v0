@@ -5,7 +5,7 @@ export async function GET() {
     status: "ok",
     version: "0.2.0",
     database: Boolean(process.env.DATABASE_URL),
-    auth: Boolean(process.env.CLERK_SECRET_KEY),
+    store: process.env.MINDSPARK_STORE === "db" ? "db" : "file",
     ai: Boolean(process.env.OPENAI_API_KEY),
   });
 }

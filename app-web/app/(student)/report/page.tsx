@@ -7,6 +7,8 @@ import { PrintButton } from "@/features/revision/components/print-button";
 import type { Audience } from "@/lib/domain/report/types";
 import { readProfile } from "@/lib/server/profile/store";
 import { buildReport } from "@/lib/server/report/view";
+import { readCalibration } from "@/lib/server/confidence/calibration";
+import { localDate } from "@/lib/domain/student/activity";
 
 export const metadata = { title: "Progress report — Mindspark" };
 
@@ -24,7 +26,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
 
   const { for: forParam } = await searchParams;
   const audience: Audience = forParam === "parent" ? "parent" : "student";
-  const data = buildReport(profile);
+  const data = buildReport(profile, localDate(), await readCalibration());
 
   return (
     <div className="page rpt-page">

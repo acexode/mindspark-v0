@@ -20,6 +20,17 @@ export interface AccessibilityPreferences {
   readAloud: boolean;
 }
 
+/** How the app teaches, as opposed to how it looks (that is `AccessibilityPreferences`). */
+export interface LearningPreferences {
+  /** "Ask how sure I am": confidence chips on some questions. On unless the student turns it off. */
+  askConfidence?: boolean;
+}
+
+/** Absent preferences, or a setting saved before it existed, read as the default. */
+export function asksConfidence(profile: Pick<StudentProfile, "preferences">): boolean {
+  return profile.preferences?.askConfidence ?? true;
+}
+
 export interface StudentProfile {
   preferredName: string;
   ageBand: AgeBand;
@@ -65,6 +76,8 @@ export interface StudentProfile {
   /** Questions answered and lessons opened per day, for the weekly chart and the dashboard. */
   activity: ActivityLog;
   accessibilityPreferences: AccessibilityPreferences;
+  /** Learning settings. Absent until the student changes one; read through helpers such as `asksConfidence`. */
+  preferences?: LearningPreferences;
   /** SS2/SS3 with an account only. Absent until the student sets up UTME prep. */
   utme?: UtmeState;
   /** Questions answered wrong anywhere, re-asked until right twice on separate days. Absent until the first miss. */

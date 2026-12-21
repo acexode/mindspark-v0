@@ -17,7 +17,7 @@ npm install
 npm run dev
 ```
 
-No database or auth setup is required for local development — the student profile is stored in `app-web/.dev-data/` (file-backed, session-cookie keyed).
+No database or auth setup is required for local development — the student profile and local accounts are stored in `app-web/.dev-data/` (file-backed, session-cookie keyed). `MINDSPARK_STORE=db` switches to Postgres/PGlite with Better Auth.
 
 ## Commands
 
@@ -36,7 +36,7 @@ No database or auth setup is required for local development — the student prof
 | `npm run content:report` | Coverage table and gap list |
 | `npm run content:index` | Write the generated content manifest |
 
-Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts`.
+Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts`. When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
 
 ## Architecture
 
@@ -87,9 +87,9 @@ tests/
 - Prerequisites (`isUnlocked`/`lockReason` in `mastery.ts`) are advisory, not hard gates — a student can always jump ahead; the UI just suggests a prerequisite first.
 - Mastery/recommendation decisions must be explainable: results carry a `reason` string, not just a number.
 
-### Accounts (local) and the sign-up → onboarding → log-in flow
+### Accounts and the sign-up → onboarding → log-in flow
 
-`/signup` collects the basics (name, email, password, secondary or university), `/onboarding` is a six-step wizard for the rest (level and class, studies, courses, goal, optional online-tutor key, summary), and `/login` returns to an existing account. A guest can skip accounts with `/onboarding?guest=1`; signing up later adopts that guest profile. Accounts are local: [lib/server/accounts/store.ts](app-web/lib/server/accounts/store.ts) keeps an email and a scrypt password hash in `.dev-data/accounts.json` that points at a profile id, and logging in sets the profile session cookie to it. This is not a security boundary for a hosted deployment; it exists so students on a shared laptop each keep their own progress.
+`/signup` asks secondary or university first, then the name and a **username** (secondary: many have no email) or an **email** (university), and a password; `/onboarding` is a six-step wizard for the rest; `/login` has a Username/Email switch (an @ in the field decides). A guest can skip accounts with `/onboarding?guest=1`; signing up later adopts that guest profile. Password rules: 8 to 128 characters and not on a short common-password list, nothing else. No email is ever sent; the login page tells students who forget to ask their teacher or whoever set up the account. See "Sign-in" below for how it works.
 
 ### Study lab (undergraduates only)
 
@@ -159,11 +159,20 @@ A subject is offered only once its syllabus file exists. Schemas are in `lib/con
 - The school name and logo are `StudentProfile.school`, saved by `features/report/server/school-actions.ts` (the logo is shrunk to a small png in the browser and re-validated on the server). Move it to a school account when those exist.
 - Print styles are in `src/report.css`, scoped with `:has(.rpt-sheet)`; the sheet fits one A4 page for a typical student.
 
-### Auth and persistence — intentionally deferred
+### Sign-in (app-owned) and persistence
 
-Authentication, PostgreSQL (Drizzle + Neon), and deployment wiring are **not yet active**. Decided 20 December 2026: sign-in will be app-owned (Auth.js or Better Auth, sessions in our own database), not Clerk, so the same sign-in runs hosted, on a school hub and on a desktop install; secondary students sign in with a username, university students with email. Clerk is still in `package.json` but will be removed. See `docs/feature-implementation-plan.md`, section 11. [middleware.ts](app-web/middleware.ts) is a no-op placeholder. The profile store ([lib/server/profile/store.ts](app-web/lib/server/profile/store.ts)) sits behind a narrow read/write interface (`readProfile`/`writeProfile`/`updateProfile`) specifically so swapping the dev file store for a database touches no page or feature code — preserve that boundary when working here. Don't wire up authentication unless explicitly asked.
+Decided 20 December 2026 and built: app-owned sign-in, not Clerk (removed), so the same code runs hosted, on a school hub and on a desktop install. Design and decisions: [docs/database-design.md](docs/database-design.md) §8.
 
-**Database layer (built, off by default).** `MINDSPARK_STORE=db` switches every store (profiles, accounts, tutor keys, mock sessions, materials) to Postgres: Neon when `DATABASE_URL` is set, otherwise PGlite in `MINDSPARK_DB_DIR` (default `.dev-data/db`; one server process per folder). The default is `file`. Schema, client and checked-in migrations are in `lib/server/db/`; each store keeps its exports and delegates raw persistence to a `*-repo.ts` with a file and a database version. Store functions are async: `await` them. After changing `schema.ts`, run `npm run db:generate` and commit the migration. `npm run db:import-dev` copies `.dev-data` into the database (idempotent, `--dry-run`). Store tests run against both stores (`describe.each(STORE_MODES)` from `tests/helpers/store-modes.ts`, node environment). Design, run modes and the auth recommendation (Better Auth): [docs/database-design.md](docs/database-design.md).
+- **One door**: [lib/server/auth/index.ts](app-web/lib/server/auth/index.ts) — `currentProfileId()`, `ensureProfileId()`, `currentAccount()`, `accountForProfile()`, `signUp()`, `signIn()`, `signOut()`. An account points at a profile id; pages and features keep calling `readProfile`/`writeProfile`/`updateProfile` and never learn how sign-in works. Never read the `mindspark-session` cookie or Better Auth directly outside `lib/server/auth/`.
+- **Database mode** (`MINDSPARK_STORE=db`): Better Auth (Drizzle adapter, `username` plugin) with users, sessions, credentials and rate-limit counters in our own tables (`auth_*`, `lib/server/db/auth-schema.ts`). Its HTTP handler is not mounted: server actions call it in-process (`db-backend.ts`) so its per-IP rate limiting and origin check run on every sign-up, sign-in and sign-out. Username students get a never-mailed placeholder email (`@no-email.mindspark.invalid`). `BETTER_AUTH_SECRET` is required when hosted; a hub makes one in `.dev-data/auth-secret`.
+- **File mode** (default, `npm run dev` with no setup): local accounts in `.dev-data/accounts.json`, and the profile cookie is the session. Not a security boundary; database mode is.
+- **Guests** hold their profile id in the `mindspark-session` cookie in both modes. In database mode a profile id that belongs to an account is never accepted from that cookie.
+- **Passwords** (both modes, `lib/server/auth/password.ts`): scrypt N=2^15, r=8, p=3 (OWASP; 32 MiB per hash), stored as `scrypt:N:r:p:salt:hash`. Old `salt:hash` hashes still verify and are re-hashed on the next good sign-in.
+- **Lockout**: 5 wrong passwords for one username or email in 10 minutes locks it for 10 minutes (`lib/domain/auth/lockout.ts`; memory in file mode, `auth_lockouts` in db mode). Messages are generic ("That username and password don't match"). Rate limits: 10 sign-in attempts a minute per address + name (`attempt-store.ts`), and in db mode a loose per-address ceiling (150 sign-ins, 90 sign-ups a minute) so a class of 60 behind one school address gets in.
+- Tests: `lib/server/auth/auth-modes.test.ts` (contract in both modes, rate limit, origin, lockout, import), `tests/integration/auth-journey.test.ts` (sign-up → onboarding → log out → log in through the real actions, both modes).
+- [middleware.ts](app-web/middleware.ts) stays empty on purpose (edge runtime cannot open PGlite).
+
+**Database layer (built, off by default).** `MINDSPARK_STORE=db` switches every store (profiles, sign-in, tutor keys, mock sessions, materials) to Postgres: Neon when `DATABASE_URL` is set, otherwise PGlite in `MINDSPARK_DB_DIR` (default `.dev-data/db`; one server process per folder). The default is `file`. Schema, client and checked-in migrations are in `lib/server/db/`; each store keeps its exports and delegates raw persistence to a `*-repo.ts` with a file and a database version. Store functions are async: `await` them. After changing `schema.ts`, run `npm run db:generate` and commit the migration. `npm run db:import-dev` copies `.dev-data` into the database (idempotent, `--dry-run`). Store tests run against both stores (`describe.each(STORE_MODES)` from `tests/helpers/store-modes.ts`, node environment). `db:import-dev` also brings local accounts into Better Auth with their hashes, so passwords keep working. Students' own tutor API keys are encrypted at rest (AES-256-GCM, `lib/server/secrets/`, wrapped round the repo in `tutor-key-store.ts`) with a key from `MINDSPARK_SECRET_KEY` (required with Neon), or a generated `.dev-data/secret-key` locally; plain-text keys from before are sealed when next read. Never log a key. Design and run modes: [docs/database-design.md](docs/database-design.md); before hosting, work through [docs/hosting-checklist.md](docs/hosting-checklist.md).
 
 ## Content authoring — quick reference
 
@@ -172,11 +181,17 @@ Full contract: [docs/content-authoring-guide.md](docs/content-authoring-guide.md
 - ID grammar is strict and regex-enforced: `{level}.{subject}.{topic}.{subtopic}` etc., where `level` is `sec` or `ug`. See `docs/content-authoring-guide.md` §4 for the full table.
 - Write `subject.json` (full topic/subtopic tree) before any lesson file, so the app stays browsable.
 - Every question needs a real `explanation` (validator-enforced, not a restatement of the answer).
+- Misconceptions: `<subject>/misconceptions.json` (ids `{level}.{subject}.mc.{slug}`, schema `lib/content/misconception-schema.ts`, guide §8c). Questions map wrong options to them with `optionMisconceptions`, an answer-key field stripped by `toPublicQuestion()`. Mathematics is the pilot; the free-text `misconceptionTags` are not used for detection.
+- Prerequisites may cross subjects at the same level, never levels; cycles fail validation, and a later subtopic with none is a warning (coverage in `content:report`). Reasons live in the unloaded sidecar `<subject>/prerequisites.review.json`.
 - After writing content, run `npm run content:validate` and fix errors immediately.
 
 ## Drafting studio
 
 `/drafting` (shown only to students enrolled in `ug.cve-autocad-drafting`) turns a prompt or template into a DXF. The model writes a short Python script against `app-web/drafting/mindspark_draft/drawing.py`; `lib/server/drafting/` spawns `python -I drafting/run.py` (AST-allowlisted, time-limited) and returns DXF + SVG preview + AutoCAD command equivalents. Needs `npm run drafting:setup` once (Python 3.9+, private venv). Keep the API reference in `lib/domain/drafting/prompt.ts` in sync with `drawing.py`. Tests: `npm run drafting:test` (Python) and the vitest files under `lib/*/drafting`.
+
+## Worktrees
+
+Agent and integration work happens in git worktrees under `.claude/worktrees/`. As soon as a worktree's work is committed and pushed, remove it with `git worktree remove` and delete its branch once fully merged. Don't keep finished worktrees around: each carries its own `node_modules` and the dev laptop is short on disk and memory. A fresh worktree has no `app-web/data/content.db` (gitignored); the tests still pass, because Vitest's global setup (`tests/global-setup.ts`) then builds a catalogue-only database (course trees and programmes, no lessons) in a temp folder. Copy or restore the real one only to see undergraduate lessons in the app.
 
 ## Engineering guidelines
 

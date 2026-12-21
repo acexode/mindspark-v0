@@ -93,6 +93,11 @@ export function subjectQueue(input: {
   const exclude = input.exclude ?? new Set<string>();
   const usable = subject.candidates.filter((c) => !exclude.has(c.subtopicId));
   const record = (c: RecommendationCandidate) => getRecord(mastery, c.subtopicId);
+  // A right guess or a confident miss asked for this subtopic back early (mastery.ts, `returnBy`).
+  const returnDue = (c: RecommendationCandidate) => {
+    const by = record(c).returnBy;
+    return by !== undefined && by <= today;
+  };
   const daysSince = (c: RecommendationCandidate) => {
     const at = record(c).lastPractisedAt;
     return at ? daysBetween(at.slice(0, 10), today) : 0;
@@ -104,8 +109,8 @@ export function subjectQueue(input: {
       .sort((a, b) => record(a).score - record(b).score),
     learn: usable.filter((c) => c.hasLesson && record(c).evidenceCount === 0),
     review: usable
-      .filter((c) => c.questionCount > 0 && record(c).score >= PRACTISE_BELOW && daysSince(c) >= REVIEW_AFTER_DAYS)
-      .sort((a, b) => daysSince(b) - daysSince(a)),
+      .filter((c) => c.questionCount > 0 && record(c).score >= PRACTISE_BELOW && (daysSince(c) >= REVIEW_AFTER_DAYS || returnDue(c)))
+      .sort((a, b) => Number(returnDue(b)) - Number(returnDue(a)) || daysSince(b) - daysSince(a)),
   };
   const phase = phaseFor(daysToExam);
   const pattern = PATTERNS[phase];
@@ -126,7 +131,7 @@ export function subjectQueue(input: {
     const from = order.find((p) => pools[p].length > 0);
     if (!from) break;
     const candidate = pools[from].shift()!;
-    items.push(describe(from, candidate, subject.name, phase, record(candidate).score, daysSince(candidate)));
+    items.push(describe(from, candidate, subject.name, phase, record(candidate).score, daysSince(candidate), returnDue(candidate)));
   }
 
   // Little left that is new or weak (a sequential learner has only a few subtopics open): go round
@@ -152,6 +157,7 @@ function describe(
   phase: Phase,
   score: number,
   daysSince: number,
+  returnDue = false,
 ): QueueItem {
   if (pool === "learn") {
     return {
@@ -161,6 +167,13 @@ function describe(
         phase === "build"
           ? `Next in your ${subjectName} sequence, and you have not opened it yet.`
           : `Not covered yet, and ${c.topicName} can come up in the exam.`,
+    };
+  }
+  if (pool === "review" && returnDue) {
+    return {
+      kind: "review",
+      candidate: c,
+      reason: `You are on ${score}% here, but a recent answer was a guess or a surprise miss. A quick check shows what really stuck.`,
     };
   }
   if (pool === "review") {

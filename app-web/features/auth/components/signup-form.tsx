@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { CheckCircle, EnvelopeSimple, GraduationCap, Notebook, User } from "@phosphor-icons/react";
+import { At, CheckCircle, EnvelopeSimple, GraduationCap, Notebook, User, Warning } from "@phosphor-icons/react";
 import { signUp, type AuthState } from "@/features/auth/server/actions";
 import { PasswordField } from "./password-field";
+import { TextField } from "./text-field";
 
 const LEVELS = [
   { value: "secondary", title: "Secondary school student", hint: "JSS1 to SS3, WAEC, NECO and JAMB", Icon: Notebook },
@@ -25,57 +26,11 @@ export function SignUpForm() {
         <p>It takes a minute. We&apos;ll ask about your courses next.</p>
       </header>
 
-      <div className="auth-form__row">
-        <div className="field">
-          <label className="field__label" htmlFor="su-name">
-            Your name
-          </label>
-          <div className="input-group">
-            <User size={18} className="icon" aria-hidden />
-            <input
-              id="su-name"
-              name="name"
-              className={errors.name ? "input is-error" : "input"}
-              autoComplete="given-name"
-              defaultValue={state.values?.name}
-              required
-              aria-invalid={errors.name ? true : undefined}
-              aria-describedby={errors.name ? "su-name-error" : undefined}
-            />
-          </div>
-          {errors.name && (
-            <p className="field__error" id="su-name-error" role="alert">
-              {errors.name}
-            </p>
-          )}
+      {errors.form && (
+        <div className="banner banner--error" role="alert">
+          <Warning size={20} aria-hidden /> {errors.form}
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor="su-email">
-            Email
-          </label>
-          <div className="input-group">
-            <EnvelopeSimple size={18} className="icon" aria-hidden />
-            <input
-              id="su-email"
-              name="email"
-              type="email"
-              className={errors.email ? "input is-error" : "input"}
-              autoComplete="email"
-              defaultValue={state.values?.email}
-              required
-              aria-invalid={errors.email ? true : undefined}
-              aria-describedby={errors.email ? "su-email-error" : undefined}
-            />
-          </div>
-          {errors.email && (
-            <p className="field__error" id="su-email-error" role="alert">
-              {errors.email} {errors.email.includes("Log in") && <Link href="/login">Log in</Link>}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <PasswordField autoComplete="new-password" error={errors.password} meter />
+      )}
 
       <fieldset className="auth-form__levels">
         <legend className="field__label">I am a…</legend>
@@ -107,6 +62,49 @@ export function SignUpForm() {
           </p>
         )}
       </fieldset>
+
+      <TextField
+        id="su-name"
+        name="name"
+        label="Your name"
+        Icon={User}
+        autoComplete="given-name"
+        defaultValue={state.values?.name}
+        error={errors.name}
+      />
+
+      {level === "secondary" && (
+        <TextField
+          key="username"
+          id="su-username"
+          name="username"
+          label="Choose a username"
+          Icon={At}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          defaultValue={state.values?.username}
+          hint="You log in with this. No email needed. Letters, numbers, dots and underscores."
+          error={errors.username}
+        />
+      )}
+      {level === "undergraduate" && (
+        <TextField
+          key="email"
+          id="su-email"
+          name="email"
+          type="email"
+          label="Email"
+          Icon={EnvelopeSimple}
+          autoComplete="email"
+          defaultValue={state.values?.email}
+          error={errors.email}
+          errorLink={errors.email?.includes("Log in") ? { href: "/login", label: "Log in" } : undefined}
+        />
+      )}
+      {level === "" && <p className="auth-form__pending field__hint">Choose one above, and we&apos;ll ask for a username or an email.</p>}
+
+      <PasswordField autoComplete="new-password" error={errors.password} meter />
 
       <div>
         <label className="checkbox">

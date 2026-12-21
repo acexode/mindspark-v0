@@ -69,6 +69,7 @@ export default async function QuizPage({
   return (
     <div className="page" style={{ ["--accent" as string]: subject.accentColor }}>
       <QuizSession
+        key={`${subject.id}:${topic?.id ?? "all"}:${label}:${difficulty}`}
         title={`${topic ? topic.name : subject.name} — ${label}`}
         subjectName={subject.name}
         subjectSlug={idSlug(subject.id)}

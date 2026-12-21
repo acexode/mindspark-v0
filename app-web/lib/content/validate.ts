@@ -5,6 +5,8 @@ import { validateSsce } from "./ssce";
 import { validateUtme } from "./utme";
 import { validateRevisionCards } from "./revision-validate";
 import { validatePreparedSkills } from "./skills-validate";
+import { validateMisconceptions } from "./misconception-validate";
+import { validatePrerequisites } from "./prerequisite-validate";
 
 export interface ValidationIssue {
   severity: "error" | "warning";
@@ -51,6 +53,14 @@ export interface ValidationResult {
  * Cross-file integrity checks. Schema validity is already enforced by the
  * loader; this catches broken references and unmet content targets.
  */
+const CONTROL_CHARACTER = /[\u0000-\u0008\u000b-\u001f]/;
+/** Maths regions MathText renders, plus code, which may hold backslashes legitimately. */
+const DELIMITED = /\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$[^$]*\$|`{3}[\s\S]*?`{3}|`[^`]*`/g;
+/** A LaTeX command (or escaped brace) left outside any maths region shows up as raw code. */
+export function hasBareLatex(text: string): boolean {
+  return /\\[a-zA-Z{}]/.test(text.replace(DELIMITED, ""));
+}
+
 export function validateContent(options: { enforceTiers?: boolean } = {}): ValidationResult {
   const index = buildContentIndex();
   const issues: ValidationIssue[] = [];
@@ -84,6 +94,9 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
 
       if (!topic.id.startsWith(`${subject.id}.`)) {
         issues.push({ severity: "error", scope: topic.id, message: `Topic id must be namespaced under ${subject.id}` });
+      }
+      if (topic.id === `${subject.id}.mc`) {
+        issues.push({ severity: "error", scope: topic.id, message: "Topic slug \"mc\" is reserved for misconception ids" });
       }
 
       for (const subtopic of topic.subtopics) {
@@ -134,6 +147,22 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
             issues.push({ severity: "error", scope: question.id, message: "Placeholder explanation: it restates the answer instead of explaining why" });
           }
 
+          // A lost backslash in JSON ("\frac" written as "\f" + "rac") leaves a control character that renders as garbage.
+          const texts = [question.stem, question.explanation, ...(question.options ?? []).map((o) => o.text), ...Object.values(question.distractorRationale ?? {})];
+          if (texts.some((t) => typeof t === "string" && CONTROL_CHARACTER.test(t))) {
+            issues.push({ severity: "error", scope: question.id, message: "Control character in question text (a LaTeX backslash was lost: \\f, \\t, \\b or \\r)" });
+          }
+          if (texts.some((t) => typeof t === "string" && hasBareLatex(t))) {
+            issues.push({ severity: "error", scope: question.id, message: "LaTeX outside maths markers: wrap it in $…$ so it renders" });
+          }
+          if (question.options) {
+            // Exact text: capitals can be the whole point (word stress "eDUcation", genotypes "Tt", "John" vs "john").
+            const seen = new Set(question.options.map((o) => o.text.trim().replace(/\s+/g, " ")));
+            if (seen.size !== question.options.length) {
+              issues.push({ severity: "error", scope: question.id, message: "Duplicate option text: two options read the same" });
+            }
+          }
+
           for (const objectiveId of question.objectiveIds) {
             if (!objectiveIds.has(objectiveId)) {
               issues.push({ severity: "error", scope: question.id, message: `Question references unknown objective: ${objectiveId}` });
@@ -172,9 +201,11 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 
-  for (const issue of [...validateRevisionCards(index), ...validatePreparedSkills(index)]) {
+  for (const issue of [...validateRevisionCards(index), ...validatePreparedSkills(index), ...validateMisconceptions(index)]) {
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
+
+  issues.push(...validatePrerequisites(index));
 
   if (options.enforceTiers) {
     for (const requirement of TIER_REQUIREMENTS) {

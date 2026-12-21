@@ -18,6 +18,7 @@ import {
 import { listDocs, openContentDb, type DocRow } from "./db";
 import { revisionCardSchema, type RevisionCard } from "./revision-schema";
 import { preparedSkillFileSchema, type PreparedSkill } from "./skills-schema";
+import { misconceptionFileSchema, type Misconception } from "./misconception-schema";
 
 export const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SUBJECTS_DIR = path.join(CONTENT_ROOT, "subjects");
@@ -35,6 +36,10 @@ export interface ContentIndex {
   revisionByTopicId: Map<string, RevisionCard>;
   /** Prepared skill outputs, keyed by `{subtopicId}.{skillId}`. */
   preparedSkillById: Map<string, PreparedSkill>;
+  /** Misconception catalogue (`<subject>/misconceptions.json`), by id, subject id and subtopic id. */
+  misconceptionById: Map<string, Misconception>;
+  misconceptionsBySubjectId: Map<string, Misconception[]>;
+  misconceptionsBySubtopicId: Map<string, Misconception[]>;
   programmes: Programme[];
   programmeBySlug: Map<string, Programme>;
   errors: ContentError[];
@@ -83,6 +88,9 @@ export function buildContentIndex(): ContentIndex {
     passageById: new Map(),
     revisionByTopicId: new Map(),
     preparedSkillById: new Map(),
+    misconceptionById: new Map(),
+    misconceptionsBySubjectId: new Map(),
+    misconceptionsBySubtopicId: new Map(),
     programmes: [],
     programmeBySlug: new Map(),
     errors: [],
@@ -115,6 +123,7 @@ export function buildContentIndex(): ContentIndex {
 
     const subject = parsedSubject.data;
     registerSubject(index, subject);
+    loadMisconceptions(index, subject, path.join(dir, "misconceptions.json"));
 
     const topicsDir = path.join(dir, "topics");
     for (const topicDir of listDirs(topicsDir)) {
@@ -169,6 +178,29 @@ export function buildContentIndex(): ContentIndex {
 
   index.subjects.sort((a, b) => a.name.localeCompare(b.name));
   return index;
+}
+
+/** Optional per-subject catalogue. Other files beside subject.json (e.g. `*.review.json` sidecars) are not loaded. */
+function loadMisconceptions(index: ContentIndex, subject: Subject, file: string): void {
+  if (!existsSync(file)) return;
+  const parsed = misconceptionFileSchema.safeParse(readJson(file, index));
+  if (!parsed.success) {
+    index.errors.push({ file: relative(file), message: formatZod(parsed.error) });
+    return;
+  }
+  if (parsed.data.subjectId !== subject.id) {
+    index.errors.push({ file: relative(file), message: `subjectId must be ${subject.id}` });
+    return;
+  }
+  index.misconceptionsBySubjectId.set(subject.id, parsed.data.misconceptions);
+  for (const misconception of parsed.data.misconceptions) {
+    index.misconceptionById.set(misconception.id, misconception);
+    for (const subtopicId of misconception.subtopicIds) {
+      const list = index.misconceptionsBySubtopicId.get(subtopicId) ?? [];
+      list.push(misconception);
+      index.misconceptionsBySubtopicId.set(subtopicId, list);
+    }
+  }
 }
 
 /** `skills/<subtopic-slug>.<skill-id>.json`: the name must agree with the ids inside. */
@@ -356,6 +388,18 @@ export function preparedSkillIdsFor(subtopicId: string): string[] {
     if (prepared.subtopicId === subtopicId) ids.push(prepared.skill);
   }
   return ids;
+}
+
+export function getMisconception(id: string): Misconception | null {
+  return getContentIndex().misconceptionById.get(id) ?? null;
+}
+
+export function getMisconceptionsForSubject(subjectId: string): Misconception[] {
+  return getContentIndex().misconceptionsBySubjectId.get(subjectId) ?? [];
+}
+
+export function getMisconceptionsForSubtopic(subtopicId: string): Misconception[] {
+  return getContentIndex().misconceptionsBySubtopicId.get(subtopicId) ?? [];
 }
 
 export function getPassage(id: string): Passage | null {

@@ -1,38 +1,51 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { isAccountLevel, normaliseEmail, validateSignUp, type SignUpErrors } from "@/lib/domain/auth/validation";
+import {
+  isAccountLevel,
+  normaliseEmail,
+  normaliseUsername,
+  signInKindFor,
+  signInKindOf,
+  validateSignUp,
+  type SignInKind,
+  type SignUpErrors,
+} from "@/lib/domain/auth/validation";
 import { DEFAULT_STUDENT_PROFILE } from "@/lib/domain/student/types";
-import { accountForProfile, checkLogin, createAccount, findAccount } from "@/lib/server/accounts/store";
-import { currentSessionId, endSession, readProfileById, startSession, writeProfileById } from "@/lib/server/profile/store";
+import { guestProfileId, isTaken, signIn, signOut, signUp as createAccount } from "@/lib/server/auth";
+import { readProfileById, writeProfileById } from "@/lib/server/profile/store";
 
 export interface AuthState {
   errors?: SignUpErrors & { form?: string };
   /** Echoed back so a failed submit does not clear what the student typed. The password is never echoed. */
-  values?: { name?: string; email?: string; level?: string };
+  values?: { name?: string; username?: string; email?: string; level?: string; identifier?: string; method?: SignInKind };
 }
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? "");
 
+const BUSY = "Too many tries from this device. Wait a minute, then try again.";
+const REFUSED = "Something went wrong on our side. Please try again.";
+
 export async function signUp(_previous: AuthState, formData: FormData): Promise<AuthState> {
   const input = {
     name: text(formData, "name"),
+    level: text(formData, "level"),
+    username: text(formData, "username"),
     email: text(formData, "email"),
     password: text(formData, "password"),
-    level: text(formData, "level"),
     terms: formData.get("terms") === "on",
   };
-  const values = { name: input.name, email: input.email, level: input.level };
+  const values = { name: input.name, username: input.username, email: input.email, level: input.level };
   const errors = validateSignUp(input);
-  if (Object.keys(errors).length > 0) return { errors, values };
+  if (Object.keys(errors).length > 0 || !isAccountLevel(input.level)) return { errors, values };
 
-  const email = normaliseEmail(input.email);
-  if (await findAccount(email)) return { errors: { email: "That email already has an account. Log in instead." }, values };
-  if (!isAccountLevel(input.level)) return { errors: { level: "Choose how you study." }, values };
+  const kind = signInKindFor(input.level);
+  const identifier = kind === "username" ? normaliseUsername(input.username) : normaliseEmail(input.email);
+  const taken = kind === "username" ? { username: "That username is taken. Try adding a number or your initials." } : { email: "That email already has an account. Log in instead." };
+  if (await isTaken(kind, identifier)) return { errors: taken, values };
 
-  // Progress made as a guest on this browser carries over, unless that profile already belongs to someone else.
-  const existingId = await currentSessionId();
-  const adoptedId = existingId && !(await accountForProfile(existingId)) ? existingId : null;
+  // Progress made as a guest on this browser carries over, unless that profile already belongs to someone.
+  const adoptedId = await guestProfileId();
   const profileId = adoptedId ?? crypto.randomUUID();
   const base = (adoptedId ? await readProfileById(adoptedId) : null) ?? { ...DEFAULT_STUDENT_PROFILE };
 
@@ -44,54 +57,37 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
       ? {}
       : { educationLevel: input.level, classLevel: input.level === "undergraduate" ? "Year1" : DEFAULT_STUDENT_PROFILE.classLevel }),
   });
-  await createAccount({ email, name: input.name.trim(), password: input.password, profileId });
-  await startSession(profileId);
+  const outcome = await createAccount({ kind, identifier, name: input.name.trim(), password: input.password, profileId });
+  if (!outcome.ok) {
+    if (outcome.reason === "taken") return { errors: taken, values };
+    return { errors: { form: outcome.reason === "rate-limited" ? BUSY : REFUSED }, values };
+  }
   redirect(base.onboarded ? "/home" : "/onboarding");
 }
 
-const MAX_FAILURES = 5;
-const LOCKOUT_MS = 10 * 60_000;
-const failures = new Map<string, { count: number; first: number }>();
-
-function lockedOut(email: string): boolean {
-  const entry = failures.get(email);
-  if (!entry) return false;
-  if (Date.now() - entry.first > LOCKOUT_MS) {
-    failures.delete(email);
-    return false;
-  }
-  return entry.count >= MAX_FAILURES;
-}
-
-function recordFailure(email: string): void {
-  const entry = failures.get(email);
-  if (!entry || Date.now() - entry.first > LOCKOUT_MS) failures.set(email, { count: 1, first: Date.now() });
-  else entry.count += 1;
-}
-
 export async function logIn(_previous: AuthState, formData: FormData): Promise<AuthState> {
-  const email = normaliseEmail(text(formData, "email"));
+  const method: SignInKind = text(formData, "method") === "email" ? "email" : "username";
+  const identifier = text(formData, "identifier").trim();
   const password = text(formData, "password");
-  const values = { email: text(formData, "email") };
-  if (!email || !password) return { errors: { form: "Enter your email and password." }, values };
+  const values = { identifier, method };
+  const noun = identifier ? signInKindOf(identifier) : method;
+  if (!identifier || !password) return { errors: { form: `Enter your ${noun} and password.` }, values };
 
-  if (lockedOut(email)) {
-    return { errors: { form: "Too many attempts. Wait a few minutes and try again." }, values };
-  }
-
-  const account = await checkLogin(email, password);
-  if (!account) {
-    recordFailure(email);
+  const outcome = await signIn(identifier, password);
+  if (!outcome.ok) {
     // One message for "no such account" and "wrong password", so the form cannot be used to find out who has an account.
-    return { errors: { form: "That email and password do not match." }, values };
+    const messages = {
+      mismatch: `That ${noun} and password don't match.`,
+      locked: "Too many wrong tries for this account. Wait 10 minutes, then try again.",
+      "rate-limited": BUSY,
+      refused: REFUSED,
+    };
+    return { errors: { form: messages[outcome.reason] }, values };
   }
-
-  failures.delete(email);
-  await startSession(account.profileId);
-  redirect((await readProfileById(account.profileId))?.onboarded ? "/home" : "/onboarding");
+  redirect((await readProfileById(outcome.profileId))?.onboarded ? "/home" : "/onboarding");
 }
 
 export async function logOut(): Promise<void> {
-  await endSession();
+  await signOut();
   redirect("/login");
 }

@@ -4,14 +4,12 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useMemo, useState } from "react";
 import type { PublicQuestion } from "@/lib/content/schema";
-import {
-  recordTopicPracticeScore,
-  type AnswerResult,
-  type TopicPracticeRecordResult,
-} from "@/features/learning/server/actions";
+import { recordTopicPracticeScore, type TopicPracticeRecordResult } from "@/features/learning/server/actions";
+import type { AnswerResult } from "@/features/learning/server/answer-actions";
 import { advanceSelection, initialSelectionState, selectNextQuestion } from "@/lib/domain/assessment/grading";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
+import { signedDelta } from "@/lib/domain/mastery/describe";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import { QuestionCard } from "./question-card";
 
@@ -49,7 +47,10 @@ export function PracticeSession({
   const total = Math.min(sessionLength, questions.length);
   // Shuffled after mount: a different random order on the server and the client would break hydration.
   const [pool, setPool] = useState<typeof questions | null>(null);
-  useEffect(() => setPool(shuffle(questions)), [questions]);
+  // Shuffled once per session. A server action can re-render the page (setting a cookie does) with a re-ordered list
+  // (unpractised first), and adopting it would swap the question the student just answered for another. The page
+  // keys this component by its scope, so a different topic starts a new session.
+  useEffect(() => setPool((prev) => prev ?? shuffle(questions)), [questions]);
   const [state, setState] = useState(() => initialSelectionState(1));
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [answeredCurrent, setAnsweredCurrent] = useState(false);
@@ -119,10 +120,7 @@ export function PracticeSession({
           </div>
           <div>
             <dt>Mastery</dt>
-            <dd>
-              {masteryGain >= 0 ? "+" : ""}
-              {masteryGain}
-            </dd>
+            <dd>{signedDelta(masteryGain)}</dd>
           </div>
           {gamified && (
             <div>
@@ -176,7 +174,7 @@ export function PracticeSession({
         </div>
         <div className="practice-counter">
           <span>
-            Question {results.length + 1} of {total} · Difficulty {state.difficulty}
+            Question {results.length + (answeredCurrent ? 0 : 1)} of {total} · Difficulty {state.difficulty}
           </span>
           {coverage && coverage.total > 0 && (
             <small>
@@ -192,7 +190,7 @@ export function PracticeSession({
 
       {answeredCurrent && (
         <button type="button" className="primary-action" onClick={next}>
-          {results.length + 1 >= total ? "Finish session" : "Next question"}
+          {results.length >= total ? "Finish session" : "Next question"}
         </button>
       )}
     </section>

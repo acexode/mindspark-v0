@@ -6,8 +6,13 @@ import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
-import { submitAnswer, type AnswerResult, type AnswerSurface } from "@/features/learning/server/actions";
+import { submitAnswer, type AnswerResult, type AnswerSurface } from "@/features/learning/server/answer-actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
+import { ConfidenceChips, ConfidenceMeter } from "@/components/ui/confidence-chips";
+import { useAsksConfidence } from "@/features/learning/components/confidence-context";
+import { CONFIDENCE_LEVELS, type Confidence } from "@/lib/domain/confidence/confidence";
+import { describeMasteryChange } from "@/lib/domain/mastery/describe";
+import { MisconceptionNote } from "@/components/ui/misconception-note";
 
 interface QuestionCardProps {
   question: PublicQuestion;
@@ -32,6 +37,9 @@ export function QuestionCard({
   const [value, setValue] = useState("");
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [pending, startTransition] = useTransition();
+  const [confidence, setConfidence] = useState<Confidence | null>(null);
+  // A quiz collects ratings itself (QuizSession), so a deferred card never asks.
+  const asks = useAsksConfidence(question.id, surface) && !deferFeedback;
   // Shuffled after mount, not during render: a random order on the server and another on the client breaks hydration.
   const [options, setOptions] = useState(() => question.options ?? []);
   // When the question appeared, so the time spent on it can be recorded with the answer.
@@ -57,14 +65,17 @@ export function QuestionCard({
     onSelectionChange?.({ value: next });
   }
 
-  function check() {
-    if (deferFeedback) return;
+  const hasAnswer = hasOptions ? selected !== null : value.trim().length > 0;
+
+  function check(level?: Confidence) {
+    if (deferFeedback || pending) return;
     const answer = hasOptions ? { optionId: selected ?? undefined } : { value };
     if (!answer.optionId && !answer.value) return;
+    if (level) setConfidence(level);
 
     startTransition(async () => {
       const ms = shownAt.current === null ? undefined : Date.now() - shownAt.current;
-      const response = await submitAnswer(question.id, answer, { surface, ms });
+      const response = await submitAnswer(question.id, answer, { surface, ms, confidence: level });
       if ("error" in response) return;
       setResult(response);
       onAnswered?.(response);
@@ -73,6 +84,7 @@ export function QuestionCard({
 
   return (
     <div
+      data-conf-scope
       className={`question-card ${compact ? "is-compact" : ""} ${
         answered ? (result.pendingReview ? "is-pending" : result.correct ? "is-correct" : "is-incorrect") : ""
       }`}
@@ -121,12 +133,14 @@ export function QuestionCard({
         </label>
       )}
 
-      {!deferFeedback && !answered && (
+      {asks && !answered && <ConfidenceChips waiting={!hasAnswer} pending={pending} chosen={confidence} onChoose={check} />}
+
+      {!deferFeedback && !asks && !answered && (
         <button
           type="button"
           className="primary-action"
-          onClick={check}
-          disabled={pending || (hasOptions ? !selected : value.trim().length === 0)}
+          onClick={() => check()}
+          disabled={pending || !hasAnswer}
         >
           {pending ? "Checking…" : "Check answer"}
         </button>
@@ -139,16 +153,27 @@ export function QuestionCard({
               ? "Submitted — compare your answer with the explanation below"
               : result.correct
                 ? "Correct"
-                : `Not quite — the answer is ${result.correctAnswerLabel}`}
+                : <>Not quite — the answer is <MathText text={result.correctAnswerLabel} /></>}
+            {confidence && !result.pendingReview && (
+              <span className="conf-echo">
+                <ConfidenceMeter level={confidence} />
+                You said {CONFIDENCE_LEVELS[confidence - 1].label.toLowerCase()}
+              </span>
+            )}
           </p>
-          {result.distractorNote && <p className="feedback-distractor">{result.distractorNote}</p>}
+          {result.confidenceNote && <p className={`conf-note is-${result.confidenceNote.tone}`}>{result.confidenceNote.text}</p>}
+          {result.distractorNote && (
+            <p className="feedback-distractor">
+              <MathText text={result.distractorNote} />
+            </p>
+          )}
+          {result.misconception && <MisconceptionNote note={result.misconception} />}
           <p className="feedback-explanation">
             <MathText text={result.explanation} />
           </p>
           {!result.pendingReview && (
             <p className="feedback-mastery">
-              Mastery {result.masteryDelta >= 0 ? "+" : ""}
-              {result.masteryDelta} → {result.masteryScore}%
+              {describeMasteryChange(result.masteryDelta, result.masteryScore)}
               {result.xpAwarded > 0 && ` · +${result.xpAwarded} XP`}
             </p>
           )}

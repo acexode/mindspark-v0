@@ -1,0 +1,86 @@
+# Hosting checklist
+
+What a hosted Mindspark (thousands of students, Postgres on Neon) needs before the first student signs in. Design
+background is in [database-design.md](database-design.md); this page is the list to work through on the day.
+
+## 1. Environment variables
+
+Set these on every server instance. Values marked *secret* go in the host's secret store, never in git.
+
+| Variable | Required | What it is |
+|----------|----------|------------|
+| `MINDSPARK_STORE` | yes | `db`. The default, `file`, is for one laptop and is not a security boundary. |
+| `DATABASE_URL` | yes, *secret* | Neon's **pooled** connection string (`…-pooler…`, `sslmode=require`). With it set the app uses Neon; without it, PGlite. |
+| `BETTER_AUTH_SECRET` | yes, *secret* | Signs session cookies. 32+ random characters (`openssl rand -base64 32`), the same on every instance. Changing it signs everyone out. The app refuses to start sign-in on Neon without it. |
+| `MINDSPARK_SECRET_KEY` | yes, *secret* | Encrypts students' own tutor API keys at rest (AES-256-GCM). 32+ random characters, **different** from `BETTER_AUTH_SECRET`, the same on every instance. Keep a copy: if it is lost or changed, stored tutor keys can no longer be read and students must enter them again. Refused on Neon if unset. |
+| `MINDSPARK_PUBLIC_URL` | yes | The site's public origin, e.g. `https://app.mindspark.ng`. Used as the trusted origin for the CSRF check, and an `https://` value turns on Secure (`__Secure-`) cookies. |
+| `MINDSPARK_TRUSTED_PROXY_HOPS` | if more than one proxy | How many proxies sit in front of the app (default 1). See §2. |
+| `CLOUD_AI_BASE_URL`, `CLOUD_AI_API_KEY`, `CLOUD_AI_MODEL` | optional, key *secret* | The school's own online model for the tutor and marking, set together. `CLOUD_AI_TIMEOUT_MS` optional (default 25 s). |
+| `OPENAI_API_KEY` | optional, *secret* | Alternative online model (OpenAI); `OPENAI_TUTOR_MODEL` optional (default `gpt-4o-mini`). |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | no | A local model. Usually absent on a hosted server; students with their own key use that instead. |
+| `CONTENT_DB_PATH` | if not at `data/content.db` | The undergraduate content database (SQLite, read-only at run time; see SETUP.md for the bundle). Without it, undergraduate courses have no lessons. |
+| `NODE_ENV` | yes | `production` (`next start` sets it). |
+| `UV_THREADPOOL_SIZE` | optional | Password hashing runs on Node's thread pool, 4 threads by default: at most 4 hashes (32 MiB each, about 0.2 s) at once per process, so roughly 20 sign-ins a second per process. Raise to 8 only if the machine has the cores and memory (8 × 32 MiB). |
+
+Not used when hosted: `MINDSPARK_DB_DIR`, `MINDSPARK_DATA_DIR` (local folders). Without `DATABASE_URL`, the app makes
+`auth-secret` and `secret-key` files in `.dev-data/`; that is for a hub or laptop only.
+
+## 2. The reverse proxy and the client address
+
+Sign-in limits are per client address (a loose per-address ceiling, and 10 attempts a minute per address + name), so
+the address must be one the browser cannot choose.
+
+- The proxy or load balancer in front of the app **must set `X-Forwarded-For` itself, from the connection's address,
+  overwriting whatever the browser sent**. Never pass a client-supplied value through. The app reads the entry
+  `MINDSPARK_TRUSTED_PROXY_HOPS` from the right (default: the last one), so with one proxy that overwrites, it sees the
+  real client. Check what your host does: Vercel overwrites the header; nginx needs
+  `proxy_set_header X-Forwarded-For $remote_addr;` (not `$proxy_add_x_forwarded_for`, which appends). A single proxy
+  that appends (some cloud load balancers do) is still read correctly, because its own entry is the last one, but
+  overwriting is the rule: it leaves nothing for a mistake in the hop count to expose.
+- With two proxies (e.g. a CDN in front of a load balancer), set `MINDSPARK_TRUSTED_PROXY_HOPS=2` and make sure the
+  outer one overwrites.
+- The proxy must also pass `Host` (or `X-Forwarded-Host`) and `X-Forwarded-Proto`, and must not strip `Origin` or
+  `Sec-Fetch-Site`: the CSRF check uses them.
+- A whole school behind one router shares an address. The ceiling (150 sign-ins, 90 sign-ups a minute per address)
+  lets a class of 60 in at once; it is in `lib/server/auth/better-auth.ts` (`RATE_LIMITS`) if a school is bigger.
+
+## 3. https and cookies
+
+- Serve the site over **https only**, and set `MINDSPARK_PUBLIC_URL` to the `https://` origin. Session cookies are then
+  Secure and `__Secure-` prefixed, httpOnly, SameSite=Lax. Redirect http to https at the proxy.
+- Secure cookies need https. A **school hub served over plain http** on the LAN cannot use them: there the cookies are
+  sent without Secure (expected), and anyone on the same network can read them. Use https on a hub if the network is
+  shared with people who should not sign in as students.
+
+## 4. Database
+
+- Run the migrations once per release, before the new code takes traffic: `DATABASE_URL=… npm run db:migrate`.
+  The app does not migrate Neon on start (it does for PGlite).
+- Expired sessions, spent lockouts and old rate-limit rows are swept by the app itself, at most once an hour per
+  instance, on sign-in. No cron job is needed.
+- Backups: turn on Neon's point-in-time restore for the production branch.
+- Moving a hub's or laptop's data in (`npm run db:import-dev`): tutor keys are copied as stored, sealed with that
+  machine's secret (`MINDSPARK_SECRET_KEY` there, else its `.dev-data/secret-key`). They open on the hosted server
+  only if its `MINDSPARK_SECRET_KEY` is that same value; otherwise those students enter their keys again. Everything
+  else is unaffected.
+
+## 5. Neon has not been tested yet
+
+Everything above has run against PGlite (the same schema and migrations), not against a real Neon database. Before
+students arrive, on a Neon **branch** (not production):
+
+1. Create the branch; set `DATABASE_URL` to its pooled string, plus `MINDSPARK_STORE=db`, `BETTER_AUTH_SECRET`,
+   `MINDSPARK_SECRET_KEY` and `MINDSPARK_PUBLIC_URL`.
+2. `npm run db:migrate`; it should apply every file in `lib/server/db/migrations/` and be a no-op the second time.
+3. Run the store contract suite against it: the tests that use `describe.each(STORE_MODES)` point at PGlite today,
+   so run them once with a helper change that keeps `DATABASE_URL` (or a short script that signs up, signs in,
+   saves a profile, saves and reads a tutor key, and starts and submits a mock).
+4. `npm run build && npm run start` with those variables, behind https. By hand: sign up a username student and an
+   email student, sign out, sign in, answer questions, save a tutor key, sit a short UTME mock, sign out.
+5. Check the rows: `auth_sessions` has one row per signed-in browser, `tutor_keys.key` starts with `enc:v1:`, and
+   `auth_accounts.password` starts with `scrypt:32768:8:3:`.
+6. Load: sign in 60 accounts from one address within a minute (all succeed), then 5 wrong passwords for one name
+   (locked), and watch Neon's connection count and the app's memory while doing it.
+7. Restart the app and confirm students stay signed in (sessions are in the database, the secret is unchanged).
+
+When that passes, repeat 2 and 4 on the production branch before opening it to schools.

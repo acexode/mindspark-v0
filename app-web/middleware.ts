@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 
 /**
- * Auth is deliberately deferred. Route protection currently relies on the
- * session cookie set during onboarding; Clerk slots in here later without
- * changing any page or feature code.
+ * Deliberately empty. Sign-in is checked on the server where it matters (lib/server/auth, called by the profile store
+ * and the access checks), not here: middleware runs on the edge runtime, which cannot open PGlite.
  */
 export function middleware() {
   return NextResponse.next();

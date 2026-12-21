@@ -4,8 +4,8 @@ import { logOut } from "@/features/auth/server/actions";
 
 interface ProfileHeaderProps {
   name: string;
-  /** The log-in email, or null for a guest on this laptop. */
-  email: string | null;
+  /** What they log in with ("@username" or an email), or null for a guest on this laptop. */
+  signInName: string | null;
   /** ISO time the account was made. */
   joinedAt: string | null;
 }
@@ -23,7 +23,7 @@ function initials(name: string): string {
 }
 
 /** Who is signed in, with the way out. A guest sees what a guest has and a way to make an account. */
-export function ProfileHeader({ name, email, joinedAt }: ProfileHeaderProps) {
+export function ProfileHeader({ name, signInName, joinedAt }: ProfileHeaderProps) {
   const joined = joinedAt ? new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Lagos" }).format(new Date(joinedAt)) : null;
 
   return (
@@ -34,10 +34,10 @@ export function ProfileHeader({ name, email, joinedAt }: ProfileHeaderProps) {
       <div className="profile-header__id">
         <h1>{name || "Student"}</h1>
         <p className="text-sm text-muted">
-          {email ? `${email}${joined ? ` · joined ${joined}` : ""}` : "Guest on this laptop. Your progress stays here."}
+          {signInName ? `${signInName}${joined ? ` · joined ${joined}` : ""}` : "Guest on this laptop. Your progress stays here."}
         </p>
       </div>
-      {email ? (
+      {signInName ? (
         <form action={logOut}>
           <button type="submit" className="btn btn--ghost">
             <SignOut size={18} aria-hidden /> Log out

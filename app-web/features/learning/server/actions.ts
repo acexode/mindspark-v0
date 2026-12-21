@@ -1,19 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getContentIndex, getQuestionById, getSubject } from "@/lib/content/loader";
+import { getContentIndex, getSubject } from "@/lib/content/loader";
 import { requestGenerationIfNeeded } from "@/lib/content/generation-requests";
 import { filterSubjectForClass } from "@/lib/content/class-visibility";
-import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
-import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
-import { describeOutcome, recordInNotebook, type MistakeOutcome } from "@/lib/domain/mistakes/notebook";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
 import type { StudentProfile } from "@/lib/domain/student/types";
-import { recordAnswered } from "@/lib/domain/student/coverage";
 import { localDate, recordActivity } from "@/lib/domain/student/activity";
-import { answerEvent } from "@/lib/domain/evidence/log";
 import { logEvidence } from "@/lib/server/evidence/store";
-import { currentSessionId, readProfileOrDefault, resetProfile, updateProfile, writeProfile } from "@/lib/server/profile/store";
+import { currentSessionId, readProfileOrDefault, resetProfile, updateProfile } from "@/lib/server/profile/store";
 
 export interface OnboardingInput {
   preferredName: string;
@@ -130,115 +125,6 @@ export async function updateStudentProfile(input: OnboardingInput): Promise<{ ok
   return { ok: true };
 }
 
-export interface AnswerResult {
-  correct: boolean;
-  /** Theory/matching/ordering answers cannot be auto-graded; mastery and XP are left untouched. */
-  pendingReview: boolean;
-  explanation: string;
-  correctAnswerLabel: string;
-  distractorNote?: string;
-  masteryScore: number;
-  masteryDelta: number;
-  masteryState: string;
-  xpAwarded: number;
-  reason: string;
-  /** What happened in the mistakes notebook, in plain words; absent when nothing changed. */
-  notebookNote?: string;
-  notebookOutcome?: MistakeOutcome;
-}
-
-/** Where a single answer was given. Only a label for the evidence log: it changes nothing about grading. */
-export type AnswerSurface = "lesson" | "practice" | "notebook";
-const SURFACES: readonly AnswerSurface[] = ["lesson", "practice", "notebook"];
-
-export interface AnswerContext {
-  hintsUsed?: number;
-  attempts?: number;
-  surface?: AnswerSurface;
-  /** Time on the question, measured in the browser; cleaned before it is stored. */
-  ms?: number;
-}
-
-/**
- * The only place an answer is graded. The client never receives an answer key
- * before submitting, and never computes mastery or XP itself.
- */
-export async function submitAnswer(
-  questionId: string,
-  answer: SubmittedAnswer,
-  context: AnswerContext = {},
-): Promise<AnswerResult | { error: string }> {
-  const question = getQuestionById(questionId);
-  if (!question) return { error: "Question not found" };
-
-  const grade = gradeAnswer(question, answer);
-  const profile = await readProfileOrDefault();
-  const currentRecord = getRecord(profile.mastery, question.subtopicId);
-
-  if (grade.requiresManualReview) {
-    return {
-      correct: false,
-      pendingReview: true,
-      explanation: grade.explanation,
-      correctAnswerLabel: grade.correctAnswerLabel,
-      distractorNote: grade.distractorNote,
-      masteryScore: currentRecord.score,
-      masteryDelta: 0,
-      masteryState: currentRecord.state,
-      xpAwarded: 0,
-      reason: "This question needs manual review — compare your answer with the explanation. Mastery is not affected.",
-    };
-  }
-
-  const update = applyEvidence(currentRecord, {
-    subtopicId: question.subtopicId,
-    correct: grade.correct,
-    difficulty: question.difficulty,
-    attempts: context.attempts ?? 1,
-    hintsUsed: context.hintsUsed ?? 0,
-  });
-
-  const today = localDate();
-  const notebook = recordInNotebook(profile.mistakes, question.id, grade.correct, today);
-
-  await writeProfile({
-    ...profile,
-    mistakes: notebook.notebook,
-    xp: profile.xp + update.xpAwarded,
-    mastery: { ...profile.mastery, [question.subtopicId]: update.record },
-    answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
-    activity: recordActivity(profile.activity, today, { answered: { correct: grade.correct } }),
-    lastActiveDate: new Date().toISOString().slice(0, 10),
-  });
-  await logEvidence(await currentSessionId(), [
-    answerEvent({
-      questionId: question.id,
-      subtopicId: question.subtopicId,
-      correct: grade.correct,
-      src: context.surface && SURFACES.includes(context.surface) ? context.surface : "practice",
-      optionId: answer.optionId,
-      ms: context.ms,
-      hints: context.hintsUsed,
-      tries: context.attempts,
-    }),
-  ]);
-
-  return {
-    correct: grade.correct,
-    pendingReview: false,
-    explanation: grade.explanation,
-    correctAnswerLabel: grade.correctAnswerLabel,
-    distractorNote: grade.distractorNote,
-    masteryScore: update.record.score,
-    masteryDelta: update.delta,
-    masteryState: update.record.state,
-    xpAwarded: update.xpAwarded,
-    reason: update.reason,
-    notebookNote: describeOutcome(notebook.outcome) ?? undefined,
-    notebookOutcome: notebook.outcome,
-  };
-}
-
 export async function recordLessonVisit(subjectId: string, subtopicId: string): Promise<void> {
   await updateProfile((current) => ({
     ...current,
@@ -275,9 +161,9 @@ export async function recordTopicPracticeScore(
   });
 
   const best = Math.max(previous, clamped);
-    const passed = best >= TOPIC_PRACTICE_UNLOCK_PERCENT;
-    revalidateStudentPaths();
-    return { best, passed, justUnlocked: previous < TOPIC_PRACTICE_UNLOCK_PERCENT && passed };
+  const passed = best >= TOPIC_PRACTICE_UNLOCK_PERCENT;
+  revalidateStudentPaths();
+  return { best, passed, justUnlocked: previous < TOPIC_PRACTICE_UNLOCK_PERCENT && passed };
 }
 
 export async function addSubject(subjectId: string): Promise<void> {

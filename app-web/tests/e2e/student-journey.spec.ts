@@ -46,8 +46,12 @@ async function practiseFirstLesson(page: Page) {
   await expect(page.locator(".question-card")).toBeVisible();
 }
 
-/** A click that lands before hydration selects nothing, so retry until "Check answer" is enabled. */
+/**
+ * A click that lands before hydration selects nothing, so retry until "Check answer" is enabled. On a cold dev server the
+ * page first finishes compiling (a hot update mid-answer would cancel the grading request).
+ */
 async function chooseFirstOption(page: Page) {
+  await page.waitForLoadState("networkidle");
   await expect(async () => {
     await page.locator(".question-card .option").first().click();
     await expect(page.getByRole("button", { name: /Check answer/i })).toBeEnabled({ timeout: 1000 });
@@ -135,7 +139,8 @@ test.describe("Learn then practise", () => {
     await page.getByRole("button", { name: /Check answer/i }).click();
 
     const feedback = page.locator(".feedback");
-    await expect(feedback).toBeVisible();
+    // The first answer compiles the grading action on a cold dev server.
+    await expect(feedback).toBeVisible({ timeout: 30_000 });
     await expect(feedback.locator(".feedback-explanation")).not.toBeEmpty();
     await expect(feedback.locator(".feedback-mastery")).toContainText(/Mastery/);
   });
@@ -483,12 +488,18 @@ test.describe("Study lab", () => {
 });
 
 test.describe("Accessibility", () => {
+  // Scan the settled page: mid-way through an entrance fade, text is partly transparent and fails contrast.
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+  const scan = async (page: Page) => {
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+    return new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  };
   for (const path of ["/onboarding?guest=1", "/signup", "/login"]) {
     test(`${path} has no serious axe violations`, async ({ page }) => {
       await page.goto(path);
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      const results = await scan(page);
       const serious = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
-      expect(serious.map((v) => v.id)).toEqual([]);
+      expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} (${n.any[0]?.message ?? ""})`).join("; ")}`)).toEqual([]);
     });
   }
 
@@ -496,7 +507,7 @@ test.describe("Accessibility", () => {
     await onboard(page, "A11y Student", 3);
 
     await page.getByLabel("Main").getByRole("link", { name: "Library" }).click();
-    let results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    let results = await scan(page);
     expect(results.violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => v.id)).toEqual([]);
 
     await page.locator(".library-card, .library-others a").first().click();
@@ -504,7 +515,7 @@ test.describe("Accessibility", () => {
     await page.getByRole("link", { name: "Learn" }).first().click();
     await expect(page.locator(".lesson-body")).toBeVisible();
 
-    results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    results = await scan(page);
     expect(results.violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => v.id)).toEqual([]);
   });
 });

@@ -11,6 +11,7 @@ import { z } from "zod";
  *   objective {subtopicId}.o{n}
  *   lesson    {subtopicId}.lesson
  *   question  {subtopicId}.q{nnn}
+ *   misconception {level}.{subject}.mc.{slug}
  */
 
 const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
@@ -23,12 +24,14 @@ export const ID_PATTERNS = {
   lesson: new RegExp(`^(sec|ug)\\.${SLUG}\\.${SLUG}\\.${SLUG}\\.lesson$`),
   question: new RegExp(`^(sec|ug)\\.${SLUG}\\.${SLUG}\\.${SLUG}\\.q\\d{3,}$`),
   passage: new RegExp(`^(sec|ug)\\.${SLUG}\\.${SLUG}\\.${SLUG}\\.p\\d{2,}$`),
+  misconception: new RegExp(`^(sec|ug)\\.${SLUG}\\.mc\\.${SLUG}$`),
 } as const;
 
 const subjectId = z.string().regex(ID_PATTERNS.subject, "Invalid subject id");
 const topicId = z.string().regex(ID_PATTERNS.topic, "Invalid topic id");
 const subtopicId = z.string().regex(ID_PATTERNS.subtopic, "Invalid subtopic id");
 const objectiveId = z.string().regex(ID_PATTERNS.objective, "Invalid objective id");
+export const misconceptionIdSchema = z.string().regex(ID_PATTERNS.misconception, "Invalid misconception id");
 
 export const educationLevelSchema = z.enum(["secondary", "undergraduate"]);
 export const examBoardSchema = z.enum(["WAEC", "NECO", "JAMB", "NERDC", "internal"]);
@@ -243,6 +246,8 @@ export const questionSchema = z
     markingGuide: z.array(z.string().min(3)).optional(),
     explanation: z.string().min(20, "Every question must explain why the answer is correct"),
     distractorRationale: z.record(z.string()).optional(),
+    /** Wrong option id → misconception id from the subject's misconceptions.json. Answer key: never sent to clients. */
+    optionMisconceptions: z.record(z.string().regex(/^[a-h]$/), misconceptionIdSchema).optional(),
     misconceptionTags: z.array(z.string()).default([]),
     examMeta: examMetaSchema,
     provenance: provenanceSchema,
@@ -352,7 +357,13 @@ export type Passage = z.infer<typeof passageSchema>;
 /** Question with the answer key stripped — the only shape sent to clients. */
 export type PublicQuestion = Omit<
   Question,
-  "correctOptionId" | "correctOptionIds" | "correctValue" | "explanation" | "distractorRationale" | "markingGuide"
+  | "correctOptionId"
+  | "correctOptionIds"
+  | "correctValue"
+  | "explanation"
+  | "distractorRationale"
+  | "optionMisconceptions"
+  | "markingGuide"
 >;
 
 const ANSWER_KEY_FIELDS = [
@@ -361,6 +372,7 @@ const ANSWER_KEY_FIELDS = [
   "correctValue",
   "explanation",
   "distractorRationale",
+  "optionMisconceptions",
   "markingGuide",
 ] as const;
 

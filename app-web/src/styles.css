@@ -254,6 +254,11 @@ html[data-tutor-drawer="open"] .tutor-fab { display: none; }
 .practice-header h1 { font: 600 28px var(--font-display); margin-top: 6px; }
 .practice-counter { font-size: 14px; color: var(--ink-faint); display: flex; flex-direction: column; gap: 3px; align-items: flex-end; text-align: right; }
 .practice-counter small { font-size: 12.5px; color: var(--ink-faint); }
+/* On a phone the header stacks, so the counter lines up with the title on the left instead of hanging right. */
+@media (max-width: 760px) {
+  .practice-header { flex-direction: column; align-items: stretch; gap: 10px; }
+  .practice-counter { align-items: flex-start; text-align: left; }
+}
 .coverage-note {
   margin-top: 16px; padding: 11px 15px; font-size: 14.5px; line-height: 1.45;
   border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); color: var(--ink);
@@ -923,6 +928,15 @@ html[data-tutor-drawer="open"] .tutor-fab { display: none; }
 .auth-form__switch { text-align: center; color: var(--text-muted); font-size: var(--fs-sm); }
 .auth-form__switch a { color: var(--brand); font-weight: 500; }
 .auth-form__guest { display: grid; gap: 10px; text-align: center; color: var(--text-muted); font-size: var(--fs-sm); }
+/* Username or email: a full-width two-way switch, native radios underneath. */
+.auth-method { border: 0; margin: 0; padding: 3px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--surface-sunk); border-radius: var(--r-control); }
+.auth-method__opt { min-height: 40px; display: grid; place-items: center; border-radius: calc(var(--r-control) - 2px); font: 600 var(--fs-sm)/1 var(--font-ui); color: var(--text-muted); cursor: pointer; transition: background var(--dur-1), color var(--dur-1); }
+.auth-method__opt:hover { color: var(--text); }
+.auth-method__opt.is-on { background: var(--surface); color: var(--text); box-shadow: var(--sh-1); }
+.auth-method__opt:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+[data-contrast="high"] .auth-method__opt.is-on { outline: 2px solid var(--text); outline-offset: -2px; }
+.auth-form__pending { margin: -6px 0 0; padding: 12px 14px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); text-align: center; }
+.auth-form__recovery { margin-top: -8px; }
 .input-group > .icon, .input-group > svg { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; }
 .choice-card { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: var(--r-lg); border: 1.5px solid var(--line-strong); background: var(--surface); cursor: pointer; transition: border-color var(--dur-1), background var(--dur-1); }
 .choice-card:hover { border-color: var(--text-muted); }
