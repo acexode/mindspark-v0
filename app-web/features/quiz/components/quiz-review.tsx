@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { MathText } from "@/components/ui/math-text";
+import { MisconceptionNote } from "@/components/ui/misconception-note";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import type { QuizReviewItem } from "@/features/quiz/server/actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
@@ -53,6 +54,7 @@ export function QuizReview({
                   ? "Correct"
                   : `Your answer: ${item.yourAnswerLabel || "not answered"} · Correct: ${item.correctAnswerLabel}`}
             </p>
+            {item.misconception && <MisconceptionNote note={item.misconception} />}
             <p className="review-explanation">
               <MathText text={item.explanation} />
             </p>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
-import type { AnswerResult } from "@/features/learning/server/actions";
+import type { AnswerResult } from "@/features/learning/server/answer-actions";
 import { QuestionCard } from "@/features/practice/components/question-card";
 import type { ReviewQuestion } from "@/lib/server/mistakes/view";
 import { PassagePanel } from "./passage-panel";

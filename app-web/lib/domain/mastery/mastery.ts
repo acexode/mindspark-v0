@@ -139,10 +139,12 @@ export function applyEvidence(current: MasteryRecord, evidence: AttemptEvidence,
   };
 }
 
+/** XP for one answer. A right answer the student said was a guess earns half, as it does for mastery. */
 export function calculateXp(evidence: AttemptEvidence): number {
   if (!evidence.correct) return 0;
   const base = evidence.difficulty === 1 ? 10 : evidence.difficulty === 2 ? 20 : 35;
-  return Math.max(5, base - evidence.hintsUsed * 5 - (evidence.attempts - 1) * 3);
+  const full = Math.max(5, base - evidence.hintsUsed * 5 - (evidence.attempts - 1) * 3);
+  return evidence.confidence === 1 ? Math.max(1, Math.round(full / 2)) : full;
 }
 
 /** Topic and subject mastery are always derived, never stored, so they cannot drift. */

@@ -130,6 +130,19 @@ describe("calculateXp", () => {
     const hard = calculateXp({ subtopicId: SUBTOPIC, correct: true, difficulty: 3, attempts: 1, hintsUsed: 0 });
     expect(hard).toBeGreaterThan(easy);
   });
+
+  it("halves XP for a right answer the student said was a guess", () => {
+    const base = { subtopicId: SUBTOPIC, correct: true, difficulty: 2 as const, attempts: 1, hintsUsed: 0 };
+    expect(calculateXp({ ...base, confidence: 1 })).toBe(10);
+    expect(calculateXp({ ...base, confidence: 2 })).toBe(20);
+    expect(calculateXp({ ...base, confidence: 3 })).toBe(20);
+    expect(calculateXp(base)).toBe(20);
+    expect(applyEvidence(emptyRecord(SUBTOPIC), { ...base, confidence: 1 }).xpAwarded).toBe(10);
+  });
+
+  it("gives nothing for a wrong guess", () => {
+    expect(calculateXp({ subtopicId: SUBTOPIC, correct: false, difficulty: 3, attempts: 1, hintsUsed: 0, confidence: 1 })).toBe(0);
+  });
 });
 
 describe("aggregateMastery", () => {

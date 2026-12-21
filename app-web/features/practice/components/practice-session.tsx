@@ -4,14 +4,12 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useMemo, useState } from "react";
 import type { PublicQuestion } from "@/lib/content/schema";
-import {
-  recordTopicPracticeScore,
-  type AnswerResult,
-  type TopicPracticeRecordResult,
-} from "@/features/learning/server/actions";
+import { recordTopicPracticeScore, type TopicPracticeRecordResult } from "@/features/learning/server/actions";
+import type { AnswerResult } from "@/features/learning/server/answer-actions";
 import { advanceSelection, initialSelectionState, selectNextQuestion } from "@/lib/domain/assessment/grading";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
+import { signedDelta } from "@/lib/domain/mastery/describe";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import { QuestionCard } from "./question-card";
 
@@ -119,10 +117,7 @@ export function PracticeSession({
           </div>
           <div>
             <dt>Mastery</dt>
-            <dd>
-              {masteryGain >= 0 ? "+" : ""}
-              {masteryGain}
-            </dd>
+            <dd>{signedDelta(masteryGain)}</dd>
           </div>
           {gamified && (
             <div>

@@ -3,9 +3,11 @@
 import { getQuestionById } from "@/lib/content/loader";
 import type { Passage } from "@/lib/content/schema";
 import { gradeAnswer } from "@/lib/domain/assessment/grading";
+import { parseConfidence } from "@/lib/domain/confidence/confidence";
 import type { PlanFocus } from "@/lib/domain/utme/plan";
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { examPracticeFeedback, type ExamPracticeFeedback } from "@/lib/server/exams/feedback";
 import { writeProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { publicQuestions, type PublicPaperQuestion } from "@/lib/server/utme/bank";
@@ -47,25 +49,22 @@ export async function openToday(): Promise<{ ok: true; today: TodayPayload } | {
   return { ok: true, today: { date, questions, passages, reviewCount: set.reviewCount, doneIds, focus: set.focus } };
 }
 
-export interface PracticeFeedback {
-  correct: boolean;
-  correctOptionId: string;
-  explanation: string;
-  distractorNote?: string;
-}
+export type PracticeFeedback = ExamPracticeFeedback;
 
 /** Grades one practice answer. Only questions in today's set count toward the plan. */
-export async function answerPractice(questionId: string, optionId: string): Promise<{ ok: true; feedback: PracticeFeedback } | { ok: false; message: string }> {
+export async function answerPractice(questionId: string, optionId: string, confidence?: number): Promise<{ ok: true; feedback: PracticeFeedback } | { ok: false; message: string }> {
   const access = await utmeAccess();
   if (!access.ok) return { ok: false, message: access.message };
   const question = getQuestionById(questionId);
   if (!question || question.type !== "mcq" || !question.correctOptionId) return { ok: false, message: "Question not found." };
   if (!/^[a-h]$/.test(optionId)) return { ok: false, message: "Invalid answer." };
+  const conf = parseConfidence(confidence);
+  if (!conf.ok) return { ok: false, message: "Confidence must be 1, 2 or 3." };
 
   const date = todayIso();
   const grade = gradeAnswer(question, { optionId });
   const trail: EvidenceEvent[] = [];
-  let profile = applyGradedAnswer(access.profile, question, grade.correct, "p", date, { opt: optionId, into: trail });
+  let profile = applyGradedAnswer(access.profile, question, grade.correct, "p", date, { opt: optionId, conf: conf.value, into: trail });
   const utme = profile.utme!;
   if (utme.todaySet?.date === date && utme.todaySet.questionIds.includes(questionId)) {
     const day = utme.planDays[date] ?? { assigned: utme.todaySet.questionIds.length, done: 0 };
@@ -76,6 +75,6 @@ export async function answerPractice(questionId: string, optionId: string): Prom
 
   return {
     ok: true,
-    feedback: { correct: grade.correct, correctOptionId: question.correctOptionId, explanation: grade.explanation, distractorNote: grade.distractorNote },
+    feedback: examPracticeFeedback(question, question.correctOptionId, optionId, grade, conf.value),
   };
 }

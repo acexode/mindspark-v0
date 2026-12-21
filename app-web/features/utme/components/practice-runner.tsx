@@ -3,26 +3,23 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
-import { MathText } from "@/components/ui/math-text";
+import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { answerPractice, openToday, type PracticeFeedback, type TodayPayload } from "@/features/utme/server/practice-actions";
 import type { UtmeSubjectMeta } from "@/lib/server/utme/service";
 import { QuestionView } from "./exam/question-view";
+import { PracticeFeedbackPanel } from "./practice-feedback";
+import { usePracticeAnswer } from "./use-practice-answer";
 
 const PACE = 40;
-const KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
 
 /** Today's set, one question at a time with immediate feedback, at the exam's 40-second pace. */
 export function PracticeRunner({ subjects }: { subjects: UtmeSubjectMeta[] }) {
   const [today, setToday] = useState<TodayPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
-  const [selected, setSelected] = useState<string | undefined>();
-  const [feedback, setFeedback] = useState<PracticeFeedback | null>(null);
   const [right, setRight] = useState(0);
   const [answeredNow, setAnsweredNow] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const [busy, setBusy] = useState(false);
   const opened = useRef(false);
 
   useEffect(() => {
@@ -36,46 +33,20 @@ export function PracticeRunner({ subjects }: { subjects: UtmeSubjectMeta[] }) {
   }, []);
 
   const question = today?.questions[index];
+  const onGraded = useCallback((feedback: PracticeFeedback) => {
+    setAnsweredNow((n) => n + 1);
+    if (feedback.correct) setRight((n) => n + 1);
+  }, []);
+  const advance = useCallback(() => setIndex((i) => i + 1), []);
+  const answer = usePracticeAnswer(question, answerPractice, onGraded, setError, advance);
+  const { feedback, next } = answer;
   useEffect(() => setElapsed(0), [question]);
-  const answered = feedback !== null;
+  const clockRunning = Boolean(question) && !feedback && !answer.waitingForRating;
   useEffect(() => {
-    if (!question || answered) return;
+    if (!clockRunning) return;
     const t = window.setInterval(() => setElapsed((e) => e + 1), 1000);
     return () => window.clearInterval(t);
-  }, [question, answered]);
-
-  const submit = useCallback(
-    async (optionId: string) => {
-      if (!question || feedback || busy) return;
-      setSelected(optionId);
-      setBusy(true);
-      const r = await answerPractice(question.id, optionId);
-      setBusy(false);
-      if (!r.ok) return setError(r.message);
-      setFeedback(r.feedback);
-      setAnsweredNow((n) => n + 1);
-      if (r.feedback.correct) setRight((n) => n + 1);
-    },
-    [busy, feedback, question],
-  );
-  const next = useCallback(() => {
-    setFeedback(null);
-    setSelected(undefined);
-    setIndex((i) => i + 1);
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || !question) return;
-      const k = e.key.toLowerCase();
-      if (!feedback && k in KEYS && question.options?.[KEYS[k]]) submit(question.options[KEYS[k]].id);
-      else if (feedback && (e.key === "Enter" || k === "n")) next();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [feedback, next, question, submit]);
+  }, [clockRunning]);
 
   if (error) {
     return (
@@ -148,29 +119,21 @@ export function PracticeRunner({ subjects }: { subjects: UtmeSubjectMeta[] }) {
           passage={question.passageId ? (today.passages[question.passageId] ?? null) : null}
           number={index + 1}
           total={total}
-          selected={selected}
-          onSelect={submit}
+          selected={answer.selected}
+          onSelect={answer.pick}
           reveal={feedback ? { correctOptionId: feedback.correctOptionId } : null}
         />
+        {answer.asks && !feedback && (
+          <ConfidenceChips waiting={!answer.selected} pending={answer.busy} chosen={answer.confidence} onChoose={answer.rate} />
+        )}
         {feedback && (
-          <div className="practice__feedback" data-correct={feedback.correct || undefined} role="status">
-            <div className="practice__verdict">
-              {feedback.correct ? <CheckCircle size={22} weight="fill" aria-hidden="true" /> : <XCircle size={22} weight="fill" aria-hidden="true" />}
-              <b>{feedback.correct ? "Correct" : "Not quite"}</b>
-              {!feedback.correct && <span>This one comes back tomorrow.</span>}
-            </div>
-            {feedback.distractorNote && (
-              <p className="practice__note">
-                <MathText text={feedback.distractorNote} />
-              </p>
-            )}
-            <p>
-              <MathText text={feedback.explanation} />
-            </p>
-            <button type="button" className="btn btn--primary" onClick={next} autoFocus>
-              {index + 1 === total ? "Finish" : "Next question"} <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          </div>
+          <PracticeFeedbackPanel
+            feedback={feedback}
+            confidence={answer.confidence}
+            missedNote="This one comes back tomorrow."
+            last={index + 1 === total}
+            onNext={next}
+          />
         )}
       </div>
     </section>

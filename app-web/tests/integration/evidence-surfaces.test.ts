@@ -41,7 +41,8 @@ vi.mock("@/lib/server/utme/mock-store", () => mockStore);
 vi.mock("@/lib/server/ssce/mock-store", () => ({ getSsceMock: mockStore.getMock, activeSsceMock: mockStore.activeMock, saveSsceMock: mockStore.saveMock, GRACE_MS: 30_000 }));
 
 const { setEvidenceStore } = await import("@/lib/server/evidence/store");
-const { submitAnswer, recordLessonVisit } = await import("@/features/learning/server/actions");
+const { submitAnswer } = await import("@/features/learning/server/answer-actions");
+const { recordLessonVisit } = await import("@/features/learning/server/actions");
 const { submitQuiz } = await import("@/features/quiz/server/actions");
 const { answerPractice } = await import("@/features/utme/server/practice-actions");
 const { submitMock } = await import("@/features/utme/server/mock-actions");

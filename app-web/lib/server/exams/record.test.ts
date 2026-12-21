@@ -34,4 +34,26 @@ describe("applyCourseEvidence", () => {
     applyCourseEvidence(DEFAULT_STUDENT_PROFILE, question, false, "2026-12-14", { src: "ssce", opt: "c", into });
     expect(into).toEqual([expect.objectContaining({ k: "answer", q: question.id, sub: question.subtopicId, ok: false, opt: "c", src: "ssce" })]);
   });
+
+  it("weighs a rated answer the way course practice does: a right guess counts for half", () => {
+    const sure = applyCourseEvidence(DEFAULT_STUDENT_PROFILE, question, true, "2026-12-14", { src: "utme", conf: 3, into: [] });
+    const guess = applyCourseEvidence(DEFAULT_STUDENT_PROFILE, question, true, "2026-12-14", { src: "utme", conf: 1, into: [] });
+    expect(guess.xp).toBe(Math.round(sure.xp / 2));
+    expect(guess.mastery[question.subtopicId].score).toBeLessThan(sure.mastery[question.subtopicId].score);
+    expect(guess.mastery[question.subtopicId].returnBy).toBeDefined();
+  });
+
+  it("brings the subtopic back soon after a confident miss, and logs the rating", () => {
+    const into: EvidenceEvent[] = [];
+    const next = applyCourseEvidence(DEFAULT_STUDENT_PROFILE, question, false, "2026-12-14", { src: "ssce", opt: "b", conf: 3, into });
+    expect(next.mastery[question.subtopicId].returnBy).toBeDefined();
+    expect(into).toEqual([expect.objectContaining({ conf: 3, src: "ssce" })]);
+  });
+
+  it("changes nothing when no rating was asked", () => {
+    const into: EvidenceEvent[] = [];
+    const next = applyCourseEvidence(DEFAULT_STUDENT_PROFILE, question, true, "2026-12-14", { src: "utme", into });
+    expect(next.mastery[question.subtopicId].returnBy).toBeUndefined();
+    expect(into[0]).not.toHaveProperty("conf");
+  });
 });
