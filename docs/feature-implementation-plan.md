@@ -920,7 +920,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Teach Me Back in the report and learning memory.** Show explained lessons and badges on `/report`, and feed missed key points into learning memory once 3.4 is built.
 - [x] **Teach Me Back end-to-end test.** Done on `round4/portable`: `tests/e2e/teach-back-journey.spec.ts`; the e2e server now runs with no model keys. A Playwright journey: open a pilot lesson, explain it, see coverage and the follow-up question (offline Quick check, so no model is needed).
 - [ ] **Coach session lock for several servers.** `withSessionLock` works in one process only; replace it with a row lock before running more than one app server (in `docs/hosting-checklist.md` §4).
-- [x] **Slow sign-in test.** Done on `round4/portable`: the file allows 30 s per test; scrypt keeps its production cost. One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
+- [x] **Slow sign-in test.** Done on `round4/portable`: `auth-modes.test.ts` and `tests/integration/auth-journey.test.ts` (which also timed out once in a full run) allow 30 s per test; scrypt keeps its production cost. One test in `lib/server/auth/auth-modes.test.ts` timed out at 5 seconds once under load (scrypt is deliberately slow); give it a longer timeout or a cheaper hash in tests.
 - [ ] **`mock-exam.tsx` is 260 lines**, over the 250-line guideline; split the event recording out when it is next touched.
 
 ### From round 4: profile export and import (`round4/portable`)
