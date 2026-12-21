@@ -143,7 +143,7 @@ describe.each(STORE_MODES)("profile export and import (%s)", (mode) => {
     const mock = { id: "mock-x", kind: "full", sections: [], startedAt: "2026-12-02T09:00:00.000Z", deadline: "2026-12-02T11:00:00.000Z", answers: {}, flagged: [], shortfall: [], submittedAt: "2026-12-02T10:00:00.000Z" };
     const plan: RestorePlan = {
       // The profile is written last; a value JSON cannot hold makes that last write fail after the rest went in.
-      profile: { ...DEFAULT_STUDENT_PROFILE, preferredName: "Kemi", xp: 10n as unknown as number },
+      profile: { ...DEFAULT_STUDENT_PROFILE, preferredName: "Kemi", xp: BigInt(10) as unknown as number },
       events: [{ k: "answer", at: "2026-12-01T09:05:00.000Z", q: `${SUB}.q001`, sub: SUB, ok: true, src: "practice" }],
       materials: [],
       sessions: { "utme-mocks": [mock], "ssce-mocks": [], "teach-back": [] } as unknown as RestorePlan["sessions"],
