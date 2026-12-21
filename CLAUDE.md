@@ -181,6 +181,13 @@ Study tools that work on a lesson, a highlight or the student's own text. Design
 - Dialogue skills (`/socrates`, `/analogy`, `/hint`, `/checkwork`) carry a `dialogue` spec beside their definition; the tutor request sends only the skill id and `lib/domain/tutor/prompt.ts` swaps in the skill's rule. Typing `/` in the tutor opens the palette (`lib/domain/skills/palette.ts`, `features/skills/palette/`).
 - Highlighting lesson text opens the selection menu; the server re-reads the selected blocks by their index (`lib/domain/skills/selection.ts`) rather than trusting the copied text. Skills never change mastery.
 
+### Learning memory
+
+`/profile/memory` shows what Mindspark remembers about how a student learns: goals, preferences, what they find hard, mistake patterns, Teach Me Back points still to explain, what helped and last session.
+- Only goals, preferences and removed facts are stored, on `StudentProfile.memory`. Everything else is worked out on read from the evidence log by `deriveMemory` in `lib/domain/learning-memory/`, and removed facts never come back.
+- The tutor system prompt gets `memoryPrompt()`: at most 120 words, built by code, never by a model. Each tutor turn writes one `tutor` evidence event (subtopic and strategy only, no text), which is how "what helped" is found.
+- Home (and the university dashboard) shows a welcome-back card after 3+ days away, with one published bank question from last time's subtopic. Forget everything sets a cut-off time; marks, mastery and the evidence log are untouched.
+
 ### Your data: export and import (Profile)
 
 Profile → Your data downloads a `.mindspark` file (gzip'd JSON: manifest with format version, app version, date and sha256 checksum; optional password, scrypt + AES-256-GCM in `lib/server/secrets/passphrase.ts`) and brings one in. Format, schema, migrations and the restore plan are pure in `lib/domain/portable/`; reading the stores, the codec and the policy are in `lib/server/portable/`; routes are `POST /api/v1/profile/export` and `POST /api/v1/profile/import` (`step=preview|confirm`).
