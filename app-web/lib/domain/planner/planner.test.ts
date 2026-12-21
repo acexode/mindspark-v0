@@ -192,6 +192,19 @@ describe("priorities", () => {
     const notYet = subjectQueue({ subject: maths, mastery: { [id]: later }, today: TODAY, daysToExam: null, count: 1 });
     expect(notYet[0].kind).not.toBe("review");
   });
+
+  it("plans a stuck subtopic's root cause just before it, once", () => {
+    const maths = subject("maths", 4);
+    const [a, b] = maths.candidates;
+    const mastery: MasteryMap = { [a.subtopicId]: record(a.subtopicId, 35), [b.subtopicId]: record(b.subtopicId, 20) };
+    const withCause = { ...maths, rootCauses: { [b.subtopicId]: { subtopicId: a.subtopicId, reason: "B builds on A, and your mastery there is 35% after 5 answers." } } };
+    const items = subjectQueue({ subject: withCause, mastery, today: TODAY, daysToExam: 20, count: 4 });
+    expect(items.slice(0, 2).map((i) => i.candidate?.subtopicId)).toEqual([a.subtopicId, b.subtopicId]);
+    expect(items[0]).toMatchObject({ kind: "revise", reason: `Before ${b.subtopicName}: B builds on A, and your mastery there is 35% after 5 answers.` });
+    expect(items.filter((i) => i.candidate?.subtopicId === a.subtopicId)).toHaveLength(1);
+    // Without root causes the weakest comes first as before.
+    expect(subjectQueue({ subject: maths, mastery, today: TODAY, daysToExam: 20, count: 1 })[0].candidate?.subtopicId).toBe(b.subtopicId);
+  });
 });
 
 describe("settings", () => {

@@ -7,6 +7,9 @@ import type { StudentProfile } from "@/lib/domain/student/types";
 import { buildWeekPlan } from "@/lib/domain/planner/schedule";
 import { academicPlannerPriorities } from "@/lib/server/academics/service";
 import type { PlannerSubject, WeekPlan } from "@/lib/domain/planner/types";
+import { getRecord } from "@/lib/domain/mastery/mastery";
+import { isStuck, rootCauses } from "@/lib/domain/knowledge-graph/root-causes";
+import { graphFor, rootCauseInputFor } from "@/lib/server/knowledge-graph/service";
 
 /**
  * The student's enrolled subjects as the planner sees them: only subtopics they can open now
@@ -26,8 +29,21 @@ export function plannerSubjects(profile: StudentProfile): PlannerSubject[] {
       .map((c, i) => ({ c, i }))
       .sort((a, b) => (topicOrder.get(a.c.topicId) ?? 0) - (topicOrder.get(b.c.topicId) ?? 0) || a.i - b.i)
       .map(({ c }) => c);
-    return [{ id, name: subject.name, slug: idSlug(id), accent: subject.accentColor, candidates, gradePriority: priorities[id] }];
+    return [{ id, name: subject.name, slug: idSlug(id), accent: subject.accentColor, candidates, gradePriority: priorities[id], rootCauses: causesFor(profile, candidates) }];
   });
+}
+
+/** For each stuck candidate, its strongest root cause (the planner uses it only if the cause is open too). */
+function causesFor(profile: StudentProfile, candidates: PlannerSubject["candidates"]): PlannerSubject["rootCauses"] {
+  const graph = graphFor(profile.educationLevel);
+  const input = rootCauseInputFor(profile);
+  const found: NonNullable<PlannerSubject["rootCauses"]> = {};
+  for (const c of candidates) {
+    if (!isStuck(getRecord(profile.mastery, c.subtopicId))) continue;
+    const [cause] = rootCauses(graph, input, c.subtopicId);
+    if (cause) found[c.subtopicId] = { subtopicId: cause.subtopicId, reason: cause.reason };
+  }
+  return found;
 }
 
 export function plannerToday(): string {
