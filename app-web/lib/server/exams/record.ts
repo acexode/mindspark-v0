@@ -1,4 +1,5 @@
 import type { Question } from "@/lib/content/schema";
+import type { Confidence } from "@/lib/domain/confidence/confidence";
 import { answerEvent } from "@/lib/domain/evidence/log";
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
@@ -16,6 +17,11 @@ export interface AnswerTrail {
   src: "utme" | "ssce";
   /** The chosen option id; absent for a blank or a written (theory) answer. */
   opt?: string;
+  /**
+   * How sure the student said they were, in untimed practice only (never a timed mock). It weighs the answer the
+   * same way it does in course practice: a right guess counts for half, a confident miss brings the subtopic back.
+   */
+  conf?: Confidence;
   into: EvidenceEvent[];
 }
 
@@ -38,8 +44,9 @@ export function applyCourseEvidence(
     difficulty: question.difficulty,
     attempts: 1,
     hintsUsed: 0,
+    confidence: trail.conf,
   });
-  trail.into.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: trail.src, optionId: trail.opt }));
+  trail.into.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: trail.src, optionId: trail.opt, conf: trail.conf }));
   return {
     ...profile,
     xp: profile.xp + mastery.xpAwarded,
@@ -47,6 +54,6 @@ export function applyCourseEvidence(
     answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
     activity: recordActivity(profile.activity, today, { answered: { correct } }),
     lastActiveDate: today,
-    mistakes: answered ? recordInNotebook(profile.mistakes, question.id, correct, today).notebook : profile.mistakes,
+    mistakes: answered ? recordInNotebook(profile.mistakes, question.id, correct, today, trail.conf).notebook : profile.mistakes,
   };
 }

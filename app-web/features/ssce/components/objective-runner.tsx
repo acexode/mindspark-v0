@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
-import { MathText } from "@/components/ui/math-text";
+import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { QuestionView } from "@/features/utme/components/exam/question-view";
+import { PracticeFeedbackPanel } from "@/features/utme/components/practice-feedback";
+import { usePracticeAnswer } from "@/features/utme/components/use-practice-answer";
 import { answerObjective, openObjectiveSet, type ObjectiveFeedback, type ObjectiveSet } from "@/features/ssce/server/practice-actions";
-
-const KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
 
 interface Props {
   subjectId: string;
@@ -26,11 +25,8 @@ export function ObjectiveRunner({ subjectId, subjectName, accent, slug, lineId, 
   const [set, setSet] = useState<ObjectiveSet | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
-  const [selected, setSelected] = useState<string | undefined>();
-  const [feedback, setFeedback] = useState<ObjectiveFeedback | null>(null);
   const [right, setRight] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const [busy, setBusy] = useState(false);
   const [round, setRound] = useState(0);
   const opened = useRef(-1);
 
@@ -41,50 +37,25 @@ export function ObjectiveRunner({ subjectId, subjectName, accent, slug, lineId, 
   }, [lineId, round, subjectId]);
 
   const question = set?.questions[index];
+  const onGraded = useCallback((feedback: ObjectiveFeedback) => {
+    if (feedback.correct) setRight((n) => n + 1);
+  }, []);
+  const advance = useCallback(() => setIndex((i) => i + 1), []);
+  const answer = usePracticeAnswer(question, answerObjective, onGraded, setError, advance);
+  const { feedback, next } = answer;
   useEffect(() => setElapsed(0), [question]);
+  const clockRunning = Boolean(question) && !feedback && !answer.waitingForRating;
   useEffect(() => {
-    if (!question || feedback) return;
+    if (!clockRunning) return;
     const t = window.setInterval(() => setElapsed((e) => e + 1), 1000);
     return () => window.clearInterval(t);
-  }, [question, feedback]);
-
-  const submit = useCallback(
-    async (optionId: string) => {
-      if (!question || feedback || busy) return;
-      setSelected(optionId);
-      setBusy(true);
-      const r = await answerObjective(question.id, optionId);
-      setBusy(false);
-      if (!r.ok) return setError(r.message);
-      setFeedback(r.feedback);
-      if (r.feedback.correct) setRight((n) => n + 1);
-    },
-    [busy, feedback, question],
-  );
-  const next = useCallback(() => {
-    setFeedback(null);
-    setSelected(undefined);
-    setIndex((i) => i + 1);
-  }, []);
+  }, [clockRunning]);
   const again = () => {
     setSet(null);
     setIndex(0);
     setRight(0);
     setRound((r) => r + 1);
   };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || !question) return;
-      const k = e.key.toLowerCase();
-      if (!feedback && k in KEYS && question.options?.[KEYS[k]]) void submit(question.options[KEYS[k]].id);
-      else if (feedback && (e.key === "Enter" || k === "n")) next();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [feedback, next, question, submit]);
 
   const back = `/ssce/${slug}`;
   if (error) {
@@ -143,28 +114,15 @@ export function ObjectiveRunner({ subjectId, subjectName, accent, slug, lineId, 
           passage={question.passageId ? (set.passages[question.passageId] ?? null) : null}
           number={index + 1}
           total={total}
-          selected={selected}
-          onSelect={submit}
+          selected={answer.selected}
+          onSelect={answer.pick}
           reveal={feedback ? { correctOptionId: feedback.correctOptionId } : null}
         />
+        {answer.asks && !feedback && (
+          <ConfidenceChips waiting={!answer.selected} pending={answer.busy} chosen={answer.confidence} onChoose={answer.rate} />
+        )}
         {feedback && (
-          <div className="practice__feedback" data-correct={feedback.correct || undefined} role="status">
-            <div className="practice__verdict">
-              {feedback.correct ? <CheckCircle size={22} weight="fill" aria-hidden="true" /> : <XCircle size={22} weight="fill" aria-hidden="true" />}
-              <b>{feedback.correct ? "Correct" : "Not quite"}</b>
-            </div>
-            {feedback.distractorNote && (
-              <p className="practice__note">
-                <MathText text={feedback.distractorNote} />
-              </p>
-            )}
-            <p>
-              <MathText text={feedback.explanation} />
-            </p>
-            <button type="button" className="btn btn--primary" onClick={next} autoFocus>
-              {index + 1 === total ? "Finish" : "Next question"} <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          </div>
+          <PracticeFeedbackPanel feedback={feedback} confidence={answer.confidence} last={index + 1 === total} onNext={next} />
         )}
       </div>
     </div>
