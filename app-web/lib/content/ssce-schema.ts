@@ -34,6 +34,8 @@ export const ssceExamSubjectSchema = z.object({
   otherPapers: z.array(z.object({ paper: z.string().min(2), name: z.string().min(2), note: z.string().min(5) })).default([]),
   /** Where NECO differs from WAEC for this subject. */
   necoNote: z.string().optional(),
+  /** This subject's objective share when it differs from the exam-wide one. */
+  objectiveShare: z.number().min(0.1).max(0.9).optional(),
   /** False until a person has checked the layout against the current WAEC syllabus. */
   layoutChecked: z.boolean(),
 });
@@ -50,6 +52,11 @@ export const ssceExamSchema = z
     creditGrade: z.string().min(2),
     /** How the papers combine into the grade, shown on the hub. */
     note: z.string().min(10),
+    /**
+     * Roughly how much of a subject's grade the objective paper carries (the theory paper is the rest), for grade
+     * targets. Approximate until a person checks it against WAEC's mark allocation; a subject may override it.
+     */
+    objectiveShare: z.number().min(0.1).max(0.9),
     subjects: z.array(ssceExamSubjectSchema).min(1),
   })
   .superRefine((exam, ctx) => {

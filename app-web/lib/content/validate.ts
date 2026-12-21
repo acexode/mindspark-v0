@@ -8,6 +8,7 @@ import { validatePreparedSkills } from "./skills-validate";
 import { validateMisconceptions } from "./misconception-validate";
 import { validatePrerequisites } from "./prerequisite-validate";
 import { validateTeachBack } from "./teach-back-validate";
+import { validateGradingScales } from "./grading-scales";
 
 export interface ValidationIssue {
   severity: "error" | "warning";
@@ -198,7 +199,7 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
     }
   }
 
-  for (const issue of [...validateUtme(index), ...validateSsce(index)]) {
+  for (const issue of [...validateUtme(index), ...validateSsce(index), ...validateGradingScales()]) {
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 

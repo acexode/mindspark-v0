@@ -14,7 +14,7 @@ describe("migratePayload", () => {
   });
 
   it("refuses a newer version, and a payload that fails the schema", () => {
-    expect(migratePayload(2, v1Payload())).toEqual({ ok: false, problem: "newer" });
+    expect(migratePayload(3, v1Payload())).toEqual({ ok: false, problem: "newer" });
     expect(migratePayload(1, { ...v1Payload(), evidence: [{ k: "answer", at: "nope" }] })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, xp: -5 } })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, "a string")).toEqual({ ok: false, problem: "invalid" });
@@ -25,6 +25,21 @@ describe("migratePayload", () => {
     // A pretend version 3 app reading a version 1 file: both steps run, then the (current) schema checks it.
     expect(migratePayload(1, v1Payload(), steps, 3).ok).toBe(true);
     expect(migratePayload(1, v1Payload(), { 2: (v: unknown) => v }, 3)).toEqual({ ok: false, problem: "invalid" });
+  });
+
+  it("carries version 2's results, CGPA target and term scores, and checks them", () => {
+    const academics = {
+      scaleId: "nigerian-university-5-point",
+      semesters: [{ id: "s1", year: 1, semester: 1, results: [{ id: "r1", title: "Calculus I", units: 3, grade: "A" }] }],
+      targetCgpa: 4.5,
+      updatedAt: "2026-12-21T10:00:00.000Z",
+    };
+    const termResults = { terms: [{ id: "t1", classLevel: "SS2", term: 1, results: [{ name: "Physics", score: 64 }] }], ssceTargets: { "sec.physics": "B3" }, updatedAt: "2026-12-21T10:00:00.000Z" };
+    const result = migratePayload(2, { ...v1Payload(), profile: { ...v1Payload().profile, academics, termResults } });
+    expect(result.ok && result.payload.profile.academics?.targetCgpa).toBe(4.5);
+    expect(result.ok && result.payload.profile.termResults?.terms[0].results[0].score).toBe(64);
+    const forged = { ...academics, semesters: [{ ...academics.semesters[0], results: [{ id: "r1", title: "x", units: 500, grade: "A" }] }] };
+    expect(migratePayload(2, { ...v1Payload(), profile: { ...v1Payload().profile, academics: forged } })).toEqual({ ok: false, problem: "invalid" });
   });
 
   it("drops fields it does not know rather than storing them", () => {
