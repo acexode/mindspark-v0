@@ -16,6 +16,12 @@ describe("serialiseEvent / parseLog", () => {
     expect(parseLog(text)).toEqual({ events: ALL, corrupt: [] });
   });
 
+  it("with a query, drops lines outside its time and kinds before validating them, and still reports bad lines inside", () => {
+    const text = `${ALL.map(serialiseEvent).join("")}{"k":"answer","at":"2026-05-01T00:00:00Z"}\n`;
+    expect(parseLog(text, { since: "2026-02-01T00:00:00.000Z" })).toEqual({ events: [lesson, exam, misconception], corrupt: [5] });
+    expect(parseLog(text, { kinds: ["lesson", "exam"] })).toEqual({ events: [lesson, exam], corrupt: [] });
+  });
+
   it("refuses to serialise an event that does not match the schema", () => {
     expect(() => serialiseEvent({ ...answer, opt: "not-an-option" } as EvidenceEvent)).toThrow();
   });

@@ -22,9 +22,14 @@ export interface ActivityEvent {
 const KEEP_DAYS = 120;
 const DAY_MS = 86_400_000;
 
+/** Made once: building a formatter costs far more than using one, and memory calls this per evidence event. */
+const LAGOS_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" });
+
+const LAGOS_HOUR = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", hour12: false });
+
 /** The calendar date in Nigeria, whatever the server's own clock says. */
 export function localDate(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(now);
+  return LAGOS_DATE.format(now);
 }
 
 const toUtc = (date: string) => Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
@@ -87,7 +92,7 @@ export function previousWeekAnswered(log: ActivityLog | undefined, today: string
 
 /** The hour of day in Nigeria (0–23). */
 export function localHour(now: Date = new Date()): number {
-  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", hour12: false }).format(now)) % 24;
+  return Number(LAGOS_HOUR.format(now)) % 24;
 }
 
 export function greeting(hour: number): string {
