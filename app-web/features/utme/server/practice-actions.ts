@@ -7,6 +7,7 @@ import { parseConfidence } from "@/lib/domain/confidence/confidence";
 import type { PlanFocus } from "@/lib/domain/utme/plan";
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { recordMisconceptions } from "@/lib/server/misconceptions/record";
 import { examPracticeFeedback, type ExamPracticeFeedback } from "@/lib/server/exams/feedback";
 import { updateProfile } from "@/lib/server/profile/store";
 import { utmeAccess } from "@/lib/server/utme/access";
@@ -77,6 +78,7 @@ export async function answerPractice(questionId: string, optionId: string, confi
     return { ...profile, utme: { ...utme, planDays: { ...utme.planDays, [date]: { ...day, done: Math.min(day.assigned, day.done + 1) } } } };
   });
   await logEvidence(access.profileId, trail);
+  await recordMisconceptions(access.profileId, trail);
 
   return {
     ok: true,

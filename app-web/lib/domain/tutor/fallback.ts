@@ -57,6 +57,11 @@ export interface TutorContext {
   /** The learning-memory summary (`memoryPrompt`), built by code from the student's own work. Empty or absent: none. */
   memory?: string;
   /**
+   * The fix-it pathway (plan 3.2): a misconception the student has been confirmed to make, looked up on the server
+   * from the catalogue. Swapped into the prompt by code so the tutor addresses that mistake directly.
+   */
+  misconception?: TutorMisconception;
+  /**
    * Server-only: the prompt holds nothing about this student (a fixed chip on a first turn, memory left out), so one
    * reply may be cached and shared with everyone who asks the same (`isSharedReplyTurn`).
    */
@@ -67,7 +72,16 @@ export interface TutorContext {
   studentCloudModel?: string;
 }
 
-export const PROMPT_VERSION = "tutor-v3.2.0";
+/** A misconception as the tutor prompt sees it: catalogue words only, nothing the student wrote. */
+export interface TutorMisconception {
+  name: string;
+  /** What the student does, written for teachers. */
+  description: string;
+  /** The same, as the student was told it. */
+  studentWording: string;
+}
+
+export const PROMPT_VERSION = "tutor-v3.3.0";
 
 /**
  * Deterministic replies used whenever no AI provider is configured or a call
@@ -90,6 +104,13 @@ export function getDeterministicTutorResponse(context: TutorContext): { response
     return {
       strategy: "socratic",
       response: `Let's look at that question again. Re-read what it asks and tell me which idea from ${focus} it is testing. Then check your choice against the lesson, one step at a time.`,
+    };
+  }
+
+  if (context.misconception && !context.question) {
+    return {
+      strategy: "misconception",
+      response: `${context.misconception.studentWording} Try one small example both ways: the way you have been doing it, and the way the lesson shows. Which answer checks out? Tell me what you notice and I'll take it from there.`,
     };
   }
 

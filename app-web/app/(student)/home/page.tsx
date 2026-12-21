@@ -15,6 +15,8 @@ import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
 import { weekPlanFor } from "@/lib/server/planner/service";
 import { WelcomeBackSlot } from "@/features/learning-memory/components/welcome-back-card";
 import { welcomeCardFor } from "@/lib/server/learning-memory/welcome";
+import { PatternStrip } from "@/features/mistakes/components/patterns/pattern-agenda";
+import { agendaFor } from "@/lib/server/misconceptions/service";
 
 export const metadata = { title: "Today — Mindspark" };
 
@@ -25,7 +27,13 @@ const todayLabel = () =>
 export default async function HomePage() {
   const profile = await readProfileOrDefault();
   const card = profile.onboarded ? await welcomeCardFor(profile) : null;
-  const welcome = <WelcomeBackSlot card={card} />;
+  // Pattern work (a check, a fix, a due follow-up) sits with the welcome card on both dashboards.
+  const welcome = (
+    <>
+      <PatternStrip items={agendaFor(profile)} />
+      <WelcomeBackSlot card={card} />
+    </>
+  );
   if (profile.educationLevel === "undergraduate") {
     return <UndergradDashboard profile={profile} welcome={welcome} />;
   }

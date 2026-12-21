@@ -1,6 +1,7 @@
 "use server";
 
 import { logEvidence } from "@/lib/server/evidence/store";
+import { recordMisconceptions } from "@/lib/server/misconceptions/record";
 import { currentSessionId } from "@/lib/server/profile/store";
 import {
   checkExamplePrediction,
@@ -12,7 +13,11 @@ import {
 
 async function evidenceSink(): Promise<EvidenceSink> {
   const profileId = await currentSessionId();
-  return (events) => logEvidence(profileId, events);
+  return async (events) => {
+    await logEvidence(profileId, events);
+    // A wrong prediction that maps to a misconception is a weaker hit (lib/domain/misconceptions/detect.ts).
+    await recordMisconceptions(profileId, events);
+  };
 }
 
 /** The student's pick at a predict step, checked on the server. The step is revealed with the verdict. */

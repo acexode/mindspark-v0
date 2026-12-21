@@ -12,6 +12,7 @@ import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression"
 import { signedDelta } from "@/lib/domain/mastery/describe";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import { QuestionCard } from "./question-card";
+import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 
 interface PracticeSessionProps {
   title: string;
@@ -150,6 +151,8 @@ export function PracticeSession({
               : `You scored ${accuracy}%. Score at least ${TOPIC_PRACTICE_UNLOCK_PERCENT}% to master this topic and unlock the next one.`}
           </p>
         )}
+
+        <PatternCheckCard />
 
         <div className="summary-actions">
           <Link className="primary-action" href={backHref as Route}>

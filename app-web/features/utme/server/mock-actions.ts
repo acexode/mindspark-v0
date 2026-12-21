@@ -10,6 +10,7 @@ import { minutesFor, scorePaper } from "@/lib/domain/utme/scoring";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import type { MockKind, MockSummary } from "@/lib/domain/utme/types";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { recordMisconceptions } from "@/lib/server/misconceptions/record";
 import { acceptProgress, acceptView, masterySnapshot } from "@/lib/server/exams/progress";
 import { paperSubtopics } from "@/lib/server/exams/paper";
 import { updateProfile } from "@/lib/server/profile/store";
@@ -153,6 +154,8 @@ export async function submitMock(id: string, answers: Record<string, string>, fl
     return { ...profile, utme: next };
   });
   await logEvidence(access.profileId, [...trail, { k: "exam", at: summary.at, session: session.id, kind: `utme-${session.kind}` }]);
+  // Only now the paper is submitted: nothing about patterns shows while a mock is in progress.
+  await recordMisconceptions(access.profileId, trail);
   return { ok: true };
 }
 

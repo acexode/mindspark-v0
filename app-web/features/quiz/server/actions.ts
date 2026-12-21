@@ -10,6 +10,7 @@ import { answerEvent } from "@/lib/domain/evidence/log";
 import { parseConfidence } from "@/lib/domain/confidence/confidence";
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { recordMisconceptions } from "@/lib/server/misconceptions/record";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { currentSessionId, updateProfile } from "@/lib/server/profile/store";
 
@@ -50,7 +51,9 @@ export async function submitQuiz(submissions: QuizSubmission[]): Promise<{ items
     events = marked.events;
     return marked.profile;
   });
-  await logEvidence(await currentSessionId(), events);
+  const profileId = await currentSessionId();
+  await logEvidence(profileId, events);
+  await recordMisconceptions(profileId, events);
 
   return { items };
 }

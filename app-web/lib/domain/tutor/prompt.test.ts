@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { TutorContext } from "./fallback";
+import { getDeterministicTutorResponse } from "./fallback";
 import { buildMessages, buildSystemPrompt, defaultModeFor, HISTORY_CHAR_BUDGET } from "./prompt";
+import { isSharedReplyTurn } from "./shared-reply";
 
 const base: TutorContext = {
   ageBand: "14-16",
@@ -23,6 +25,16 @@ const question = {
 };
 
 describe("tutor prompt", () => {
+  it("swaps a confirmed misconception into the prompt, and never shares that reply", () => {
+    const misconception = { name: "Squaring a sum term by term", description: "Writes (a+b)^2 as a^2+b^2.", studentWording: "You sometimes square each term separately." };
+    const prompt = buildSystemPrompt({ ...base, misconception });
+    expect(prompt).toContain("A mistake this student has been making, found by a short check: Squaring a sum term by term.");
+    expect(prompt).toContain('"You sometimes square each term separately."');
+    expect(buildSystemPrompt(base)).not.toContain("A mistake this student has been making");
+    expect(isSharedReplyTurn({ userMessage: "Explain this simply", subtopicId: "s", misconceptionId: "sec.mathematics.mc.x" }, "secondary")).toBe(false);
+    expect(getDeterministicTutorResponse({ ...base, misconception }).response).toContain("You sometimes square each term separately.");
+  });
+
   it("grounds the prompt in the subtopic and lesson text", () => {
     const prompt = buildSystemPrompt(base);
     expect(prompt).toContain("Linear equations");

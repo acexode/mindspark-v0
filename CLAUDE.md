@@ -198,6 +198,16 @@ Study tools that work on a lesson, a highlight or the student's own text. Design
 - Dialogue skills (`/socrates`, `/analogy`, `/hint`, `/checkwork`) carry a `dialogue` spec beside their definition; the tutor request sends only the skill id and `lib/domain/tutor/prompt.ts` swaps in the skill's rule. Typing `/` in the tutor opens the palette (`lib/domain/skills/palette.ts`, `features/skills/palette/`).
 - Highlighting lesson text opens the selection menu; the server re-reads the selected blocks by their index (`lib/domain/skills/selection.ts`) rather than trusting the copied text. Skills never change mastery.
 
+### Misconception detection (patterns)
+
+Plan 3.2, Mathematics first; it works from whatever `misconceptions.json` a subject has, so a new catalogue needs no code.
+- **State machine** is pure in `lib/domain/misconceptions/` (`detect.ts`, `check.ts`, `followup.ts`, `explain.ts`; thresholds are named constants). A wrong option that maps to a misconception is a hit. Two different questions in 14 days, or one "Very sure" hit, makes it *suspected*; a worked-example prediction is a weaker hit that only counts beside a bank question. Three probe questions (catalogue probes first, unanswered first, never the triggers): 2 or more wrong the pattern's way is *confirmed*, otherwise *dismissed* (three new hits to raise it again). Follow-ups 3 and then 7 days later; two right on separate days *resolves* it, a wrong one keeps it confirmed. Every status carries a plain-words `reason`.
+- **State** is `StudentProfile.misconceptions`, read through `readMisconceptionMap` (drops entries that do not parse). Status changes go to the evidence log (`misconception` events, including `dismissed`). Export format version 3 carries it.
+- **Recording**: `recordMisconceptions(profileId, events)` (`lib/server/misconceptions/record.ts`) runs after the evidence write at every answer choke point: `submitAnswer` (practice, lessons, notebook, workspace), quizzes, UTME/SSCE practice, submitted mocks (never mid-paper) and worked-example predictions. It never throws and does no I/O when nothing maps.
+- **Screens**: the end-of-session card (`PatternCheckCard`, on practice, quiz, notebook and UTME practice summaries only), the Patterns tab `/mistakes/patterns`, a pattern's page `/mistakes/patterns/[id]` (the fix-it pathway: remedy lesson blocks chosen by `pickRemedyBlocks`, a worked example, the tutor with `misconceptionId`, three questions) and `/mistakes/patterns/[id]/check` (the check or a follow-up; answers graded as ordinary practice through `pattern-actions.ts`). Home and the planner show `agendaFor()` above other work. Styles in `src/patterns.css`.
+- **Tutor**: a request may name `misconceptionId`; the server sends the catalogue's words only if the student has a visible status for it, and such a turn is never a shared reply.
+- Learning memory reads these statuses where they exist and still infers from answers where none do; the report shows confirmed patterns by name and a count put right (never a suspicion).
+
 ### Learning memory
 
 `/profile/memory` shows what Mindspark remembers about how a student learns: goals, preferences, what they find hard, mistake patterns, Teach Me Back points still to explain, what helped and last session.

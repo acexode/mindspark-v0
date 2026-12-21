@@ -1,5 +1,6 @@
 import type { AnswerEvent, EvidenceEvent } from "@/lib/domain/evidence/types";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
+import type { MisconceptionMap } from "@/lib/domain/misconceptions/types";
 import { addDays } from "@/lib/domain/planner/dates";
 import type { ExamTarget, LearningGoal } from "@/lib/domain/student/types";
 import { dayOf } from "./dates";
@@ -29,6 +30,8 @@ export interface MemoryProfile {
   goal: LearningGoal;
   examTargets: ExamTarget[];
   educationLevel: "secondary" | "undergraduate";
+  /** The misconception check's statuses (plan 3.2). Where one exists it decides; otherwise memory infers from answers. */
+  misconceptions?: MisconceptionMap;
 }
 
 /** Onboarding's goal is the first entry in the list, in words the student would use. */
@@ -93,31 +96,54 @@ function deriveStruggles(answers: readonly AnswerEvent[], mastery: MasteryMap, s
     .map((s) => ({ subtopicId: s.subtopicId, name: s.name, since: s.since, reason: s.reason }));
 }
 
-function deriveMisconceptions(events: readonly EvidenceEvent[], catalogue: MemoryCatalogue): MisconceptionFact[] {
+/** Statuses that mean "still a pattern": remembered as a fact. Dismissed and resolved ones are not. */
+const OPEN_STATUSES = new Set(["suspected", "checking", "confirmed"]);
+
+/**
+ * Mistake patterns. Where the misconception check has a status for one, that status decides (any status at all,
+ * even a single `noticed` slip, which is not yet a pattern). Where there is none (older evidence, or a catalogue
+ * the check has not seen yet), memory infers a pattern from the answers as before: two different questions in the
+ * window. Facts from before "Forget everything" are left out either way.
+ */
+function deriveMisconceptions(
+  events: readonly EvidenceEvent[],
+  catalogue: MemoryCatalogue,
+  states: MisconceptionMap,
+  forgotAt: string,
+): MisconceptionFact[] {
+  const fromStates: Array<MisconceptionFact & { at: string }> = [];
+  for (const [id, state] of Object.entries(states)) {
+    if (!OPEN_STATUSES.has(state.status) || state.since < forgotAt.slice(0, 10)) continue;
+    const name = catalogue.misconceptionName(id);
+    const on = [state.since, ...state.hits.map((h) => h.on)].sort().at(-1)!;
+    if (name) fromStates.push({ id, name, on, at: on });
+  }
+
   const hits = new Map<string, { questions: Set<string>; on: string; flagged: boolean }>();
   const resolved = new Map<string, string>();
   for (const event of events) {
     if (event.k === "answer" && !event.ok && event.opt) {
       const id = catalogue.misconceptionFor(event.q, event.opt);
-      if (!id) continue;
+      if (!id || states[id]) continue;
       const entry = hits.get(id) ?? { questions: new Set<string>(), on: event.at, flagged: false };
       entry.questions.add(event.q);
       entry.on = event.at;
       hits.set(id, entry);
     } else if (event.k === "misconception") {
-      if (event.status === "resolved") resolved.set(event.id, event.at);
+      if (states[event.id]) continue;
+      if (event.status === "resolved" || event.status === "dismissed") resolved.set(event.id, event.at);
       else hits.set(event.id, { questions: hits.get(event.id)?.questions ?? new Set<string>(), on: event.at, flagged: true });
     }
   }
-  const facts: MisconceptionFact[] = [];
-  for (const [id, { questions, on, flagged }] of [...hits].sort((a, b) => b[1].on.localeCompare(a[1].on))) {
+  const facts: Array<MisconceptionFact & { at: string }> = [...fromStates];
+  for (const [id, { questions, on, flagged }] of hits) {
     // A status from the misconception check counts on its own; otherwise it takes two different questions.
     if (!flagged && questions.size < MISCONCEPTION_MIN_QUESTIONS) continue;
     if ((resolved.get(id) ?? "") > on) continue;
     const name = catalogue.misconceptionName(id);
-    if (name) facts.push({ id, name, on: dayOf(on) });
+    if (name) facts.push({ id, name, on: dayOf(on), at: on });
   }
-  return facts;
+  return facts.sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id)).map(({ id, name, on }) => ({ id, name, on }));
 }
 
 /**
@@ -144,7 +170,7 @@ export function deriveMemory(profile: MemoryProfile, events: readonly EvidenceEv
     struggles: deriveStruggles(answers, profile.mastery, forgotAt, catalogue)
       .filter((s) => !hidden.has(factKey.struggle(s.subtopicId)))
       .slice(0, MAX_STRUGGLES),
-    misconceptions: deriveMisconceptions(recent, catalogue)
+    misconceptions: deriveMisconceptions(recent, catalogue, profile.misconceptions ?? {}, forgotAt)
       .filter((m) => !hidden.has(factKey.misconception(m.id)))
       .slice(0, MAX_MISCONCEPTIONS),
     whatHelped: deriveHelped(recent, catalogue).filter((h) => !hidden.has(factKey.helped(h.subtopicId, h.strategy))),
