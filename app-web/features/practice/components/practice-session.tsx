@@ -47,14 +47,10 @@ export function PracticeSession({
   const total = Math.min(sessionLength, questions.length);
   // Shuffled after mount: a different random order on the server and the client would break hydration.
   const [pool, setPool] = useState<typeof questions | null>(null);
-  // Keyed on the ids, not the array: a server action that sets a cookie re-renders the page with a new array, and
-  // reshuffling then would swap the question the student just answered for another.
-  const questionKey = questions.map((q) => q.id).join("|");
-  useEffect(
-    () => setPool(shuffle(questions)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [questionKey],
-  );
+  // Shuffled once per session. A server action can re-render the page (setting a cookie does) with a re-ordered list
+  // (unpractised first), and adopting it would swap the question the student just answered for another. The page
+  // keys this component by its scope, so a different topic starts a new session.
+  useEffect(() => setPool((prev) => prev ?? shuffle(questions)), [questions]);
   const [state, setState] = useState(() => initialSelectionState(1));
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [answeredCurrent, setAnsweredCurrent] = useState(false);

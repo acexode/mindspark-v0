@@ -43,6 +43,7 @@ export default async function SubjectPracticePage({
   return (
     <div className="page" style={{ ["--accent" as string]: subject.accentColor }}>
       <PracticeSession
+        key={subject.id}
         title={`${subject.name} — mixed practice`}
         scopeLabel={subject.name}
         questions={questions.map(toPublicQuestion)}
