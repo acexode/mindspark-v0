@@ -246,6 +246,8 @@ Good: each option is the result of a real, identifiable error.
 
 Wrap inline maths in single `$`: `"Solve for $x$: $3x + 5 = 20$"`. Escape backslashes in JSON: `"$\\frac{a}{b}$"`. For non-mathematical subjects, plain text is fine — do not force LaTeX.
 
+Powers are the exception in every subject: a caret outside maths markup shows to students as a caret, so write `$x^{2}$`, never `x^2` (`tests/guards/plain-power.test.ts` fails the build). Where `^` is code or an operator, put it in backticks. Fields that are already bare LaTeX (`latex`, `math`, a worked example's `answer`) and phrases matched against typing (`accept`, `detect`) are exempt. Fields shown as plain text (objectives, captions) take Unicode (`x²`).
+
 ---
 
 ## 8a. Revision cards

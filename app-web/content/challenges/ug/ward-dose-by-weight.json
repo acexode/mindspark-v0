@@ -1,0 +1,358 @@
+{
+  "id": "ug.challenge.ward-dose-by-weight",
+  "level": "ug",
+  "title": "A safe dose by body weight",
+  "summary": "Work out a child's dose, draw it up, dilute it and set the drip rate, using a ward protocol.",
+  "classLevel": "Year3",
+  "minutes": 25,
+  "scenario": {
+    "setting": "You are a medical student on a children's ward in Ibadan, working through a training exercise with the ward pharmacist. A child of 6 years is due their first dose of Drug Z, a made-up antibiotic used only for this exercise. Every figure about Drug Z comes from the ward's protocol sheet below. It is a calculation exercise, not medical advice: real doses must come from a current, approved source and be checked on the ward.",
+    "facts": [
+      {
+        "id": "weight",
+        "label": "Child's weight on the chart",
+        "value": 18,
+        "unit": "kg"
+      },
+      {
+        "id": "perKgDay",
+        "label": "Protocol sheet: dose in mg per kg of body weight per day",
+        "value": 30,
+        "unit": "count",
+        "noun": "mg"
+      },
+      {
+        "id": "doses",
+        "label": "Protocol sheet: equal doses in a day",
+        "value": 3,
+        "unit": "count",
+        "noun": "doses"
+      },
+      {
+        "id": "maxDose",
+        "label": "Protocol sheet: most that may be given in one dose, in mg",
+        "value": 500,
+        "unit": "count",
+        "noun": "mg"
+      },
+      {
+        "id": "vialMg",
+        "label": "Drug Z in one vial, in mg",
+        "value": 500,
+        "unit": "count",
+        "noun": "mg"
+      },
+      {
+        "id": "vialMl",
+        "label": "Volume in the vial once the powder is made up, in mL",
+        "value": 5,
+        "unit": "count",
+        "noun": "mL"
+      },
+      {
+        "id": "finalStrength",
+        "label": "Protocol sheet: strength to infuse, in mg per mL",
+        "value": 10,
+        "unit": "count",
+        "noun": "mg per mL"
+      },
+      {
+        "id": "minutes",
+        "label": "Protocol sheet: time for the infusion",
+        "value": 30,
+        "unit": "min"
+      },
+      {
+        "id": "adultWeight",
+        "label": "Weight of a second, older patient on the ward",
+        "value": 52,
+        "unit": "kg"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "kind": "numeric",
+      "title": "Dose for the day",
+      "prompt": "How many milligrams of Drug Z should the child have in a whole day?",
+      "hints": [
+        "The protocol gives an amount for each kilogram."
+      ],
+      "solution": "$30 \\times 18 = 540$ mg in a day.",
+      "conceptIds": [
+        "ug.mbbs-pharmacology-1.prescribing-basics.prescription-writing"
+      ],
+      "answer": 540,
+      "unit": "count",
+      "noun": "mg",
+      "tolerance": {
+        "absolute": 0.01
+      }
+    },
+    {
+      "id": "s2",
+      "kind": "numeric",
+      "title": "One dose",
+      "prompt": "How many milligrams go into each single dose?",
+      "hints": [
+        "The day's amount is split into equal doses."
+      ],
+      "solution": "$540 \\div 3 = 180$ mg. It is under the 500 mg limit for one dose.",
+      "conceptIds": [
+        "ug.mbbs-pharmacology-1.prescribing-basics.prescription-writing"
+      ],
+      "answer": 180,
+      "unit": "count",
+      "noun": "mg",
+      "tolerance": {
+        "absolute": 0.01
+      }
+    },
+    {
+      "id": "s3",
+      "kind": "numeric",
+      "title": "Draw it up",
+      "prompt": "After the powder is made up, how many millilitres of the vial solution hold one dose?",
+      "hints": [
+        "First find how many mg are in each mL of the vial.",
+        "Divide the dose by that strength."
+      ],
+      "solution": "The vial holds $500 \\div 5 = 100$ mg in each mL. $180 \\div 100 = 1.8$ mL.",
+      "conceptIds": [
+        "ug.mbbs-pharmacology-1.prescribing-basics.safe-prescribing"
+      ],
+      "answer": 1.8,
+      "unit": "count",
+      "noun": "mL",
+      "tolerance": {
+        "absolute": 0.01
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "numeric",
+      "title": "Dilute it",
+      "prompt": "The dose must be diluted to 10 mg per mL before it is given. How many millilitres of diluent do you add to the drawn-up dose?",
+      "hints": [
+        "Find the total volume that holds 180 mg at 10 mg per mL.",
+        "The drawn-up solution is already part of that total."
+      ],
+      "solution": "Total volume: $180 \\div 10 = 18$ mL. Diluent to add: $18 - 1.8 = 16.2$ mL.",
+      "conceptIds": [
+        "ug.mbbs-pharmacology-1.prescribing-basics.safe-prescribing"
+      ],
+      "answer": 16.2,
+      "unit": "count",
+      "noun": "mL",
+      "tolerance": {
+        "absolute": 0.01
+      }
+    },
+    {
+      "id": "s5",
+      "kind": "numeric",
+      "title": "Set the pump",
+      "prompt": "The whole 18 mL runs in over 30 minutes. What rate do you set on the syringe pump, in mL per hour?",
+      "hints": [
+        "30 minutes is half an hour.",
+        "A rate per hour is the volume that would run in a full hour."
+      ],
+      "solution": "$18$ mL in half an hour is $18 \\times 2 = 36$ mL per hour.",
+      "conceptIds": [
+        "ug.mbbs-pharmacology-1.prescribing-basics.safe-prescribing"
+      ],
+      "answer": 36,
+      "unit": "count",
+      "noun": "mL per hour",
+      "tolerance": {
+        "absolute": 0.01
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "mcq",
+      "title": "The older patient",
+      "prompt": "Under the same protocol sheet, what single dose is right for the 52 kg patient?",
+      "hints": [
+        "Work out the dose by weight first.",
+        "Compare your figure with the most allowed in one dose."
+      ],
+      "solution": "By weight, $30 \\times 52 \\div 3 = 520$ mg. That is over the limit of 500 mg in one dose, so the dose is 500 mg.",
+      "conceptIds": [
+        "ug.mbbs-pharmacology-1.prescribing-basics.safe-prescribing"
+      ],
+      "options": [
+        {
+          "id": "a",
+          "text": "180 mg"
+        },
+        {
+          "id": "b",
+          "text": "500 mg"
+        },
+        {
+          "id": "c",
+          "text": "520 mg"
+        },
+        {
+          "id": "d",
+          "text": "1,560 mg"
+        }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "s7",
+      "kind": "choice",
+      "title": "Before you give it",
+      "prompt": "The weight of 18 kg was written on the chart at a clinic visit some weeks ago. The dose is due now. What do you do? Choose an option, then the two reasons that best back it.",
+      "hints": [
+        "Which figure does every step of the working depend on?",
+        "A second check catches slips that the first person cannot see."
+      ],
+      "solution": "Every step depends on the weight, so weighing the child again before the first dose is sound, and so is having a second trained person work the dose out independently. In practice you would do both. Giving it on an old weight without a check, or rounding the dose up, builds in error.",
+      "conceptIds": [
+        "ug.mbbs-therapeutics-prescribing-safety.medication-safety-systems.error-and-human-factors",
+        "ug.mbbs-pharmacology-1.prescribing-basics.safe-prescribing"
+      ],
+      "options": [
+        {
+          "id": "a",
+          "text": "Weigh the child again today, then redo the working before the dose is drawn up.",
+          "score": 3,
+          "feedback": "Defensible. The whole dose rests on the weight, and a few minutes on the scales removes that doubt."
+        },
+        {
+          "id": "b",
+          "text": "Ask a nurse or doctor to work the dose out independently, and compare before it is given.",
+          "score": 3,
+          "feedback": "Defensible. An independent check catches slips in the arithmetic and the units. Ask them to look at the weight too."
+        },
+        {
+          "id": "c",
+          "text": "Give it now using the chart weight, as the dose is due.",
+          "score": 1,
+          "feedback": "Being on time matters, but a short delay to check is safer than a dose built on an old figure."
+        },
+        {
+          "id": "d",
+          "text": "Round 180 mg up to 200 mg to make drawing up easier.",
+          "score": 0,
+          "feedback": "A dose is never changed for convenience. It would no longer match the protocol."
+        }
+      ],
+      "reasons": [
+        {
+          "id": "r1",
+          "text": "Every step of the calculation starts from the weight.",
+          "supports": [
+            "a"
+          ]
+        },
+        {
+          "id": "r2",
+          "text": "A child's weight can change in a few weeks, especially with illness.",
+          "supports": [
+            "a"
+          ]
+        },
+        {
+          "id": "r3",
+          "text": "A second person can catch a slip that I cannot see in my own work.",
+          "supports": [
+            "b"
+          ]
+        },
+        {
+          "id": "r4",
+          "text": "Ten-fold errors with decimal points are easy to make and easy to miss.",
+          "supports": [
+            "b"
+          ]
+        },
+        {
+          "id": "r5",
+          "text": "The dose is due now, so any delay is a fault.",
+          "supports": [
+            "c"
+          ]
+        },
+        {
+          "id": "r6",
+          "text": "2 mL is easier to draw than 1.8 mL.",
+          "supports": [
+            "d"
+          ]
+        }
+      ],
+      "pickReasons": 2
+    }
+  ],
+  "explain": {
+    "prompt": "Explain how you got from the child's weight to the pump rate, and where you would stop to check.",
+    "keyPoints": [
+      {
+        "id": "kp1",
+        "text": "The daily dose is the dose per kilogram times the weight, split into the doses in a day.",
+        "ask": "What did you do with the child's weight?",
+        "accept": [
+          "per kg",
+          "per kilogram",
+          "times the weight",
+          "multiply by the weight",
+          "540"
+        ]
+      },
+      {
+        "id": "kp2",
+        "text": "Check the single dose against the most allowed.",
+        "ask": "What limit did you compare the dose with?",
+        "accept": [
+          "maximum",
+          "max dose",
+          "limit",
+          "500"
+        ]
+      },
+      {
+        "id": "kp3",
+        "text": "The volume to draw up is the dose divided by the strength of the solution.",
+        "ask": "How did you turn milligrams into millilitres?",
+        "accept": [
+          "divide by",
+          "strength",
+          "concentration",
+          "100 mg",
+          "1.8"
+        ]
+      },
+      {
+        "id": "kp4",
+        "text": "Have the weight and the calculation checked before giving it.",
+        "ask": "Where would you stop and check?",
+        "accept": [
+          "double check",
+          "second check",
+          "second person",
+          "another person",
+          "reweigh",
+          "weigh again",
+          "independent"
+        ]
+      }
+    ],
+    "commonErrors": [
+      {
+        "text": "Giving the whole day's amount as one dose.",
+        "detect": [
+          "540 mg each dose",
+          "give 540 mg",
+          "single dose of 540"
+        ],
+        "correction": "540 mg is for the whole day. It is split into three doses of 180 mg.",
+        "keyPoint": "kp1"
+      }
+    ]
+  }
+}

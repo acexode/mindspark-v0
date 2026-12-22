@@ -1,0 +1,414 @@
+{
+  "id": "ug.challenge.workshop-year-end-accounts",
+  "level": "ug",
+  "title": "Year-end accounts for a Nnewi workshop",
+  "summary": "Turn a small fabrication firm's trial balance into a profit figure, a balance sheet and advice.",
+  "classLevel": "Year3",
+  "minutes": 40,
+  "scenario": {
+    "setting": "Adaeze Fabrication Works in Nnewi makes gates, tanks and spare parts. The owner keeps a ledger but has never drawn up accounts, and has asked you to do it for the year ended 31 December 2026. You have the balances from the ledger and four notes from a chat with the owner. All amounts are in naira.",
+    "facts": [
+      {
+        "id": "closingStock",
+        "label": "Note 1: stock of materials and goods on 31 December",
+        "value": 1600000,
+        "unit": "NGN"
+      },
+      {
+        "id": "rentPrepaid",
+        "label": "Note 2: rent paid that belongs to 2027 (included in Rent)",
+        "value": 200000,
+        "unit": "NGN"
+      },
+      {
+        "id": "powerOwed",
+        "label": "Note 3: electricity used in December, not yet paid or recorded",
+        "value": 150000,
+        "unit": "NGN"
+      },
+      {
+        "id": "depRate",
+        "label": "Note 4: depreciation each year, straight line, on cost",
+        "value": 10,
+        "unit": "percent"
+      }
+    ],
+    "tables": [
+      {
+        "title": "Trial balance: trading items",
+        "columns": [
+          "Account",
+          "Debit (₦)",
+          "Credit (₦)"
+        ],
+        "rows": [
+          [
+            "Sales",
+            "",
+            18600000
+          ],
+          [
+            "Opening stock, 1 January",
+            1400000,
+            ""
+          ],
+          [
+            "Purchases",
+            9800000,
+            ""
+          ],
+          [
+            "Wages",
+            2900000,
+            ""
+          ],
+          [
+            "Rent",
+            1200000,
+            ""
+          ],
+          [
+            "Electricity and diesel",
+            1150000,
+            ""
+          ]
+        ]
+      },
+      {
+        "title": "Trial balance: assets, amounts owed and owner",
+        "columns": [
+          "Account",
+          "Debit (₦)",
+          "Credit (₦)"
+        ],
+        "rows": [
+          [
+            "Equipment at cost",
+            6000000,
+            ""
+          ],
+          [
+            "Accumulated depreciation, 1 January",
+            "",
+            1200000
+          ],
+          [
+            "Owed by customers",
+            1700000,
+            ""
+          ],
+          [
+            "Bank",
+            950000,
+            ""
+          ],
+          [
+            "Owed to suppliers",
+            "",
+            1100000
+          ],
+          [
+            "Owner's drawings",
+            1500000,
+            ""
+          ],
+          [
+            "Owner's capital, 1 January",
+            "",
+            "?"
+          ]
+        ],
+        "note": "The capital figure was smudged in the ledger. The trial balance agrees once it is filled in."
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "kind": "numeric",
+      "title": "The missing capital",
+      "prompt": "The trial balance agrees. What was the owner's capital on 1 January?",
+      "hints": [
+        "Add up every debit across both tables.",
+        "Capital is the figure that makes the credits equal the debits."
+      ],
+      "solution": "Debits come to ₦26,600,000. The other credits come to ₦18,600,000 + ₦1,200,000 + ₦1,100,000 = ₦20,900,000. Capital is ₦26,600,000 − ₦20,900,000 = ₦5,700,000.",
+      "conceptIds": [
+        "ug.mce-manufacturing-processes.cost-estimation.cost-structure"
+      ],
+      "answer": 5700000,
+      "unit": "NGN",
+      "units": [
+        "NGN",
+        "kNGN",
+        "mNGN"
+      ],
+      "tolerance": {
+        "absolute": 1
+      }
+    },
+    {
+      "id": "s2",
+      "kind": "numeric",
+      "title": "Gross profit",
+      "prompt": "What is the gross profit for the year?",
+      "hints": [
+        "Cost of sales = opening stock + purchases − closing stock.",
+        "Gross profit = sales − cost of sales."
+      ],
+      "solution": "Cost of sales: ₦1,400,000 + ₦9,800,000 − ₦1,600,000 = ₦9,600,000. Gross profit: ₦18,600,000 − ₦9,600,000 = ₦9,000,000.",
+      "conceptIds": [
+        "ug.mce-manufacturing-processes.cost-estimation.cost-structure"
+      ],
+      "answer": 9000000,
+      "unit": "NGN",
+      "units": [
+        "NGN",
+        "kNGN",
+        "mNGN"
+      ],
+      "tolerance": {
+        "absolute": 1
+      }
+    },
+    {
+      "id": "s3",
+      "kind": "numeric",
+      "title": "Net profit",
+      "prompt": "After the other expenses of 2026, what is the net profit?",
+      "hints": [
+        "Charge each expense that belongs to 2026, paid or not.",
+        "Rent: leave out the part for 2027. Electricity: add what is owed. Add a year of depreciation on the equipment."
+      ],
+      "solution": "Wages ₦2,900,000. Rent ₦1,200,000 − ₦200,000 = ₦1,000,000. Electricity ₦1,150,000 + ₦150,000 = ₦1,300,000. Depreciation 10% of ₦6,000,000 = ₦600,000. Expenses total ₦5,800,000, so net profit is ₦9,000,000 − ₦5,800,000 = ₦3,200,000.",
+      "conceptIds": [
+        "ug.mce-manufacturing-processes.cost-estimation.cost-structure"
+      ],
+      "answer": 3200000,
+      "unit": "NGN",
+      "units": [
+        "NGN",
+        "kNGN",
+        "mNGN"
+      ],
+      "tolerance": {
+        "absolute": 1
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "mcq",
+      "title": "The 2027 rent",
+      "prompt": "Where does the ₦200,000 of rent paid for 2027 go on the balance sheet at 31 December 2026?",
+      "hints": [
+        "The firm has paid, but has not yet had the use of it."
+      ],
+      "solution": "The firm has paid ahead for something it will use in 2027. That is a prepayment, a current asset.",
+      "conceptIds": [
+        "ug.mce-manufacturing-processes.cost-estimation.cost-structure"
+      ],
+      "options": [
+        {
+          "id": "a",
+          "text": "It is a current liability, because rent is a cost."
+        },
+        {
+          "id": "b",
+          "text": "It is a current asset, a prepayment."
+        },
+        {
+          "id": "c",
+          "text": "It is taken off the owner's capital."
+        },
+        {
+          "id": "d",
+          "text": "It is left out of the balance sheet."
+        }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "s5",
+      "kind": "numeric",
+      "title": "Total assets",
+      "prompt": "What are the firm's total assets on 31 December?",
+      "hints": [
+        "Equipment is shown at cost less all the depreciation so far, including this year's.",
+        "Then add stock, money owed by customers, the prepayment and the bank balance."
+      ],
+      "solution": "Equipment: ₦6,000,000 − (₦1,200,000 + ₦600,000) = ₦4,200,000. Current assets: ₦1,600,000 + ₦1,700,000 + ₦200,000 + ₦950,000 = ₦4,450,000. Total ₦8,650,000. It agrees with closing capital (₦5,700,000 + ₦3,200,000 − ₦1,500,000 = ₦7,400,000) plus liabilities (₦1,100,000 + ₦150,000 = ₦1,250,000).",
+      "conceptIds": [
+        "ug.mce-manufacturing-processes.cost-estimation.cost-structure"
+      ],
+      "answer": 8650000,
+      "unit": "NGN",
+      "units": [
+        "NGN",
+        "kNGN",
+        "mNGN"
+      ],
+      "tolerance": {
+        "absolute": 1
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "numeric",
+      "title": "Current ratio",
+      "prompt": "What is the current ratio (current assets to current liabilities), to 2 decimal places?",
+      "hints": [
+        "Current liabilities include the electricity still owed.",
+        "Divide current assets by current liabilities."
+      ],
+      "solution": "₦4,450,000 ÷ ₦1,250,000 = 3.56. The firm has ₦3.56 of short-term assets for every ₦1 it owes soon.",
+      "conceptIds": [
+        "ug.mce-engineering-practice-ethics.engineering-economics.project-appraisal"
+      ],
+      "answer": 3.56,
+      "unit": "count",
+      "noun": "to 1",
+      "rounding": {
+        "mode": "nearest",
+        "step": 0.01,
+        "why": "a ratio is usually quoted to two decimal places."
+      }
+    },
+    {
+      "id": "s7",
+      "kind": "choice",
+      "title": "Advise the owner",
+      "prompt": "The owner wants a ₦2,500,000 plasma cutting machine that should win more work. What would you advise? Choose an option, then the two reasons that best back it.",
+      "hints": [
+        "Compare the price with the money in the bank.",
+        "Profit is not the same as cash. Where is some of this year's profit sitting?"
+      ],
+      "solution": "The firm made ₦3,200,000 profit but has only ₦950,000 in the bank; ₦1,700,000 is still with customers. It can collect its debts and save before buying, or borrow for the machine if the extra work will clearly cover the repayments. Paying for it by running the bank account dry, or by not paying suppliers, would put the firm at risk.",
+      "conceptIds": [
+        "ug.mce-engineering-practice-ethics.engineering-economics.project-appraisal",
+        "ug.mce-engineering-practice-ethics.engineering-economics.time-value-money"
+      ],
+      "options": [
+        {
+          "id": "a",
+          "text": "Collect what customers owe, hold back on drawings, and buy in about six months.",
+          "score": 3,
+          "feedback": "Defensible. No interest to pay, and the cash is there before the machine is ordered. Some new work may be missed meanwhile."
+        },
+        {
+          "id": "b",
+          "text": "Borrow for the machine now, after checking that the extra monthly profit covers the repayments.",
+          "score": 3,
+          "feedback": "Defensible. The work starts sooner, as long as the appraisal is done honestly and allows for interest."
+        },
+        {
+          "id": "c",
+          "text": "Buy now with the money in the bank and delay paying suppliers for the rest.",
+          "score": 0,
+          "feedback": "The bank has ₦950,000. Holding back suppliers' money can stop deliveries and damage trust."
+        }
+      ],
+      "reasons": [
+        {
+          "id": "r1",
+          "text": "₦1,700,000 owed by customers can become cash without any interest.",
+          "supports": [
+            "a"
+          ]
+        },
+        {
+          "id": "r2",
+          "text": "Drawings of ₦1,500,000 used almost half the profit, so there is room to save.",
+          "supports": [
+            "a"
+          ]
+        },
+        {
+          "id": "r3",
+          "text": "The machine can start earning at once to repay the loan.",
+          "supports": [
+            "b"
+          ]
+        },
+        {
+          "id": "r4",
+          "text": "A current ratio of 3.56 suggests the firm can carry some borrowing with care.",
+          "supports": [
+            "b"
+          ]
+        },
+        {
+          "id": "r5",
+          "text": "Profit of ₦3,200,000 means there is cash to spend now.",
+          "supports": [
+            "c"
+          ]
+        }
+      ],
+      "pickReasons": 2
+    }
+  ],
+  "explain": {
+    "prompt": "Explain to the owner why the profit for the year is not the same as the money in the bank.",
+    "keyPoints": [
+      {
+        "id": "kp1",
+        "text": "Profit counts sales made, even if customers have not yet paid.",
+        "ask": "Where is the money for sales that customers still owe for?",
+        "accept": [
+          "owed by customers",
+          "customers have not paid",
+          "receivables",
+          "debtors",
+          "credit sales"
+        ]
+      },
+      {
+        "id": "kp2",
+        "text": "Money taken out by the owner reduces cash but is not an expense.",
+        "ask": "What did the owner's drawings do to the bank?",
+        "accept": [
+          "drawings",
+          "owner took",
+          "withdrew"
+        ]
+      },
+      {
+        "id": "kp3",
+        "text": "Depreciation is an expense that uses no cash in the year.",
+        "ask": "Which expense did not take money from the bank?",
+        "accept": [
+          "depreciation",
+          "no cash",
+          "non cash",
+          "not paid in cash"
+        ]
+      },
+      {
+        "id": "kp4",
+        "text": "Expenses belong to the year they are used, paid or not.",
+        "ask": "Why did you change the rent and electricity figures?",
+        "accept": [
+          "accrual",
+          "accruals",
+          "prepaid",
+          "prepayment",
+          "owing",
+          "belongs to the year",
+          "matching"
+        ]
+      }
+    ],
+    "commonErrors": [
+      {
+        "text": "Treating drawings as a business expense.",
+        "detect": [
+          "drawings are an expense",
+          "drawings reduce profit",
+          "drawings is an expense"
+        ],
+        "correction": "Drawings are the owner taking money out. They reduce capital, not profit.",
+        "keyPoint": "kp2"
+      }
+    ]
+  }
+}
