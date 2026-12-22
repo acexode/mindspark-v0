@@ -1181,7 +1181,7 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 
 ### From round 11: JSS Mathematics and English
 
-A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 17 and 13; JSS2 sees 30 and 22, JSS3 38 and 28 (a class also sees the years before it). 54 lessons are new and the 12 old ones were rewritten. Scope follows NERDC Basic 7 to 9 through the published Lagos State unified schemes of work; NERDC's own document was not found online. 1,616 questions, 1,533 of them written this round.
+A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 17 and 13; JSS2 sees 30 and 22, JSS3 38 and 28 (a class also sees the years before it). 54 lessons are new and the 12 old ones were rewritten. Scope follows NERDC Basic 7 to 9 through the published Lagos State unified schemes of work; NERDC's own document was not found online. 1,616 questions: 1,232 are new and 307 of the 384 older ones were reworded or replaced under the same id (so an answer a student gave before counts towards a different question).
 
 - [ ] **A teacher should read these first:** Bearings and Angles of Elevation, Construction with Ruler and Compasses, Sine, Cosine and Tangent, Proportion and Compound Interest, Stress and Intonation, Consonant Sounds, Reported Speech, and the three literature lessons with their original poems and scene. Nothing here has been read by a teacher (`verified: false`).
 - [ ] **A JSS3 student starts at JSS1 work.** Topics hold all three years and unlock in order, so a new JSS3 student is first sent to Place Value. They can clear a topic with 50% in its practice. A short placement test, or starting at the student's own class, would be kinder.
