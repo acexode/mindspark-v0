@@ -5,6 +5,8 @@ import type { Route } from "next";
 import { MathText } from "@/components/ui/math-text";
 import { MisconceptionNote } from "@/components/ui/misconception-note";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
+import type { Passage } from "@/lib/content/schema";
+import { PassagePanel } from "@/features/mistakes/components/passage-panel";
 import type { QuizReviewItem } from "@/features/quiz/server/actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 import { ExperimentLink } from "@/features/labs/components/experiment-link";
@@ -21,6 +23,7 @@ export function QuizReview({
   subjectSlug,
   gamified,
   subtopicIds = [],
+  passages = {},
 }: {
   title: string;
   items: QuizReviewItem[];
@@ -29,6 +32,8 @@ export function QuizReview({
   gamified: boolean;
   /** Subtopics the student answered in this paper: Why am I stuck? is offered for the ones it left low. */
   subtopicIds?: readonly string[];
+  /** Question id → the passage it was about, to read again beside the explanation. */
+  passages?: Record<string, Passage>;
 }) {
   /** Manual-review questions carry no correctness signal, so the score excludes them. */
   const scored = items.filter((i) => !i.pendingReview);
@@ -53,6 +58,12 @@ export function QuizReview({
         {items.map((item, i) => (
           <li key={item.questionId} className={item.pendingReview ? "is-pending" : item.correct ? "is-correct" : "is-incorrect"}>
             <p className="review-index">Question {i + 1}</p>
+            {passages[item.questionId] && (
+              <details className="passage-stack review-passage">
+                <summary>Read “{passages[item.questionId]!.title}” again</summary>
+                <PassagePanel passage={passages[item.questionId]!} stem={item.stem} />
+              </details>
+            )}
             <p className="question-stem">
               <MathText text={item.stem} />
             </p>

@@ -103,8 +103,9 @@ export function QuizSession({
   }
 
   if (review) {
+    const read = Object.fromEntries(paper.flatMap((q) => (q.passageId && passages?.[q.passageId] ? [[q.id, passages[q.passageId]!]] : [])));
     const touched = paper.filter((q) => answers[q.id]).map((q) => q.subtopicId);
-    return <QuizReview title={title} items={review} answers={answers} subjectSlug={subjectSlug} gamified={gamified} subtopicIds={touched} />;
+    return <QuizReview title={title} items={review} answers={answers} subjectSlug={subjectSlug} gamified={gamified} subtopicIds={touched} passages={read} />;
   }
 
   return (

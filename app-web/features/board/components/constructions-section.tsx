@@ -29,7 +29,7 @@ export function ConstructionsSection({ tasks, state, more, title = "Ruler and co
       <div className="bd-tasks__head">
         <div>
           <Heading id="constructions-title">{title}</Heading>
-          <p>The constructions WAEC and NECO set, done with real tools. Your drawing is checked by moving its points, so it has to be built, not guessed.</p>
+          <p>The constructions exams ask for, done with a ruler and compasses on screen. Your drawing is checked by moving its points, so it has to be built, not guessed.</p>
         </div>
         {more && tasks.length > more.count && (
           <Link className="btn btn--ghost" href={more.href as Route}>

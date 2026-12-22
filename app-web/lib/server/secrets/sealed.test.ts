@@ -20,7 +20,8 @@ describe("sealed secrets (AES-256-GCM)", () => {
     const sealed = seal("sk-test-not-a-real-key", "profile-1", key);
     expect(unseal(sealed, "profile-1", randomBytes(32))).toBeNull();
     expect(unseal(sealed, "profile-2", key)).toBeNull();
-    const flipped = sealed.slice(0, -2) + (sealed.endsWith("A") ? "B" : "A") + sealed.slice(-1);
+    // The character that is replaced decides what replaces it: writing the same one back would tamper with nothing.
+    const flipped = sealed.slice(0, -2) + (sealed.at(-2) === "A" ? "B" : "A") + sealed.slice(-1);
     expect(unseal(flipped, "profile-1", key)).toBeNull();
     expect(unseal("enc:v1:nonsense", "profile-1", key)).toBeNull();
     expect(unseal("sk-plain", "profile-1", key)).toBeNull();
