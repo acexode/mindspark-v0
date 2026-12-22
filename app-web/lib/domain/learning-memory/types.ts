@@ -34,7 +34,7 @@ export interface StoredMemory {
   since?: string;
 }
 
-/** How the tutor helped, as recorded with each tutor turn. */
+/** What helped: how the tutor did, as recorded with each tutor turn, or a worked example the student went through to the end. */
 export const HELP_STRATEGIES = ["worked-example", "analogy", "diagram", "hint", "alternate"] as const;
 export type HelpStrategy = (typeof HELP_STRATEGIES)[number];
 
