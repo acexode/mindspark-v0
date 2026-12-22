@@ -7,6 +7,7 @@ import { MisconceptionNote } from "@/components/ui/misconception-note";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import type { QuizReviewItem } from "@/features/quiz/server/actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
+import { ExperimentLink } from "@/features/labs/components/experiment-link";
 import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 
 export type QuizAnswers = Record<string, { optionId?: string; value?: string }>;
@@ -61,6 +62,7 @@ export function QuizReview({
             <p className="review-explanation">
               <MathText text={item.explanation} />
             </p>
+            <ExperimentLink experiment={item.experiment} />
             <QuestionHelp questionId={item.questionId} surface="quiz-review" answer={answers[item.questionId] ?? {}} />
           </li>
         ))}

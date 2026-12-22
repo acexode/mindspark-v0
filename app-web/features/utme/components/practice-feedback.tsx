@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { ConfidenceMeter } from "@/components/ui/confidence-chips";
 import { MathText } from "@/components/ui/math-text";
 import { MisconceptionNote } from "@/components/ui/misconception-note";
+import { ExperimentLink } from "@/features/labs/components/experiment-link";
 import { CONFIDENCE_LEVELS, type Confidence } from "@/lib/domain/confidence/confidence";
 import type { ExamPracticeFeedback } from "@/lib/server/exams/feedback";
 
@@ -42,6 +43,7 @@ export function PracticeFeedbackPanel({ feedback, confidence, missedNote, last, 
       <p>
         <MathText text={feedback.explanation} />
       </p>
+      <ExperimentLink experiment={feedback.experiment} />
       <button type="button" className="btn btn--primary" onClick={onNext} autoFocus>
         {last ? "Finish" : "Next question"} <ArrowRight size={18} aria-hidden="true" />
       </button>

@@ -1,6 +1,7 @@
 "use server";
 
 import { getQuestionById } from "@/lib/content/loader";
+import { experimentFor } from "@/lib/content/labs";
 import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
@@ -25,6 +26,8 @@ export interface QuizReviewItem {
   explanation: string;
   /** The mistake behind the chosen wrong option, when the question maps it. Sent only with the graded paper. */
   misconception?: MisconceptionNote;
+  /** A virtual practical about this question's experiment: "Try this experiment". */
+  experiment?: { title: string; href: string };
 }
 
 export interface QuizSubmission {
@@ -104,6 +107,7 @@ function markPaper(profile: StudentProfile, submissions: QuizSubmission[]): { pr
       correctAnswerLabel: grade.correctAnswerLabel,
       explanation: grade.explanation,
       misconception: (!pendingReview && misconceptionNote(question, submission.answer.optionId, correct)) || undefined,
+      experiment: experimentFor(question),
     });
   }
 

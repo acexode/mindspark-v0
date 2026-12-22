@@ -1,4 +1,5 @@
 import "server-only";
+import { experimentFor } from "@/lib/content/labs";
 import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import type { Question } from "@/lib/content/schema";
 import type { GradeResult } from "@/lib/domain/assessment/grading";
@@ -14,6 +15,8 @@ export interface ExamPracticeFeedback {
   confidenceNote?: { tone: "guess" | "surprise"; text: string };
   /** The mistake behind the chosen wrong option, when the question maps it. Only ever sent after grading. */
   misconception?: MisconceptionNote;
+  /** A virtual practical about this question's experiment: "Try this experiment". */
+  experiment?: { title: string; href: string };
 }
 
 export function examPracticeFeedback(
@@ -30,5 +33,6 @@ export function examPracticeFeedback(
     distractorNote: grade.distractorNote,
     confidenceNote: confidenceFeedback(grade.correct, confidence) ?? undefined,
     misconception: misconceptionNote(question, optionId, grade.correct) ?? undefined,
+    experiment: experimentFor(question),
   };
 }
