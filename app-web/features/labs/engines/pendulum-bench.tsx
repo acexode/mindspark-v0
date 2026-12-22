@@ -6,12 +6,14 @@ import type { RangeSetting } from "@/lib/domain/labs/engines";
 import { period, stopwatchReading, type PendulumBench as Bench } from "@/lib/domain/simulations/pendulum/model";
 import { roundToStep } from "@/lib/domain/simulations/random";
 import { formatValue, useFrameLoop, useReducedMotion } from "../use-lab-motion";
-import { PendulumApparatus, PIVOT, PX_PER_M } from "./pendulum-apparatus";
+import { bobRadius, PendulumApparatus, PIVOT, PX_PER_M } from "./pendulum-apparatus";
 
 interface Props {
   bench: Bench;
   length: RangeSetting;
   amplitudeDegrees: number;
+  /** Bobs to change between, grams: then the length stays as it is. */
+  bobs?: number[];
   seed: number;
   onRecord: (values: Record<string, number>) => void;
 }
@@ -19,9 +21,10 @@ interface Props {
 type Timing = { state: "idle" } | { state: "running"; t: number } | { state: "done"; reading: number };
 
 /** The pendulum on its stand: set the length, release, and time the oscillations with the stopwatch. */
-export function PendulumBench({ bench, length: range, amplitudeDegrees, seed, onRecord }: Props) {
+export function PendulumBench({ bench, length: range, amplitudeDegrees, bobs, seed, onRecord }: Props) {
   const reduced = useReducedMotion();
   const [length, setLength] = useState(range.start);
+  const [mass, setMass] = useState(bobs?.[0] ?? 50);
   const [timing, setTiming] = useState<Timing>({ state: "idle" });
   const [fast, setFast] = useState(true);
   const runs = useRef(0);
@@ -81,11 +84,12 @@ export function PendulumBench({ bench, length: range, amplitudeDegrees, seed, on
         <PendulumApparatus
           ref={svg}
           length={length}
+          mass={mass}
           angle={angle}
           range={range}
-          draggable={!running}
+          draggable={!running && !bobs}
           onPointerDown={(e) => {
-            if (running) return;
+            if (running || bobs) return;
             dragging.current = true;
             (e.target as Element).setPointerCapture?.(e.pointerId);
           }}
@@ -93,11 +97,33 @@ export function PendulumBench({ bench, length: range, amplitudeDegrees, seed, on
           onPointerUp={() => (dragging.current = false)}
         />
         <figcaption className="sr-only">
-          A pendulum bob on a thread {formatValue(length, 2)} m long, hanging from a split cork on a retort stand, beside a metre rule.
+          A {bobs ? `${mass} g ` : ""}pendulum bob on a thread {formatValue(length, 2)} m long, hanging from a split cork on a retort stand, beside a metre rule.
         </figcaption>
       </figure>
 
       <div className="lab-controls">
+        {bobs ? (
+          <fieldset className="lab-bobs" disabled={running}>
+            <legend className="sr-only">Brass bob</legend>
+            <span className="lab-bobs__head" aria-hidden>Brass bob</span>
+            {bobs.map((m) => (
+              <label key={m} data-chosen={m === mass || undefined}>
+                <input
+                  type="radio"
+                  name="bob"
+                  checked={m === mass}
+                  onChange={() => {
+                    setMass(m);
+                    setTiming({ state: "idle" });
+                  }}
+                />
+                <svg viewBox="-20 -20 40 40" aria-hidden="true"><circle r={bobRadius(m)} className="lab-bobs__ball" /></svg>
+                <span className="num">{m} g</span>
+              </label>
+            ))}
+            <p>The thread stays at {formatValue(length, 2)} m, measured to the centre of each bob.</p>
+          </fieldset>
+        ) : (
         <label className="lab-slider">
           <span className="lab-slider__head">
             <span>Length of thread, <i>l</i></span>
@@ -106,6 +132,7 @@ export function PendulumBench({ bench, length: range, amplitudeDegrees, seed, on
           <input type="range" min={range.min} max={range.max} step={range.step} value={length} disabled={running} onChange={(e) => changeLength(Number(e.target.value))} />
           <span className="lab-slider__hint">Drag the bob up or down, or use this slider.</span>
         </label>
+        )}
 
         <div className="lab-watch" role="timer" aria-live="off">
           <Timer size={20} aria-hidden />
@@ -145,9 +172,9 @@ export function PendulumBench({ bench, length: range, amplitudeDegrees, seed, on
           type="button"
           className="btn btn--secondary"
           disabled={timing.state !== "done"}
-          onClick={() => timing.state === "done" && onRecord({ length, time: timing.reading })}
+          onClick={() => timing.state === "done" && onRecord(bobs ? { mass, time: timing.reading } : { length, time: timing.reading })}
         >
-          <ArrowDown size={18} aria-hidden /> Write <i>l</i> and <i>t</i> in the table
+          <ArrowDown size={18} aria-hidden /> Write <i>{bobs ? "m" : "l"}</i> and <i>t</i> in the table
         </button>
       </div>
     </div>

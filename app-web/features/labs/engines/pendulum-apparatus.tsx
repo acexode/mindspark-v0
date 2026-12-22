@@ -9,9 +9,16 @@ export const PIVOT = { x: 173, y: 58 } as const;
 export const PX_PER_M = 300;
 const RULE_X = 262;
 
+/** A brass ball's radius on the drawing: it goes as the cube root of the mass, 12 px at 50 g. */
+export function bobRadius(grams: number): number {
+  return 12 * Math.cbrt(grams / 50);
+}
+
 interface Props {
   ref?: Ref<SVGSVGElement>;
   length: number;
+  /** Mass of the bob, grams: a heavier brass bob is a bigger one. */
+  mass: number;
   /** Swing angle in degrees, positive to the right. */
   angle: number;
   range: RangeSetting;
@@ -22,8 +29,9 @@ interface Props {
 }
 
 /** Retort stand, clamp, split cork, thread and bob, with a metre rule and a protractor, drawn to scale. */
-export function PendulumApparatus({ ref, length, angle, range, draggable, onPointerDown, onPointerMove, onPointerUp }: Props) {
+export function PendulumApparatus({ ref, length, mass, angle, range, draggable, onPointerDown, onPointerMove, onPointerUp }: Props) {
   const bobY = PIVOT.y + length * PX_PER_M;
+  const r = bobRadius(mass);
   const maxCm = Math.round(range.max * 100);
   return (
     <svg ref={ref} viewBox="0 0 340 470" className="lab-svg" aria-hidden="true">
@@ -100,10 +108,10 @@ export function PendulumApparatus({ ref, length, angle, range, draggable, onPoin
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <line x1={PIVOT.x} y1={PIVOT.y} x2={PIVOT.x} y2={bobY - 12} className="lab-thread" />
-        <circle cx={PIVOT.x} cy={bobY - 13} r="2" className="lab-metal-dark" />
+        <line x1={PIVOT.x} y1={PIVOT.y} x2={PIVOT.x} y2={bobY - r} className="lab-thread" />
+        <circle cx={PIVOT.x} cy={bobY - r - 1} r="2" className="lab-metal-dark" />
         <circle cx={PIVOT.x} cy={bobY} r="22" fill="transparent" />
-        <circle cx={PIVOT.x} cy={bobY} r="12" fill="url(#pd-bob)" className="lab-bob__ball" />
+        <circle cx={PIVOT.x} cy={bobY} r={r} fill="url(#pd-bob)" className="lab-bob__ball" />
       </g>
       <circle cx={PIVOT.x} cy={PIVOT.y} r="2.5" className="lab-pivot" />
     </svg>

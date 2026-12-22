@@ -1,8 +1,10 @@
 import "server-only";
-import type { Lab } from "@/lib/content/lab-schema";
+import { isObservation, type Lab, type MeasurementLab } from "@/lib/content/lab-schema";
 import { analysisReferences, MAX_ANALYSIS_TRIES } from "@/lib/domain/labs/analysis";
 import { checkReadings } from "@/lib/domain/labs/readings";
-import type { ActiveLab, AnalysisCheck, LabRow, PredictionReveal, ReadingsCheck } from "@/lib/domain/labs/types";
+import { checkNaming, saltFor, type NamingCheck } from "@/lib/domain/labs/naming";
+import { NAMING_PARTS, type ActiveLab, type AnalysisCheck, type LabRow, type NamingPart, type PredictionReveal, type ReadingsCheck, type TestRecord } from "@/lib/domain/labs/types";
+import { checkNotebook } from "@/lib/domain/simulations/salt-analysis/check";
 
 export type { PredictionReveal };
 
@@ -13,6 +15,9 @@ export interface LabResume {
   rows: LabRow[];
   readings: ReadingsCheck | null;
   analysis: Record<string, AnalysisCheck>;
+  /** Observation practicals: the notebook as last checked, and the salt as named so far. */
+  notebook: TestRecord[];
+  naming: Partial<Record<NamingPart, NamingCheck>>;
 }
 
 export function revealPrediction(lab: Lab, optionId: string, correct: boolean): PredictionReveal {
@@ -21,6 +26,22 @@ export function revealPrediction(lab: Lab, optionId: string, correct: boolean): 
 
 export function resumeState(lab: Lab, active: ActiveLab | undefined): LabResume | null {
   if (!active) return null;
+  const common = { seed: active.seed, prediction: active.prediction ? revealPrediction(lab, active.prediction.optionId, active.prediction.correct) : null };
+  return isObservation(lab) ? { ...common, rows: [], analysis: {}, ...observationState(saltFor(lab.setup, active.seed), active) } : { ...common, notebook: [], naming: {}, ...measurementState(lab, active) };
+}
+
+function observationState(salt: ReturnType<typeof saltFor>, active: ActiveLab): Pick<LabResume, "notebook" | "readings" | "naming"> {
+  const notebook = active.notebook ?? [];
+  const readings = notebook.length > 0 ? checkNotebook(salt, notebook, active.missed) : null;
+  const naming: LabResume["naming"] = {};
+  for (const part of NAMING_PARTS) {
+    const saved = active.naming?.[part];
+    if (saved) naming[part] = checkNaming(salt, part, saved.value, saved.tries - 1);
+  }
+  return { notebook, readings, naming };
+}
+
+function measurementState(lab: MeasurementLab, active: ActiveLab): Pick<LabResume, "rows" | "readings" | "analysis"> {
   const rows = active.rows ?? [];
   const readings = rows.length > 0 ? checkReadings(lab, active.seed, rows) : null;
   const analysis: Record<string, AnalysisCheck> = {};
@@ -40,11 +61,5 @@ export function resumeState(lab: Lab, active: ActiveLab | undefined): LabResume 
       };
     }
   }
-  return {
-    seed: active.seed,
-    prediction: active.prediction ? revealPrediction(lab, active.prediction.optionId, active.prediction.correct) : null,
-    rows,
-    readings,
-    analysis,
-  };
+  return { rows, readings, analysis };
 }

@@ -1,13 +1,16 @@
 "use client";
 
-import type { PublicLab } from "@/lib/content/lab-schema";
+import type { PublicMeasurementLab } from "@/lib/content/lab-schema";
 import { benchFor } from "@/lib/domain/labs/engines";
 import { CircuitBench } from "./circuit-bench";
+import { OpticsBench } from "./optics/optics-bench";
+import { OsmosisBench } from "./osmosis/osmosis-bench";
 import { PendulumBench } from "./pendulum-bench";
+import { SpringBench } from "./spring/spring-bench";
 import { TitrationBench } from "./titration-bench";
 
 interface Props {
-  lab: PublicLab;
+  lab: PublicMeasurementLab;
   seed: number;
   onRecord: (values: Record<string, number>, row?: number) => void;
 }
@@ -17,9 +20,15 @@ export function EngineBench({ lab, seed, onRecord }: Props) {
   const bench = benchFor(lab.setup, seed);
   switch (bench.engine) {
     case "pendulum":
-      return <PendulumBench bench={bench.bench} length={bench.length} amplitudeDegrees={bench.amplitudeDegrees} seed={seed} onRecord={onRecord} />;
+      return <PendulumBench bench={bench.bench} length={bench.length} amplitudeDegrees={bench.amplitudeDegrees} bobs={bench.bobs} seed={seed} onRecord={onRecord} />;
     case "dc-circuit":
       return <CircuitBench bench={bench.bench} rheostat={bench.rheostat} seed={seed} onRecord={onRecord} />;
+    case "spring":
+      return <SpringBench bench={bench.bench} slot={bench.slot} slots={bench.slots} seed={seed} onRecord={onRecord} />;
+    case "optics":
+      return <OpticsBench bench={bench.bench} objectDistance={bench.objectDistance} screen={bench.screen} onRecord={onRecord} />;
+    case "osmosis":
+      return <OsmosisBench bench={bench.bench} tissue={bench.tissue} solute={bench.solute} seed={seed} onRecord={onRecord} />;
     case "titration":
       return (
         <TitrationBench

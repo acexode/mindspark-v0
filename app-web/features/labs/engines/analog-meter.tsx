@@ -16,7 +16,7 @@ const SWEEP = 50; // degrees either side of upright
 
 /** A moving-coil meter face: a scale, a needle that settles on the reading, and the reading in words below. */
 export function AnalogMeter({ symbol, name, value, max, step, unit }: Props) {
-  const major = max <= 1 ? 0.1 : 0.5;
+  const major = max <= 1 ? 0.1 : max <= 3 ? 0.5 : 1;
   const minor = major / 5;
   const ticks = Math.round(max / minor);
   const labelEvery = max <= 1 ? 2 : 1;

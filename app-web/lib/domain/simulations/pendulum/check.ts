@@ -12,6 +12,36 @@ export function timeTolerance(lengthM: number, bench: PendulumBench): number {
   return 4 * bench.reactionSd + 0.01 * trueTime(lengthM, bench);
 }
 
+function checkTime(time: number | null, lengthM: number | null, bench: PendulumBench): CellCheck {
+  if (time === null) return BLANK;
+  if (lengthM === null) return OK;
+  const expected = trueTime(lengthM, bench);
+  if (Math.abs(time - expected) <= timeTolerance(lengthM, bench)) return OK;
+  const n = bench.oscillations;
+  return {
+    ok: false,
+    reason: time < expected
+      ? `Too short for ${n} oscillations at this length. Time it again, and count every full swing there and back.`
+      : `Too long for ${n} oscillations at this length. Time it again, and stop the watch on the ${n}th return.`,
+  };
+}
+
+/** One row when the bob is what changes: m (g), t for the bench's oscillations (s), T = t ÷ n (s). */
+export function checkBobRow(bench: PendulumBench, lengthM: number, bobs: readonly number[], row: LabRow, decimals: ColumnDecimals): Record<string, CellCheck> {
+  const mass = valueOf(row, "mass");
+  const time = valueOf(row, "time");
+  return {
+    mass: mass === null ? BLANK : bobs.includes(mass) ? OK : { ok: false, reason: "There is no bob of that mass on the bench. Read the number on the bob." },
+    time: checkTime(time, lengthM, bench),
+    period: derivedCheck(valueOf(row, "period"), time === null ? null : time / bench.oscillations, decimals.period ?? 3, `T = t ÷ ${bench.oscillations}`),
+  };
+}
+
+export function bobTableProblems(rows: readonly LabRow[]): string[] {
+  const masses = rows.map((r) => valueOf(r, "mass")).filter((v): v is number => v !== null);
+  return new Set(masses).size < 4 ? ["Use at least four different bobs, so you can see whether the mass makes a difference."] : [];
+}
+
 /** One row: l (m), t for the bench's oscillations (s), T = t ÷ n (s), T² (s²). */
 export function checkPendulumRow(bench: PendulumBench, range: RangeSetting, row: LabRow, decimals: ColumnDecimals): Record<string, CellCheck> {
   const length = valueOf(row, "length");
@@ -24,19 +54,7 @@ export function checkPendulumRow(bench: PendulumBench, range: RangeSetting, row:
   else if (length < range.min - 1e-9 || length > range.max + 1e-9) lengthCheck = { ok: false, reason: `The thread on this bench runs from ${show(range.min, 2)} m to ${show(range.max, 2)} m.` };
   else if (!placesOk(length, decimals.length ?? 2)) lengthCheck = { ok: false, reason: placesReason(decimals.length ?? 2) };
 
-  let timeCheck: CellCheck = OK;
-  if (time === null) timeCheck = BLANK;
-  else if (length !== null && lengthCheck.ok) {
-    const expected = trueTime(length, bench);
-    if (Math.abs(time - expected) > timeTolerance(length, bench)) {
-      timeCheck = {
-        ok: false,
-        reason: time < expected
-          ? `Too short for ${n} oscillations at this length. Time it again, and count every full swing there and back.`
-          : `Too long for ${n} oscillations at this length. Time it again, and stop the watch on the ${n}th return.`,
-      };
-    }
-  }
+  const timeCheck = checkTime(time, length !== null && lengthCheck.ok ? length : null, bench);
 
   return {
     length: lengthCheck,

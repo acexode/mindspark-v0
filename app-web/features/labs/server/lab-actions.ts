@@ -1,6 +1,7 @@
 "use server";
 
 import { randomInt } from "node:crypto";
+import { isObservation } from "@/lib/content/lab-schema";
 import { getLab } from "@/lib/content/labs";
 import { getSubject } from "@/lib/content/loader";
 import { limitLine } from "@/lib/domain/ai-usage/wording";
@@ -53,7 +54,7 @@ export async function predictLab(labId: string, optionId: string): Promise<Resul
 /** Checks the results table against this attempt's bench and keeps it. */
 export async function checkLabReadings(labId: string, rawRows: unknown): Promise<Result<{ check: ReadingsCheck }>> {
   const lab = getLab(labId);
-  if (!lab) return NOT_FOUND;
+  if (!lab || isObservation(lab)) return NOT_FOUND;
   const active = await activeFor(labId);
   if (!active?.prediction) return { ok: false, message: "Make your prediction first." };
   const rows = cleanRows(rawRows, lab);
@@ -65,8 +66,9 @@ export async function checkLabReadings(labId: string, rawRows: unknown): Promise
 /** One value the student worked out (gradient, g, mean titre…), checked against their readings or the accepted value. */
 export async function checkLabAnalysis(labId: string, itemId: string, value: number): Promise<Result<{ result: AnalysisCheck }>> {
   const lab = getLab(labId);
-  const item = lab?.analysis.find((a) => a.id === itemId);
-  if (!lab || !item) return NOT_FOUND;
+  if (!lab || isObservation(lab)) return NOT_FOUND;
+  const item = lab.analysis.find((a) => a.id === itemId);
+  if (!item) return NOT_FOUND;
   if (typeof value !== "number" || !Number.isFinite(value)) return { ok: false, message: "Enter a number." };
   const active = await activeFor(labId);
   if (!active?.readings?.complete) return { ok: false, message: "Finish your results table first." };

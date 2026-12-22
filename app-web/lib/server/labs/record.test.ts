@@ -1,5 +1,6 @@
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import type { MeasurementLab } from "@/lib/content/lab-schema";
 import { loadLabs } from "@/lib/content/labs-load";
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { markLab } from "@/lib/domain/labs/finish";
@@ -11,7 +12,7 @@ import { applyLabResult } from "./record";
 
 vi.mock("server-only", () => ({}));
 
-const titration = loadLabs(path.join(process.cwd(), "content")).labs.find((l) => l.setup.engine === "titration")!;
+const titration = loadLabs(path.join(process.cwd(), "content")).labs.find((l) => l.setup.engine === "titration") as MeasurementLab;
 
 /** The server marking path end to end, without the request: start, predict, check readings, analyse, mark, record. */
 function finishedProfile(goodConclusions: boolean): { profile: StudentProfile; events: EvidenceEvent[]; passed: boolean } {

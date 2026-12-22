@@ -82,6 +82,43 @@ function EngineGlyph({ engine }: { engine: LabEngineName }) {
       </svg>
     );
   }
+  if (engine === "osmosis") {
+    return (
+      <svg viewBox="0 0 40 40" width="40" height="40">
+        <path d="M11 5h18M13 5v26a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4V5" {...common} />
+        <path d="M13 13h14" {...common} strokeWidth={1.4} />
+        <path d="M17.5 31q-1.5-5 .5-13h4.500q-2 7-.5 13z" {...common} strokeWidth={1.6} />
+      </svg>
+    );
+  }
+  if (engine === "optics") {
+    return (
+      <svg viewBox="0 0 40 40" width="40" height="40">
+        <path d="M20 6q7 14 0 28q-7-14 0-28z" {...common} />
+        <path d="M3 13h17L36 27M3 13l33 14" {...common} strokeWidth={1.4} />
+        <path d="M3 9v11" {...common} />
+      </svg>
+    );
+  }
+  if (engine === "spring") {
+    return (
+      <svg viewBox="0 0 40 40" width="40" height="40">
+        <path d="M6 4h22M17 4v3l5 2-10 3 10 3-10 3 10 3-5 2v4" {...common} />
+        <path d="M11 27h12v8H11z" {...common} />
+        <path d="M32 6v28M29 10h3M29 16h3M29 22h3M29 28h3" {...common} strokeWidth={1.4} />
+      </svg>
+    );
+  }
+  if (engine === "salt-analysis") {
+    return (
+      <svg viewBox="0 0 40 40" width="40" height="40">
+        <path d="M13 9h14M15 9v20a5 5 0 0 0 10 0V9" {...common} />
+        <path d="M15 20h10" {...common} strokeWidth={1.4} />
+        <path d="M17.5 29q1.5-2.5 3 0t2.5-.5" {...common} strokeWidth={1.4} />
+        <path d="M20 1.5v4" {...common} strokeDasharray="1.5 2" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 40 40" width="40" height="40">
       <path d="M18 3h4v20l-1 3h-2l-1-3z" {...common} />
