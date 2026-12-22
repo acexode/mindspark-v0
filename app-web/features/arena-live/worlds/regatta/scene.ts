@@ -62,7 +62,7 @@ export class RegattaScene implements StageScene {
       const seat = crew.findIndex((p) => p.id === view.me);
       return { ...was, to: game?.canoes[team]?.m ?? 0, crew: crew.length, mine: seat === -1 ? -1 : Math.min(SEATS - 1, seat) };
     });
-    this.lanes = [...this.boats.keys()].filter((t) => t !== view.myTeam).concat(view.myTeam);
+    this.lanes = [...this.boats.keys()].sort((a, b) => Number(a === view.myTeam) - Number(b === view.myTeam));
     this.endsAt = view.endsAt;
     this.over = view.status === "over";
     if (view.status === "lobby") this.dusk = 0.04;
@@ -167,7 +167,7 @@ export class RegattaScene implements StageScene {
 
   private size(lane: number): number {
     const { w, h } = this.f.focus;
-    const fit = Math.min(1.25, h / 400, w / 620);
+    const fit = Math.min(1.25 * this.f.type, h / 400, w / 620);
     return fit * (0.72 + lane * 0.4);
   }
 
@@ -194,6 +194,8 @@ export class RegattaScene implements StageScene {
     this.tile(ctx, this.near, this.horizon - this.near.h * 0.72, 0.5, true);
     this.marks(ctx);
     for (const team of this.lanes) this.boat(ctx, team);
+    // Names go on last, so no flag or crew ever covers one.
+    if (!this.setup.poster) for (const team of this.lanes) this.name(ctx, team);
     this.fx.draw(ctx);
     this.tile(ctx, this.front, focus.y + focus.h - this.front.h * 0.42, 2.1, false);
   }
@@ -331,18 +333,25 @@ export class RegattaScene implements StageScene {
     ctx.moveTo(x - HULL * 0.44 * s, y + 15 * s + bob);
     ctx.quadraticCurveTo(x, y + (19 + fast * 3) * s, x + HULL * 0.47 * s, y + (11 - fast * 4) * s);
     ctx.stroke();
+  }
 
-    if (this.setup.poster) return;
-    ctx.font = `600 ${Math.max(11, 12.5 * s)}px Lexend, sans-serif`;
+  private name(ctx: Ctx, team: number): void {
+    const { x, y, s } = this.place(team);
+    const { palette: pal } = this.setup;
+    const size = Math.max(11 * this.f.type, 12.5 * s);
+    ctx.font = `600 ${size}px Lexend, sans-serif`;
     ctx.textAlign = "left";
     const words = WORLDS.regatta.teams[team]!;
     const wide = ctx.measureText(words).width;
-    const [lx, ly] = [x - HULL * 0.5 * s, y - 82 * s];
+    // On a big screen the words are too large to stand over a crew without hiding the next one, so they trail behind.
+    const behind = this.f.type > 1;
+    const lx = behind ? Math.max(this.f.focus.x + size * 1.2, x - HULL * 0.62 * s - wide) : x - HULL * 0.5 * s;
+    const ly = y - (behind ? 22 : 82) * s;
     ctx.fillStyle = teamColour(pal, team);
     ctx.beginPath();
-    ctx.roundRect(lx - 8, ly - 13, wide + 16, 19, 9.5);
+    ctx.roundRect(lx - size * 0.65, ly - size * 1.05, wide + size * 1.3, size * 1.55, size * 0.77);
     ctx.fill();
     ctx.fillStyle = pal.ink!;
-    ctx.fillText(words, lx, ly + 1);
+    ctx.fillText(words, lx, ly + size * 0.1);
   }
 }

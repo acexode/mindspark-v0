@@ -210,7 +210,10 @@ export const bronzes: WorldRules<BronzesGame> = {
     }),
 
   view(room, me) {
-    const crewmates = new Set(room.players.filter((p) => p.team === me?.team).map((p) => p.id));
+    // On a screen for everyone nothing says who was right, so nobody can work out who was not.
+    const nameless = (list: Bronze[]) => list.map((b) => ({ ...b, by: [] }));
+    if (!me) return { ...room.game, votes: {}, dives: room.game.dives.map((d) => ({ ...d, net: nameless(d.net), home: nameless(d.home) })) };
+    const crewmates = new Set(room.players.filter((p) => p.team === me.team).map((p) => p.id));
     return { ...room.game, votes: Object.fromEntries(Object.entries(room.game.votes).filter(([id]) => crewmates.has(id))) };
   },
 };

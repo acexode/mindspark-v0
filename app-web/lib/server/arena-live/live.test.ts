@@ -9,8 +9,8 @@ import { readEvidence } from "@/lib/server/evidence/store";
 import { readProfile, readProfileById, writeProfile } from "@/lib/server/profile/store";
 import { clearTestCookies, testCookies } from "@/tests/helpers/cookie-jar";
 import { STORE_MODES, useStoreMode } from "@/tests/helpers/store-modes";
-import { collect, enterRoom, liveView, openRoom, playRoom } from "./play";
-import { arenaRoomsEraser, getRoom, watchRoom } from "./store";
+import { collect, enterRoom, hostScreen, liveView, openRoom, playRoom } from "./play";
+import { arenaRoomsEraser, getRoom, markScreen, watchRoom } from "./store";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", async () => {
@@ -135,6 +135,25 @@ describe.each(STORE_MODES)("live rooms (%s)", (mode) => {
     stop();
     expect(liveView(seen.at(-1)!, seen[0]!.players[0]!.id).status).toBe("over");
     expect(a.profileId).toBeTruthy();
+  });
+
+  it("puts a room on a big screen for its host only, without taking a seat", async () => {
+    const { code, a, b } = await game();
+    const seats = (await room(code)).players.length;
+    const seen: LiveRoom[] = [];
+    const stop = (await watchRoom(code, (r) => seen.push(r)))!;
+    await markScreen(code, true);
+    const up = await room(code);
+    expect(up.players).toHaveLength(seats);
+    expect(hostScreen(up, b.profileId)).toBeNull();
+    const screen = hostScreen(up, a.profileId)!;
+    expect(screen.card).toBeUndefined();
+    expect(JSON.stringify(screen)).not.toContain(a.profileId);
+    // Players are told, so they can turn their own music down; and told again when it goes.
+    expect(liveView(seen.at(-1)!, seen.at(-1)!.players[1]!.id).screen).toBe(true);
+    await markScreen(code, false);
+    expect(liveView(seen.at(-1)!, seen.at(-1)!.players[1]!.id).screen).toBe(false);
+    stop();
   });
 
   it("lets go of a deleted student", async () => {

@@ -1,9 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { act, join, leads, type LiveAction } from "@/lib/domain/arena-live/act";
 import { advance } from "@/lib/domain/arena-live/engine";
-import { buildLiveView, type CardLookup } from "@/lib/domain/arena-live/live-view";
+import { buildLiveView, buildScreenView, type CardLookup } from "@/lib/domain/arena-live/live-view";
 import { COUNTDOWN_MS, type LiveRoom as Room, type RoomCard, type WorldId } from "@/lib/domain/arena-live/types";
 import { LiveRoom } from "@/features/arena-live/room/live-room";
+import { ClassScreen } from "@/features/arena-live/screen/class-screen";
 import { Stage } from "@/features/arena-live/stage/stage";
 import { Hall } from "@/features/arena-live/hall/hall";
 import { WorldSetup } from "@/features/arena-live/hall/world-setup";
@@ -16,7 +17,8 @@ import { uiOf } from "@/features/arena-live/worlds";
  *   &stage=lobby|play|over            where to start (play)
  *   &speed=4                          run the clock faster
  *   &me=0.8                           play my seat too, right this often (omit to play it yourself)
- *   &page=hall|setup                  the Arena's front page, or this world's own page
+ *   &page=hall|setup|screen           the Arena's front page, this world's own page, or the class's big screen
+ *   &screen=1                         as if the host's big screen were up, seen from a player's side
  *   &poster=1                         only the scene, as on the Arena's front page
  * window.lab holds { room(), say(action), skip(seconds) } for scripts.
  */
@@ -50,7 +52,7 @@ const ME = "me";
 
 let room: Room = {
   code: "KNR47", world, status: "lobby", hostId: ME, level: "secondary", classLevel: "SS2", subjectId: "s", teamCount: teams, players: [], seed: q.get("seed") ?? "lab", version: 0,
-  createdAt: born, cards, game: null, feed: [], eventCount: 0, games: 0,
+  createdAt: born, cards, game: null, feed: [], eventCount: 0, games: 0, screenAt: q.get("screen") ? born + 86_400_000 : undefined,
 };
 const alive = () => (room = { ...room, players: room.players.map((p) => (p.bot === undefined ? { ...p, seenAt: clock() } : p)) });
 const say = (action: LiveAction) => {
@@ -59,7 +61,8 @@ const say = (action: LiveAction) => {
   tell();
   return out.error;
 };
-const view = () => buildLiveView(room, ME, leads(room, ME, clock()), "Mathematics: Algebra", lookup, clock());
+const watching = q.get("page") === "screen";
+const view = () => (watching ? buildScreenView(room, "Mathematics: Algebra", clock()) : buildLiveView(room, ME, leads(room, ME, clock()), "Mathematics: Algebra", lookup, clock()));
 
 room = join(room, "profile", ME, clock()).room;
 for (let i = 1; i < teams * crew; i++) room = act(room, ME, { do: "add-bot", team: i % teams, level: (["fair", "strong", "easy"] as const)[i % 3]! }, clock()).room;
@@ -139,7 +142,8 @@ if (q.get("page") === "hall") root.render(<Hall records={{ regatta: "1,240 m pad
 else if (q.get("page") === "setup") {
   const topics = ["Algebra", "Geometry", "Statistics"].map((name) => ({ id: name, name, questions: 60 }));
   root.render(<WorldSetup world={world} subjects={["Mathematics", "Physics", "English Language", "Economics", "Biology"].map((name, i) => ({ id: name, name, mine: i < 4, topics }))} record="You: 1,240 m paddled in 3 games." />);
-} else if (q.get("poster")) {
+} else if (watching) root.render(<ClassScreen first={view()} address="192.168.1.20:3000/arena" />);
+else if (q.get("poster")) {
   const ui = uiOf(world);
   root.render(<Stage world={ui} view={view()} poster className="lab-poster" />);
 } else root.render(<LiveRoom first={view()} links={["http://192.168.1.20:3000/arena/live/KNR47"]} />);

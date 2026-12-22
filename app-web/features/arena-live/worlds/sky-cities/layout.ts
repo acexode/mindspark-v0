@@ -41,8 +41,9 @@ export function planFor(w: number, h: number, teams: number): Plan {
   return (w / h < NARROW_UNDER ? NARROW : WIDE)[teams]!;
 }
 
-/** Which place each team takes, seen from one player's side. */
+/** Which place each team takes, seen from one player's side; from nobody's, in order. */
 export function placeOf(team: number, myTeam: number, teams: number): number {
+  if (myTeam < 0) return team;
   const others = Array.from({ length: teams }, (_, i) => i).filter((t) => t !== myTeam);
   return team === myTeam ? 0 : others.indexOf(team) + 1;
 }

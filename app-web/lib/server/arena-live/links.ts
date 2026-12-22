@@ -11,13 +11,23 @@ function networkAddress(): string | null {
 }
 
 /**
- * Where others can reach this room. Opened as "localhost" nobody else could follow the link, so the computer's address
+ * Where others can reach this server. Opened as "localhost" nobody else could follow a link, so the computer's address
  * on the network is given instead; with no network there is none, and the code alone is shown.
  */
-export function inviteLinks(host: string | null, proto: string | null, code: string): string[] {
-  if (!host) return [];
+function reachable(host: string | null, proto: string | null): string | null {
+  if (!host) return null;
   const local = LOCAL.exec(host);
-  if (!local) return [`${proto ?? "http"}://${host}/arena/live/${code}`];
+  if (!local) return `${proto ?? "http"}://${host}`;
   const address = networkAddress();
-  return address ? [`http://${address}${local[2] ?? ""}/arena/live/${code}`] : [];
+  return address ? `http://${address}${local[2] ?? ""}` : null;
+}
+
+export function inviteLinks(host: string | null, proto: string | null, code: string): string[] {
+  const base = reachable(host, proto);
+  return base ? [`${base}/arena/live/${code}`] : [];
+}
+
+/** The Arena's address as it is read off a board, where the code is then typed. */
+export function joinAddress(host: string | null, proto: string | null): string | undefined {
+  return reachable(host, proto)?.replace(/^https?:\/\//, "").concat("/arena");
 }

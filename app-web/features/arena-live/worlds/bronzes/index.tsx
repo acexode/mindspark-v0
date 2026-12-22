@@ -4,7 +4,8 @@ import { cue } from "@/features/arena-sound/player";
 import { canVote, isLastDive, type BronzesGame } from "@/lib/domain/arena-live/worlds/bronzes";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
 import { WORLDS } from "../meta";
-import type { WorldUi } from "../ui";
+import { isWatching } from "@/lib/domain/arena-live/screen";
+import { isOurs, listed, type WorldUi } from "../ui";
 import { Soundings } from "./hud";
 import { BronzesScene } from "./scene";
 import { TOKENS } from "./tokens";
@@ -27,6 +28,14 @@ function ending(view: LiveView, won: boolean): { shout: string; line: string } {
   return { shout: `${teams[best]} brought the most home`, line: mine ? `Theirs is worth ${most} and yours ${mine}. Every piece you sent up is safe for good.` : `Theirs is worth ${most}. She has yours, and she is not going anywhere.` };
 }
 
+function verdict(view: LiveView): { shout: string; line: string } {
+  const first = view.winners ?? [0];
+  const most = view.scores[first[0]!]?.score ?? 0;
+  if (most === 0) return { shout: "She kept them all", line: "Nothing came home tonight. The boats are still here, and so is she." };
+  if (first.length > 1) return { shout: `${listed(first.map((t) => teams[t]!))} came home level`, line: `The same weight of bronze in each boat: ${most}. The palace has room for all of it.` };
+  return { shout: `${teams[first[0]!]} brought the most home`, line: `${most} worth of bronzes, more than any other boat. There will be drums at the palace tonight.` };
+}
+
 export const bronzesUi: WorldUi = {
   scene: (setup) => new BronzesScene(setup),
   tokens: TOKENS,
@@ -34,12 +43,14 @@ export const bronzesUi: WorldUi = {
   Choice: CrewVote,
   keys: voteKey,
   ending,
+  verdict,
   tension: (view) => {
-    const mine = (view.game as BronzesGame | null)?.dives[view.myTeam];
-    return mine ? Math.min(0.2, mine.net.length * 0.05) : 0;
+    const dives = (view.game as BronzesGame | null)?.dives ?? [];
+    const net = isWatching(view) ? Math.max(0, ...dives.map((d) => d.net.length)) : (dives[view.myTeam]?.net.length ?? 0);
+    return Math.min(0.2, net * 0.05);
   },
   sound: (e, view) => {
-    const mine = e.team === view.myTeam;
+    const mine = isOurs(view, e.team);
     const gain = mine ? 1 : 0.28;
     if (e.kind === "lift") cue("lift", { after: 0.5, gain });
     else if (e.kind === "taken") cue("wake", { gain: mine ? 1 : 0.6, big: true });

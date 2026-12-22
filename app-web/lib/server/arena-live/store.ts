@@ -1,5 +1,6 @@
 import { advance, finish } from "@/lib/domain/arena-live/engine";
 import { touch } from "@/lib/domain/arena-live/act";
+import { screenDown, screenUp } from "@/lib/domain/arena-live/screen";
 import type { LiveRoom } from "@/lib/domain/arena-live/types";
 import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
@@ -112,6 +113,11 @@ export async function insertRoom(room: LiveRoom): Promise<boolean> {
 /** Still here: called while a screen is open. */
 export function keepAlive(code: string, playerId: string): Promise<void> {
   return changeRoom(code, (room, now) => ({ result: undefined, write: room ? touch(room, playerId, now) : undefined }));
+}
+
+/** The host's big screen is up, or has just been switched off. Two screens are fine: the other says so within seconds. */
+export function markScreen(code: string, up: boolean): Promise<void> {
+  return changeRoom(code, (room, now) => ({ result: undefined, write: room ? (up ? screenUp(room, now) : screenDown(room)) : undefined }));
 }
 
 /** The live Arena's part in deleting a student: their seat in any room of the last day no longer points at them. */

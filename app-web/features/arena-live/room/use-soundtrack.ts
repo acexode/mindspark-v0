@@ -5,7 +5,7 @@ import { cue, endingSound } from "@/features/arena-sound/player";
 import { useWorldSound } from "@/features/arena-sound/use-world-sound";
 import { COUNTDOWN_MS } from "@/lib/domain/arena-live/types";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
-import type { WorldUi } from "../worlds/ui";
+import { isOurs, type WorldUi } from "../worlds/ui";
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
@@ -26,7 +26,10 @@ export function tensionOf(view: LiveView, now: number, extra = 0): number {
   return clamp(0.36 + 0.42 * gone + close + (left < 45_000 ? 0.25 : 0) + extra);
 }
 
-/** Everything a live room plays that is the same in every world; the world's own events go through `world.sound`. */
+/**
+ * Everything a live room plays that is the same in every world; the world's own events go through `world.sound`. On a
+ * big screen there is no player: every team is heard alike, nobody's answers are, and the ending is always a win.
+ */
 export function useSoundtrack(view: LiveView, now: number, world: WorldUi): void {
   const tension = Math.round(tensionOf(view, now, world.tension?.(view) ?? 0) * 12) / 12;
   useWorldSound(view.world, tension);
@@ -37,7 +40,7 @@ export function useSoundtrack(view: LiveView, now: number, world: WorldUi): void
     heard.current = view.eventCount;
     for (const e of fresh.slice(-6)) {
       if (e.kind === "joined") cue("joined");
-      else if (e.kind === "lead" && e.team === view.myTeam) cue("lead");
+      else if (e.kind === "lead" && isOurs(view, e.team)) cue("lead");
       world.sound?.(e, view);
     }
   }, [view, world]);
@@ -75,7 +78,7 @@ export function useSoundtrack(view: LiveView, now: number, world: WorldUi): void
   const over = view.status === "over";
   const finished = useRef(over);
   useEffect(() => {
-    if (over && !finished.current) endingSound(Boolean(view.winners?.includes(view.myTeam)));
+    if (over && !finished.current) endingSound(Boolean(view.winners?.some((t) => isOurs(view, t))));
     finished.current = over;
-  }, [over, view.winners, view.myTeam]);
+  }, [over, view]);
 }

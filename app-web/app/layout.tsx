@@ -49,6 +49,7 @@ import "@/src/worlds/regatta.css";
 import "@/src/worlds/bronzes.css";
 import "@/src/worlds/green-wall.css";
 import "@/src/worlds/sky-cities.css";
+import "@/src/arena-screen.css";
 import "@/src/viva.css";
 import "@/src/viva-room.css";
 import "@/src/viva-report.css";
