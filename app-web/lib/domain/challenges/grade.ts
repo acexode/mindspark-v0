@@ -99,16 +99,28 @@ export function markStage(stage: ChallengeStage, answer: StageAnswer, triesBefor
   return { ok: false, earned: 0, outOf, settled: false, tries: triesBefore, message: "That answer does not fit this stage." };
 }
 
-/** Pairs of neighbours in the right order, as a share of the marks, to the nearest half mark. */
+/** The longest run of steps already in the right order relative to each other (not necessarily side by side). */
+export function longestInOrder(ranks: readonly number[]): number {
+  const best: number[] = [];
+  ranks.forEach((rank, i) => {
+    best[i] = 1;
+    for (let j = 0; j < i; j += 1) if (ranks[j] < rank) best[i] = Math.max(best[i], best[j] + 1);
+  });
+  return Math.max(0, ...best);
+}
+
+/**
+ * An order earns marks by how few steps would have to move to put it right: one step out of place in five costs a
+ * quarter of the marks, a reversed list earns none. To the nearest half mark.
+ */
 export function markOrder(stage: OrderStage, order: readonly string[], tries: number): StageOutcome {
   const rank = new Map(stage.items.map((item, i) => [item.id, i]));
-  let pairs = 0;
-  for (let i = 0; i + 1 < order.length; i += 1) {
-    if ((rank.get(order[i]) ?? -1) + 1 === rank.get(order[i + 1])) pairs += 1;
-  }
-  const ok = pairs === stage.items.length - 1;
-  const earned = Math.round(((2 * stage.marks * pairs) / (stage.items.length - 1))) / 2;
-  const message = ok ? "Right: every step in its place." : pairs === 0 ? "None of the steps follow on as they should." : `${pairs} of ${stage.items.length - 1} steps follow on correctly.`;
+  const n = stage.items.length;
+  const kept = longestInOrder(order.map((id) => rank.get(id) ?? -1));
+  const toMove = n - kept;
+  const ok = toMove === 0;
+  const earned = Math.round((2 * stage.marks * (kept - 1)) / (n - 1)) / 2;
+  const message = ok ? "Right: every step in its place." : toMove === 1 ? "Close: one step is out of place." : `${toMove} steps would need to move to put this right.`;
   return { ok, earned, outOf: stage.marks, settled: true, tries, message };
 }
 
@@ -129,9 +141,16 @@ export function markShort(stage: ShortStage, text: string, tries: number): Stage
 export function markChoice(stage: ChoiceStage, optionId: string, reasonIds: readonly string[], tries: number): StageOutcome {
   const outOf = stageMarks(stage);
   const option = stage.options.find((o) => o.id === optionId);
-  const backing = stage.reasons.filter((r) => reasonIds.includes(r.id) && r.supports.includes(optionId)).length;
-  const earned = (option?.score ?? 0) + Math.min(backing, stage.pickReasons);
+  const backing = stage.reasons.filter((r) => reasonIds.includes(r.id) && r.supports.some((id) => id === optionId)).length;
+  // Reasons earn marks only behind a defensible choice: a well-argued case for an unsafe option earns nothing.
+  const earned = option && option.score > 0 ? option.score + Math.min(backing, stage.pickReasons) : 0;
   const ok = earned === outOf;
-  const message = ok ? "A sound decision, well backed." : backing < stage.pickReasons ? "Look again at which reasons actually back your choice." : "Your reasons fit your choice; the choice itself has a weakness.";
+  const message = ok
+    ? "A sound decision, well backed."
+    : !option || option.score === 0
+      ? "This choice has a serious flaw. Read why below."
+      : backing < stage.pickReasons
+        ? "A fair choice, but look again at which reasons actually back it."
+        : "Your reasons fit your choice; the choice itself has a weakness.";
   return { ok, earned, outOf, settled: true, tries, message };
 }

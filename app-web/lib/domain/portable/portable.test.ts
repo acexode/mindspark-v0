@@ -61,6 +61,14 @@ describe("migratePayload", () => {
     expect(result.ok && result.payload.profile.labs).toEqual(labs);
   });
 
+  it("carries version 4's challenges, and a version 3 file has none", () => {
+    const challenges = { active: {}, attempts: [{ challengeId: "sec.challenge.tiling-a-room", at: "2026-12-22T10:00:00.000Z", percent: 90 }] };
+    const result = migratePayload(4, { ...v1Payload(), profile: { ...v1Payload().profile, challenges } });
+    expect(result.ok && result.payload.profile.challenges).toEqual(challenges);
+    const v3 = migratePayload(3, v1Payload());
+    expect(v3.ok && v3.payload.profile.challenges).toBeUndefined();
+  });
+
   it("drops fields it does not know rather than storing them", () => {
     const result = migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, isTeacher: true } });
     expect(result.ok && "isTeacher" in result.payload.profile).toBe(false);

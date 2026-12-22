@@ -2,6 +2,7 @@ import type { AcademicsState, TermResultsState } from "@/lib/domain/academic-pla
 import type { StoredMemory } from "@/lib/domain/learning-memory/types";
 import type { ConsentRecord } from "@/lib/domain/privacy/consent";
 import type { LabState } from "@/lib/domain/labs/types";
+import type { ChallengeState } from "@/lib/domain/challenges/types";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MisconceptionMap } from "@/lib/domain/misconceptions/types";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
@@ -117,6 +118,8 @@ export interface StudentProfile {
   misconceptions?: MisconceptionMap;
   /** Virtual lab: experiments in progress (their seeds) and finished attempts. Absent until the first experiment. */
   labs?: LabState;
+  /** Real-world challenges: stages in progress and finished runs with their XP. Absent until the first challenge. */
+  challenges?: ChallengeState;
 }
 
 /** One import: when it happened, when the file was made, and how many answers it brought. */

@@ -14,8 +14,11 @@ import type { StudentProfile } from "@/lib/domain/student/types";
  * an answer whose profile write failed.
  */
 export interface AnswerTrail {
-  /** "lab": a finished virtual practical, once per linked subtopic (the "question" is the experiment). */
-  src: "utme" | "ssce" | "lab";
+  /**
+   * "lab": a finished virtual practical, once per linked subtopic (the "question" is the experiment).
+   * "challenge": a finished real-world challenge, once per concept it uses (the "question" is the challenge).
+   */
+  src: "utme" | "ssce" | "lab" | "challenge";
   /** The chosen option id; absent for a blank or a written (theory) answer. */
   opt?: string;
   /**
@@ -49,7 +52,7 @@ export function applyCourseEvidence(
     confidence: trail.conf,
   });
   trail.into.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: trail.src, optionId: trail.opt, conf: trail.conf }));
-  const bankQuestion = trail.src !== "lab";
+  const bankQuestion = trail.src !== "lab" && trail.src !== "challenge";
   return {
     ...profile,
     xp: profile.xp + mastery.xpAwarded,
