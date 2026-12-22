@@ -14,7 +14,7 @@ export function emptyChallengeState(): ChallengeState {
 }
 
 export function challengeStateOf(profile: { challenges?: ChallengeState }): ChallengeState {
-  return { active: profile.challenges?.active ?? {}, attempts: profile.challenges?.attempts ?? [] };
+  return { active: profile.challenges?.active ?? {}, attempts: profile.challenges?.attempts ?? [], ...(profile.challenges?.offered ? { offered: profile.challenges.offered } : {}) };
 }
 
 const blank = (): StageRecord => ({ tries: 0, hints: 0, earned: 0, ok: false, settled: false });
@@ -93,7 +93,7 @@ export function totals(challenge: Pick<Challenge, "stages">, active: ActiveChall
 export function finishChallenge(state: ChallengeState, attempt: ChallengeAttempt): ChallengeState {
   const active = { ...state.active };
   delete active[attempt.challengeId];
-  return { active, attempts: [attempt, ...state.attempts].slice(0, MAX_CHALLENGE_ATTEMPTS) };
+  return { ...state, active, attempts: [attempt, ...state.attempts].slice(0, MAX_CHALLENGE_ATTEMPTS) };
 }
 
 export function attemptsFor(state: ChallengeState, challengeId: string): ChallengeAttempt[] {

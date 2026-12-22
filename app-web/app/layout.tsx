@@ -54,6 +54,7 @@ import "@/src/viva.css";
 import "@/src/viva-room.css";
 import "@/src/viva-report.css";
 import "@/src/homework.css";
+import "@/src/joins.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";

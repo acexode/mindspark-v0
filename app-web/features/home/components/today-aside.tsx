@@ -73,6 +73,12 @@ export function TodayAside({ subjects, casual, lead }: { subjects: SubjectOvervi
             </Link>
           </li>
           <li>
+            <Link href="/arena">
+              <strong>Play in the Arena</strong>
+              <small>Your own subjects as a live team game, with friends or alone.</small>
+            </Link>
+          </li>
+          <li>
             <Link href="/tutor">
               <strong>Ask the tutor</strong>
               <small>Stuck on something? Talk it through.</small>

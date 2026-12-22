@@ -10,6 +10,7 @@ import { cue } from "@/features/arena-sound/player";
 import { CityStage } from "@/features/arena/scene/city-stage";
 import { WORLD_IDS, type WorldId } from "@/lib/domain/arena-live/types";
 import { WORLDS } from "../worlds/meta";
+import type { Chosen } from "./chosen";
 import { JoinRoom } from "./join-room";
 import { Poster } from "./poster";
 
@@ -39,7 +40,7 @@ const ENTRIES: Entry[] = [
 ];
 
 /** The Arena's front page: one world fills the screen with a game going on in it, and the rest wait along the bottom. */
-export function Hall({ records, start }: { records: Partial<Record<HallId, string>>; start: HallId }) {
+export function Hall({ records, start, about }: { records: Partial<Record<HallId, string>>; start: HallId; about?: Chosen }) {
   const [at, setAt] = useState<HallId>(start);
   useWorldSound("hall");
   const row = useRef<HTMLDivElement>(null);
@@ -69,7 +70,7 @@ export function Hall({ records, start }: { records: Partial<Record<HallId, strin
         <h2>{entry.name}</h2>
         <p>{entry.line}</p>
         <div className="ah-go">
-          <Link className="lv-btn lv-btn--lg" href={entry.href as Route}>
+          <Link className="lv-btn lv-btn--lg" href={`${entry.href}${about?.query ?? ""}` as Route}>
             {entry.go}
             <ArrowRight size={19} weight="bold" aria-hidden="true" />
           </Link>
@@ -77,7 +78,7 @@ export function Hall({ records, start }: { records: Partial<Record<HallId, strin
             <span>
               <Users size={17} weight="bold" aria-hidden="true" /> {entry.who}
             </span>
-            {records[at] && <b className="num">{records[at]}</b>}
+            {about ? <b>Questions on {about.name}</b> : records[at] && <b className="num">{records[at]}</b>}
           </span>
         </div>
       </div>

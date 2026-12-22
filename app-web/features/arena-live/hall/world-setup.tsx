@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Desktop, UsersThree } from "@phosphor-icons/react";
@@ -8,6 +9,7 @@ import { SoundButton } from "@/features/arena-sound/sound-button";
 import { useWorldSound } from "@/features/arena-sound/use-world-sound";
 import type { WorldId } from "@/lib/domain/arena-live/types";
 import { WORLDS } from "../worlds/meta";
+import type { Chosen } from "./chosen";
 import { Poster } from "./poster";
 
 export interface LiveSubject {
@@ -18,14 +20,14 @@ export interface LiveSubject {
 }
 
 /** One world: its story, how it is played, what the questions will be about, and the two ways in. */
-export function WorldSetup({ world, subjects, record }: { world: WorldId; subjects: LiveSubject[]; record?: string }) {
+export function WorldSetup({ world, subjects, record, about }: { world: WorldId; subjects: LiveSubject[]; record?: string; about?: Chosen }) {
   const meta = WORLDS[world];
   useWorldSound(world);
   const router = useRouter();
   const mine = subjects.filter((s) => s.mine);
-  const [showAll, setShowAll] = useState(mine.length === 0);
-  const [subjectId, setSubject] = useState((mine[0] ?? subjects[0])?.id ?? "");
-  const [topicId, setTopic] = useState("");
+  const [showAll, setShowAll] = useState(mine.length === 0 || (about !== undefined && !mine.some((s) => s.id === about.subjectId)));
+  const [subjectId, setSubject] = useState(about?.subjectId ?? (mine[0] ?? subjects[0])?.id ?? "");
+  const [topicId, setTopic] = useState(about?.topicId ?? "");
   const [busy, setBusy] = useState<"room" | "solo" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const subject = subjects.find((s) => s.id === subjectId);
@@ -48,7 +50,7 @@ export function WorldSetup({ world, subjects, record }: { world: WorldId; subjec
     <section className="aw lv-theme" data-world={world}>
       <div className="aw-stage">
         <Poster world={world} className="ah-canvas" />
-        <Link className="lv-btn lv-btn--quiet lv-btn--sm" href="/arena">
+        <Link className="lv-btn lv-btn--quiet lv-btn--sm" href={`/arena${about?.query ?? ""}` as Route}>
           <ArrowLeft size={16} weight="bold" aria-hidden="true" /> All worlds
         </Link>
         <SoundButton className="lv-btn lv-btn--quiet lv-btn--sm aw-sound" />

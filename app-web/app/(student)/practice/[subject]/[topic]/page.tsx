@@ -131,6 +131,7 @@ export default async function TopicPracticePage({
         coverage={coverage}
         revisiting={revisiting}
         workspaceHrefs={workspaceLinks(questions.map((q) => q.id), subject.id)}
+        topicId={topic.id}
         checkpointTopicId={isCheckpoint ? topic.id : undefined}
         nextTopicName={isCheckpoint ? (nextTopic?.name ?? null) : undefined}
       />

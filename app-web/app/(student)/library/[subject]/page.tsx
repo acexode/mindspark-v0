@@ -20,6 +20,7 @@ import { SubjectViewTabs } from "@/features/knowledge-graph/components/subject-v
 import { getLabsForSubject } from "@/lib/content/labs";
 import { labStateOf } from "@/lib/domain/labs/state";
 import { LabsSection } from "@/features/labs/components/labs-section";
+import { ChallengeLinks } from "@/features/challenges/components/challenge-links";
 
 export default async function SubjectPage({
   params,
@@ -134,6 +135,7 @@ export default async function SubjectPage({
       </section>
 
       <LabsSection labs={getLabsForSubject(raw.id)} state={labStateOf(profile)} place="subject" />
+      <ChallengeLinks id={raw.id} name={subject.name} profile={profile} />
 
       <SubjectViewTabs subjectSlug={subjectSlug} current={showMap ? "map" : "outline"} />
       {showMap ? (
