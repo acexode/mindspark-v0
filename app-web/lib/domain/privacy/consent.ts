@@ -51,7 +51,7 @@ export function needsConsent(record: ConsentRecord | undefined, level: Education
   return level === "secondary" && !record.guardianAware;
 }
 
-/** Where the notice page may send a student on: only our own two starting points, never a URL from the query. */
-export function safeNextPath(value: unknown): "/home" | "/onboarding" {
-  return value === "/onboarding" ? "/onboarding" : "/home";
+/** Where the notice page may send a student on: only our own starting points, never a URL from the query. */
+export function safeNextPath(value: unknown): "/home" | "/onboarding" | "/teach" {
+  return value === "/onboarding" || value === "/teach" ? value : "/home";
 }

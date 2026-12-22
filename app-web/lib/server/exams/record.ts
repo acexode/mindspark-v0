@@ -19,8 +19,9 @@ export interface AnswerTrail {
    * "challenge": a finished real-world challenge, once per concept it uses (the "question" is the challenge).
    * "construction": a finished ruler-and-compasses task, once ever (the "question" is the task).
    * "arena": a duel or weekly-set answer (once per question).
+   * "class-test": an answer in a teacher's class test, counted once the test has closed.
    */
-  src: "utme" | "ssce" | "lab" | "challenge" | "arena" | "construction";
+  src: "utme" | "ssce" | "lab" | "challenge" | "arena" | "construction" | "class-test";
   /** The chosen option id; absent for a blank or a written (theory) answer. */
   opt?: string;
   /**
@@ -28,6 +29,8 @@ export interface AnswerTrail {
    * same way it does in course practice: a right guess counts for half, a confident miss brings the subtopic back.
    */
   conf?: Confidence;
+  /** When it was answered, if not now (a class test is counted after it closes). */
+  at?: Date;
   into: EvidenceEvent[];
 }
 
@@ -53,7 +56,7 @@ export function applyCourseEvidence(
     hintsUsed: 0,
     confidence: trail.conf,
   });
-  trail.into.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: trail.src, optionId: trail.opt, conf: trail.conf }));
+  trail.into.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: trail.src, optionId: trail.opt, conf: trail.conf, at: trail.at }));
   const bankQuestion = trail.src !== "lab" && trail.src !== "challenge" && trail.src !== "construction";
   return {
     ...profile,

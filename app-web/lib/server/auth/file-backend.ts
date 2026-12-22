@@ -14,6 +14,7 @@ function summary(account: Account): AccountSummary {
     name: account.name,
     kind,
     signInName: (kind === "username" ? account.username : account.email) ?? "",
+    role: account.role ?? "student",
     createdAt: account.createdAt,
   };
 }
@@ -31,8 +32,8 @@ export function createFileAuthBackend(): AuthBackend {
     },
     accountForProfile: forProfile,
     isTaken: async (kind, identifier) => Boolean(await findAccount(kind, identifier)),
-    signUp: async ({ kind, identifier, name, password, profileId }) => {
-      const created = await createAccount({ kind, identifier, name, password, profileId });
+    signUp: async ({ kind, identifier, name, password, profileId, role }) => {
+      const created = await createAccount({ kind, identifier, name, password, profileId, role });
       if (!created.ok) return { ok: false, reason: "taken" };
       await setProfileCookie(profileId);
       return { ok: true };

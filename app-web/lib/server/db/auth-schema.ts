@@ -27,6 +27,8 @@ export const authUsers = pgTable(
     username: text("username").unique(),
     displayUsername: text("display_username"),
     profileId: text("profile_id").notNull().unique(),
+    /** "student" or "teacher" (lib/domain/auth/validation.ts), set by the server at sign-up and never by a request. */
+    role: text("role").notNull().default("student"),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
   },

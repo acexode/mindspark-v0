@@ -5,6 +5,7 @@ import { PublicFrame } from "@/features/privacy/components/public-frame";
 import { getPrivacyNotice } from "@/lib/content/legal";
 import { fillNotice } from "@/lib/domain/privacy/notice";
 import { privacySettings } from "@/lib/server/privacy/settings";
+import { currentAccount } from "@/lib/server/auth";
 import { readProfile } from "@/lib/server/profile/store";
 
 export const metadata = { title: "Your privacy — Mindspark" };
@@ -18,7 +19,8 @@ export const dynamic = "force-dynamic";
  */
 export default async function PrivacyPage() {
   const profile = await readProfile();
-  const back = profile?.onboarded ? { href: "/home", label: "Back to Mindspark" } : { href: "/signup", label: "Back to sign up" };
+  const teacher = (await currentAccount())?.role === "teacher";
+  const back = teacher ? { href: "/teach", label: "Back to your classes" } : profile?.onboarded ? { href: "/home", label: "Back to Mindspark" } : { href: "/signup", label: "Back to sign up" };
   return (
     <PublicFrame
       homeHref={back.href}

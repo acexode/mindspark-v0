@@ -11,16 +11,17 @@ import {
   type SignInKind,
   type SignUpErrors,
 } from "@/lib/domain/auth/validation";
+import { teacherSignUp } from "./teacher-sign-up";
 import { consentRecord, needsConsent } from "@/lib/domain/privacy/consent";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
 import { getPrivacyNotice } from "@/lib/content/legal";
-import { guestProfileId, isTaken, signIn, signOut, signUp as createAccount } from "@/lib/server/auth";
+import { accountForProfile, guestProfileId, isTaken, signIn, signOut, signUp as createAccount } from "@/lib/server/auth";
 import { readProfileById, writeProfileById } from "@/lib/server/profile/store";
 
 export interface AuthState {
-  errors?: SignUpErrors & { form?: string };
+  errors?: SignUpErrors & { form?: string; school?: string; identifier?: string };
   /** Echoed back so a failed submit does not clear what the student typed. The password is never echoed. */
-  values?: { name?: string; username?: string; email?: string; level?: string; identifier?: string; method?: SignInKind };
+  values?: { name?: string; school?: string; username?: string; email?: string; level?: string; identifier?: string; method?: SignInKind };
 }
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? "");
@@ -29,6 +30,7 @@ const BUSY = "Too many tries from this device. Wait a minute, then try again.";
 const REFUSED = "Something went wrong on our side. Please try again.";
 
 export async function signUp(_previous: AuthState, formData: FormData): Promise<AuthState> {
+  if (text(formData, "level") === "teacher") return teacherSignUp(formData);
   const input = {
     name: text(formData, "name"),
     level: text(formData, "level"),
@@ -93,6 +95,8 @@ export async function logIn(_previous: AuthState, formData: FormData): Promise<A
     };
     return { errors: { form: messages[outcome.reason] }, values };
   }
+  // Teachers have no profile to read: their own layout checks they have agreed to the notice.
+  if ((await accountForProfile(outcome.profileId))?.role === "teacher") redirect("/teach");
   redirect(afterSignIn(await readProfileById(outcome.profileId)));
 }
 

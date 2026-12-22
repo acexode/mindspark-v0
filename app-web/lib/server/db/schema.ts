@@ -97,6 +97,70 @@ export const arenaRooms = pgTable(
   (t) => [index("arena_rooms_expires_idx").on(t.expiresAt)],
 );
 
+/** Teachers: the name and school students see, and the notice they agreed to. The sign-in itself is in `auth_users`. */
+export const teachers = pgTable("teachers", {
+  profileId: text("profile_id").primaryKey(),
+  data: jsonb("data").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** A teacher's classes (lib/domain/classes). Deleting one takes its members, tests and attempts with it. */
+export const classes = pgTable(
+  "classes",
+  {
+    id: text("id").primaryKey(),
+    teacherId: text("teacher_id").notNull(),
+    code: text("code").notNull().unique(),
+    data: jsonb("data").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull(),
+  },
+  (t) => [index("classes_teacher_idx").on(t.teacherId)],
+);
+
+const classId = () =>
+  text("class_id")
+    .notNull()
+    .references(() => classes.id, { onDelete: "cascade" });
+
+/** Who is in a class, under the name they chose to join with. `memberId` is what the teacher's browser sees. */
+export const classMembers = pgTable(
+  "class_members",
+  {
+    classId: classId(),
+    profileId: text("profile_id").notNull(),
+    memberId: text("member_id").notNull().unique(),
+    name: text("name").notNull(),
+    joinedAt: timestamp("joined_at", { withTimezone: true, mode: "string" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.classId, t.profileId] }), index("class_members_profile_idx").on(t.profileId)],
+);
+
+export const classTests = pgTable(
+  "class_tests",
+  {
+    id: text("id").primaryKey(),
+    classId: classId(),
+    data: jsonb("data").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull(),
+  },
+  (t) => [index("class_tests_class_idx").on(t.classId)],
+);
+
+/** One student's one attempt at a class test. Changed only under the row's lock. */
+export const classAttempts = pgTable(
+  "class_attempts",
+  {
+    testId: text("test_id")
+      .notNull()
+      .references(() => classTests.id, { onDelete: "cascade" }),
+    profileId: text("profile_id").notNull(),
+    data: jsonb("data").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true, mode: "string" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.testId, t.profileId] }), index("class_attempts_profile_idx").on(t.profileId)],
+);
+
 /** A student's own online-tutor key. Plain text, as in the file store; encrypt before hosting (see the design doc). */
 export const tutorKeys = pgTable("tutor_keys", {
   profileId: text("profile_id").primaryKey(),
@@ -174,6 +238,11 @@ export const schema = {
   vivaSessions,
   boards,
   arenaRooms,
+  teachers,
+  classes,
+  classMembers,
+  classTests,
+  classAttempts,
   tutorKeys,
   evidenceEvents,
   aiUsage,

@@ -23,6 +23,10 @@ export type { AccountSummary, SignInOutcome, SignUpOutcome } from "./types";
  * - signed in: its profile is the account's profile;
  * - a guest: the profile cookie holds a profile id nobody has an account for;
  * - new: nothing yet. The first saved change makes it a guest (`ensureProfileId`).
+ *
+ * Signed in, it is a student's or a teacher's. A teacher has no student profile, so as far as every student page, route
+ * and action can tell there is nobody here: reads find no profile and writes are refused. Teachers' own pages ask
+ * lib/server/classes/access.ts.
  */
 const backend = byMode({ file: createFileAuthBackend, db: createDbAuthBackend });
 
@@ -30,10 +34,10 @@ export async function currentAccount(): Promise<AccountSummary | null> {
   return backend().signedInAccount();
 }
 
-/** The profile this browser works on, or null. Safe in Server Components (sets no cookie). */
+/** The student profile this browser works on, or null (a teacher has none). Safe in Server Components (sets no cookie). */
 export async function currentProfileId(): Promise<string | null> {
   const account = await currentAccount();
-  if (account) return account.profileId;
+  if (account) return account.role === "teacher" ? null : account.profileId;
   const guestId = await readProfileCookie();
   if (!guestId) return null;
   // A profile id that belongs to an account is not a guest's: knowing (or copying) the id is not enough to use it.
@@ -51,6 +55,7 @@ export async function ensureProfileId(): Promise<string> {
     await keepSessionAlive();
     return existing;
   }
+  if (await currentAccount()) throw new Error("A teacher account has no student profile to change.");
   const id = crypto.randomUUID();
   await setProfileCookie(id);
   return id;

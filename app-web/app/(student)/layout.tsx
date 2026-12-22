@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { StudentShell } from "@/components/layout/student-shell";
-import type { AcademicSummary } from "@/components/layout/sidebar";
+import type { AcademicSummary } from "@/components/layout/student-footer";
 import { getProgramme, getSubject } from "@/lib/content/loader";
 import { DRAFTING_COURSE_ID } from "@/lib/domain/drafting/prompt";
 import { navFor } from "@/lib/domain/student/navigation";
@@ -29,11 +29,13 @@ function academicSummaryFor(profile: NonNullable<Awaited<ReturnType<typeof readP
 }
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
+  const account = await currentAccount();
+  if (account?.role === "teacher") redirect("/teach");
   const profile = await readProfile();
   if (!profile) redirect("/signup");
   if (!profile.onboarded) redirect("/onboarding");
   // An account that hasn't agreed to this version of the privacy notice is asked once; a guest never is.
-  if (needsConsent(profile.consent, profile.educationLevel, getPrivacyNotice().version) && (await currentAccount())) redirect("/privacy/agree?next=/home");
+  if (needsConsent(profile.consent, profile.educationLevel, getPrivacyNotice().version) && account) redirect("/privacy/agree?next=/home");
 
   // Guests in SS2 and SS3 see the exam pages too, and are asked to sign up there.
   const nav = navFor(profile.educationLevel, {

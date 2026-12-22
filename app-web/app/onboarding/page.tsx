@@ -13,6 +13,8 @@ export const dynamic = "force-dynamic";
 
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ guest?: string }> }) {
   const { guest } = await searchParams;
+  const account = await currentAccount();
+  if (account?.role === "teacher") redirect("/teach");
   const profile = await readProfile();
 
   // A brand-new visitor signs up first. Continuing as a guest is an explicit choice from the log-in page.
@@ -30,7 +32,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         level: profile?.educationLevel ?? "secondary",
         isGuest: !profile,
         // Bringing a progress file needs an account, so the offer is made only to signed-in students.
-        signedIn: Boolean(await currentAccount()),
+        signedIn: Boolean(account),
       }}
     />
   );

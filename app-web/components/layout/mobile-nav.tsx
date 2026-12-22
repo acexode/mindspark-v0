@@ -4,14 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { List, WifiHigh, WifiSlash, X } from "@phosphor-icons/react";
-import { activeGroupId, flatNav, isActivePath, type NavEntry, type NavItem } from "@/lib/domain/student/navigation";
+import { activeGroupId, flatNav, isCurrentItem, type NavEntry, type NavItem } from "@/lib/domain/student/navigation";
 import { LogoMark } from "./sidebar";
 import { navIcon } from "./nav-icons";
 import { NavList } from "./nav-list";
 import { ThemeToggle } from "./theme-toggle";
-
-/** The five destinations that fit a thumb-reachable tab bar; everything else is in the menu sheet. */
-const TAB_HREFS = ["/home", "/library", "/quiz", "/practice", "/tutor"];
 
 function initials(name: string): string {
   const letters = name
@@ -38,8 +35,17 @@ function useOnline(): boolean {
   return online;
 }
 
+interface Props {
+  nav: NavEntry[];
+  name: string;
+  homeHref: string;
+  profileHref: string;
+  /** The pages in the tab bar, by address. */
+  tabs: readonly string[];
+}
+
 /** Phone layout (< 760px): sticky top bar, a menu sheet for the full nav, and a fixed bottom tab bar. */
-export function MobileNav({ nav, name }: { nav: NavEntry[]; name: string }) {
+export function MobileNav({ nav, name, homeHref, profileHref, tabs: tabHrefs }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const online = useOnline();
@@ -51,7 +57,7 @@ export function MobileNav({ nav, name }: { nav: NavEntry[]; name: string }) {
   useEffect(() => setOpenGroup(activeGroup), [activeGroup]);
 
   const pages = flatNav(nav);
-  const tabs = TAB_HREFS.map((href) => pages.find((item) => item.href === href)).filter((item): item is NavItem => Boolean(item));
+  const tabs = tabHrefs.map((href) => pages.find((item) => item.href === href)).filter((item): item is NavItem => Boolean(item));
 
   return (
     <>
@@ -59,7 +65,7 @@ export function MobileNav({ nav, name }: { nav: NavEntry[]; name: string }) {
         <button type="button" className="btn btn--ghost btn--icon" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog">
           <List size={24} aria-hidden />
         </button>
-        <Link href="/home" className="logo" aria-label="Mindspark home">
+        <Link href={homeHref} className="logo" aria-label="Mindspark home">
           <span className="logo__mark">
             <LogoMark />
           </span>
@@ -70,7 +76,7 @@ export function MobileNav({ nav, name }: { nav: NavEntry[]; name: string }) {
           <span className="network-status__label">{online ? "Online" : "Offline"}</span>
         </span>
         <ThemeToggle className="btn btn--ghost btn--icon btn--sm" />
-        <Link href="/profile" className="avatar" aria-label="Your profile">
+        <Link href={profileHref} className="avatar" aria-label="Your profile">
           {initials(name)}
         </Link>
       </header>
@@ -85,10 +91,11 @@ export function MobileNav({ nav, name }: { nav: NavEntry[]; name: string }) {
       </div>
 
       <nav className="tab-bar" aria-label="Main">
-        {tabs.map(({ href, label, icon }) => {
+        {tabs.map((item) => {
+          const { href, label, icon } = item;
           const Icon = navIcon(icon);
           return (
-            <Link key={href} href={href} aria-current={isActivePath(pathname, href) ? "page" : undefined}>
+            <Link key={href} href={href} aria-current={isCurrentItem(pathname, item) ? "page" : undefined}>
               <span className="tab-bar__pill">
                 <Icon size={22} aria-hidden />
               </span>

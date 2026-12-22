@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 /** Sign up and log in share one split layout: the brand panel on one side, the form on the other. */
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   // Someone already logged in has no business here; go to their app. A guest may still want to create an account.
-  if (await currentAccount()) redirect("/home");
+  const account = await currentAccount();
+  if (account) redirect(account.role === "teacher" ? "/teach" : "/home");
 
   return (
     <div className="auth-split">

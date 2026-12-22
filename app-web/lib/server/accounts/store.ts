@@ -1,4 +1,4 @@
-import type { SignInKind } from "@/lib/domain/auth/validation";
+import type { AccountRole, SignInKind } from "@/lib/domain/auth/validation";
 import { fileDataDir } from "@/lib/server/db/config";
 import { DUMMY_HASH, hashPassword, needsRehash, verifyPassword } from "@/lib/server/auth/password";
 import { createFileAccountRepo, type Account } from "./account-repo";
@@ -25,12 +25,14 @@ export async function createAccount(input: {
   name: string;
   password: string;
   profileId: string;
+  role?: AccountRole;
 }): Promise<{ ok: true } | { ok: false; reason: "exists" }> {
   if (await findAccount(input.kind, input.identifier)) return { ok: false, reason: "exists" };
   const inserted = await repo().insert({
     profileId: input.profileId,
     name: input.name,
     ...(input.kind === "email" ? { email: input.identifier } : { username: input.identifier }),
+    ...(input.role === "teacher" ? { role: "teacher" as const } : {}),
     passwordHash: await hashPassword(input.password),
     createdAt: new Date().toISOString(),
   });

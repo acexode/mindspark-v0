@@ -14,6 +14,8 @@ export interface Account {
   email?: string;
   /** Normalised (trimmed, lowercase). Absent for email accounts. */
   username?: string;
+  /** Absent for a student. */
+  role?: "teacher";
   /** scrypt, `scrypt:N:r:p:salt:hash` (or the older `salt:hash`); see lib/server/auth/password.ts. */
   passwordHash: string;
   createdAt: string;

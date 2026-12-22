@@ -30,6 +30,7 @@ export async function importLocalAccount(db: Db, account: Account, options: { dr
       username: account.username ?? null,
       displayUsername: account.username ?? null,
       profileId: account.profileId,
+      role: account.role ?? "student",
       createdAt,
       updatedAt: createdAt,
     });

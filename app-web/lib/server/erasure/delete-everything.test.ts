@@ -30,6 +30,8 @@ const { saveAttempt } = await import("@/lib/server/teach-back/attempts");
 const { usageRepo } = await import("@/lib/server/ai/usage/store");
 const { createVivaSession } = await import("@/lib/server/viva/store");
 const { createBoard } = await import("@/lib/server/board/store");
+const { classRepo } = await import("@/lib/server/classes/store");
+const { newClassCode } = await import("@/lib/domain/classes/code");
 
 const SESSION = "mindspark-session";
 const unique = () => Math.random().toString(36).slice(2, 8);
@@ -70,6 +72,12 @@ async function seedStudent(withAccount: boolean) {
   await createBoard(profileId, { title: "Working", paper: "graph" });
   const empty = { code: roomCode(Math.random), world: "regatta", status: "lobby", hostId: "h", level: "secondary", classLevel: "SS2", subjectId: "s", teamCount: 2, players: [], seed: "s", version: 0, createdAt: Date.now(), cards: [], game: null, feed: [], eventCount: 0, games: 0 } as const;
   expect(await insertRoom(join({ ...empty, players: [], cards: [], feed: [] }, profileId, "h", Date.now()).room)).toBe(true);
+  // Nobody is both a teacher and a student, but one id with both shows that each eraser reaches its store.
+  const at = "2026-12-01T08:00:00.000Z";
+  await classRepo().putTeacher({ id: profileId, name: "Mrs Bello", consent: { at, noticeVersion: "x" }, createdAt: at });
+  const classId = crypto.randomUUID();
+  await classRepo().insertClass({ id: classId, teacherId: `other-${profileId.slice(0, 6)}`, code: newClassCode((n) => Math.floor(Math.random() * n)), joining: true, name: "SS2 Gold", level: "secondary", classLevel: "SS2", subjectIds: [], createdAt: at });
+  expect(await classRepo().addMember({ id: crypto.randomUUID(), classId, profileId, name: "Zainab", joinedAt: at }, 10)).toBe(true);
   expect(await setTutorKey("sk-test-delete-me")).toBe(true);
   await usageRepo().add({ day: "2026-12-21", profileId, feature: "tutor", calls: 1, inputTokens: 3000, outputTokens: 300, costMicros: 630 });
   return { profileId, username };

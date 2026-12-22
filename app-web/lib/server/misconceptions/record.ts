@@ -5,7 +5,7 @@ import { readMisconceptionMap } from "@/lib/domain/misconceptions/summary";
 import type { StatusChange } from "@/lib/domain/misconceptions/types";
 import { localDate } from "@/lib/domain/student/activity";
 import { logEvidence } from "@/lib/server/evidence/store";
-import { updateProfile } from "@/lib/server/profile/store";
+import { updateProfileById } from "@/lib/server/profile/store";
 import { hitLookup } from "./catalogue";
 
 const LOGGED = new Set(["suspected", "confirmed", "resolved", "dismissed"]);
@@ -30,7 +30,7 @@ export async function recordMisconceptions(profileId: string | null | undefined,
     const hits = hitsFromEvidence(events, hitLookup, today);
     if (hits.length === 0) return;
     let changes: StatusChange[] = [];
-    await updateProfile((profile) => {
+    await updateProfileById(profileId, (profile) => {
       const result = recordHits(readMisconceptionMap(profile.misconceptions), hits, today);
       changes = result.changes;
       return { ...profile, misconceptions: result.map };

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { cache } from "react";
 import { parseSetCookieHeader } from "better-auth/cookies";
-import type { SignInKind } from "@/lib/domain/auth/validation";
+import type { AccountRole, SignInKind } from "@/lib/domain/auth/validation";
 import { getDb } from "@/lib/server/db/client";
 import { authAccounts, authUsers, authVerifications } from "@/lib/server/db/schema";
 import { AUTH_BASE_PATH, AUTH_BASE_URL, authCallContext, NO_EMAIL_DOMAIN } from "./better-auth";
@@ -18,13 +18,14 @@ import type { AccountSummary, AuthBackend, SignInOutcome, SignUpOutcome } from "
  */
 type UserRow = typeof authUsers.$inferSelect;
 
-function summary(user: Pick<UserRow, "profileId" | "name" | "email" | "username" | "createdAt">): AccountSummary {
+function summary(user: Pick<UserRow, "profileId" | "name" | "email" | "username" | "role" | "createdAt">): AccountSummary {
   const kind: SignInKind = user.username ? "username" : "email";
   return {
     profileId: user.profileId,
     name: user.name,
     kind,
     signInName: kind === "username" ? (user.username ?? "") : user.email,
+    role: user.role === "teacher" ? "teacher" : "student",
     createdAt: new Date(user.createdAt).toISOString(),
   };
 }
@@ -44,7 +45,7 @@ const sessionFor = cache(async (cookieName: string, token: string): Promise<Acco
   });
   const user = result?.user as (Partial<UserRow> & { createdAt: Date | string }) | undefined;
   if (!user?.profileId || !user.name || !user.email) return null;
-  return summary({ profileId: user.profileId, name: user.name, email: user.email, username: user.username ?? null, createdAt: new Date(user.createdAt) });
+  return summary({ profileId: user.profileId, name: user.name, email: user.email, username: user.username ?? null, role: user.role ?? "student", createdAt: new Date(user.createdAt) });
 });
 
 /** Copies the cookies Better Auth set onto our own response. Returns how many were set or cleared. */
@@ -77,7 +78,7 @@ interface CallResult {
 }
 
 /** Calls a Better Auth endpoint as the browser would, then copies any cookies it set onto our response. */
-async function callAuth(endpoint: string, body: unknown, context: { profileId?: string } = {}): Promise<CallResult> {
+async function callAuth(endpoint: string, body: unknown, context: { profileId?: string; role?: AccountRole } = {}): Promise<CallResult> {
   const auth = await getAuth();
   const client = await clientRequest();
   const headers = new Headers({ "content-type": "application/json", "x-forwarded-for": client.ip });
@@ -87,7 +88,7 @@ async function callAuth(endpoint: string, body: unknown, context: { profileId?: 
   if (client.secFetchSite) headers.set("sec-fetch-site", client.secFetchSite);
 
   const request = new Request(`${AUTH_BASE_URL}${AUTH_BASE_PATH}${endpoint}`, { method: "POST", headers, body: JSON.stringify(body) });
-  const response = await authCallContext.run({ profileId: context.profileId, expectedOrigin: client.expectedOrigin }, () => auth.handler(request));
+  const response = await authCallContext.run({ profileId: context.profileId, role: context.role, expectedOrigin: client.expectedOrigin }, () => auth.handler(request));
 
   await copySetCookies(response.headers);
   const text = await response.text();
@@ -129,10 +130,10 @@ export function createDbAuthBackend(): AuthBackend {
     },
     isTaken: async (kind, identifier) =>
       Boolean(await findUser(kind === "username" ? eq(authUsers.username, identifier) : eq(authUsers.email, identifier))),
-    signUp: async ({ kind, identifier, name, password, profileId }): Promise<SignUpOutcome> => {
+    signUp: async ({ kind, identifier, name, password, profileId, role }): Promise<SignUpOutcome> => {
       const email = kind === "email" ? identifier : `u-${crypto.randomUUID()}@${NO_EMAIL_DOMAIN}`;
       const body = kind === "username" ? { name, email, password, username: identifier } : { name, email, password };
-      const result = await callAuth("/sign-up/email", body, { profileId });
+      const result = await callAuth("/sign-up/email", body, { profileId, role });
       if (result.status === 200) {
         await clearProfileCookie(); // the session now says which profile this is; a guest cookie is no longer needed
         return { ok: true };
