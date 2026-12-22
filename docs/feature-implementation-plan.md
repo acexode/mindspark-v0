@@ -1070,3 +1070,11 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Why am I stuck? in lesson checks and the planner.** Lesson end-of-lesson checks and the study planner do not offer it; Home's root-cause card covers the planner's case for now.
 - [ ] **No drill history.** Finished drills are kept as the last 20 on the exam state and only mark the day's suggestion done; nothing lists them, and the coach's trend leaves them out (they are practice, not timed papers).
 
+### From round 8: challenges (`round8/challenges`)
+
+- [ ] **Lab-engine stages.** Plan 4.5 allows a stage that runs a lab engine (a pendulum or circuit reading inside a challenge). Not built: the five other stage kinds cover the six written challenges. Add a `lab` kind that embeds a bench with its own seed once a challenge needs measured data.
+- [ ] **More challenges** (Sonnet writers, careful review, since numbers must be right): planning a road between towns (Geography, with a map image), a small firm's financial statements (accounting), dosage calculations (MBBS), plus JSS sets (the six today suit SS1–SS2 and Year 2–3). Each needs a block in `lib/content/challenges-content.test.ts` recomputing its answers.
+- [ ] **A person to check the engineering figures.** The footbridge uses a simplified ultimate-limit check (S275 steel, factored UDL, plastic modulus, no deflection or buckling check, which its last stage asks the student to name) and assumed Owerri steel prices; the results system uses assumed row sizes and hosting prices. A lecturer should confirm the method and the numbers are what a Year 2–3 student is taught.
+- [ ] **Links into challenges.** Reached from the sidebar only. Link a challenge from the subject and topic pages of its concepts, and offer one on Home after a topic is mastered.
+- [ ] **Export version 4.** `StudentProfile.challenges` is in the export at version 4 (identity step from 3). If another round 8 branch also bumps to 4, keep one version 4 step that carries both at merge.
+- [ ] **Teachers.** Challenge results per class (plan §8) once teacher accounts exist; attempts are on the profile (`challenges.attempts`, newest 60).

@@ -67,6 +67,18 @@ describe("content lives in content/, never in code", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("keeps challenge answer keys out of browser code", () => {
+    // A client component sees a challenge only through `toPublicChallenge()` and settled stages through
+    // `revealStage()`, both run on the server: it may import types, never the schema or the content lookups.
+    const offenders = files.filter((file) => {
+      if (file.includes(".test.")) return false;
+      const source = readFileSync(path.join(ROOT, file), "utf-8");
+      if (!/^["']use client["']/.test(source.trimStart())) return false;
+      return /import\s+(?!type\b)[^;]*from\s+["']@\/lib\/content\/(challenge-schema|challenges|challenges-load)["']/.test(source);
+    });
+    expect(offenders).toEqual([]);
+  });
+
   it("keeps subject-specific naming out of the student profile model", () => {
     const source = readFileSync(path.join(ROOT, "lib/domain/student/types.ts"), "utf-8");
     expect(source).not.toMatch(/linearEquations|mathsMastery|algebraScore/i);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
-import { fileNameFor } from "./format";
+import { CURRENT_EXPORT_VERSION, fileNameFor } from "./format";
 import { migratePayload } from "./migrate";
 import { SUB, v1Payload } from "@/tests/helpers/portable-fixture";
 import { hasProgress, planRestore, previewOf } from "./restore-plan";
@@ -14,7 +14,7 @@ describe("migratePayload", () => {
   });
 
   it("refuses a newer version, and a payload that fails the schema", () => {
-    expect(migratePayload(4, v1Payload())).toEqual({ ok: false, problem: "newer" });
+    expect(migratePayload(CURRENT_EXPORT_VERSION + 1, v1Payload())).toEqual({ ok: false, problem: "newer" });
     expect(migratePayload(1, { ...v1Payload(), evidence: [{ k: "answer", at: "nope" }] })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, xp: -5 } })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, "a string")).toEqual({ ok: false, problem: "invalid" });
@@ -59,6 +59,14 @@ describe("migratePayload", () => {
     const labs = { active: {}, attempts: [{ labId: "sec.physics.lab.simple-pendulum", at: "2026-12-21T10:00:00.000Z", seed: 7, percent: 80 }] };
     const result = migratePayload(2, { ...v1Payload(), profile: { ...v1Payload().profile, labs } });
     expect(result.ok && result.payload.profile.labs).toEqual(labs);
+  });
+
+  it("carries version 4's challenges, and a version 3 file has none", () => {
+    const challenges = { active: {}, attempts: [{ challengeId: "sec.challenge.tiling-a-room", at: "2026-12-22T10:00:00.000Z", percent: 90 }] };
+    const result = migratePayload(4, { ...v1Payload(), profile: { ...v1Payload().profile, challenges } });
+    expect(result.ok && result.payload.profile.challenges).toEqual(challenges);
+    const v3 = migratePayload(3, v1Payload());
+    expect(v3.ok && v3.payload.profile.challenges).toBeUndefined();
   });
 
   it("drops fields it does not know rather than storing them", () => {

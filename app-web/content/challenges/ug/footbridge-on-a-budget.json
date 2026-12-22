@@ -1,0 +1,176 @@
+{
+  "id": "ug.challenge.footbridge-on-a-budget",
+  "level": "ug",
+  "title": "A footbridge on a budget",
+  "summary": "Design the two steel beams of a community footbridge: factored loads, moment, section choice and cost, within ₦800,000.",
+  "classLevel": "Year3",
+  "minutes": 45,
+  "scenario": {
+    "setting": "A community in Owerri wants a footbridge across a drainage channel that floods every rainy season, so that children can reach school without wading. The local government has approved ₦800,000 for the two main steel beams. The deck is a timber walkway on cross-members that sit on the two beams; the beams are simply supported on concrete abutments. You are the young engineer asked to propose the beam section and check the budget. Work to limit state design with the partial factors given.",
+    "facts": [
+      { "id": "span", "label": "Clear span between the abutments", "value": 8, "unit": "m" },
+      { "id": "deckWidth", "label": "Width of the deck", "value": 1.5, "unit": "m" },
+      { "id": "deadLoad", "label": "Dead load of the deck, cross-members and finishes", "value": 2.0, "unit": "kPa" },
+      { "id": "imposedLoad", "label": "Imposed (crowd) load on a footbridge", "value": 5.0, "unit": "kPa" },
+      { "id": "gammaG", "label": "Partial factor on dead load", "value": 1.35, "unit": "count" },
+      { "id": "gammaQ", "label": "Partial factor on imposed load", "value": 1.5, "unit": "count" },
+      { "id": "beams", "label": "Main beams sharing the deck equally", "value": 2, "unit": "count", "noun": "beams" },
+      { "id": "fy", "label": "Yield strength of S275 steel (take the material factor as 1.0)", "value": 275, "unit": "MPa" },
+      { "id": "steelPrice", "label": "Steel, fabricated and painted, per kilogram", "value": 1800, "unit": "NGN" },
+      { "id": "budget", "label": "Budget for the two main beams", "value": 800000, "unit": "NGN" }
+    ],
+    "tables": [
+      {
+        "title": "Universal beams on offer",
+        "columns": ["Section", "Mass (kg/m)", "Depth (mm)", "Plastic modulus (cm³)"],
+        "rows": [
+          ["178 × 102 × 19 UB", 19.0, 177.8, 171],
+          ["203 × 102 × 23 UB", 23.1, 203.2, 234],
+          ["203 × 133 × 25 UB", 25.1, 203.2, 258],
+          ["254 × 102 × 25 UB", 25.2, 257.2, 306]
+        ],
+        "note": "Major-axis plastic modulus, as printed in a typical section table. Check against the table your department uses. Ignore the beams' own weight, which is small here."
+      }
+    ],
+    "image": {
+      "src": "/challenges/footbridge-elevation.svg",
+      "alt": "Side view of the footbridge: one beam spanning 8 m between two abutments, with a uniformly distributed load along its length, a pin support at the left end and a roller at the right.",
+      "caption": "Elevation of one beam, simply supported, under a uniform load. Not to scale."
+    }
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "kind": "numeric",
+      "title": "Design load on the deck",
+      "prompt": "What is the factored (ultimate) design load on the whole deck, per metre of span?",
+      "hints": ["Factor each area load first: dead times 1.35, imposed times 1.5.", "A load per square metre times the deck width gives a load per metre of span."],
+      "solution": "Factored area load: $1.35 \\times 2.0 + 1.5 \\times 5.0 = 2.7 + 7.5 = 10.2$ kN/m². Over a 1.5 m width: $10.2 \\times 1.5 = 15.3$ kN/m.",
+      "conceptIds": ["ug.cve-design-and-practice.loads.dead-and-imposed-loads", "ug.cve-design-and-practice.codes-and-safety.limit-state-design"],
+      "answer": 15.3,
+      "unit": "kN/m",
+      "units": ["N/m", "kN/m"],
+      "tolerance": { "percent": 0.5 }
+    },
+    {
+      "id": "s2",
+      "kind": "numeric",
+      "title": "Moment in each beam",
+      "prompt": "Each of the two beams carries half the deck. What is the maximum design bending moment in one beam?",
+      "hints": ["Half of 15.3 kN/m goes to each beam.", "For a simply supported beam under a uniform load, the largest moment is at midspan: $wL^2/8$."],
+      "solution": "Load per beam: $w = 15.3 \\div 2 = 7.65$ kN/m. Moment: $M = \\frac{wL^2}{8} = \\frac{7.65 \\times 8^2}{8} = 61.2$ kN m.",
+      "conceptIds": ["ug.cve-engineering-mechanics.frames-beams-cables.shear-and-moment"],
+      "answer": 61.2,
+      "unit": "kNm",
+      "units": ["Nm", "kNm"],
+      "tolerance": { "percent": 0.5 }
+    },
+    {
+      "id": "s3",
+      "kind": "numeric",
+      "title": "Shear at the supports",
+      "prompt": "What is the design shear force at each end of one beam?",
+      "hints": ["By symmetry, each support takes half of the beam's total load."],
+      "solution": "Total load on one beam: $7.65 \\times 8 = 61.2$ kN. Each support takes half: $V = \\frac{wL}{2} = 30.6$ kN.",
+      "conceptIds": ["ug.cve-engineering-mechanics.frames-beams-cables.shear-and-moment"],
+      "answer": 30.6,
+      "unit": "kN",
+      "units": ["N", "kN"],
+      "tolerance": { "percent": 0.5 }
+    },
+    {
+      "id": "s4",
+      "kind": "numeric",
+      "title": "Modulus needed",
+      "prompt": "Assuming the beam is fully restrained against buckling, what plastic section modulus does it need?",
+      "hints": ["The moment resistance is the plastic modulus times the yield strength, so the modulus needed is $M / f_y$.", "Work in N and mm: 1 kN m is $10^6$ N mm, and 275 N/mm² stays as it is."],
+      "solution": "$W_{pl} = \\frac{M}{f_y} = \\frac{61.2 \\times 10^6}{275} \\approx 222545$ mm³, which is about 222.5 cm³ (1 cm³ is 1,000 mm³).",
+      "conceptIds": ["ug.cve-structural-mechanics-1.bending.bending-stress", "ug.cve-structural-design.steel-members.steel-beams"],
+      "answer": 222.545,
+      "unit": "cm3-section",
+      "units": ["mm3-section", "cm3-section"],
+      "tolerance": { "percent": 1 }
+    },
+    {
+      "id": "s5",
+      "kind": "mcq",
+      "title": "Lightest section that works",
+      "prompt": "Which is the lightest section in the table that is strong enough in bending?",
+      "hints": ["Rule out every section whose plastic modulus is below 222.5 cm³, then compare masses."],
+      "solution": "The 178 × 102 × 19 has 171 cm³, below the 222.5 cm³ needed. Of the rest, 203 × 102 × 23 is the lightest at 23.1 kg/m, with 234 cm³.",
+      "conceptIds": ["ug.cve-structural-design.steel-members.steel-beams"],
+      "options": [
+        { "id": "a", "text": "178 × 102 × 19 UB" },
+        { "id": "b", "text": "203 × 102 × 23 UB" },
+        { "id": "c", "text": "203 × 133 × 25 UB" },
+        { "id": "d", "text": "254 × 102 × 25 UB" }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "s6",
+      "kind": "numeric",
+      "title": "Cost of the steel",
+      "prompt": "What do two 8 m beams of 203 × 102 × 23 UB cost?",
+      "hints": ["Mass of one beam is its mass per metre times its length.", "Two beams, then times the price per kilogram."],
+      "solution": "One beam: $23.1 \\times 8 = 184.8$ kg. Two: 369.6 kg. Cost: $369.6 \\times 1800 = 665280$, so ₦665,280, inside the ₦800,000 budget.",
+      "conceptIds": ["ug.cve-structural-design.steel-members.steel-beams"],
+      "answer": 665280,
+      "unit": "NGN",
+      "units": ["NGN", "kNGN", "mNGN"],
+      "tolerance": { "absolute": 1 }
+    },
+    {
+      "id": "s7",
+      "kind": "choice",
+      "title": "Which section to specify?",
+      "prompt": "You must name one section in your proposal. Which would you specify? Choose an option, then the two reasons that best back it.",
+      "hints": ["Work out the cost of two 254 × 102 × 25 beams too.", "Strength is not the only thing a footbridge needs: think about how it feels to walk on."],
+      "solution": "Both a and b are sound. The 203 × 102 × 23 is the lightest section that passes the bending check, at ₦665,280. The 254 × 102 × 25 is deeper and much stiffer, which keeps deflection and bounce down on a light footbridge; two of them weigh $25.2 \\times 16 = 403.2$ kg and cost ₦725,760, still inside the budget. The 178 × 102 × 19 is about 23% short on modulus ($171 \\div 222.5 \\approx 0.77$): the partial factors are the safety margin and must not be spent twice.",
+      "conceptIds": ["ug.cve-design-and-practice.codes-and-safety.limit-state-design", "ug.cve-structural-design.steel-members.steel-beams"],
+      "options": [
+        { "id": "a", "text": "203 × 102 × 23 UB: the lightest that passes, ₦665,280.", "score": 3, "feedback": "Defensible. The most economical section that is strong enough, leaving money for bearings and paint. Check its deflection before you commit." },
+        { "id": "b", "text": "254 × 102 × 25 UB: deeper and stiffer, ₦725,760.", "score": 3, "feedback": "Defensible. A little more steel buys a lot of stiffness, so the deck deflects and bounces less under a crowd." },
+        { "id": "c", "text": "178 × 102 × 19 UB: the cheapest, and only about 23% short.", "score": 0, "feedback": "Unsafe. The partial factors are the margin of safety; a section that fails the factored check has used up that margin and more." }
+      ],
+      "reasons": [
+        { "id": "r1", "text": "It is the lightest section whose plastic modulus exceeds 222.5 cm³, so the cheapest that is strong enough.", "supports": ["a"] },
+        { "id": "r2", "text": "A deeper section is much stiffer, which keeps deflection and bounce down on a footbridge.", "supports": ["b"] },
+        { "id": "r3", "text": "Either a or b leaves money in the ₦800,000 budget for bearings and painting.", "supports": ["a", "b"] },
+        { "id": "r4", "text": "A small shortfall is fine, because the partial factors already add a margin.", "supports": ["c"] }
+      ],
+      "pickReasons": 2
+    },
+    {
+      "id": "s8",
+      "kind": "short",
+      "title": "What still needs checking",
+      "prompt": "The bending check is only the start. Name two other checks you would make before this beam is built, and say briefly why each matters.",
+      "hints": ["Think about the serviceability limit state as well as the ultimate one.", "What happens to the compression flange of a long beam if nothing holds it sideways? And at the ends?"],
+      "solution": "Any two of: deflection (serviceability), lateral torsional buckling, shear in the web, bearing at the supports, and vibration. The model answer shows how to say why each matters.",
+      "conceptIds": ["ug.cve-structural-mechanics-1.combined-loading.buckling", "ug.cve-design-and-practice.codes-and-safety.limit-state-design"],
+      "points": [
+        { "id": "kp1", "text": "Deflection under the crowd load: the serviceability limit.", "accept": ["deflection", "deflect", "serviceability", "sag", "span/360", "span over 360"] },
+        { "id": "kp2", "text": "Lateral torsional buckling, unless the deck restrains the compression flange.", "accept": ["lateral torsional", "buckling", "buckle", "lateral restraint", "ltb", "compression flange"] },
+        { "id": "kp3", "text": "Shear capacity of the web near the supports.", "accept": ["shear"] },
+        { "id": "kp4", "text": "Bearing at the supports, and the abutments themselves.", "accept": ["bearing", "abutment", "foundation", "web crushing"] },
+        { "id": "kp5", "text": "Vibration: the bridge's natural frequency against walkers' footfall.", "accept": ["vibration", "vibrate", "natural frequency", "bounce", "bouncy", "footfall", "dynamic"] }
+      ],
+      "marks": 2,
+      "modelAnswer": "Deflection: under the unfactored crowd load, the midspan deflection should stay within a limit such as span/360, or the deck will feel unsafe and the finishes crack. Lateral torsional buckling: unless the cross-members restrain the top flange, the beam may buckle sideways before it reaches its plastic moment. Also the shear capacity of the web, bearing at the supports, and the natural frequency, so that people walking in step do not set the bridge bouncing."
+    }
+  ],
+  "explain": {
+    "prompt": "Explain how you went from the brief to a beam section, as if presenting your design to the community's representatives and a senior engineer.",
+    "keyPoints": [
+      { "id": "kp1", "text": "Dead and imposed loads are factored (1.35 and 1.5) before designing for strength.", "ask": "What did you do to the loads before using them, and why?", "accept": ["1.35", "1.5", "partial factor", "factored", "ultimate limit state", "uls"] },
+      { "id": "kp2", "text": "The deck load is shared equally between the two beams.", "ask": "How much of the deck does one beam carry?", "accept": ["two beams", "each beam", "per beam", "half the load", "7.65"] },
+      { "id": "kp3", "text": "The largest moment in a simply supported beam under uniform load is wL²/8, at midspan.", "ask": "Where is the bending moment largest, and how big is it?", "accept": ["wl^2/8", "wl ^2 / 8", "wl squared", "midspan", "61.2"] },
+      { "id": "kp4", "text": "The modulus needed is the moment divided by the yield strength, in consistent units.", "ask": "How did you get from the moment to a section property?", "accept": ["divided by the yield", "divide by the yield", "yield strength", "divided by 275", "divide by 275", "modulus", "222"] },
+      { "id": "kp5", "text": "Pick the lightest section that is strong enough, then weigh cost against stiffness.", "ask": "Why that section and not the next one up?", "accept": ["lightest", "cheapest", "stiffer", "stiffness", "deeper", "budget"] }
+    ],
+    "commonErrors": [
+      { "text": "Designing with unfactored loads.", "detect": ["without the factors", "without factors", "forgot the factors"], "correction": "The strength check uses factored (ultimate) loads; unfactored loads are for the deflection check.", "keyPoint": "kp1" }
+    ]
+  }
+}
