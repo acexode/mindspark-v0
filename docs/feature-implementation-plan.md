@@ -1048,3 +1048,11 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Person spot-check of the Physics and Chemistry mappings.** Integration sampled 14 each (13 and 12 right; the two misnamed entries were renamed). A teacher should read a larger sample before the catalogues are trusted for parents' reports.
 - [ ] **Map readability on desktop.** Fitting a topic's lane opens the map at about 70% scale, so node labels are small until zoomed. Let the stage use the full width when no node is selected (panel as an overlay), or wrap long lanes.
 - [ ] **Home can show two cards at once** (a pattern to check and a root cause). Fine for now; if both appear often, show the more urgent one and keep the other on its own page.
+
+### From round 8: arena (`round8/arena`)
+
+- [ ] **Online and classroom Arena** (plan 6.2, second half): class competitions, team challenges, generated display names, preset reactions, teacher-controlled visibility. Waits for hosting and classroom mode.
+- [ ] **Earlier weekly cards.** The card page shows the current week only; past weeks' entries are kept on the profile (newest 60) but have no page. Add a "past weeks" list if students ask for it.
+- [ ] **Arena matches are not in the export file.** They are short-lived sessions (the newest 20 kept); ratings, bests and weekly cards travel in the profile (format version 4). Add them only if a review of past matches on a new laptop is wanted.
+- [ ] **Bot calibration from real data.** The question ratings (700/900/1100 by difficulty) and the bot's base times are judgement calls; once students have played, fit them to observed accuracy and answer times per difficulty.
+- [ ] **A link to the Arena from Home and the end of practice.** Today it is reached from the sidebar only.

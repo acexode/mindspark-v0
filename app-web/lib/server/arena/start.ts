@@ -5,7 +5,7 @@ import { planBot } from "@/lib/domain/arena/bot";
 import { BEST_SIZE, buildTurns, DUEL_SIZE, type TurnSource } from "@/lib/domain/arena/match";
 import { initialRating, opponentRating, practisedMastery, topicRating } from "@/lib/domain/arena/rating";
 import { matchDurationMs } from "@/lib/domain/arena/timing";
-import { readArena, type ArenaMatch, type ArenaMode } from "@/lib/domain/arena/types";
+import { readArena, type ArenaMatch, type ArenaMode, type StartRequest } from "@/lib/domain/arena/types";
 import { lagosWeek, setCode, weeklySeed, weeklySet } from "@/lib/domain/arena/week";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { seededRng } from "@/lib/domain/utme/random";
@@ -13,7 +13,7 @@ import { arenaSubjectById, hasWeeklySet, topicIdOf } from "./bank";
 import { finishArena } from "./play";
 import { activeMatch, saveMatch } from "./store";
 
-export type StartRequest = { mode: "duel" | "best"; subjectId: string; topicId: string } | { mode: "weekly"; subjectId: string };
+export type { StartRequest };
 export type StartResult = { ok: true; id: string } | { ok: false; message: string };
 
 function source(q: Question): TurnSource {

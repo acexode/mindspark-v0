@@ -7,6 +7,9 @@
 export type ArenaMode = "duel" | "best" | "weekly";
 export type DuelOutcome = "win" | "draw" | "loss";
 
+/** What the student asks for: a duel or a run on a topic, or this week's set in a subject. */
+export type StartRequest = { mode: "duel" | "best"; subjectId: string; topicId: string } | { mode: "weekly"; subjectId: string };
+
 /** One subject's Elo-style rating. Private: shown only to the student unless they choose to print it. */
 export interface SubjectRating {
   rating: number;
@@ -67,6 +70,9 @@ export interface ArenaState {
   /** Newest first, at most RECENT_KEPT. */
   recent: ArenaRecent[];
 }
+
+/** The computer opponent's name. Always the same, and plainly a computer: the Arena has no free-text names. */
+export const BOT_NAME = "Spark";
 
 export const RECENT_KEPT = 30;
 export const WEEKLY_KEPT = 60;

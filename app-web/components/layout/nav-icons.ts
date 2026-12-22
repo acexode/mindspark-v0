@@ -14,6 +14,7 @@ import {
   Notebook,
   PencilRuler,
   PencilSimpleLine,
+  Sword,
   Target,
   Toolbox,
   User,
@@ -40,6 +41,7 @@ export const NAV_ICONS: Record<string, Icon> = {
   Target,
   Certificate,
   Toolbox,
+  Sword,
 };
 
 export function navIcon(name: string): Icon {
