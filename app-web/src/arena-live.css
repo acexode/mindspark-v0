@@ -1,0 +1,193 @@
+/* =====================================================================
+   ARENA LIVE — one room, full screen, for any world: the bar, the lobby,
+   the question and the ending. A world sets the --w-* roles once (below)
+   and styles its own standings and choices in src/worlds/<world>.css.
+   ===================================================================== */
+
+.lv, .lv-theme { --w-panel: var(--rg-panel); --w-panel-2: var(--rg-panel-2); --w-line: var(--rg-line); --w-text: var(--rg-text); --w-text-2: var(--rg-text-2); --w-accent: var(--lv-t1); --w-on-accent: var(--lv-ink); --w-bad: var(--lv-t3); }
+[data-world="bronzes"] { --w-panel: var(--bz-panel); --w-panel-2: var(--bz-panel-2); --w-line: var(--bz-line); --w-text: var(--bz-text); --w-text-2: var(--bz-text-2); --w-accent: var(--bz-bronze-2); }
+[data-world="green-wall"] { --w-panel: var(--gw-panel); --w-panel-2: var(--gw-panel-2); --w-line: var(--gw-line); --w-text: var(--gw-text); --w-text-2: var(--gw-text-2); --w-accent: var(--gw-leaf-1); --w-on-accent: var(--gw-panel-2); --w-bad: var(--gw-flame); }
+[data-world="sky-cities"] { --w-panel: var(--sc-panel); --w-panel-2: var(--sc-panel-2); --w-line: var(--sc-line); --w-text: var(--sc-text); --w-text-2: var(--sc-text-2); --w-accent: var(--sc-window); }
+
+[data-team="0"] { --team: var(--lv-t1); }
+[data-team="1"] { --team: var(--lv-t2); }
+[data-team="2"] { --team: var(--lv-t3); }
+[data-team="3"] { --team: var(--lv-t4); }
+
+.lv { position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; grid-template: "bar" auto "stage" minmax(0, 1fr) "dock" auto / minmax(0, 1fr); isolation: isolate; overflow: hidden; color: var(--w-text); background: var(--w-panel); font-family: var(--font-ui); }
+.lv .num { font-variant-numeric: tabular-nums; }
+.lv-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.lv :is(button, a, summary, select):focus-visible { outline: 3px solid var(--w-text); outline-offset: 2px; }
+
+.lv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border: 0; border-radius: var(--r-md); background: var(--w-accent); color: var(--w-on-accent); font: 600 var(--fs-md)/1.2 var(--font-ui); text-decoration: none; cursor: pointer; transition: filter var(--dur-1), transform var(--dur-1); white-space: nowrap; }
+.lv-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.lv-btn:active:not(:disabled) { transform: scale(.98); }
+.lv-btn:disabled { opacity: .55; cursor: default; }
+.lv-btn--sm { min-height: 36px; padding: 7px 13px; font-size: var(--fs-sm); }
+.lv-btn--lg { min-height: 54px; padding: 14px 26px; font-size: var(--fs-lg); }
+.lv-btn--quiet { background: color-mix(in srgb, var(--w-panel) 72%, transparent); color: var(--w-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--w-line) 80%, transparent); }
+
+/* ------------------------------------------------------------- the bar */
+.lv-bar { grid-area: bar; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 12px 16px 8px; }
+.lv-bar > :first-child { justify-self: start; }
+.lv-bar__where { display: grid; gap: 4px; text-align: center; font: 600 var(--fs-md)/1.1 var(--font-ui); text-shadow: 0 1px 10px var(--w-panel); }
+.lv-bar__where small { font: 500 var(--fs-xs)/1.2 var(--font-ui); color: var(--w-text); opacity: .86; }
+.lv-bar__end { justify-self: end; display: flex; align-items: center; gap: 12px; }
+.lv-bar__code { font: 600 var(--fs-sm)/1 var(--font-ui); letter-spacing: .08em; text-shadow: 0 1px 8px var(--w-panel); }
+.lv-leave { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 13px; border-radius: var(--r-md); background: var(--w-panel); font-size: var(--fs-sm); }
+
+/* ----------------------------------------------- what the scene carries */
+.lv-stage { grid-area: stage; position: relative; min-height: 0; }
+.lv-feed { position: absolute; left: 16px; bottom: 14px; margin: 0; padding: 0; list-style: none; display: grid; justify-items: start; gap: 6px; pointer-events: none; }
+.lv-feed li { padding: 7px 12px 7px 10px; border-radius: var(--r-md); background: color-mix(in srgb, var(--w-panel) 84%, transparent); font: 500 var(--fs-sm)/1.3 var(--font-ui); box-shadow: inset 4px 0 0 var(--team, transparent); padding-left: 14px; animation: lv-in var(--dur-3) var(--ease-out); }
+.lv-feed b { font-weight: 600; margin-right: 7px; color: var(--team); }
+[data-world="green-wall"] .lv-feed b { color: inherit; }
+@keyframes lv-in { from { opacity: 0; transform: translateY(8px); } }
+.lv-cheers { position: absolute; right: 16px; bottom: 14px; display: flex; gap: 6px; opacity: .82; transition: opacity var(--dur-1); }
+.lv-cheers:is(:hover, :focus-within) { opacity: 1; }
+.lv-cheers button { min-height: 32px; padding: 6px 11px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--w-panel) 76%, transparent); color: var(--w-text); font: 500 var(--fs-xs)/1 var(--font-ui); cursor: pointer; }
+.lv-cheers button:hover { background: var(--w-panel-2); }
+
+/* -------------------------------------------------------- the question */
+/* The stage keeps its size while the question grows over it, so the scene never jumps. */
+.lv[data-stage="play"] { grid-template-rows: auto minmax(0, 1fr) clamp(280px, 37vh, 360px); }
+.lv-dock { grid-area: dock; align-self: end; position: relative; display: grid; align-content: start; gap: 14px; min-height: 100%; max-height: 74vh; overflow-y: auto; padding: 16px clamp(16px, 3.2vw, 48px) 20px; background: color-mix(in srgb, var(--w-panel) 94%, transparent); }
+.lv-dock > * { width: 100%; max-width: 1080px; margin-inline: auto; }
+.lv-question { display: grid; gap: 14px; animation: lv-in var(--dur-3) var(--ease-out); }
+.lv-question h2 { font: 500 clamp(1.1rem, 1.55vw, 1.4rem)/1.45 var(--font-ui); max-width: 78ch; }
+.lv-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lv-options button { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 54px; padding: 9px 14px 9px 10px; border: 1.5px solid var(--w-line); border-radius: var(--r-md); background: var(--w-panel-2); color: var(--w-text); font: 500 var(--fs-md)/1.4 var(--font-ui); text-align: left; cursor: pointer; transition: border-color var(--dur-1), background var(--dur-1), opacity var(--dur-1); }
+.lv-options button > span:first-child { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--w-line) 62%, transparent); font-weight: 600; }
+.lv-options button:hover:not(:disabled) { border-color: var(--w-accent); }
+.lv-options button:disabled { cursor: default; }
+.lv-options button:is([data-state="chosen"], [data-state="right"]) { border-color: var(--w-accent); background: color-mix(in srgb, var(--w-accent) 15%, var(--w-panel)); }
+.lv-options button:is([data-state="chosen"], [data-state="right"]) > span:first-child { background: var(--w-accent); color: var(--w-on-accent); }
+.lv-options button[data-state="right"] svg { color: var(--w-accent); }
+.lv-options button[data-state="wrong"] { border-color: var(--w-bad); background: color-mix(in srgb, var(--w-bad) 13%, var(--w-panel)); }
+.lv-options button[data-state="wrong"] svg { color: var(--w-bad); }
+.lv-options button[data-state="dim"] { opacity: .5; }
+.lv-in { color: var(--w-text-2); font-size: var(--fs-sm); }
+.lv-after { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 20px; }
+.lv-after p { font: 400 var(--fs-md)/1.55 var(--font-read); color: var(--w-text-2); max-width: 80ch; }
+.lv-after p b { font: 600 var(--fs-md)/1.4 var(--font-ui); color: var(--w-text); margin-right: 4px; }
+.lv-after p b[data-tone="right"] { color: var(--w-accent); }
+.lv-clock { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; font: 600 var(--fs-sm)/1 var(--font-ui); }
+.lv-clock small { font-weight: 500; font-size: inherit; color: var(--w-text-2); }
+.lv-clock i { height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--w-text) 14%, transparent); }
+.lv-clock b { display: block; height: 100%; background: var(--w-accent); transform-origin: left; transition: transform 100ms linear; }
+.lv-clock[data-phase="reveal"] b { background: var(--w-text-2); }
+.lv-clock[data-low] { color: var(--w-bad); }
+.lv-clock[data-low] b { background: var(--w-bad); }
+
+.lv-notice { position: absolute; left: 50%; top: 68px; translate: -50% 0; z-index: 3; padding: 11px 18px; border-radius: var(--r-md); background: var(--w-text); color: var(--w-panel); font: 600 var(--fs-sm)/1.3 var(--font-ui); max-width: calc(100vw - 32px); }
+
+/* ----------------------------------------------------------- the lobby */
+.lv[data-stage="lobby"] { grid-template-rows: auto minmax(200px, 1fr) auto; overflow-y: auto; }
+.lv-lobby { grid-area: dock; display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(210px, 250px); gap: 0 clamp(20px, 2.6vw, 44px); padding: 22px clamp(16px, 3vw, 44px) 26px; background: color-mix(in srgb, var(--w-panel) 93%, transparent); }
+.lv-lobby h2 { font: 600 var(--fs-md)/1.2 var(--font-ui); }
+.lv-lobby h2 small { font-weight: 500; font-size: var(--fs-sm); color: var(--w-text-2); margin-left: 6px; }
+.lv-invite { display: grid; align-content: start; justify-items: start; gap: 12px; }
+.lv-invite > p:not(.lv-code) { font-size: var(--fs-sm); line-height: 1.5; color: var(--w-text-2); }
+.lv-code { display: flex; gap: 5px; }
+.lv-code span { display: grid; place-items: center; width: 48px; height: 62px; border-radius: var(--r-sm); background: var(--w-text); color: var(--w-panel); font: 700 2.3rem/1 var(--font-ui); }
+.lv-link { display: block; color: var(--w-text); font-weight: 600; overflow-wrap: anywhere; }
+.lv-teams { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.lv-teams__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 36px; }
+.lv-tools { display: flex; gap: 8px; }
+.lv-stepper { display: inline-flex; align-items: center; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--w-line); }
+.lv-stepper b { font: 600 var(--fs-sm)/1 var(--font-ui); padding: 0 4px; }
+.lv-stepper button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: inherit; cursor: pointer; }
+.lv-stepper button:disabled { opacity: .35; cursor: default; }
+.lv-teams__grid { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 12px; }
+.lv-teams__grid[data-count="3"] { --n: 3; }
+.lv-teams__grid[data-count="4"] { --n: 4; }
+.lv-team { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; padding: 0 0 12px; border-radius: var(--r-md); background: var(--w-panel-2); overflow: hidden; min-height: 168px; }
+.lv-team h3 { display: flex; justify-content: space-between; padding: 9px 13px; background: var(--team); color: var(--lv-ink); font: 600 var(--fs-md)/1.2 var(--font-ui); }
+.lv-team ul { list-style: none; margin: 0; padding: 0 13px; display: grid; align-content: start; gap: 2px; max-height: 172px; overflow-y: auto; }
+.lv-team li { display: flex; align-items: center; gap: 7px; min-height: 28px; font-size: var(--fs-sm); animation: lv-in var(--dur-3) var(--ease-out); }
+.lv-team li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-team li[data-away] { opacity: .5; }
+.lv-team li svg { flex: none; }
+.lv-team li small { color: var(--w-text-2); font-size: var(--fs-xs); }
+.lv-team li button { margin-left: auto; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-sm); background: none; color: var(--w-text-2); cursor: pointer; }
+.lv-team li button:hover { background: var(--w-line); color: var(--w-text); }
+.lv-team__foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px; }
+.lv-team__foot .lv-btn { background: var(--team); color: var(--lv-ink); padding-inline: 11px; }
+.lv-team__foot .lv-btn--quiet { background: none; color: var(--w-text-2); box-shadow: inset 0 0 0 1px var(--w-line); }
+.lv-start { display: grid; align-content: start; gap: 12px; }
+.lv-you { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: var(--fs-sm); color: var(--w-text-2); min-height: 36px; }
+.lv-you b { font-size: var(--fs-lg); font-weight: 600; color: var(--w-text); flex-basis: 100%; }
+.lv-you button { border: 0; padding: 4px 0; background: none; color: var(--w-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lv-start label { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; font-size: var(--fs-sm); color: var(--w-text-2); }
+.lv-start select { min-height: 38px; padding: 6px 10px; border: 1px solid var(--w-line); border-radius: var(--r-sm); background: var(--w-panel-2); color: var(--w-text); font: 500 var(--fs-sm)/1.2 var(--font-ui); }
+.lv-start > small, .lv-wait { color: var(--w-text-2); font-size: var(--fs-sm); line-height: 1.45; }
+
+/* ------------------------------------------------- countdown and ending */
+.lv-count { grid-area: dock; display: grid; justify-items: center; gap: 12px; padding: 22px 20px 34px; background: color-mix(in srgb, var(--w-panel) 90%, transparent); text-align: center; }
+.lv-count p { font: 500 var(--fs-lg)/1.4 var(--font-ui); }
+.lv-count b { padding: 2px 10px; border-radius: var(--r-sm); background: var(--team); color: var(--lv-ink); font-weight: 600; }
+.lv-count strong { font: 700 clamp(5rem, 13vw, 8.5rem)/.9 var(--font-ui); letter-spacing: -.05em; animation: bo-pop var(--dur-3) var(--ease-pop); }
+.lv-count ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 270px)); gap: 26px; text-align: left; font-size: var(--fs-sm); line-height: 1.5; color: var(--w-text-2); }
+
+.lv[data-stage="over"] { overflow-y: auto; grid-template-rows: auto minmax(44vh, 1fr) auto; }
+.lv-ending { grid-area: dock; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr); gap: 16px clamp(24px, 4vw, 64px); align-items: start; padding: 24px clamp(16px, 5vw, 80px) 30px; background: color-mix(in srgb, var(--w-panel) 93%, transparent); }
+.lv-ending h1 { font: 700 clamp(2rem, 4.6vw, 3.5rem)/1.02 var(--font-ui); letter-spacing: -.035em; text-wrap: balance; }
+.lv-ending[data-won] h1 { color: var(--w-accent); }
+.lv-ending__words p { margin-top: 10px; font-size: var(--fs-lg); line-height: 1.5; color: var(--w-text-2); max-width: 56ch; }
+.lv-podium { grid-row: 1 / span 3; grid-column: 2; margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.lv-podium li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border-radius: var(--r-md); background: var(--w-panel-2); box-shadow: inset 7px 0 0 var(--team); padding-left: 21px; font-size: var(--fs-md); }
+.lv-podium li > span { display: flex; align-items: center; gap: 8px; }
+.lv-podium li[data-mine] { background: var(--team); color: var(--lv-ink); }
+.lv-mine { font-size: var(--fs-md); }
+.lv-ending__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.lv-missed { grid-column: 1 / -1; border-top: 1px solid var(--w-line); padding-top: 14px; }
+.lv-missed summary { font: 600 var(--fs-md)/1.4 var(--font-ui); cursor: pointer; }
+.lv-missed ol { margin: 16px 0 0; padding-left: 22px; display: grid; gap: 20px; }
+.lv-missed li p + p { margin-top: 6px; color: var(--w-text-2); font: 400 var(--fs-md)/1.55 var(--font-read); }
+.lv-missed li b { color: var(--w-accent); font-weight: 600; }
+
+/* ------------------------------------------------------------ side dock */
+@media (min-width: 1000px) {
+  .lv[data-dock="side"]:is([data-stage="play"]) { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(400px, 36vw, 540px); grid-template-areas: "bar dock" "stage dock"; }
+  .lv[data-dock="side"] .lv-dock { align-self: stretch; max-height: none; min-height: 0; padding: 22px 26px 24px; align-content: start; gap: 18px; }
+  .lv[data-dock="side"] .lv-options { grid-template-columns: 1fr; }
+  .lv[data-dock="side"] .lv-after { grid-template-columns: 1fr; justify-items: start; }
+}
+
+@media (max-width: 1100px) {
+  .lv-lobby { grid-template-columns: minmax(0, 1fr) minmax(210px, 240px); gap: 22px 28px; }
+  .lv-teams { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 720px) {
+  .lv-bar { grid-template-columns: auto minmax(0, 1fr) auto; padding: 10px 12px 6px; }
+  .lv-bar__end .lv-btn span, .lv-bar__code { display: none; }
+  .lv-bar__where { font-size: var(--fs-sm); }
+  .lv-bar__where small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lv-cheers { display: none; }
+  .lv[data-stage="play"] { grid-template-rows: auto minmax(0, 1fr) 54vh; }
+  .lv-dock { padding: 12px 14px 16px; gap: 11px; }
+  .lv-question h2 { font-size: 1.05rem; }
+  .lv-options { grid-template-columns: 1fr; gap: 7px; }
+  .lv-options button { min-height: 48px; padding-block: 6px; font-size: var(--fs-sm); }
+  .lv-after { grid-template-columns: 1fr; }
+  .lv-feed { left: 12px; bottom: 8px; }
+  .lv-feed li:not(:last-child) { display: none; }
+  .lv-lobby { grid-template-columns: minmax(0, 1fr); padding: 18px 16px 28px; }
+  .lv-teams { grid-column: auto; grid-row: auto; }
+  .lv-start { position: sticky; bottom: 0; order: 3; margin: 0 -16px -28px; padding: 14px 16px 18px; background: var(--w-panel); border-top: 1px solid var(--w-line); grid-template-columns: 1fr 1fr; }
+  .lv-start > :is(.lv-you, .lv-btn, small, .lv-wait) { grid-column: 1 / -1; }
+  .lv-you { min-height: 0; }
+  .lv-you b { flex-basis: auto; }
+  .lv-start label { grid-template-columns: 1fr; gap: 4px; }
+  .lv-teams__grid[data-count] { --n: 2; }
+  .lv[data-stage="lobby"] { grid-template-rows: auto 210px auto; }
+  .lv-count { padding: 16px 16px 24px; }
+  .lv-count ol { grid-template-columns: 1fr; gap: 8px; }
+  .lv-count strong { font-size: 4.4rem; }
+  .lv-ending { grid-template-columns: minmax(0, 1fr); padding: 18px 16px 28px; }
+  .lv-podium { grid-row: auto; grid-column: auto; }
+  .lv-ending__actions .lv-btn { width: 100%; }
+}
+[data-motion="reduce"] .lv :is(li, article, strong) { animation: none; }
+[data-motion="reduce"] .lv-clock b { transition: none; }
+@media (prefers-reduced-motion: reduce) { .lv :is(li, article, strong) { animation: none; } }

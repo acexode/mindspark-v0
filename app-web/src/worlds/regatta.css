@@ -1,0 +1,29 @@
+/* The River Chooses: the river strip over the scene, and the two strokes. */
+.rg-hud { padding: 2px 16px 0; display: grid; justify-items: center; gap: 4px; }
+.rg-river { width: min(880px, 100%); height: auto; overflow: visible; }
+.rg-river path { fill: none; stroke: color-mix(in srgb, var(--rg-foam) 88%, transparent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.rg-river__sun { fill: var(--rg-sun); }
+.rg-river__sea { fill: transparent; }
+.rg-river g { transition: transform 1.4s var(--ease-out); }
+.rg-river g circle { fill: var(--team); stroke: var(--lv-ink); stroke-width: 2.5; }
+[data-motion="reduce"] .rg-river g { transition: none; }
+.rg-order { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.rg-order li { display: flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--rg-panel) 78%, transparent); font: 500 var(--fs-xs)/1.2 var(--font-ui); }
+.rg-order li i { width: 9px; height: 9px; border-radius: 50%; background: var(--team); }
+.rg-order li[data-mine] { background: var(--team); color: var(--lv-ink); font-weight: 600; }
+.rg-order li[data-mine] i { background: var(--lv-ink); }
+
+.rg-stroke { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 8px; }
+.rg-stroke button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 15px; border: 1.5px solid var(--rg-line); border-radius: var(--r-pill); background: none; color: var(--rg-text-2); font: 600 var(--fs-sm)/1 var(--font-ui); cursor: pointer; }
+.rg-stroke button[aria-pressed="true"] { background: var(--rg-panel-2); border-color: var(--rg-text); color: var(--rg-text); }
+.rg-stroke button[data-power][aria-pressed="true"] { background: var(--rg-sun-halo); border-color: var(--rg-sun-halo); color: var(--lv-ink); }
+.rg-stroke small { font-weight: 500; font-size: var(--fs-xs); }
+.rg-stroke kbd { font: 600 var(--fs-xs)/1 var(--font-ui); padding: 3px 6px; border-radius: 4px; border: 1px solid currentColor; opacity: .7; }
+@media (max-width: 720px) {
+  .rg-stroke { grid-template-columns: 1fr 1fr; }
+  .rg-stroke button { justify-content: center; padding-inline: 8px; }
+  .rg-stroke :is(small, kbd) { display: none; }
+  .rg-order li:not([data-mine]) { font-size: 0; gap: 0; padding: 7px; }
+  .rg-order li:not([data-mine]) .num { font-size: var(--fs-xs); margin-left: 5px; }
+}
+@media (hover: none) { .rg-stroke kbd { display: none; } }
