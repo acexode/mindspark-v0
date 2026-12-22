@@ -29,7 +29,8 @@ describe("migratePayload", () => {
 
   it("gives a version 3 file an empty homework list (version 4), and carries a version 4 file's homework", () => {
     const v3 = v1Payload();
-    const { homework: _none, ...olderSessions } = v3.sessions;
+    const olderSessions: Partial<typeof v3.sessions> = { ...v3.sessions };
+    delete olderSessions.homework;
     const result = migratePayload(3, { ...v3, sessions: olderSessions });
     expect(result.ok && result.payload.sessions.homework).toEqual([]);
     const session = { id: "hw-1", deadline: "2999-12-31T00:00:00.000Z", title: "Simultaneous equations", items: [] };

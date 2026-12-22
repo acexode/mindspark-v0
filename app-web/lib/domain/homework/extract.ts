@@ -123,5 +123,8 @@ export function parseConfirmed(raw: unknown): ExtractedQuestion[] | null {
 export function sessionTitle(questions: readonly ExtractedQuestion[], fileName?: string): string {
   if (fileName) return fileName.replace(/\.[^.]+$/, "").slice(0, 80);
   const first = questions[0]?.text.replace(/\$+/g, "").replace(/\s+/g, " ").trim() ?? "Homework";
-  return first.length > 60 ? `${first.slice(0, 57).replace(/\s+\S*$/, "")}…` : first;
+  const short = first.length > 60 ? `${first.slice(0, 57).replace(/\s+\S*$/, "")}…` : first;
+  // A sheet is named by its first question and how many follow, so it isn't mistaken for that one question.
+  const more = questions.length - 1;
+  return more > 0 ? `${short.replace(/[.:;,]$/, "")} and ${more} more` : short;
 }

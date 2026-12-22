@@ -86,7 +86,11 @@ export function HelpThread({ turns, examples, asking }: { turns: readonly HelpTu
                 <span className={`hw-msg__source${turn.source === "ai" ? " is-ai" : ""}`}>{turn.source === "ai" ? "AI tutor" : "From the lesson"}</span>
               </span>
               <div className="hw-msg__text">
-                <MathText text={turn.text} />
+                {turn.text.split(/\n{2,}/).map((paragraph, j) => (
+                  <p key={j}>
+                    <MathText text={paragraph} />
+                  </p>
+                ))}
               </div>
               {turn.example && examples[turn.example.id] && <Example card={examples[turn.example.id]!} />}
             </div>

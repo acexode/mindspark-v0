@@ -56,5 +56,6 @@ describe("confirmed questions from the browser", () => {
       "Solve the simultaneous equations 2x + y = 7 and x - y =…",
     );
     expect(sessionTitle([{ text: "x" }], "Week 3 assignment.pdf")).toBe("Week 3 assignment");
+    expect(sessionTitle([{ text: "Solve $5x - 7 = 3x + 9$." }, { text: "Find x." }, { text: "Find y." }])).toBe("Solve 5x - 7 = 3x + 9 and 2 more");
   });
 });

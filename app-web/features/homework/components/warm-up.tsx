@@ -62,29 +62,29 @@ export function WarmUp({ sessionId, view, onView, onDone }: { sessionId: string;
         ))}
       </ol>
 
-      <div className="hw-warm__end" role="status">
-        {done === total ? (
-          <>
-            <p>
-              <strong>
-                {right} of {total} right.
-              </strong>{" "}
-              {right === total
-                ? "You know the basics. Now try your own question."
-                : right === 0
-                  ? "Worth a look at the lesson first, or ask Teach me to see the idea on a similar example."
-                  : "A good start. Guide me will take you through yours one step at a time."}
-            </p>
-            <button type="button" className="btn btn--primary" onClick={onDone}>
-              Go to my question <ArrowRight size={18} aria-hidden />
-            </button>
-          </>
-        ) : (
-          <button type="button" className="btn btn--ghost" onClick={skip} disabled={pending}>
-            Skip these, go to my question
+      {done === total ? (
+        <div className="hw-warm__end" role="status">
+          <p>
+            <strong>
+              {right} of {total} right.
+            </strong>{" "}
+            {right === total
+              ? "You know the basics. Now try your own question."
+              : right === 0
+                ? "Worth a look at the lesson first, or ask Teach me to see the idea on a similar example."
+                : "A good start. Guide me will take you through yours one step at a time."}
+          </p>
+          <button type="button" className="btn btn--primary" onClick={onDone}>
+            Go to my question <ArrowRight size={18} aria-hidden />
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="hw-warm__skip">
+          <button type="button" className="btn btn--ghost" onClick={skip} disabled={pending}>
+            Skip these, go to my question <ArrowRight size={16} aria-hidden />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

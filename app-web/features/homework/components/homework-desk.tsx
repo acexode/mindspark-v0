@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle, Circle } from "@phosphor-icons/react";
 import type { SessionView } from "@/lib/server/homework/view";
 import { HelpPanel } from "./help-panel";
@@ -21,6 +21,7 @@ export function HomeworkDesk({ initial, initialItem, gamified }: { initial: Sess
   const [view, setView] = useState(initial);
   const [selected, setSelected] = useState(() => (initial.items.some((i) => i.item.id === initialItem) ? initialItem! : initial.items[0]!.item.id));
   const [stages, setStages] = useState<Record<string, Stage>>({});
+  const rail = useRef<HTMLOListElement>(null);
   const current = view.items.find((i) => i.item.id === selected) ?? view.items[0]!;
   const item = current.item;
 
@@ -34,6 +35,13 @@ export function HomeworkDesk({ initial, initialItem, gamified }: { initial: Sess
     { value: "working", label: "Check my working" },
     { value: "practice", label: "Practise" },
   ];
+
+  // On a phone the questions are a sideways strip: keep the chosen one in view (without scrolling the page).
+  useEffect(() => {
+    const list = rail.current;
+    const on = list?.querySelector<HTMLElement>(".is-on");
+    if (list && on && list.scrollWidth > list.clientWidth) list.scrollLeft = on.offsetLeft - list.offsetLeft - 8;
+  }, [selected]);
 
   function choose(id: string) {
     setSelected(id);
@@ -54,7 +62,7 @@ export function HomeworkDesk({ initial, initialItem, gamified }: { initial: Sess
       <div className="hw-desk__body">
         {view.items.length > 1 && (
           <nav className="hw-rail" aria-label="Your questions">
-            <ol>
+            <ol ref={rail}>
               {view.items.map(({ item: it, subtopic }, i) => {
                 const worked = it.turns.length > 0 || Boolean(it.attempt);
                 return (

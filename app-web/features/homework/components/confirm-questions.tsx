@@ -64,33 +64,33 @@ export function ConfirmQuestions({ sessionId, initial, readBy, source }: { sessi
       <ol className="hw-confirm__list">
         {drafts.map((d, i) => (
           <li key={d.key} className="hw-confirm__item">
-            <div className="hw-confirm__top">
-              <label className="hw-confirm__num">
-                <span className="sr-only">Number for question {i + 1}</span>
-                <span aria-hidden>Q</span>
-                <input value={d.label} maxLength={12} onChange={(e) => change(d.key, { label: e.target.value })} placeholder={String(i + 1)} />
-              </label>
-              <button type="button" className="btn btn--ghost btn--icon btn--sm" onClick={() => setDrafts((all) => all.filter((x) => x.key !== d.key))} aria-label={`Remove question ${i + 1}`}>
-                <Trash size={18} aria-hidden />
-              </button>
-            </div>
-            <label className="sr-only" htmlFor={`hw-q-${d.key}`}>
-              Question {i + 1}
+            <label className="hw-confirm__num">
+              <span className="sr-only">Number for question {i + 1}</span>
+              <span aria-hidden>Q</span>
+              <input value={d.label} maxLength={12} onChange={(e) => change(d.key, { label: e.target.value })} placeholder={String(i + 1)} />
             </label>
-            <textarea
-              id={`hw-q-${d.key}`}
-              className="hw-confirm__text"
-              value={d.text}
-              rows={Math.min(8, Math.max(2, Math.ceil(d.text.length / 70)))}
-              maxLength={MAX_ITEM_CHARS}
-              onChange={(e) => change(d.key, { text: e.target.value })}
-              placeholder="Type the question"
-            />
-            {/\$[^$]+\$/.test(d.text) && (
-              <div className="hw-confirm__preview">
-                <MathText text={d.text} />
-              </div>
-            )}
+            <div className="hw-confirm__body">
+              <label className="sr-only" htmlFor={`hw-q-${d.key}`}>
+                Question {i + 1}
+              </label>
+              <textarea
+                id={`hw-q-${d.key}`}
+                className="hw-confirm__text"
+                value={d.text}
+                rows={Math.min(8, Math.max(1, Math.ceil(d.text.length / 80)))}
+                maxLength={MAX_ITEM_CHARS}
+                onChange={(e) => change(d.key, { text: e.target.value })}
+                placeholder="Type the question"
+              />
+              {/\$[^$]+\$/.test(d.text) && (
+                <div className="hw-confirm__preview">
+                  <MathText text={d.text} />
+                </div>
+              )}
+            </div>
+            <button type="button" className="btn btn--ghost btn--icon btn--sm" onClick={() => setDrafts((all) => all.filter((x) => x.key !== d.key))} aria-label={`Remove question ${i + 1}`}>
+              <Trash size={18} aria-hidden />
+            </button>
           </li>
         ))}
       </ol>
