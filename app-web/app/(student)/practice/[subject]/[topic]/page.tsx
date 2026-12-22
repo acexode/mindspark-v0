@@ -133,11 +133,6 @@ export default async function TopicPracticePage({
         workspaceHrefs={workspaceLinks(questions.map((q) => q.id), subject.id)}
         checkpointTopicId={isCheckpoint ? topic.id : undefined}
         nextTopicName={isCheckpoint ? (nextTopic?.name ?? null) : undefined}
-        stuckLinks={Object.fromEntries(
-          topic.subtopics
-            .filter((s) => covered.includes(s.id))
-            .map((s) => [s.id, { name: s.name, href: `/learn/${subjectSlug}/${topicSlug}/${idSlug(s.id)}/stuck` }]),
-        )}
       />
     </div>
   );

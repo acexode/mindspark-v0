@@ -97,7 +97,10 @@ export function QuizSession({
     );
   }
 
-  if (review) return <QuizReview title={title} items={review} answers={answers} subjectSlug={subjectSlug} gamified={gamified} />;
+  if (review) {
+    const touched = paper.filter((q) => answers[q.id]).map((q) => q.subtopicId);
+    return <QuizReview title={title} items={review} answers={answers} subjectSlug={subjectSlug} gamified={gamified} subtopicIds={touched} />;
+  }
 
   return (
     <section className="quiz-session">
