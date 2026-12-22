@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowBendDownLeft, Keyboard } from "@phosphor-icons/react";
+import { ClockCounterClockwise } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
 import type { LineCheck, WorkCheck } from "@/lib/domain/maths-workspace/check";
 import type { WorkspaceHint } from "@/lib/domain/maths-workspace/hints";
@@ -11,7 +11,9 @@ import { askWorkspaceHint, checkWorkspace, submitWorkspaceAnswer } from "../serv
 import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 import { FinishCard } from "./finish-card";
 import { HintCard } from "./hint-card";
-import { MathInput, type MathInputHandle } from "./math-input";
+import { Compose } from "./compose";
+import type { MathInputHandle } from "./math-input";
+import { useDraftSaving } from "./use-draft";
 import { WorkLines } from "./work-lines";
 
 interface WorkspaceProps {
@@ -21,21 +23,15 @@ interface WorkspaceProps {
   backHref: string;
   backLabel: string;
   nextHref: string | null;
+  /** Lines saved from last time on this problem (empty: a fresh start). */
+  initialLines?: string[];
 }
 
-/** Quick keys for what is fiddly to type; the maths keyboard has the rest. */
-const INSERTS: Array<{ label: string; latex: string; name: string }> = [
-  { label: "or", latex: "\\text{ or }", name: "Insert or, between two answers" },
-  { label: "±", latex: "\\pm", name: "Insert plus or minus" },
-  { label: "√", latex: "\\sqrt{#0}", name: "Insert a square root" },
-  { label: "a/b", latex: "\\frac{#0}{#?}", name: "Insert a fraction" },
-  { label: "x²", latex: "#@^{2}", name: "Square" },
-];
-
-export function Workspace({ problem, graded, backHref, backLabel, nextHref }: WorkspaceProps) {
+export function Workspace({ problem, graded, backHref, backLabel, nextHref, initialLines = [] }: WorkspaceProps) {
   const input = useRef<MathInputHandle>(null);
   const finish = useRef<HTMLDivElement>(null);
-  const [lines, setLines] = useState<string[]>([]);
+  const [lines, setLines] = useState<string[]>(initialLines);
+  const [resumed, setResumed] = useState(initialLines.length > 0);
   const [checks, setChecks] = useState<Array<LineCheck | null>>([]);
   const [work, setWork] = useState<WorkCheck | null>(null);
   const [draft, setDraft] = useState("");
@@ -51,11 +47,16 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref }: Wo
 
   useEffect(() => {
     stats.current.startedAt = Date.now();
+    // Saved lines are checked afresh: the checker may have changed since they were written.
+    if (initialLines.length > 0) recheck(initialLines);
+    // Once, on opening; initialLines never changes for a mounted problem.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const solved = Boolean(work?.solved);
   const locked = result !== null;
   const wrongIndex = work?.firstProblem ?? null;
+  useDraftSaving(problem.ref, lines, locked);
 
   useEffect(() => {
     if (solved) finish.current?.querySelector<HTMLElement>(".mw-finish")?.focus();
@@ -99,6 +100,17 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref }: Wo
     }
     setHint(null);
     recheck(lines.filter((_, i) => i !== index));
+  }
+
+  function startAgain() {
+    setResumed(false);
+    setEditing(null);
+    setHint(null);
+    setWork(null);
+    setChecks([]);
+    setLines([]);
+    input.current?.setValue("");
+    input.current?.focus();
   }
 
   function askHint() {
@@ -146,45 +158,28 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref }: Wo
           <WorkLines start={problem.start} lines={lines} checks={checks} editing={editing} locked={locked} onEdit={edit} onRemove={remove} />
 
           {!locked && !solved && (
-            <div className={`mw-compose${editing !== null ? " is-editing" : ""}`}>
-              <div className="mw-compose__row">
-                <span className="mw-line__num" aria-hidden>
-                  {editing === null ? lines.length + 1 : editing + 1}
-                </span>
-                <MathInput
-                  ref={input}
-                  label={editing === null ? `Line ${lines.length + 1} of your working` : `Edit line ${editing + 1}`}
-                  onChange={setDraft}
-                  onSubmit={addLine}
-                />
-                <button type="button" className="btn btn--primary mw-compose__add" onClick={addLine} disabled={!draft.trim() || checking}>
-                  <ArrowBendDownLeft size={18} aria-hidden />
-                  <span>{editing === null ? "Add line" : "Update"}</span>
-                </button>
-              </div>
-              <div className="mw-compose__keys" role="group" aria-label="Quick keys">
-                {INSERTS.map((key) => (
-                  <button key={key.label} type="button" className="mw-key" onClick={() => input.current?.typeLatex(key.latex)} aria-label={key.name}>
-                    {key.label}
-                  </button>
-                ))}
-                <button type="button" className="mw-key mw-key--wide" onClick={() => input.current?.showKeyboard()}>
-                  <Keyboard size={16} aria-hidden /> Keyboard
-                </button>
-                {editing !== null && (
-                  <button
-                    type="button"
-                    className="mw-key mw-key--wide"
-                    onClick={() => {
-                      setEditing(null);
-                      input.current?.setValue("");
-                    }}
-                  >
-                    Cancel edit
-                  </button>
-                )}
-              </div>
-            </div>
+            <Compose
+              input={input}
+              count={lines.length}
+              editing={editing}
+              draft={draft}
+              checking={checking}
+              onDraft={setDraft}
+              onAdd={addLine}
+              onCancelEdit={() => {
+                setEditing(null);
+                input.current?.setValue("");
+              }}
+            />
+          )}
+          {resumed && lines.length > 0 && !locked && (
+            <p className="mw-resumed">
+              <ClockCounterClockwise size={16} aria-hidden />
+              <span>Your working from last time is back, checked again.</span>
+              <button type="button" className="mw-resumed__reset" onClick={startAgain}>
+                Start again
+              </button>
+            </p>
           )}
           <p className="mw-status" role="status">
             {status}
