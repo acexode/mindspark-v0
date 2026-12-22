@@ -17,9 +17,10 @@ export interface AnswerTrail {
   /**
    * "lab": a finished virtual practical, once per linked subtopic (the "question" is the experiment).
    * "challenge": a finished real-world challenge, once per concept it uses (the "question" is the challenge).
+   * "construction": a finished ruler-and-compasses task, once ever (the "question" is the task).
    * "arena": a duel or weekly-set answer (once per question).
    */
-  src: "utme" | "ssce" | "lab" | "challenge" | "arena";
+  src: "utme" | "ssce" | "lab" | "challenge" | "arena" | "construction";
   /** The chosen option id; absent for a blank or a written (theory) answer. */
   opt?: string;
   /**
@@ -53,7 +54,7 @@ export function applyCourseEvidence(
     confidence: trail.conf,
   });
   trail.into.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: trail.src, optionId: trail.opt, conf: trail.conf }));
-  const bankQuestion = trail.src !== "lab" && trail.src !== "challenge";
+  const bankQuestion = trail.src !== "lab" && trail.src !== "challenge" && trail.src !== "construction";
   return {
     ...profile,
     xp: profile.xp + mastery.xpAwarded,

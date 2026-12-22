@@ -15,6 +15,7 @@ import { useAsksConfidence } from "@/features/learning/components/confidence-con
 import { CONFIDENCE_LEVELS, type Confidence } from "@/lib/domain/confidence/confidence";
 import { describeMasteryChange } from "@/lib/domain/mastery/describe";
 import { MisconceptionNote } from "@/components/ui/misconception-note";
+import { SketchIt } from "@/features/board/components/sketch-it";
 import { ExperimentLink } from "@/features/labs/components/experiment-link";
 
 interface QuestionCardProps {
@@ -146,10 +147,15 @@ export function QuestionCard({
         </label>
       )}
 
-      {workspaceHref && !answered && !pending && (
-        <Link className="qc-workspace-link" href={`${workspaceHref}?from=practice` as Route}>
-          <FunctionIcon size={18} aria-hidden /> Work it out step by step
-        </Link>
+      {surface === "practice" && !deferFeedback && !compact && (
+        <div className="qc-aids">
+          {workspaceHref && !answered && !pending && (
+            <Link className="qc-workspace-link" href={`${workspaceHref}?from=practice` as Route}>
+              <FunctionIcon size={18} aria-hidden /> Work it out step by step
+            </Link>
+          )}
+          <SketchIt link={{ kind: "question", ref: question.id }} />
+        </div>
       )}
 
       {asks && !answered && <ConfidenceChips waiting={!hasAnswer} pending={pending} chosen={confidence} onChoose={check} />}

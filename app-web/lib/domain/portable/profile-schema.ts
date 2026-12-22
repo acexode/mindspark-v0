@@ -90,6 +90,8 @@ export const profileSchema = z.object({
   challenges: block.optional(),
   // Added in format version 4: the Arena's ratings, personal bests, weekly cards and recent matches.
   arena: block.optional(),
+  // Added in format version 5: construction tasks finished on the board.
+  constructions: block.optional(),
 });
 
 /**

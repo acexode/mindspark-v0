@@ -39,6 +39,7 @@ const MISTAKES: NavItem = { href: "/mistakes", label: "Mistakes", icon: "Noteboo
 const CHALLENGES: NavItem = { href: "/challenges", label: "Challenges", icon: "Mountains" };
 const ARENA: NavItem = { href: "/arena", label: "Arena", icon: "Sword" };
 const TUTOR: NavItem = { href: "/tutor", label: "Tutor", icon: "ChatsCircle" };
+const BOARD: NavItem = { href: "/board", label: "Board", icon: "Scribble" };
 const SKILLS: NavItem = { href: "/skills", label: "Skills", icon: "Toolbox" };
 const PLANNER: NavItem = { href: "/planner", label: "Planner", icon: "CalendarCheck" };
 const PROGRESS: NavItem = { href: "/progress", label: "Progress", icon: "ChartBar" };
@@ -69,7 +70,7 @@ function secondaryNav(options: NavOptions): NavEntry[] {
       id: "tools",
       label: "Study tools",
       icon: "Toolbox",
-      items: [{ href: "/homework", label: "Homework", icon: "Backpack" }, SKILLS, { href: "/viva", label: "Interviews", icon: "UsersThree" }],
+      items: [{ href: "/homework", label: "Homework", icon: "Backpack" }, BOARD, SKILLS, { href: "/viva", label: "Interviews", icon: "UsersThree" }],
     },
     { id: "record", label: "My progress", icon: "ChartBar", items: [PLANNER, { href: "/results", label: "Results", icon: "ChartLineUp" }, PROGRESS] },
     PROFILE,
@@ -95,6 +96,7 @@ function undergraduateNav(options: NavOptions): NavEntry[] {
       items: [
         { href: "/study-lab", label: "Study lab", icon: "Flask" },
         { href: "/homework", label: "Assignments", icon: "Backpack" },
+        BOARD,
         SKILLS,
         { href: "/viva", label: "Viva", icon: "UsersThree" },
         ...only(options.drafting, { href: "/drafting", label: "Drafting", icon: "PencilRuler" }),

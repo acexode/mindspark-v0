@@ -4,6 +4,7 @@ import type { StoredMemory } from "@/lib/domain/learning-memory/types";
 import type { ConsentRecord } from "@/lib/domain/privacy/consent";
 import type { LabState } from "@/lib/domain/labs/types";
 import type { ChallengeState } from "@/lib/domain/challenges/types";
+import type { ConstructionState } from "@/lib/domain/board/constructions";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MisconceptionMap } from "@/lib/domain/misconceptions/types";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
@@ -123,6 +124,8 @@ export interface StudentProfile {
   challenges?: ChallengeState;
   /** Arena (plan 6.2): ratings per subject, personal bests per topic, weekly cards and recent matches. Read through `readArena`. */
   arena?: ArenaState;
+  /** Ruler-and-compasses tasks on the board: steps looked at and when each was finished. Absent until the first one. */
+  constructions?: ConstructionState;
 }
 
 /** One import: when it happened, when the file was made, and how many answers it brought. */

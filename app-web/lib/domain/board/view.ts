@@ -46,6 +46,12 @@ export function fit(box: Box | null, size: Size, margin = 48, maxScale = 56): Vi
   return { cx: (box.minX + box.maxX) / 2, cy: (box.minY + box.maxY) / 2, scale };
 }
 
+/** As `fit`, but clear of what covers the foot of the window (the tray). */
+export function fitAbove(box: Box | null, size: Size, foot: number, margin = 48, maxScale = 56): View {
+  const view = fit(box, { w: size.w, h: Math.max(120, size.h - foot) }, margin, maxScale);
+  return { ...view, cy: view.cy - foot / 2 / view.scale };
+}
+
 export function visibleBox(view: View, size: Size): Box {
   const a = toPaper(view, size, { x: 0, y: size.h });
   const b = toPaper(view, size, { x: size.w, y: 0 });

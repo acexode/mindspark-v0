@@ -564,6 +564,45 @@ A real problem worked through in 3 to 8 stages that unlock in order: tiling a ro
 
 ---
 
+## 8h. Constructions (`content/constructions/<subject>/<slug>.json`)
+
+A ruler-and-compasses task on the Board that checks itself. Schema: `lib/content/construction-schema.ts`; checks: `lib/content/construction-validate.ts`; copy `content/constructions/mathematics/perpendicular-bisector.json`. The id is `{subjectId}.construct.{slug}` and the file is named by the slug.
+
+| Field | What it holds |
+|---|---|
+| `title`, `summary`, `order`, `minutes`, `examinedBy` | The card. `order` is teaching order, easiest first. |
+| `subtopicId` | The one subtopic a finished task counts towards. `alsoOn` lists other subtopics whose topic pages should show it. |
+| `brief` | The task, worded as an exam would. Maths in `$…$`. |
+| `start` | The starting drawing. Every object has `"given": true`. |
+| `tools` | What the tray offers: `segment`, `ray`, `line`, `compass`, `circle`, and only where a task really allows them `mid`, `perp`, `parallel`. Points and crossings are always there. |
+| `goal` | What the finished drawing must contain (below). |
+| `steps` | 2 to 10 short steps, each with the ids from `solution` it adds (`adds`), drawn faintly when the student asks. |
+| `solution` | One full, correct drawing: `start` unchanged, then everything the student could add, in order. |
+| `why`, `examTip` | Why it works, told only after it passes; and what an examiner looks for. |
+
+**Objects** are listed in the order they are made; each may only use ones before it. Units are cm, y points up.
+`{ "id": "A", "k": "point", "x": 0, "y": 0, "label": "A" }`, `on` (`of`, `t`: a point on a line or circle), `meet` (`a`, `b`, `n`: 0 or 1, which crossing), `segment` / `ray` / `line` (`a`, `b`), `arc` (`c`, and `r`: `{ "len": 4 }` or `{ "from": "A", "to": "B" }`), `circle` (`c`, `p`), `mid`, `perp` / `parallel` (`p`, `l`).
+For two circles, `n: 0` is the crossing on the left as you go from the first centre to the second. For a line and a circle, `n: 0` is the first one along the line.
+
+**Goal.** A list of things to find among whatever the student drew, in order: `as` (a small-letter name later facts can use), `find` (`line`, `point` or `circle`), `what` (shown in the checklist), and `must`: facts with `rel`, `args` (names from `start` or earlier `as`), a `value` for `angle` and `distance`, and `missing`.
+
+| `rel` | `args` | True when |
+|---|---|---|
+| `passes` | line or circle, point | it goes through the point |
+| `halves` | line, A, B | it goes through the middle of AB |
+| `perpendicular`, `parallel` | line, line | |
+| `angle` + `value` | line, line | they meet at that angle (0 to 90) |
+| `bisects` | line, P, V, Q | it runs along the inside bisector of angle PVQ |
+| `distance` + `value` | A, B | they are that many cm apart |
+| `joins` | line, A, B | the drawn line reaches both |
+| `touches` | circle, line | it just touches |
+| `inside` | circle, A, B, C | its centre is inside the triangle |
+
+Each fact is measured on the drawing and again after every free point has been moved, so only what was constructed passes.
+- **`missing` is what the student reads** when that fact is the one missing. Say what is right so far and what to look at. Never the answer.
+- Put `passes` before `angle` or `bisects`, so the message about the right place comes first.
+- `content:validate` runs the checker on `solution`, checks that only allowed tools are used and that the steps show every line and arc. `lib/content/constructions.test.ts` also checks that the same picture made of loose points does **not** pass.
+
 ## 9. Validate
 
 ```bash
