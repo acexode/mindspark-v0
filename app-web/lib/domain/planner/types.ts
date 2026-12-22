@@ -9,7 +9,7 @@ export type DayMinutes = [number, number, number, number, number, number, number
 export type SlotKind = "learn" | "practise" | "revise" | "review" | "quiz";
 export type MarkStatus = "done" | "skipped";
 
-/** What the student told us. Stored on the profile; the plan itself is always derived, never stored. */
+/** What the student told us. Stored on the profile; the plan is derived, except for the sessions kept for today. */
 export interface PlannerSettings {
   /** The date exams start, `YYYY-MM-DD`. Applies to every subject without its own date. */
   examDate: string;
@@ -32,8 +32,24 @@ export interface PlanMark {
   at: string;
 }
 
+/**
+ * One of today's sessions, kept from the first time the student saw it. Without this, studying a session changes the
+ * mastery the plan is worked out from, and the session is replaced by another before it can be marked done.
+ */
+export interface KeptSession {
+  subjectId: string;
+  /** The subject's own id for a whole-subject quiz. */
+  subtopicId: string;
+  kind: SlotKind;
+  reason: string;
+  /** Answers on this subtopic when the session was planned, to tell whether it has been worked on since. */
+  answersThen: number;
+}
+
 export interface PlannerState {
   settings: PlannerSettings;
+  /** Today's sessions as first shown. Ignored on any other day; dropped when the settings change. */
+  today?: { date: string; sessions: KeptSession[] };
   /** Keyed by `YYYY-MM-DD`. Trimmed to recent weeks. */
   marks: Record<string, PlanMark[]>;
 }

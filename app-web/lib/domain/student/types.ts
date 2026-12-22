@@ -91,7 +91,7 @@ export interface StudentProfile {
   utme?: UtmeState;
   /** Questions answered wrong anywhere, re-asked until right twice on separate days. Absent until the first miss. */
   mistakes?: MistakeNotebook;
-  /** Study planner settings and marked sessions. Absent until the student sets it up; the plan itself is derived. */
+  /** Study planner settings and marked sessions, and today's sessions as first shown. Absent until the student sets it up; the rest of the plan is derived. */
   planner?: PlannerState;
   /** SS2/SS3 with an account only. Created the first time the student practises for WAEC/NECO. */
   ssce?: SsceState;

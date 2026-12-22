@@ -304,6 +304,10 @@ Small links between features, so the student meets the right one at the right mo
 
 What the sidebar and phone menu list is `navFor(level, options)` in `lib/domain/student/navigation.ts`: a few pages on their own and the rest in groups (Exams, Practise, Study tools, My progress), one open at a time. Add a page to a group; the test caps the rail at nine rows.
 
+### Study planner
+
+`/planner` and Home's "Today's plan". `buildWeekPlan` (`lib/domain/planner/schedule.ts`) works the week out from mastery on every read, **except today**: the first page to show a day saves its sessions (`planner.today`, `keptSessions`), so studying one never swaps it for another before it is marked done. Pages call `showWeekPlan()` (which saves), not `weekPlanFor()`. Changing the settings plans today afresh; days after today keep adapting.
+
 ### Results, GPA and grade targets
 
 `/gpa` (undergraduates) and `/results` (secondary), plan section 5.1. Each page redirects the other level to its own.

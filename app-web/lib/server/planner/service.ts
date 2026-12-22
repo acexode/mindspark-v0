@@ -4,11 +4,12 @@ import { buildCandidates } from "@/lib/content/navigation";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
 import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
-import { buildWeekPlan } from "@/lib/domain/planner/schedule";
+import { buildWeekPlan, keptSessions } from "@/lib/domain/planner/schedule";
 import { academicPlannerPriorities } from "@/lib/server/academics/service";
-import type { PlannerSubject, WeekPlan } from "@/lib/domain/planner/types";
+import type { PlannerState, PlannerSubject, WeekPlan } from "@/lib/domain/planner/types";
 import { getRecord } from "@/lib/domain/mastery/mastery";
 import { isStuck, rootCauses } from "@/lib/domain/knowledge-graph/root-causes";
+import { updateProfile } from "@/lib/server/profile/store";
 import { graphFor, rootCauseInputFor } from "@/lib/server/knowledge-graph/service";
 
 /**
@@ -59,6 +60,27 @@ export function weekPlanFor(profile: StudentProfile, today = plannerToday(), wee
     subjects: plannerSubjects(profile),
     mastery: profile.mastery,
     marks: profile.planner.marks,
+    kept: keptOn(profile.planner, today),
     weekOf,
   });
+}
+
+const keptOn = (planner: PlannerState, today: string) => (planner.today?.date === today ? planner.today.sessions : []);
+
+/**
+ * This week's plan for a page to show. The first time a day is shown its sessions are kept on the profile, so what
+ * the student learns today changes the days after it and never the list they are working through.
+ */
+export async function showWeekPlan(profile: StudentProfile, today = plannerToday()): Promise<{ profile: StudentProfile; plan: WeekPlan | null }> {
+  const plan = weekPlanFor(profile, today);
+  if (!plan || !profile.planner) return { profile, plan };
+  const seen = profile.planner;
+  const sessions = keptSessions(plan, profile.mastery, keptOn(seen, today));
+  if (!sessions) return { profile, plan };
+  const saved = await updateProfile((current) => {
+    // Another tab got here first, or the settings changed: theirs stands.
+    if (!current.planner || current.planner.settings.updatedAt !== seen.settings.updatedAt || JSON.stringify(current.planner.today) !== JSON.stringify(seen.today)) return current;
+    return { ...current, planner: { ...current.planner, today: { date: today, sessions } } };
+  });
+  return { profile: saved, plan: weekPlanFor(saved, today) };
 }

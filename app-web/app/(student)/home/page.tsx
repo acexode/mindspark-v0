@@ -12,7 +12,7 @@ import { TodayAside } from "@/features/home/components/today-aside";
 import { MistakesDueStrip } from "@/features/mistakes/components/mistakes-due-strip";
 import { dueMistakeCount } from "@/lib/server/mistakes/view";
 import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
-import { weekPlanFor } from "@/lib/server/planner/service";
+import { showWeekPlan } from "@/lib/server/planner/service";
 import { WelcomeBackSlot } from "@/features/learning-memory/components/welcome-back-card";
 import { welcomeCardFor } from "@/lib/server/learning-memory/welcome";
 import { PatternStrip } from "@/features/mistakes/components/patterns/pattern-agenda";
@@ -140,7 +140,7 @@ export default async function HomePage() {
           </div>
           <TodayAside subjects={subjects} casual lead={
               <>
-                <TodayPlanCard plan={weekPlanFor(profile)} />
+                <TodayPlanCard plan={(await showWeekPlan(profile)).plan} />
                 <HomeworkPrompt level="secondary" />
               </>
             }

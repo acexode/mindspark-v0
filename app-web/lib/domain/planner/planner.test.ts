@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { MasteryMap, MasteryRecord } from "@/lib/domain/mastery/mastery";
 import type { RecommendationCandidate } from "@/lib/domain/recommendations/recommend";
-import { buildWeekPlan, type PlanInput } from "./schedule";
+import { buildWeekPlan, keptSessions, type PlanInput } from "./schedule";
 import { phaseFor, subjectQueue, subjectWeight } from "./priorities";
 import { applyMark, normaliseSettings } from "./settings";
-import type { PlannerSettings, PlannerSubject } from "./types";
+import type { PlannerSettings, PlannerSubject, WeekPlan } from "./types";
 
 // 2026-12-16 is a Wednesday.
 const TODAY = "2026-12-16";
@@ -101,6 +101,66 @@ describe("buildWeekPlan", () => {
     const before = plan({ subjects: [maths] }).days[2].slots[0];
     const after = plan({ subjects: [maths], mastery: { [before.subtopicId]: record(before.subtopicId, 90) } }).days[2].slots[0];
     expect(after.subtopicId).not.toBe(before.subtopicId);
+  });
+
+  describe("once today's sessions are kept", () => {
+    const keep = (week: WeekPlan, mastery: MasteryMap = {}) => keptSessions(week, mastery, [])!;
+
+    it("leaves today as it was after a session is studied, and says it was worked on", () => {
+      const first = plan();
+      const kept = keep(first);
+      const [studied, other] = first.days[2].slots;
+      const mastery = { [studied.subtopicId]: record(studied.subtopicId, 40) };
+      expect(plan({ mastery }).days[2].slots[0].subtopicId).not.toBe(studied.subtopicId); // what used to happen
+      const today = plan({ mastery, kept }).days[2].slots;
+      expect(today.map((s) => s.key)).toEqual([studied.key, other.key]);
+      expect(today[0]).toMatchObject({ status: null, href: studied.href });
+      expect(today[0].reason).toContain("Mark it done");
+      expect(today[1].reason).toBe(other.reason);
+    });
+
+    it("keeps the order when one is marked done, and brings it back when that is undone", () => {
+      const first = plan();
+      const kept = keep(first);
+      const second = first.days[2].slots[1];
+      const marks = { [TODAY]: [{ key: second.key, status: "done" as const, subjectId: second.subjectId, subtopicId: second.subtopicId, kind: second.kind, title: second.title, at: "" }] };
+      const keys = first.days[2].slots.map((s) => s.key);
+      const marked = plan({ kept, marks }).days[2].slots;
+      expect(marked.map((s) => s.key)).toEqual(keys);
+      expect(marked[1].status).toBe("done");
+      expect(plan({ kept }).days[2].slots.map((s) => s.key)).toEqual(keys);
+    });
+
+    it("still adapts the days after today, without repeating today's new topics there", () => {
+      const maths = subject("maths", 20);
+      const first = plan({ subjects: [maths] });
+      const kept = keep(first);
+      const weak = maths.candidates[8].subtopicId;
+      const week = plan({ subjects: [maths], kept, mastery: { [weak]: record(weak, 10) } });
+      const later = week.days.slice(3).flatMap((d) => d.slots);
+      expect(later.some((s) => s.subtopicId === weak && s.kind === "revise")).toBe(true);
+      expect(later.some((s) => kept.some((k) => k.subtopicId === s.subtopicId))).toBe(false);
+      expect(week.totals.planned).toBe(first.totals.planned);
+    });
+
+    it("replaces a kept session only when its subject is dropped", () => {
+      const first = plan();
+      const today = plan({ subjects: [subject("maths")], kept: keep(first) }).days[2].slots;
+      expect(today).toHaveLength(2);
+      expect(today.every((s) => s.subjectId === "sec.maths")).toBe(true);
+    });
+
+    it("has nothing to save when what is kept already matches", () => {
+      const first = plan();
+      const kept = keep(first);
+      expect(keptSessions(plan({ kept }), {}, kept)).toBeNull();
+    });
+
+    it("still fills the week when today used up the only open subtopics", () => {
+      const subjects = [subject("maths", 2)];
+      const first = plan({ subjects });
+      expect(plan({ subjects, kept: keep(first) }).totals.planned).toBe(first.totals.planned);
+    });
   });
 
   it("keeps marked slots and does not offer the same subtopic twice that day", () => {

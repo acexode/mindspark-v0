@@ -87,7 +87,7 @@ export function subjectQueue(input: {
   today: string;
   daysToExam: number | null;
   count: number;
-  /** Subtopics already planned or marked today, so they are not offered twice. */
+  /** Subtopics already planned or marked today: offered again only when nothing else is open. */
   exclude?: ReadonlySet<string>;
 }): QueueItem[] {
   const { subject, mastery, today, daysToExam, count } = input;
@@ -160,7 +160,7 @@ export function subjectQueue(input: {
   // Little left that is new or weak (a sequential learner has only a few subtopics open): go round
   // the open subtopics again, weakest first. Practising something twice in a week is still worth it.
   if (items.length < count) {
-    const fallback = usable.filter((c) => c.questionCount > 0).sort((a, b) => record(a).score - record(b).score);
+    const fallback = subject.candidates.filter((c) => c.questionCount > 0).sort((a, b) => record(a).score - record(b).score);
     for (let i = 0; items.length < count && fallback.length > 0; i++) {
       const candidate = fallback[i % fallback.length];
       items.push({
