@@ -232,6 +232,17 @@ Plan 3.2, Mathematics first; it works from whatever `misconceptions.json` a subj
 - The tutor system prompt gets `memoryPrompt()`: at most 120 words, built by code, never by a model. Each tutor turn writes one `tutor` evidence event (subtopic and strategy only, no text), which is how "what helped" is found.
 - Home (and the university dashboard) shows a welcome-back card after 3+ days away, with one published bank question from last time's subtopic. Forget everything sets a cut-off time; marks, mastery and the evidence log are untouched.
 
+### Joined-up follow-ups (round 8)
+
+Small links between features, so the student meets the right one at the right moment. Plan §12.
+- **Why am I stuck?** is offered after whole-subject practice, a quiz and a notebook review (`StuckOffers` → `stuckAfterSession` → `stuckOffers()` in `lib/server/knowledge-graph/service.ts`: at most two, only when `isStuck` and a cause exists), and under a tutor reply when the student says they are stuck.
+- **Tutor aside links** (`lib/domain/tutor/aside-links.ts`, `features/tutor/server/aside-links.ts`): the stuck link and, in explain mode, a worked example (the misconception's fix-it walkthrough first). Chosen by code, sent in the `x-tutor-links` header; the reply text is never changed. Not repeated within a conversation.
+- **Home shows one card about something to fix**: `homeFocus()` in `lib/domain/recommendations/home-focus.ts` (follow-up, finish-check or check, then the root cause, then fix); the other is one line under it.
+- **The subject map** takes the full width; the details panel lies over it only when a node is chosen (above 1024px) and the map never opens below 85% (`MIN_FIT_K`).
+- **Drills and trends**: a finished timed drill is recorded on `utme.drills` / `ssce.drills` and marks that day's suggestion done (`drillDoneOn`); the UTME and WAEC/NECO hubs show the coach's trend from the third comparable coached paper (`hubTrend`, `features/exam-coach/components/hub-trend.tsx`).
+- **Maths workspace**: drafts in the session store under "workspace-drafts" (`lib/server/maths-workspace/drafts.ts`; not exported), a slim keyboard (`keyboard-layout.ts`), and the slips `fraction-cancel` and `log-of-sum`.
+- "Try this experiment" uses `experimentFor()` (WAEC, NECO and JAMB questions); worked examples carry a "Walked through" mark from `end` events. Styles for these pieces are in `src/followups.css`.
+
 ### Results, GPA and grade targets
 
 `/gpa` (undergraduates) and `/results` (secondary), plan section 5.1. Each page redirects the other level to its own.
