@@ -104,6 +104,13 @@ describe("Sky Cities, a room", () => {
     expect(act(answered, "p0", { do: "choose", value: "mend" }, now + 4_100).error).toBeTruthy();
   });
 
+  it("moves the score for people who never choose a post", () => {
+    const { room, now } = started(lobby("sky-cities", 2));
+    let r = must(room, "p0", { do: "answer", n: 0, optionId: "a" }, now + 4_000);
+    r = advance(must(r, "p1", { do: "answer", n: 0, optionId: "b" }, now + 4_100), now + 5_000);
+    expect(game(r).shine[0]).toBeGreaterThan(game(r).shine[1]!);
+  });
+
   it("shows a plan to the crew at once and to rivals never; they learn what was done, not what is next", () => {
     const begun = started(lobby("sky-cities", 4));
     const { room, now } = round(begun.room, begun.now, { p0: ["beam:1", true], p2: ["mend", true], p1: ["mend", true], p3: ["mend", true] });

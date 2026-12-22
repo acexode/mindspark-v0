@@ -1,6 +1,6 @@
 "use client";
 
-import { CITIES, isEclipse, targetOf, worth } from "@/lib/domain/arena-live/worlds/sky-cities";
+import { CITIES, isEclipse, targetOf, UNPOSTED, worth } from "@/lib/domain/arena-live/worlds/sky-cities";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
 import type { ChoiceProps } from "../ui";
 import { CityMark, CraftMark, PostMark } from "./marks";
@@ -13,7 +13,7 @@ const keyOf = (post: string) => Object.keys(KEYS).find((k) => KEYS[k] === post)!
 
 /** Who in the crew has taken this post, as craft docked along its edge. */
 function Docked({ view, post }: { view: LiveView; post: string }) {
-  const crew = view.players.filter((p) => p.team === view.myTeam && !p.away && (p.choice ?? "shield") === post);
+  const crew = view.players.filter((p) => p.team === view.myTeam && !p.away && (p.choice ?? UNPOSTED) === post);
   if (crew.length === 0) return null;
   const mine = crew.some((p) => p.id === view.me);
   const others = crew.filter((p) => p.id !== view.me);
@@ -39,7 +39,7 @@ export function Posts({ view, choose, open }: ChoiceProps) {
   const size = view.players.filter((p) => p.team === view.myTeam && !p.away).length;
   const each = worth(size, coming);
   const [beam, shield, mend] = [each.beam, each.shield, each.mend].map((n) => Math.max(1, Math.round(n)));
-  const post = view.myChoice ?? "shield";
+  const post = view.myChoice ?? UNPOSTED;
   const locked = !open && view.reveal !== undefined;
   const rivals = CITIES.map((_, team) => team).filter((t) => t < view.teamCount && t !== view.myTeam);
   const say = {

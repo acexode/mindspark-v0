@@ -27,6 +27,9 @@ const HALF = 0.5;
 /** A dark city comes back with at least this much, whatever post the right answer was at. */
 export const RELIT = 12;
 
+/** Where someone works until they choose: the workshop, so a right answer always moves their city. All on shields, nothing would happen. */
+export const UNPOSTED = "mend";
+
 export type Post = "shield" | "mend" | `beam:${number}`;
 
 export interface Beam {
@@ -127,7 +130,7 @@ export function targetOf(post: string | undefined): number | null {
 }
 
 function postOf(p: LivePlayer): Post {
-  return (p.choice as Post | undefined) ?? "shield";
+  return (p.choice as Post | undefined) ?? UNPOSTED;
 }
 
 /** A computer reads the sky the way a person might: watch the leader, answer a beam, leave a good shield alone, cover up when in front or just hit. */

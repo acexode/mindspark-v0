@@ -54,10 +54,11 @@ export const skyCitiesUi: WorldUi = {
   ending: (view, won) => {
     const winners = view.winners ?? [];
     const names = winners.map((t) => CITIES[t]!);
+    const level = names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(" and ");
     const best = view.scores[winners[0] ?? 0]?.score ?? 0;
-    if (won && winners.length > 1) return { shout: "You will share the new sun", line: `${names.join(" and ")} finished level on ${best}. There is light enough for both, just.` };
+    if (won && winners.length > 1) return { shout: "You will share the new sun", line: `${level} finished level on ${best}. There is just light enough to go round.` };
     if (won) return { shout: "The new sun is yours", line: `The old one went out with ${names[0]} shining brightest, on ${best}. It will be morning here for a very long time.` };
-    if (winners.length > 1) return { shout: `${names.join(" and ")} share the new sun`, line: "They finished level, and brighter than anyone. Your windows are still lit. Ask for another night." };
+    if (winners.length > 1) return { shout: `${level} share the new sun`, line: "They finished level, and brighter than anyone. Your windows are still lit. Ask for another night." };
     return { shout: `The new sun goes to ${names[0]}`, line: `They were shining brightest when the old one went out, on ${best}. Your city is still up here, and there will be another night.` };
   },
   sound: (e, view) => {

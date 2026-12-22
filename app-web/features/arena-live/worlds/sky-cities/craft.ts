@@ -1,5 +1,5 @@
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
-import { targetOf, type Report } from "@/lib/domain/arena-live/worlds/sky-cities";
+import { targetOf, UNPOSTED, type Report } from "@/lib/domain/arena-live/worlds/sky-cities";
 import { ease, fade, glow, mix, noise2 } from "../../stage/paint";
 import type { Ctx, Palette } from "../../stage/types";
 import { BUBBLE, type Point } from "./light";
@@ -31,7 +31,7 @@ export interface Berth {
 export function muster(view: LiveView, played: Report | null, were: Craft[]): Craft[] {
   const done = new Map(played?.posts.map((p) => [p.id, p.post]));
   const was = new Map(were.map((c) => [c.id, c]));
-  const plan = (p: LiveView["players"][number]) => (p.team === view.myTeam ? (p.choice ?? "shield") : undefined);
+  const plan = (p: LiveView["players"][number]) => (p.team === view.myTeam ? (p.choice ?? UNPOSTED) : undefined);
   const people = view.players.filter((p) => !p.away).map((p) => ({ ...p, post: view.game === null ? undefined : (done.get(p.id) ?? plan(p)) }));
   return people.map((p) => {
     const same = people.filter((q) => q.team === p.team && q.post === p.post);

@@ -48,7 +48,7 @@ Villages plant back a walking desert on a map of hexagons, seen from above. Terr
 ### Sky Cities (`sky-cities`, rounds, 8 questions)
 Cities in orbit fight over a dying sun. Read the others, and choose together.
 - Each city has **shine** 100 to start (its score; it can go above 100, and never below 0) and a shield for this round.
-- A player's post, chosen while the answer is up and changeable until they answer: `beam:<team>` (at one rival), `shield`, `mend`. Default `shield`. A right answer powers that post with one share (of about 30 per whole crew; `evenHand`/crew share keeps sizes level).
+- A player's post, chosen while the answer is up and changeable until they answer: `beam:<team>` (at one rival), `shield`, `mend`. Default `mend`, so right answers count even for someone who never chooses. A right answer powers that post with one share (of about 30 per whole crew; `evenHand`/crew share keeps sizes level).
 - Settling: shields first, then beams take shine from their target beyond its shield, and give half of what they take to the city that sent them; mending adds shine directly at about two thirds of a beam's strength. All at once, from the state at the start of the round.
 - **Settled in building:** a whole crew all right is worth 40 beam, 40 shield or 28 workshop. A shield keeps half of what it stops, and holds 40% on a wrong answer; without that a shield could never gain and all-beam could not lose. Beam beats workshop, shield beats beam, workshop beats shield (tested for crews of 1, 4 and 10). A dark city relights to at least 12.
 - Two **eclipse** rounds (3 and 6) are worth double; the sun is seen going dark.

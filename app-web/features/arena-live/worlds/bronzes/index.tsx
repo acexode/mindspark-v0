@@ -22,7 +22,7 @@ function ending(view: LiveView, won: boolean): { shout: string; line: string } {
   const best = view.winners?.[0] ?? 0;
   const [most, mine] = [view.scores[best]?.score ?? 0, view.scores[view.myTeam]?.score ?? 0];
   if (most === 0) return { shout: "She kept them all", line: "Nothing came home tonight. The boats are still here, and so is she." };
-  if (won && (view.winners?.length ?? 0) > 1) return { shout: "Home, side by side", line: `Two boats, the same weight of bronze: ${most} each. The palace has room for both.` };
+  if (won && (view.winners?.length ?? 0) > 1) return { shout: "Home, side by side", line: `The same weight of bronze in each boat: ${most}. The palace has room for all of it.` };
   if (won) return { shout: "You brought them home", line: `${most} worth of bronzes, more than any other boat. There will be drums at the palace tonight.` };
   return { shout: `${teams[best]} brought the most home`, line: mine ? `Theirs is worth ${most} and yours ${mine}. Every piece you sent up is safe for good.` : `Theirs is worth ${most}. She has yours, and she is not going anywhere.` };
 }
