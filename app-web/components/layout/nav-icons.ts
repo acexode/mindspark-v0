@@ -53,7 +53,3 @@ export const NAV_ICONS: Record<string, Icon> = {
 export function navIcon(name: string): Icon {
   return NAV_ICONS[name] ?? CalendarBlank;
 }
-
-export function isActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}

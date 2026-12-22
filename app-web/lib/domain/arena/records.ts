@@ -1,10 +1,13 @@
 import { botTally, duelOutcome, leaveCounts, playerTally } from "./match";
+import { lightTally } from "./light";
 import { applyDuel } from "./rating";
+import { cityGain } from "./grid";
 import { weeklyKey } from "./week";
 import { RECENT_KEPT, WEEKLY_KEPT, type ArenaMatch, type ArenaRecent, type ArenaState, type MatchResult, type PersonalBest } from "./types";
 
 /**
- * What a finished match means, and what it changes on the profile: a duel moves the subject rating, a run on a topic
+ * What a finished match means, and what it changes on the profile: a duel moves the subject rating and lights the
+ * topic's city, two players on one laptop change nothing, a run on a topic
  * may set a personal best, and the first finished weekly attempt goes on the card. Pure: `finishMatch` takes the
  * match with every turn closed and the arena state, and returns both changed. Called once per match (the server
  * checks `submittedAt` first).
@@ -33,12 +36,27 @@ export function finishMatch(match: ArenaMatch, arena: ArenaState, at: string, le
     result.abandoned = true;
   } else if (match.mode === "duel" && match.bot) {
     const opponent = botTally(match, total);
-    const outcome = duelOutcome(player, opponent);
+    const light = lightTally(match);
+    const outcome = duelOutcome({ score: light.you, ms: player.ms }, { score: light.them, ms: opponent.ms });
     const before = arena.ratings[match.subjectId]?.rating ?? match.subjectStart ?? match.playerRating ?? 1000;
     const rating = applyDuel(arena.ratings[match.subjectId], before, match.playerRating ?? before, match.bot.rating, outcome, at);
-    Object.assign(result, { opponentScore: opponent.score, opponentMs: opponent.ms, outcome, ratingBefore: before, ratingAfter: rating.rating });
+    Object.assign(result, { opponentScore: opponent.score, opponentMs: opponent.ms, light: light.you, opponentLight: light.them, outcome, ratingBefore: before, ratingAfter: rating.rating });
     Object.assign(recent, { opponentScore: opponent.score, outcome, ratingChange: rating.rating - before });
     next = { ...next, ratings: { ...next.ratings, [match.subjectId]: rating } };
+  }
+
+  if (!abandoned && match.mode === "versus") {
+    const light = lightTally(match);
+    const outcome = light.you === light.them ? "draw" : light.you > light.them ? "win" : "loss";
+    Object.assign(result, { opponentScore: match.turns.filter((t) => t.versus?.bRight).length, light: light.you, opponentLight: light.them, outcome });
+  }
+
+  if (!abandoned && match.topicId && (match.mode === "duel" || match.mode === "best")) {
+    const before = arena.grid[match.topicId];
+    const won = match.mode === "duel" && result.outcome === "win";
+    const light = Math.min(100, (before?.light ?? 0) + cityGain(match.mode, player.score, won));
+    Object.assign(result, { cityBefore: before?.light ?? 0, cityAfter: light });
+    next = { ...next, grid: { ...next.grid, [match.topicId]: { light, wins: (before?.wins ?? 0) + (won ? 1 : 0), at } } };
   }
 
   // Only personal-best runs compete for the best: a duel is a different length and a different kind of pressure.
@@ -63,7 +81,8 @@ export function finishMatch(match: ArenaMatch, arena: ArenaState, at: string, le
     next = { ...next, weekly: trimWeekly({ ...next.weekly, [key]: weekly }) };
   }
 
-  if (!abandoned) next = { ...next, recent: [recent, ...next.recent.filter((r) => r.matchId !== match.id)].slice(0, RECENT_KEPT) };
+  // Two players on one laptop: a game between friends, not this student's record.
+  if (!abandoned && match.mode !== "versus") next = { ...next, recent: [recent, ...next.recent.filter((r) => r.matchId !== match.id)].slice(0, RECENT_KEPT) };
   return { match: { ...match, submittedAt: at, result }, arena: next };
 }
 

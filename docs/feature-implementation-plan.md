@@ -1089,6 +1089,10 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Arena matches are not in the export file.** They are short-lived sessions (the newest 20 kept); ratings, bests and weekly cards travel in the profile (format version 4). Add them only if a review of past matches on a new laptop is wanted.
 - [ ] **Bot calibration from real data.** The question ratings (700/900/1100 by difficulty) and the bot's base times are judgement calls; once students have played, fit them to observed accuracy and answer times per difficulty.
 - [ ] **A link to the Arena from Home and the end of practice.** Today it is reached from the sidebar only.
+- [x] **The Arena rebuilt** after the user's review ("I was expecting something that will blow my mind"): the night map of Nigeria, battles with Blackout over a drawn city, light, storm rounds and gear, and two players on one laptop. See CLAUDE.md, "Arena".
+- [ ] **Have someone who knows each city look at its scene** (20 landmarks drawn in code). Benin's palace, Kano's gate and the two mosques are simplified shapes, not portraits.
+- [ ] **Try the Arena on a real low-end laptop.** The scenes are plain 2D canvas at 40 frames a second and at most 1.5x pixels; if a school machine struggles, add a "simple scenes" setting (the still mode already exists).
+- [ ] **64 multiple choice questions show powers as plain text** ("x^2 + x - 6" outside maths markup) in stems or options. Seen in the Arena, but they show everywhere. Wrap them in maths markup, checked by eye.
 
 ### From round 8: viva (`round8/viva`)
 
@@ -1116,4 +1120,4 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Teach Me Back key points for Biology, Economics, English and Government need a read.** About 25 thin lessons (JSS English, `economic-planning`, `citizenship`, `tools-of-analysis`) have literal points, and some `accept` phrases are too loose for the quick check (a lone "thin" covers the leaf-structure point in photosynthesis). A teacher should read them and tighten the phrases, as the guide (§8d) asks.
 - [ ] **New Chemistry and Physics probe questions need a teacher's review.** 85 Chemistry and 202 Physics questions are `verified: false`. Two Physics mappings are judgement calls (a charged-rod option mapped to `like-poles-attract`; the 19° refraction option). Hess's law and Kc are tested but not taught in the remedy lessons.
 - [ ] **The pendulum bob-mass experiment lists a lighter bob the bench never uses** (the comparison is in the conclusion questions only). Reword the apparatus line, or add the mass setting (see lab-experiments above).
-- [ ] **The sidebar has grown** to 14 entries for secondary (17 for SS2/SS3 with UTME and WAEC/NECO) and 15 for university (Challenges, Arena, Homework, Interviews/Viva this round). Consider grouping the practice tools (Practice, Quiz, Challenges, Arena) or a "More" section before adding more.
+- [x] **The sidebar has grown** to 17 entries for SS2/SS3. Grouped after the user's review: nine rows at most (Exams, Practise, Study tools and My progress open in place).

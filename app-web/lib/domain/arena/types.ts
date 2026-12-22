@@ -1,14 +1,29 @@
 /**
- * MindSpark Arena, offline part (plan 6.2): duels against a computer opponent, personal-best runs and the weekly
- * tournament. These are the shapes kept on the profile (`StudentProfile.arena`) and in a match session. Ratings and
+ * MindSpark Arena, offline part (plan 6.2): battles against Blackout (the computer opponent) for a city's lights,
+ * two players on one laptop, personal-best runs and the weekly tournament. These are the shapes kept on the profile (`StudentProfile.arena`) and in a match session. Ratings and
  * results are written only by the server.
  */
 
-export type ArenaMode = "duel" | "best" | "weekly";
+/** "versus" is two players sharing one laptop: played for fun, so it is never rated and never counts as practice. */
+export type ArenaMode = "duel" | "versus" | "best" | "weekly";
 export type DuelOutcome = "win" | "draw" | "loss";
 
+/**
+ * Gear is earned by two right answers in a row and used on the next question. The Inverter keeps the city lit if
+ * Blackout is right; the Generator doubles the light of a right answer.
+ */
+export type Gear = "inverter" | "generator";
+export const GEARS: readonly Gear[] = ["inverter", "generator"];
+
+/** How much of a topic's city is lit on the student's map, 0 to 100. It only ever goes up. */
+export interface CityLight {
+  light: number;
+  wins: number;
+  at: string;
+}
+
 /** What the student asks for: a duel or a run on a topic, or this week's set in a subject. */
-export type StartRequest = { mode: "duel" | "best"; subjectId: string; topicId: string } | { mode: "weekly"; subjectId: string };
+export type StartRequest = { mode: "duel" | "versus" | "best"; subjectId: string; topicId: string } | { mode: "weekly"; subjectId: string };
 
 /** One subject's Elo-style rating. Private: shown only to the student unless they choose to print it. */
 export interface SubjectRating {
@@ -69,15 +84,17 @@ export interface ArenaState {
   weekly: Record<string, WeeklyEntry>;
   /** Newest first, at most RECENT_KEPT. */
   recent: ArenaRecent[];
+  /** The student's map: light won back per topic id. */
+  grid: Record<string, CityLight>;
 }
 
 /** The computer opponent's name. Always the same, and plainly a computer: the Arena has no free-text names. */
-export const BOT_NAME = "Spark";
+export const BOT_NAME = "Blackout";
 
 export const RECENT_KEPT = 30;
 export const WEEKLY_KEPT = 60;
 
-export const EMPTY_ARENA: ArenaState = { ratings: {}, bests: {}, weekly: {}, recent: [] };
+export const EMPTY_ARENA: ArenaState = { ratings: {}, bests: {}, weekly: {}, recent: [], grid: {} };
 
 /** Reads a stored (possibly older or partial) arena block safely. */
 export function readArena(value: unknown): ArenaState {
@@ -89,6 +106,7 @@ export function readArena(value: unknown): ArenaState {
     bests: obj<PersonalBest>(v.bests),
     weekly: obj<WeeklyEntry>(v.weekly),
     recent: Array.isArray(v.recent) ? v.recent : [],
+    grid: obj<CityLight>(v.grid),
   };
 }
 
@@ -108,6 +126,12 @@ export interface ArenaTurn {
   /** Reading grace and answer time for this question, fixed when the match is made. */
   graceMs: number;
   limitMs: number;
+  /** Blocks of light a right answer is worth: 2 in a storm round. Missing means 1. */
+  worth?: number;
+  /** Gear used on this question, fixed when it is first shown (duel only). */
+  gear?: Gear;
+  /** Versus only: what each player locked in, and who was quicker. */
+  versus?: { a?: string; b?: string; aRight: boolean; bRight: boolean; first?: "a" | "b" };
   /** Server time the question was first shown. */
   shownAt?: string;
   /** Server time the answer arrived (or the turn was closed as out of time). */
@@ -127,6 +151,12 @@ export interface MatchResult {
   ms: number;
   opponentScore?: number;
   opponentMs?: number;
+  /** Blocks of light each side won (duel and versus). These decide the match; `score` stays the number right. */
+  light?: number;
+  opponentLight?: number;
+  /** The topic's city on the student's map before and after this match. */
+  cityBefore?: number;
+  cityAfter?: number;
   outcome?: DuelOutcome;
   ratingBefore?: number;
   ratingAfter?: number;

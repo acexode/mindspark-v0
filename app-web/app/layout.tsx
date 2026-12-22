@@ -41,6 +41,8 @@ import "@/src/challenges.css";
 import "@/src/challenges-stages.css";
 import "@/src/challenges-finish.css";
 import "@/src/arena.css";
+import "@/src/arena-night.css";
+import "@/src/arena-battle.css";
 import "@/src/viva.css";
 import "@/src/viva-room.css";
 import "@/src/viva-report.css";

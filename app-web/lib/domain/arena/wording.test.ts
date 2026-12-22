@@ -10,9 +10,17 @@ describe("result wording", () => {
     });
     expect(resultWords("duel", { score: 5, total: 8, ms: 90_000, opponentScore: 5, outcome: "loss", ratingBefore: 1000, ratingAfter: 990 }, "Spark")).toMatchObject({
       title: "Spark won on time, 5 each",
-      line: "Level on answers; Spark was quicker. Rating 1000 to 990 (−10).",
+      line: "Level on light; Spark was quicker. Rating 1000 to 990 (−10).",
     });
     expect(resultWords("duel", { score: 4, total: 8, ms: 1, opponentScore: 4, outcome: "draw" }, "Spark").title).toBe("A draw, 4 each");
+  });
+
+  it("reads the light, not the number right, when a battle has it", () => {
+    expect(resultWords("duel", { score: 5, total: 8, ms: 1, opponentScore: 6, light: 9, opponentLight: 7, outcome: "win" }, "Blackout").title).toBe("You won, 9 to 7");
+    expect(resultWords("versus", { score: 4, total: 8, ms: 1, opponentScore: 5, light: 6, opponentLight: 9, outcome: "loss" }, "Blackout")).toMatchObject({
+      title: "Player 2 lit the city, 9 to 6",
+      line: "Player 1 got 4 of 8 right, player 2 got 5.",
+    });
   });
 
   it("says what a personal-best run changed", () => {

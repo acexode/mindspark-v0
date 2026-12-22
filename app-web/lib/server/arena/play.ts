@@ -4,8 +4,10 @@ import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconc
 import type { InlineMedia } from "@/lib/content/schema";
 import { gradeAnswer } from "@/lib/domain/assessment/grading";
 import { answerTurn, botTally, closeExpired, closeRemaining, currentIndex, leaveCounts, openTurn, playerTally, type Tally } from "@/lib/domain/arena/match";
+import { allowedGear, charges, lightTally, turnLight } from "@/lib/domain/arena/light";
 import { finishMatch } from "@/lib/domain/arena/records";
-import { readArena, type ArenaMatch, type MatchResult } from "@/lib/domain/arena/types";
+import { answerVersus, type VersusPicks } from "@/lib/domain/arena/versus";
+import { readArena, type ArenaMatch, type Gear, type MatchResult } from "@/lib/domain/arena/types";
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { localDate } from "@/lib/domain/student/activity";
 import { logEvidence } from "@/lib/server/evidence/store";
@@ -28,6 +30,12 @@ export interface PublicTurn {
   options: Array<{ id: string; text: string }>;
 }
 
+/** Where the battle stands: light won by each side, and the gear in hand. */
+export interface BattleState {
+  light: { you: number; them: number };
+  gear: { ready: number; run: number };
+}
+
 export type TurnView =
   | {
       done: false;
@@ -40,6 +48,10 @@ export type TurnView =
       elapsedMs: number;
       /** Duel: when the opponent answers this question, counted from the end of the grace. */
       opponentMs?: number;
+      /** Blocks of light this question is worth, and any gear in use on it. */
+      worth: number;
+      gearUsed?: Gear;
+      state: BattleState;
       you: Tally;
       opponent?: Tally;
     }
@@ -58,9 +70,19 @@ export interface AnswerView {
   opponent?: { correct: boolean; ms: number };
   you: Tally;
   opponentTally?: Tally;
+  /** Light won on this question, and the battle after it. */
+  won: { you: number; them: number };
+  state: BattleState;
+  /** What the next question is worth, so a storm round can be seen coming. */
+  nextWorth?: number;
+  versus?: { a?: string; b?: string; aRight: boolean; bRight: boolean; first?: "a" | "b" };
 }
 
 export type ArenaError = { error: string };
+
+export function battleState(match: ArenaMatch): BattleState {
+  return { light: lightTally(match), gear: match.mode === "duel" ? charges(match.turns) : { ready: 0, run: 0 } };
+}
 
 function publicTurn(match: ArenaMatch, index: number): PublicTurn | null {
   const turn = match.turns[index]!;
@@ -70,11 +92,11 @@ function publicTurn(match: ArenaMatch, index: number): PublicTurn | null {
   return { id: q.id, stem: q.stem, media: q.media, options: turn.order.map((id) => ({ id, text: text.get(id) ?? "" })) };
 }
 
-export async function openArenaTurn(profileId: string, matchId: string, now = Date.now()): Promise<TurnView | ArenaError> {
+export async function openArenaTurn(profileId: string, matchId: string, now = Date.now(), wanted?: Gear): Promise<TurnView | ArenaError> {
   return updateMatchWith<TurnView | ArenaError>(profileId, matchId, (stored) => {
     if (!stored) return { result: { error: "That match has ended." } };
     if (stored.submittedAt) return { result: { done: true } };
-    const { match, index } = openTurn(stored, now);
+    const { match, index } = openTurn(stored, now, stored.mode === "duel" ? allowedGear(stored.turns, wanted) : undefined);
     if (index === -1) return { result: { done: true }, write: match };
     const question = publicTurn(match, index);
     if (!question) return { result: { error: "This question is no longer in the bank." } };
@@ -90,6 +112,9 @@ export async function openArenaTurn(profileId: string, matchId: string, now = Da
         limitMs: turn.limitMs,
         elapsedMs: Math.max(0, now - Date.parse(turn.shownAt!)),
         opponentMs: match.bot?.turns[index]?.ms,
+        worth: turn.worth ?? 1,
+        gearUsed: turn.gear,
+        state: battleState(match),
         you: playerTally(match),
         opponent: match.bot ? botTally(match, index) : undefined,
       },
@@ -105,7 +130,7 @@ export async function openArenaTurn(profileId: string, matchId: string, now = Da
 export async function answerArenaTurn(profileId: string, matchId: string, index: number, optionId: string | null, now = Date.now()): Promise<AnswerView | ArenaError> {
   const events: EvidenceEvent[] = [];
   const view = await updateMatchWith<AnswerView | ArenaError>(profileId, matchId, async (stored) => {
-    if (!stored || stored.submittedAt) return { result: { error: "That match has ended." } };
+    if (!stored || stored.submittedAt || stored.mode === "versus") return { result: { error: "That match has ended." } };
     const question = getQuestionById(stored.turns[index]?.questionId ?? "");
     if (!question?.correctOptionId) return { result: { error: "This question is no longer in the bank." } };
     const out = answerTurn(stored, index, optionId, (id) => gradeAnswer(question, { optionId: id }).correct, now);
@@ -134,6 +159,9 @@ export async function answerArenaTurn(profileId: string, matchId: string, index:
         opponent: bot ? { correct: bot.correct, ms: bot.ms } : undefined,
         you: playerTally(match),
         opponentTally: match.bot ? botTally(match, index + 1) : undefined,
+        won: turnLight(turn, bot?.correct),
+        state: battleState(match),
+        nextWorth: match.turns[index + 1]?.worth,
       },
     };
   });
@@ -142,6 +170,34 @@ export async function answerArenaTurn(profileId: string, matchId: string, index:
     await recordMisconceptions(profileId, events);
   }
   return view;
+}
+
+/** Closes a question for two players on one laptop. Nothing is recorded: the app cannot know who is at the keys. */
+export async function answerVersusTurn(profileId: string, matchId: string, index: number, picks: VersusPicks, now = Date.now()): Promise<AnswerView | ArenaError> {
+  return updateMatchWith<AnswerView | ArenaError>(profileId, matchId, (stored) => {
+    const question = stored ? getQuestionById(stored.turns[index]?.questionId ?? "") : null;
+    if (!stored || !question?.correctOptionId) return { result: { error: "That match has ended." } };
+    const out = answerVersus(stored, index, picks, (id) => gradeAnswer(question, { optionId: id }).correct, now);
+    if (!out.ok) return { result: { error: "That question has already been answered." } };
+    return {
+      write: out.match,
+      result: {
+        index,
+        last: currentIndex(out.match) === -1,
+        correct: Boolean(out.turn.correct),
+        timedOut: Boolean(out.turn.timedOut),
+        ms: 0,
+        optionId: out.turn.optionId,
+        correctOptionId: question.correctOptionId,
+        explanation: question.explanation,
+        you: playerTally(out.match),
+        won: turnLight(out.turn),
+        state: battleState(out.match),
+        nextWorth: out.match.turns[index + 1]?.worth,
+        versus: out.turn.versus,
+      },
+    };
+  });
 }
 
 /**

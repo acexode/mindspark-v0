@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { openFromGroup } from "./helpers/nav";
 
 /**
  * These tests drive the real seeded content through real navigation. They never
@@ -149,7 +150,7 @@ test.describe("Learn then practise", () => {
 test.describe("Practice is always scoped", () => {
   test("shows a picker instead of dropping the student into a subject", async ({ page }) => {
     await onboard(page, "Picker Student", 3);
-    await page.getByLabel("Main").getByRole("link", { name: "Practice" }).click();
+    await openFromGroup(page, "Practise", "Practice");
 
     await expect(page.getByRole("heading", { name: /What would you like to practise/i })).toBeVisible();
     await expect(page.locator(".question-card")).toHaveCount(0);
@@ -158,7 +159,7 @@ test.describe("Practice is always scoped", () => {
 
   test("sends a fresh topic to its first lesson, then opens practice once it is studied", async ({ page }) => {
     await onboard(page, "Fresh Student", 1);
-    await page.getByLabel("Main").getByRole("link", { name: "Practice" }).click();
+    await openFromGroup(page, "Practise", "Practice");
     const card = page.locator(".practice-subject").first();
     await expect(card.getByRole("link", { name: "Start the first lesson" })).toBeVisible();
     await expect(card.locator(".practice-locked")).toBeVisible();
@@ -167,7 +168,7 @@ test.describe("Practice is always scoped", () => {
     await page.getByRole("link", { name: "Learn" }).first().click();
     await expect(page.locator(".lesson-body")).toBeVisible();
 
-    await page.getByLabel("Main").getByRole("link", { name: "Practice" }).click();
+    await openFromGroup(page, "Practise", "Practice");
     await expect(page.locator(".practice-subject").first().getByRole("link", { name: "Practise this topic" })).toBeVisible();
   });
 });
@@ -176,7 +177,7 @@ test.describe("Quiz", () => {
   test("runs a timed quiz and returns a review with explanations", async ({ page }) => {
     test.setTimeout(120_000);
     await onboard(page, "Quiz Student", 3);
-    await page.getByLabel("Main").getByRole("link", { name: "Quiz" }).click();
+    await openFromGroup(page, "Practise", "Quiz");
 
     await expect(page.getByRole("heading", { name: /exam conditions/i })).toBeVisible();
     // Choose nothing special: the first course, paper and pace are preselected, so Start goes straight to the clock.
@@ -213,7 +214,7 @@ test.describe("Progress", () => {
     await page.getByRole("button", { name: /Check answer/i }).click();
     await expect(page.locator(".feedback")).toBeVisible();
 
-    await page.getByLabel("Main").getByRole("link", { name: "Progress" }).click();
+    await openFromGroup(page, "My progress", "Progress");
     await expect(page.getByRole("heading", { name: /You have practised/i })).toBeVisible();
     await expect(page.locator(".progress-subject:not(.is-untouched)").first()).toBeVisible();
     await expect(page.locator(".progress-highlights")).toBeVisible();
@@ -378,7 +379,7 @@ test.describe("Study lab", () => {
 
   test("is for university students only", async ({ page }) => {
     await onboard(page, "School Student", 2, "secondary");
-    await expect(page.getByLabel("Main").getByRole("link", { name: "Study lab" })).toHaveCount(0);
+    await expect(page.locator('a[href="/study-lab"]')).toHaveCount(0);
     await page.goto("/study-lab");
     await expect(page).toHaveURL(/\/home/);
     const refused = await page.request.post("/api/v1/materials", { data: { text: NOTES } });
@@ -402,7 +403,7 @@ test.describe("Study lab", () => {
       }),
     );
     await onboard(page, "University Student", 2, "undergraduate");
-    await page.getByLabel("Main").getByRole("link", { name: "Study lab" }).click();
+    await openFromGroup(page, "Study tools", "Study lab");
     await expect(page.getByRole("heading", { name: /What do you want to learn today/i })).toBeVisible();
 
     await page.getByRole("tab", { name: /Paste your notes/ }).click();

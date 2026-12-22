@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openFromGroup } from "./helpers/nav";
 
 /**
  * WAEC/NECO prep for a signed-up SS3 student: the hub, a subject, theory marked point by point,
@@ -49,7 +50,7 @@ test("an SS3 student practises WAEC theory and sits an objective paper", async (
   test.setTimeout(15 * 60_000);
   await signUpSs3(page);
 
-  await page.getByLabel("Main").getByRole("link", { name: "WAEC/NECO" }).click();
+  await openFromGroup(page, "Exams", "WAEC/NECO");
   await expect(page.getByRole("heading", { name: /Five credits/ })).toBeVisible(SLOW);
   await expect(page.locator(".ssce-subject")).toHaveCount(6);
   await shoot(page, "01-hub-empty");

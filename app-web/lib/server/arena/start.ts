@@ -2,6 +2,7 @@ import "server-only";
 import type { Question } from "@/lib/content/schema";
 import { allSubtopicIds, subtopicIdsForTopic } from "@/lib/content/navigation";
 import { planBot } from "@/lib/domain/arena/bot";
+import { worthOf } from "@/lib/domain/arena/light";
 import { BEST_SIZE, buildTurns, DUEL_SIZE, type TurnSource } from "@/lib/domain/arena/match";
 import { initialRating, opponentRating, practisedMastery, topicRating } from "@/lib/domain/arena/rating";
 import { matchDurationMs } from "@/lib/domain/arena/timing";
@@ -67,10 +68,11 @@ export async function startMatch(profileId: string, profile: StudentProfile, req
     const entry = subject.topics.find((t) => t.topic.id === req.topicId);
     if (!entry) return { ok: false, message: "That topic does not have enough questions for the Arena yet." };
     const answered = new Set(Object.values(profile.answeredQuestionIds).flat());
-    const size = req.mode === "duel" ? DUEL_SIZE : BEST_SIZE;
-    const questions = pickForTopic(entry.questions, answered, Math.min(size, entry.questions.length), `${id}:pick`);
+    const size = req.mode === "best" ? BEST_SIZE : DUEL_SIZE;
+    // Two players see the answers without either being marked, so that game draws from the whole topic, not the unseen questions first.
+    const questions = pickForTopic(entry.questions, req.mode === "versus" ? new Set() : answered, Math.min(size, entry.questions.length), `${id}:pick`);
     const rng = seededRng(id);
-    const turns = buildTurns(questions.map(source), rng);
+    const turns = buildTurns(questions.map(source), rng).map((t, i) => (req.mode === "best" ? t : { ...t, worth: worthOf(i) }));
     match = { ...base, topicId: entry.topic.id, turns };
 
     if (req.mode === "duel") {

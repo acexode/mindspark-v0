@@ -14,19 +14,26 @@ export function resultWords(mode: ArenaMode, r: MatchResult, opponent: string): 
   }
   const time = formatClock(r.ms);
   if (mode === "duel") {
-    const them = r.opponentScore ?? 0;
-    const level = r.score === them;
+    // Light decides a battle; a match from before light was kept has only the number right.
+    const you = r.light ?? r.score;
+    const them = r.opponentLight ?? r.opponentScore ?? 0;
+    const level = you === them;
     const title =
       r.outcome === "draw"
-        ? `A draw, ${r.score} each`
+        ? `A draw, ${you} each`
         : level
-          ? `${r.outcome === "win" ? "You" : opponent} won on time, ${r.score} each`
+          ? `${r.outcome === "win" ? "You" : opponent} won on time, ${you} each`
           : r.outcome === "win"
-            ? `You won, ${r.score} to ${them}`
-            : `${opponent} won, ${them} to ${r.score}`;
-    const why = level && r.outcome !== "draw" ? (r.outcome === "win" ? "Level on answers; you were quicker. " : `Level on answers; ${opponent} was quicker. `) : "";
+            ? `You won, ${you} to ${them}`
+            : `${opponent} won, ${them} to ${you}`;
+    const why = level && r.outcome !== "draw" ? (r.outcome === "win" ? "Level on light; you were quicker. " : `Level on light; ${opponent} was quicker. `) : "";
     const change = r.ratingBefore !== undefined && r.ratingAfter !== undefined ? ratingLine(r.ratingBefore, r.ratingAfter) : "";
     return { title, line: `${why}${change}`.trim(), tone: r.outcome === "win" ? "good" : r.outcome === "draw" ? "even" : "plain" };
+  }
+  if (mode === "versus") {
+    const [a, b] = [r.light ?? 0, r.opponentLight ?? 0];
+    const title = r.outcome === "draw" ? `A draw, ${a} each` : `Player ${r.outcome === "win" ? 1 : 2} lit the city, ${Math.max(a, b)} to ${Math.min(a, b)}`;
+    return { title, line: `Player 1 got ${r.score} of ${r.total} right, player 2 got ${r.opponentScore ?? 0}.`, tone: r.outcome === "draw" ? "even" : "good" };
   }
   if (mode === "best") {
     const p = r.previousBest;

@@ -1,12 +1,13 @@
 import "server-only";
 import { getQuestionById, getSubject, getSubtopic, getTopic, idSlug } from "@/lib/content/loader";
 import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
-import { allSubtopicIds, learnHref, subtopicIdsForTopic } from "@/lib/content/navigation";
+import { allSubtopicIds, learnHref } from "@/lib/content/navigation";
 import { initialRating, practisedMastery } from "@/lib/domain/arena/rating";
-import { readArena, type ArenaMatch, type ArenaRecent, type ArenaState, type PersonalBest, type SubjectRating, type WeeklyEntry } from "@/lib/domain/arena/types";
+import { readArena, type ArenaMatch, type ArenaRecent, type ArenaState, type SubjectRating, type WeeklyEntry } from "@/lib/domain/arena/types";
 import { lagosWeek, weeklyKey, type LagosWeek } from "@/lib/domain/arena/week";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { arenaSubjects, hasWeeklySet, type ArenaSubject } from "./bank";
+import { subjectMap, type SubjectMap } from "./maps";
 
 /** Read models for the Arena pages. Everything is derived on read from the profile and the content. */
 
@@ -29,7 +30,8 @@ export interface HubView {
   week: LagosWeek;
   subjects: SubjectCard[];
   recent: Array<ArenaRecent & { subjectName: string; topicName?: string }>;
-  bests: Array<PersonalBest & { topicId: string; topicName: string; subjectName: string; subjectSlug: string; topicSlug: string }>;
+  /** One map per subject, in the same order as `subjects`. */
+  maps: SubjectMap[];
 }
 
 function card(s: ArenaSubject, profile: StudentProfile, arena: ArenaState, week: LagosWeek): SubjectCard {
@@ -50,41 +52,14 @@ function card(s: ArenaSubject, profile: StudentProfile, arena: ArenaState, week:
 export function hubView(profile: StudentProfile, now = new Date()): HubView {
   const arena = readArena(profile.arena);
   const week = lagosWeek(now);
-  const subjects = arenaSubjects(profile).map((s) => card(s, profile, arena, week));
+  const playable = arenaSubjects(profile);
+  const subjects = playable.map((s) => card(s, profile, arena, week));
   const recent = arena.recent.slice(0, 6).map((r) => ({
     ...r,
     subjectName: getSubject(r.subjectId)?.name ?? "A subject",
     topicName: r.topicId ? getTopic(r.topicId)?.topic.name : undefined,
   }));
-  const bests = Object.entries(arena.bests)
-    .flatMap(([topicId, b]) => {
-      const found = getTopic(topicId);
-      return found ? [{ ...b, topicId, topicName: found.topic.name, subjectName: found.subject.name, subjectSlug: idSlug(found.subject.id), topicSlug: idSlug(topicId) }] : [];
-    })
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 6);
-  return { arena, week, subjects, recent, bests };
-}
-
-export interface TopicRow {
-  id: string;
-  slug: string;
-  name: string;
-  questions: number;
-  mastery: { score: number; evidence: number };
-  best: PersonalBest | null;
-}
-
-export function topicRows(s: ArenaSubject, profile: StudentProfile): TopicRow[] {
-  const arena = readArena(profile.arena);
-  return s.topics.map(({ topic, questions }) => ({
-    id: topic.id,
-    slug: idSlug(topic.id),
-    name: topic.name,
-    questions: questions.length,
-    mastery: practisedMastery(profile.mastery, subtopicIdsForTopic(topic)),
-    best: arena.bests[topic.id] ?? null,
-  }));
+  return { arena, week, subjects, recent, maps: playable.map((s) => subjectMap(s, profile)) };
 }
 
 export interface ResultTurn {
@@ -100,11 +75,14 @@ export interface ResultTurn {
   lessonHref?: string;
   misconception?: MisconceptionNote;
   opponentCorrect?: boolean;
+  /** Two players: which of them missed it. */
+  missedBy?: string;
 }
 
 /** The finished match, question by question. Only built once the match is submitted: it carries the answers. */
 export function resultTurns(match: ArenaMatch): ResultTurn[] {
   if (!match.submittedAt) return [];
+  // Two players: a question is one to go over if either of them missed it.
   return match.turns.flatMap((turn, index) => {
     const q = getQuestionById(turn.questionId);
     if (!q?.options) return [];
@@ -114,15 +92,16 @@ export function resultTurns(match: ArenaMatch): ResultTurn[] {
       {
         index,
         stem: q.stem,
-        correct: Boolean(turn.correct),
+        correct: turn.versus ? turn.versus.aRight && turn.versus.bRight : Boolean(turn.correct),
         timedOut: Boolean(turn.timedOut),
         ms: turn.ms ?? turn.limitMs,
-        yourAnswer: text(turn.optionId),
+        yourAnswer: turn.versus ? undefined : text(turn.optionId),
         rightAnswer: text(q.correctOptionId) ?? "",
         explanation: q.explanation,
         subtopicName: where?.subtopic.name ?? "",
         lessonHref: where ? learnHref(where.subject, where.topic, where.subtopic) : undefined,
         misconception: misconceptionNote(q, turn.optionId, Boolean(turn.correct)) ?? undefined,
+        missedBy: turn.versus ? (turn.versus.aRight ? "Player 2 missed this" : turn.versus.bRight ? "Player 1 missed this" : "You both missed this") : undefined,
         opponentCorrect: match.bot?.turns[index]?.correct,
       },
     ];

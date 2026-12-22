@@ -1,7 +1,7 @@
 import type { Rng } from "@/lib/domain/utme/random";
 import { shuffled } from "@/lib/domain/utme/random";
 import { answerLimitMs, closesAfterMs, judgeTime, readingGraceMs } from "./timing";
-import type { ArenaMatch, ArenaTurn, DuelOutcome } from "./types";
+import type { ArenaMatch, ArenaTurn, DuelOutcome, Gear } from "./types";
 
 /**
  * A match as a sequence of turns, one question each, moved on only by the server with its own clock:
@@ -52,14 +52,14 @@ export function closeExpired(match: ArenaMatch, now: number): ArenaMatch {
   return withTurn(match, i, { ...turn, closedAt: new Date(now).toISOString(), timedOut: true, ms: turn.limitMs, correct: false });
 }
 
-/** Shows the current turn: stamps when it was first shown (a reload keeps the first stamp). */
-export function openTurn(match: ArenaMatch, now: number): { match: ArenaMatch; index: number } {
+/** Shows the current turn: stamps when it was first shown, with any gear chosen for it (a reload keeps the first stamp and gear). */
+export function openTurn(match: ArenaMatch, now: number, gear?: Gear): { match: ArenaMatch; index: number } {
   const closed = closeExpired(match, now);
   const index = currentIndex(closed);
   if (index === -1 || closed.submittedAt) return { match: closed, index: -1 };
   const turn = closed.turns[index]!;
   if (turn.shownAt) return { match: closed, index };
-  return { match: withTurn(closed, index, { ...turn, shownAt: new Date(now).toISOString() }), index };
+  return { match: withTurn(closed, index, { ...turn, ...(gear ? { gear } : {}), shownAt: new Date(now).toISOString() }), index };
 }
 
 export type AnswerOutcome =
@@ -105,7 +105,7 @@ export function botTally(match: Pick<ArenaMatch, "bot">, turns: number): Tally {
   return (match.bot?.turns ?? []).slice(0, turns).reduce((t, b) => ({ score: t.score + (b.correct ? 1 : 0), ms: t.ms + b.ms }), { score: 0, ms: 0 });
 }
 
-/** More right answers wins; level scores go to the quicker side, unless the times are within a second. */
+/** More light wins; level light goes to the quicker side, unless the times are within a second. */
 export function duelOutcome(player: Tally, opponent: Tally): DuelOutcome {
   if (player.score !== opponent.score) return player.score > opponent.score ? "win" : "loss";
   if (Math.abs(player.ms - opponent.ms) < DRAW_WINDOW_MS) return "draw";

@@ -10,7 +10,7 @@ interface Props {
   label: ReactNode;
   /** Read by screen readers when the visible label is short ("Duel"). */
   ariaLabel?: string;
-  variant?: "primary" | "secondary" | "ghost" | "on-ink";
+  variant?: "primary" | "secondary" | "ghost";
   size?: "sm" | "md" | "lg";
 }
 
@@ -19,7 +19,7 @@ export function StartButton({ request, label, ariaLabel, variant = "primary", si
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const cls = ["btn", variant === "on-ink" ? "btn--primary arena-btn-on-ink" : `btn--${variant}`, size === "sm" ? "btn--sm" : size === "lg" ? "btn--lg" : ""].filter(Boolean).join(" ");
+  const cls = ["btn", `btn--${variant}`, size === "sm" ? "btn--sm" : size === "lg" ? "btn--lg" : ""].filter(Boolean).join(" ");
 
   return (
     <span className="arena-start">

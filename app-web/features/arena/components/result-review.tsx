@@ -25,7 +25,7 @@ export function ResultReview({ turns }: { turns: ResultTurn[] }) {
             <span className="arena-review__num num">Q{t.index + 1}</span>
             <span className="arena-review__verdict" data-tone={t.timedOut ? "time" : "wrong"}>
               {t.timedOut ? <Clock size={16} weight="fill" aria-hidden="true" /> : <XCircle size={16} weight="fill" aria-hidden="true" />}
-              {t.timedOut ? "Time ran out" : t.ms === 0 ? "Answered in the reading time" : `Answered in ${formatSeconds(t.ms)}`}
+              {t.missedBy ?? (t.timedOut ? "Time ran out" : t.ms === 0 ? "Answered in the reading time" : `Answered in ${formatSeconds(t.ms)}`)}
             </span>
           </div>
           <p className="arena-review__stem">

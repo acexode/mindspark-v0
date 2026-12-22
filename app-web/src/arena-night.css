@@ -1,0 +1,114 @@
+/* =====================================================================
+   ARENA AT NIGHT — the map of Nigeria (this file) and the battle
+   (arena-battle.css). Always dark, whatever the theme: the page is a
+   blacked-out country the student lights. Colours are the --bo-* tokens.
+   ===================================================================== */
+
+.bo { color: var(--bo-text); background: var(--bo-sky-1); }
+.bo .num { font-variant-numeric: tabular-nums; }
+.bo .btn { font-weight: 600; }
+.bo .btn--primary { background: var(--bo-light); color: var(--bo-ink); border-color: transparent; }
+.bo .btn--primary:hover:not(:disabled) { background: var(--bo-light-2); }
+.bo .btn--secondary { background: var(--bo-panel-2); color: var(--bo-text); border-color: var(--bo-line); }
+.bo .btn--secondary:hover:not(:disabled) { border-color: var(--bo-text-2); }
+.bo .btn--ghost { color: var(--bo-text-2); }
+.bo :is(button, a, summary):focus-visible { outline: 3px solid var(--bo-light-2); outline-offset: 2px; box-shadow: none; }
+
+.bo-hub { min-height: 100vh; padding: 28px clamp(16px, 3vw, 44px) 48px; background: radial-gradient(90% 60% at 34% 30%, var(--bo-sky-2), var(--bo-sky-1) 78%); }
+.bo-hub > * { max-width: 1320px; margin-inline: auto; }
+
+/* header */
+.bo-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 40px; flex-wrap: wrap; }
+.bo-head h1 { font: 700 clamp(1.9rem, 3.4vw, 2.9rem)/1.02 var(--font-ui); letter-spacing: -.035em; color: var(--bo-light-2); }
+.bo-head__title p { margin-top: 8px; color: var(--bo-text-2); max-width: 72ch; text-wrap: balance; }
+.bo-head__stats { display: flex; gap: 32px; margin: 0; }
+.bo-head__stats dt { font: 500 var(--fs-xs)/1.2 var(--font-ui); color: var(--bo-text-2); display: flex; align-items: center; gap: 5px; }
+.bo-head__stats dd { margin: 6px 0 0; font: 700 var(--fs-xl)/1 var(--font-ui); letter-spacing: -.02em; }
+.bo-head__stats small { font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--bo-text-2); letter-spacing: 0; }
+
+/* subjects */
+.bo-subjects { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+.bo-chip { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--bo-line); background: transparent; color: var(--bo-text-2); font: 500 var(--fs-sm)/1 var(--font-ui); cursor: pointer;
+  transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1); }
+.bo-chip span { font-size: var(--fs-xs); color: var(--bo-light); }
+.bo-chip:hover { color: var(--bo-text); border-color: var(--bo-text-2); }
+.bo-chip[aria-pressed="true"] { background: var(--bo-text); color: var(--bo-panel); border-color: transparent; font-weight: 600; }
+.bo-chip[aria-pressed="true"] span { color: inherit; }
+.bo-chip--more { border-style: dashed; }
+
+/* map and city card */
+.bo-field { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 20px 36px; align-items: center; margin-top: 14px; }
+.bo-map { position: relative; width: 100%; max-width: calc((100vh - 210px) * 1.2); min-width: 0; margin-inline: auto; }
+.bo-map__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bo-pin { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.bo-pin::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 2px solid transparent; transition: inset var(--dur-2) var(--ease-out), border-color var(--dur-1); }
+.bo-pin:hover::before { border-color: var(--bo-text-2); }
+.bo-pin[data-on] { z-index: 2; }
+.bo-pin[data-on]::before { inset: 3px; border-color: var(--bo-light-2); }
+.bo-pin__label { position: absolute; left: 40px; top: 50%; translate: 0 -50%; display: grid; gap: 3px; padding: 8px 12px; border-radius: var(--r-md); background: var(--bo-panel); border: 1px solid var(--bo-line); text-align: left; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--dur-1); }
+.bo-pin[data-side="left"] .bo-pin__label { left: auto; right: 40px; }
+.bo-pin__label b { font: 600 var(--fs-sm)/1 var(--font-ui); color: var(--bo-text); }
+.bo-pin__label small { font: 400 var(--fs-xs)/1.2 var(--font-ui); color: var(--bo-text-2); }
+.bo-pin[data-on] .bo-pin__label, .bo-pin:hover .bo-pin__label { opacity: 1; }
+.bo-pin:hover { z-index: 3; }
+
+.bo-card { border-radius: var(--r-xl); overflow: hidden; background: var(--bo-panel); border: 1px solid var(--bo-line); }
+.bo-card__view { position: relative; height: 208px; background: var(--bo-sky-1); }
+.bo-card__canvas { width: 100%; height: 100%; display: block; }
+.bo-card__place { position: absolute; left: 20px; top: 16px; display: grid; gap: 4px; }
+.bo-card__place b { font: 700 var(--fs-xl)/1 var(--font-ui); letter-spacing: -.02em; text-shadow: 0 1px 12px var(--bo-sky-1); }
+.bo-card__place span { font-size: var(--fs-xs); color: var(--bo-text-2); text-shadow: 0 1px 8px var(--bo-sky-1); }
+.bo-card__body { padding: 20px 22px 22px; display: grid; gap: 12px; }
+.bo-card h2 { font: 600 var(--fs-lg)/1.25 var(--font-ui); letter-spacing: -.01em; }
+.bo-card__state { font-size: var(--fs-sm); color: var(--bo-text-2); }
+.bo-card__state b { color: var(--bo-light); font-weight: 600; }
+.bo-card .arena-start { display: grid; justify-items: stretch; }
+.bo-card .arena-start__error { color: var(--bo-light-2); text-align: left; }
+.bo-card__pitch, .bo-card__best { font-size: var(--fs-xs); color: var(--bo-text-2); text-align: center; }
+.bo-card__pitch b { color: var(--bo-text); }
+.bo-card__more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bo-card__more .btn { padding-inline: 10px; }
+.bo-meter { display: block; height: 6px; border-radius: var(--r-pill); background: var(--bo-line); overflow: hidden; }
+.bo-meter i { display: block; height: 100%; border-radius: inherit; background: var(--bo-light); }
+
+/* the same cities in words */
+.bo-list { margin-top: 36px; }
+.bo-list h2, .bo-under h2 { font: 600 var(--fs-lg)/1.2 var(--font-ui); letter-spacing: -.01em; }
+.bo-list ol { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.bo-list button { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid transparent; background: var(--bo-panel); color: var(--bo-text); text-align: left; cursor: pointer; transition: border-color var(--dur-1); }
+.bo-list button:hover { border-color: var(--bo-line); }
+.bo-list button[aria-pressed="true"] { border-color: var(--bo-light); }
+.bo-list__name { display: grid; gap: 4px; min-width: 0; }
+.bo-list__name b { font: 500 var(--fs-sm)/1.25 var(--font-ui); }
+.bo-list__name small, .bo-list__light { font: 500 var(--fs-xs)/1 var(--font-ui); color: var(--bo-text-2); }
+.bo-list button[data-lit] .bo-list__light { color: var(--bo-light); }
+.bo-list .bo-meter { grid-column: 1 / -1; height: 3px; align-self: end; }
+
+.bo-under { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--bo-line); }
+.bo-under p { margin: 10px 0 14px; color: var(--bo-text-2); font-size: var(--fs-sm); line-height: 1.6; }
+.bo-under .bo-week__facts { color: var(--bo-text); }
+.bo-recent ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.bo-recent a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; color: inherit; text-decoration: none; }
+.bo-recent a:hover b { text-decoration: underline; }
+.bo-recent li + li { border-top: 1px solid var(--bo-line); }
+.bo-recent span:first-child { display: grid; gap: 3px; min-width: 0; }
+.bo-recent b { font: 500 var(--fs-sm)/1.2 var(--font-ui); }
+.bo-recent small { font-size: var(--fs-xs); color: var(--bo-text-2); }
+.bo-recent__score { font: 600 var(--fs-sm)/1 var(--font-ui); color: var(--bo-text-2); }
+.bo-recent__score[data-outcome="win"] { color: var(--bo-light); }
+
+@media (max-width: 1080px) {
+  .bo-field { grid-template-columns: minmax(0, 1fr); }
+  .bo-map { max-width: 640px; }
+  .bo-under { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+}
+@media (max-width: 760px) {
+  .bo-hub { padding: 20px 16px 40px; }
+  .bo-head__stats { gap: 24px; }
+  .bo-subjects { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  .bo-chip { flex: none; }
+  .bo-pin { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+  .bo-pin::before { inset: 4px; }
+  .bo-pin__label { left: 30px; }
+  .bo-list ol { grid-template-columns: minmax(0, 1fr); }
+}

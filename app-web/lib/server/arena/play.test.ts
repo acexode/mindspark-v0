@@ -9,7 +9,7 @@ import * as auth from "@/lib/server/auth";
 import { readEvidence } from "@/lib/server/evidence/store";
 import { readProfile, writeProfile } from "@/lib/server/profile/store";
 import { arenaSubjectById } from "./bank";
-import { answerArenaTurn, finishArena, openArenaTurn, type TurnView } from "./play";
+import { answerArenaTurn, answerVersusTurn, finishArena, openArenaTurn, type TurnView } from "./play";
 import { startMatch } from "./start";
 import { getMatch } from "./store";
 
@@ -112,6 +112,54 @@ describe.each(STORE_MODES)("an Arena duel (%s)", (mode) => {
     const left = await finishArena(profileId, started.id, true, T0 + 61_000);
     expect(left).toMatchObject({ abandoned: true });
     expect(readArena((await readProfile())!.arena).bests).toEqual({});
+  });
+});
+
+describe.each(STORE_MODES)("gear, light and the map (%s)", (mode) => {
+  useStoreMode(mode);
+
+  it("spends gear only when it was earned, and keeps the light won on the student's map", async () => {
+    const { profileId, profile } = await student();
+    const topicId = firstTopic();
+    const started = await startMatch(profileId, profile, { mode: "duel", subjectId: MATHS, topicId }, T0);
+    if (!started.ok) throw new Error(started.message);
+    const stored = (await getMatch(profileId, started.id))!;
+    let now = T0;
+    for (let i = 0; i < 8; i++) {
+      const view = (await openArenaTurn(profileId, started.id, now, "generator")) as Extract<TurnView, { done: false }>;
+      // Two right answers earn one charge, so the generator asked for every time runs on questions 3, 5 and 7.
+      expect(view.gearUsed).toBe([2, 4, 6].includes(i) ? "generator" : undefined);
+      now += 6_000;
+      const answer = await answerArenaTurn(profileId, started.id, i, rightOption(stored.turns[i]!.questionId), now);
+      if ("error" in answer) throw new Error(answer.error);
+      expect(answer.won.you).toBe((i === 3 || i === 7 ? 2 : 1) * (view.gearUsed ? 2 : 1));
+    }
+    const result = await finishArena(profileId, started.id, false, now);
+    if ("error" in result) throw new Error(result.error);
+    expect(result).toMatchObject({ score: 8, light: 13, outcome: "win", cityBefore: 0, cityAfter: 62 });
+    expect(readArena((await readProfile())!.arena).grid[topicId]).toMatchObject({ light: 62, wins: 1 });
+  });
+
+  it("records nothing at all for two players on one laptop", async () => {
+    const { profileId, profile } = await student();
+    const before = JSON.stringify(await readProfile());
+    const started = await startMatch(profileId, profile, { mode: "versus", subjectId: MATHS, topicId: firstTopic() }, T0);
+    if (!started.ok) throw new Error(started.message);
+    const stored = (await getMatch(profileId, started.id))!;
+    let now = T0;
+    for (let i = 0; i < 8; i++) {
+      await openArenaTurn(profileId, started.id, now);
+      now += 6_000;
+      const right = rightOption(stored.turns[i]!.questionId);
+      expect(await answerArenaTurn(profileId, started.id, i, right, now)).toHaveProperty("error");
+      const answer = await answerVersusTurn(profileId, started.id, i, { a: null, b: right }, now);
+      expect(answer).toMatchObject({ versus: { aRight: false, bRight: true } });
+    }
+    expect(await finishArena(profileId, started.id, false, now)).toMatchObject({ outcome: "loss", light: 0, opponentLight: 10 });
+    const after = (await readProfile())!;
+    expect(after.xp).toBe(JSON.parse(before).xp);
+    expect(readArena(after.arena)).toMatchObject({ ratings: {}, recent: [], grid: {} });
+    expect((await readEvidence(profileId)).filter((e) => e.k === "answer")).toHaveLength(0);
   });
 });
 

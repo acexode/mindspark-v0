@@ -5,6 +5,7 @@ import { CheckCircle, Clock, XCircle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { formatSeconds } from "@/lib/domain/arena/timing";
+import type { Gear } from "@/lib/domain/arena/types";
 import type { AnswerView, PublicTurn } from "@/lib/server/arena/play";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
@@ -62,14 +63,21 @@ export const TurnQuestion = forwardRef<HTMLHeadingElement, Props>(function TurnQ
   );
 });
 
-/** One line on how the question went, for the student and (in a duel) the opponent. */
-export function RevealLine({ reveal, opponentName }: { reveal: AnswerView; opponentName?: string }) {
-  const you = reveal.timedOut ? "Time ran out. No marks lost." : reveal.correct ? (reveal.ms === 0 ? "Right, before the clock started." : `Right, in ${formatSeconds(reveal.ms)}.`) : "Not this one.";
-  const them = reveal.opponent && opponentName ? `${opponentName} ${reveal.opponent.correct ? "got it right" : "got it wrong"} in ${formatSeconds(reveal.opponent.ms)}.` : null;
+/** One line on how the question went, for the student and (in a battle) for Blackout. */
+export function RevealLine({ reveal, opponentName, gear }: { reveal: AnswerView; opponentName?: string; gear?: Gear }) {
+  const light = `${reveal.won.you} ${reveal.won.you === 1 ? "block" : "blocks"} lit`;
+  const you = reveal.timedOut ? "Time ran out. Nothing lost." : reveal.correct ? `Right${reveal.ms === 0 ? "" : ` in ${formatSeconds(reveal.ms)}`}: ${light}.` : "Not this one.";
+  const them = !reveal.opponent || !opponentName
+    ? null
+    : !reveal.opponent.correct
+      ? `${opponentName} got it wrong.`
+      : gear === "inverter"
+        ? `${opponentName} was right too, but your Inverter kept the lights on.`
+        : `${opponentName} was right${reveal.correct ? " too" : ""}: ${reveal.won.them} cut.`;
   return (
     <div className="arena-reveal" data-tone={reveal.correct ? "right" : reveal.timedOut ? "time" : "wrong"}>
       <span className="arena-reveal__icon" aria-hidden="true">
-        {reveal.correct ? <CheckCircle size={20} weight="fill" /> : reveal.timedOut ? <Clock size={20} weight="fill" /> : <XCircle size={20} weight="fill" />}
+        {reveal.correct ? <CheckCircle size={22} weight="fill" /> : reveal.timedOut ? <Clock size={22} weight="fill" /> : <XCircle size={22} weight="fill" />}
       </span>
       <p>
         <b>{you}</b> {them}
