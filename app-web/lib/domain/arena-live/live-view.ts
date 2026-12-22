@@ -1,5 +1,6 @@
 import type { MisconceptionNote } from "@/lib/content/misconception-note";
 import type { InlineMedia } from "@/lib/content/schema";
+import { NO_TEAM } from "./screen";
 import type { LiveRoom } from "./types";
 import { viewFor, type RoomView } from "./view";
 
@@ -90,4 +91,16 @@ export function buildLiveView(room: LiveRoom, playerId: string, leading: boolean
     else if (me.answer) view.reveal = { n: room.round.index, correct: false, optionId: me.answer.optionId, correctOptionId: "", explanation: "" };
   }
   return view;
+}
+
+/** The room for a big screen: the world, the teams and the news, with everything personal left out. */
+export function buildScreenView(room: LiveRoom, scope: string, now: number): LiveView {
+  const view = viewFor(room, "", false, now);
+  return {
+    ...view,
+    scope,
+    myTeam: NO_TEAM,
+    players: view.players.map(({ id, name, team, computer, host, away, in: answered }) => ({ id, name, team, computer, host, away, in: answered, right: 0, wrong: 0, streak: 0, bestStreak: 0, stat: 0 })),
+    feed: view.feed.filter((e) => e.kind !== "miss"),
+  };
 }

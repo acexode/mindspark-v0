@@ -9,6 +9,7 @@ import { Sparkline } from "@/components/ui/week-chart";
 import { greeting, localDate, localHour, previousWeekAnswered, weekDays, weekTotals } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { courseCompletion, relativeStudyLabel, weakUnits } from "../lib/course-stats";
+import { HomeAlsoLine } from "@/features/home/components/home-also";
 import { CourseList, type CourseRow } from "./course-list";
 import { MistakesDueStrip } from "@/features/mistakes/components/mistakes-due-strip";
 import { dueMistakeCount } from "@/lib/server/mistakes/view";
@@ -173,6 +174,7 @@ export function UndergradDashboard({ profile, welcome }: { profile: StudentProfi
           title="This semester"
           summary={`${courses.length} course${courses.length === 1 ? "" : "s"} · ${totalUnits} unit${totalUnits === 1 ? "" : "s"}`}
         />
+        <HomeAlsoLine also={{ text: "Revising with course mates?", label: "Play a live team game in the Arena", href: "/arena" }} />
       </section>
     </section>
   );

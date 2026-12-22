@@ -3,7 +3,8 @@
 import { cue } from "@/features/arena-sound/player";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
 import { CITIES, isEclipse, targetOf, type SkyGame } from "@/lib/domain/arena-live/worlds/sky-cities";
-import type { WorldUi } from "../ui";
+import { isWatching } from "@/lib/domain/arena-live/screen";
+import { isOurs, listed, type WorldUi } from "../ui";
 import { SkyHud } from "./hud";
 import { KEYS, Posts } from "./posts";
 import { SkyScene } from "./scene";
@@ -21,12 +22,12 @@ function playRound(view: LiveView): void {
     const at = act.from / 1000;
     if (act.kind === "beams") {
       const long = (act.until - act.from) / 1000;
-      const near = act.team === view.myTeam || last.beams.some((b) => b.from === act.team && b.to === view.myTeam);
+      const near = isOurs(view, act.team) || last.beams.some((b) => b.from === act.team && b.to === view.myTeam);
       const pan = act.team % 2 ? 0.45 : -0.45;
       const leaves = at + long * FIRE.leave;
       cue("beam", { after: Math.max(0, leaves - BEAM_LEAVES), from: Math.max(0, BEAM_LEAVES - leaves), gain: near ? 1 : 0.5, pan, big: near });
       if (last.beams.some((b) => b.from === act.team && b.held > 0)) cue("shield", { after: at + long * FIRE.land, gain: near ? 0.9 : 0.45, pan: -pan });
-    } else if (act.kind === "mend" && (last.mends[view.myTeam] ?? 0) + (last.kept[view.myTeam] ?? 0) > 0) cue("mend", { after: at });
+    } else if (act.kind === "mend" && (isWatching(view) || (last.mends[view.myTeam] ?? 0) + (last.kept[view.myTeam] ?? 0) > 0)) cue("mend", { after: at });
   }
 }
 
@@ -59,16 +60,22 @@ export const skyCitiesUi: WorldUi = {
   ending: (view, won) => {
     const winners = view.winners ?? [];
     const names = winners.map((t) => CITIES[t]!);
-    const level = names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(" and ");
+    const level = listed(names);
     const best = view.scores[winners[0] ?? 0]?.score ?? 0;
     if (won && winners.length > 1) return { shout: "You will share the new sun", line: `${level} finished level on ${best}. There is just light enough to go round.` };
     if (won) return { shout: "The new sun is yours", line: `The old one went out with ${names[0]} shining brightest, on ${best}. It will be morning here for a very long time.` };
     if (winners.length > 1) return { shout: `${level} share the new sun`, line: "They finished level, and brighter than anyone. Your windows are still lit. Ask for another night." };
     return { shout: `The new sun goes to ${names[0]}`, line: `They were shining brightest when the old one went out, on ${best}. Your city is still up here, and there will be another night.` };
   },
+  verdict: (view) => {
+    const names = (view.winners ?? [0]).map((t) => CITIES[t]!);
+    const best = view.scores[view.winners?.[0] ?? 0]?.score ?? 0;
+    if (names.length > 1) return { shout: `${listed(names)} share the new sun`, line: `They finished level on ${best}. There is just light enough to go round.` };
+    return { shout: `The new sun goes to ${names[0]}`, line: `They were shining brightest when the old one went out, on ${best}. It will be morning there for a very long time.` };
+  },
   tension: (view) => (view.round && isEclipse(view.round.index) ? 0.25 : 0),
   sound: (e, view) => {
-    const mine = e.team === view.myTeam;
+    const mine = isOurs(view, e.team);
     if (e.kind === "settled") playRound(view);
     else if (e.kind === "dark") cue("dark", { after: filmEnds(view), gain: mine ? 1 : 0.55, big: mine });
     else if (e.kind === "relit") cue("relit", { after: filmEnds(view), gain: mine ? 1 : 0.5 });

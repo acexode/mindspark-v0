@@ -2,8 +2,10 @@ import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Printer } from "@phosphor-icons/react/dist/ssr";
+import { getSubject } from "@/lib/content/loader";
 import { formatClock } from "@/lib/domain/arena/timing";
-import { WEEKLY_SIZE, weekLabel } from "@/lib/domain/arena/week";
+import { readArena } from "@/lib/domain/arena/types";
+import { pastWeeks, WEEKLY_SIZE, weekLabel } from "@/lib/domain/arena/week";
 import { StartButton } from "@/features/arena/components/start-button";
 import { arenaPlayer } from "@/lib/server/arena/access";
 import { hubView } from "@/lib/server/arena/views";
@@ -17,6 +19,7 @@ export default async function WeeklyPage() {
   const view = hubView(player.profile);
   const klass = player.profile.classLevel.replace("Year", "Year ");
   const subjects = view.subjects.filter((s) => s.hasWeekly);
+  const past = pastWeeks(readArena(player.profile.arena).weekly, view.week.id);
 
   return (
     <section className="page arena">
@@ -83,6 +86,26 @@ export default async function WeeklyPage() {
           </li>
         ))}
       </ul>
+
+      {past.length > 0 && (
+        <section className="arena-past" aria-labelledby="past-title">
+          <h2 id="past-title">Past weeks</h2>
+          <ul>
+            {past.map(({ week, cards }) => (
+              <li key={week.id}>
+                <span>{weekLabel(week)}</span>
+                <span>
+                  {cards.map((c) => (
+                    <span key={c.subjectId}>
+                      {getSubject(c.subjectId)?.name ?? "A subject"} <b className="num">{c.score} of {c.total}</b>
+                    </span>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }

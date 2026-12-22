@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Desktop, Minus, Play, Plus, Shuffle, X } from "@phosphor-icons/react";
+import { Check, Copy, Desktop, Minus, Play, Plus, ProjectorScreen, Shuffle, X } from "@phosphor-icons/react";
 import type { BotLevel } from "@/lib/domain/arena-live/act";
 import { MAX_PLAYERS, WORLD_IDS } from "@/lib/domain/arena-live/types";
 import { WORLDS } from "../worlds/meta";
+import { SoundHint } from "./sound-hint";
 import type { Room } from "./use-room";
 
 const LEVELS: Array<[BotLevel, string]> = [["easy", "Easy"], ["fair", "Fair"], ["strong", "Strong"]];
@@ -18,6 +19,7 @@ export function Lobby({ room, links }: { room: Room; links: string[] }) {
   const teams = Array.from({ length: view.teamCount }, (_, i) => i);
   const empty = teams.some((t) => !view.players.some((p) => p.team === t));
   const link = links[0];
+  const mine = view.players.find((p) => p.id === view.me);
 
   async function copy() {
     try {
@@ -48,6 +50,12 @@ export function Lobby({ room, links }: { room: Room; links: string[] }) {
           {copied ? <Check size={16} weight="bold" aria-hidden="true" /> : <Copy size={16} weight="bold" aria-hidden="true" />}
           {copied ? "Copied" : link ? "Copy the link" : "Copy the code"}
         </button>
+        {mine?.host && (
+          <a className="lv-btn lv-btn--quiet lv-btn--sm" href={`/arena/live/${view.code}/screen`} target="_blank" rel="opener">
+            <ProjectorScreen size={16} weight="bold" aria-hidden="true" /> Show on the big screen
+          </a>
+        )}
+        {view.screen && <SoundHint />}
       </section>
 
       <section className="lv-teams" aria-label="Teams">
@@ -115,7 +123,7 @@ export function Lobby({ room, links }: { room: Room; links: string[] }) {
 
       <section className="lv-start" aria-label="Start">
         <p className="lv-you">
-          You are <b>{view.players.find((p) => p.id === view.me)?.name}</b>
+          You are <b>{mine?.name}</b>
           <button type="button" onClick={() => void act({ do: "rename" })}>
             Another name
           </button>

@@ -38,6 +38,12 @@ export function dealCards(subjectId: string, topicId: string | undefined, classL
     }));
 }
 
+/** Whether a live game can be played on this topic. */
+export function isLiveTopic(profile: StudentProfile, subjectId: string, topicId: string): boolean {
+  const subject = arenaSubjectById(subjectId, profile.classLevel);
+  return subject !== null && liveTopics(subject).some((t) => t.topic.id === topicId);
+}
+
 /** What a room can be about, the student's own subjects first. */
 export function liveSubjects(profile: StudentProfile) {
   return arenaSubjects(profile)

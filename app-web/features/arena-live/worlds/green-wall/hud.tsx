@@ -3,6 +3,7 @@ import { Sun, Wind } from "@phosphor-icons/react";
 import { DAY_MS, STORM_EVERY_MS, type GreenWallGame } from "@/lib/domain/arena-live/worlds/green-wall";
 import { landOf, lonely } from "@/lib/domain/arena-live/worlds/green-wall-aim";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
+import { isWatching } from "@/lib/domain/arena-live/screen";
 import { WORLDS } from "../meta";
 
 const { teams } = WORLDS["green-wall"];
@@ -47,13 +48,14 @@ function Weathervane({ view, now }: { view: LiveView; now: number }) {
   const game = view.game as GreenWallGame | null;
   if (!game || view.status === "over") return <p className="gw-wind" />;
   const { storm, last } = game;
+  const all = isWatching(view);
   if (last && now - last.at < AFTER_MS) {
-    const mine = last.lost.filter((l) => l.team === view.myTeam).length;
+    const mine = last.lost.filter((l) => all || l.team === view.myTeam).length;
     return (
       <p className="gw-wind" data-state="after">
         <Wind size={20} weight="bold" aria-hidden="true" />
         <b>Sandstorm</b>
-        <span>{last.lost.length === 0 ? "everything held" : mine === 0 ? "yours all held" : `took ${mine} of yours`}</span>
+        <span>{last.lost.length === 0 ? "everything held" : mine === 0 ? "yours all held" : all ? (mine === 1 ? "took 1 patch" : `took ${mine} patches`) : `took ${mine} of yours`}</span>
       </p>
     );
   }
@@ -77,12 +79,12 @@ function Weathervane({ view, now }: { view: LiveView; now: number }) {
     );
   }
   const land = landOf(game.tiles);
-  const alone = game.tiles.filter((t) => t.team === view.myTeam && lonely(land, t)).length;
+  const alone = game.tiles.filter((t) => (all ? t.team !== undefined : t.team === view.myTeam) && lonely(land, t)).length;
   return (
     <p className="gw-wind" data-state="warning" data-from={storm.from}>
       <Wind size={20} weight="bold" aria-hidden="true" />
       <b className="num">Storm in {seconds}</b>
-      <span>{alone === 0 ? "yours are all safe" : alone === 1 ? "1 of yours is alone" : `${alone} of yours are alone`}</span>
+      <span>{all ? (alone === 0 ? "every patch is safe" : alone === 1 ? "1 patch is alone" : `${alone} patches are alone`) : alone === 0 ? "yours are all safe" : alone === 1 ? "1 of yours is alone" : `${alone} of yours are alone`}</span>
     </p>
   );
 }

@@ -227,6 +227,7 @@ export function toLobby(room: LiveRoom): LiveRoom {
     game: null,
     feed: [],
     games: room.games + 1,
+    screenAt: room.screenAt,
     players: room.players
       .filter((p) => !p.left)
       .map((p) => ({ id: p.id, profileId: p.profileId, name: p.name, team: p.team, bot: p.bot, joinedAt: p.joinedAt, seenAt: p.seenAt, right: 0, wrong: 0, streak: 0, bestStreak: 0, given: [], stat: 0 })),

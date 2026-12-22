@@ -20,13 +20,15 @@ interface Props {
   focus?: RefObject<HTMLElement | null>;
   poster?: boolean;
   still?: boolean;
+  /** A big screen at the front of a room. */
+  big?: boolean;
   className?: string;
   /** Clicks on things in the scene (worlds that have them). */
   onPick?: (spot: string) => void;
 }
 
 /** The canvas a live world is drawn on: size, frame loop and events. The drawing itself is the world's scene. */
-export const Stage = forwardRef<StageScene | null, Props>(function Stage({ world, view, focus, poster = false, still = false, className, onPick }, ref) {
+export const Stage = forwardRef<StageScene | null, Props>(function Stage({ world, view, focus, poster = false, still = false, big = false, className, onPick }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<StageScene | null>(null);
   const latest = useRef({ view, offset: 0, seen: view.eventCount });
@@ -58,7 +60,7 @@ export const Stage = forwardRef<StageScene | null, Props>(function Stage({ world
       el.height = Math.round(h * scale);
       const base = el.getBoundingClientRect();
       const box = focus?.current?.getBoundingClientRect();
-      made.resize({ w, h, scale, focus: box ? { x: box.left - base.left, y: box.top - base.top, w: box.width, h: box.height } : { x: 0, y: 0, w, h } });
+      made.resize({ w, h, scale, type: big ? Math.max(1, Math.min(3, h / 560)) : 1, focus: box ? { x: box.left - base.left, y: box.top - base.top, w: box.width, h: box.height } : { x: 0, y: 0, w, h } });
       made.update(latest.current.view);
       if (!sized || stop) made.settle(clock());
       sized = true;
@@ -98,7 +100,7 @@ export const Stage = forwardRef<StageScene | null, Props>(function Stage({ world
       watch.disconnect();
       scene.current = null;
     };
-  }, [world, poster, still, focus]);
+  }, [world, poster, still, big, focus]);
 
   useEffect(() => {
     const now = latest.current;

@@ -67,4 +67,6 @@ export interface ChallengeAttempt {
 export interface ChallengeState {
   active: Record<string, ActiveChallenge>;
   attempts: ChallengeAttempt[];
+  /** Topics whose mastery has already been met with the offer of a challenge, so it is made once. */
+  offered?: string[];
 }

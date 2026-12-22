@@ -237,7 +237,7 @@ export class GreenWallScene implements StageScene {
     if (this.open.length > 0) this.marks.over(ctx, this.open.filter((id) => id !== this.aim && this.land.shown.get(id)?.team !== undefined), this.aim);
     if (!poster) {
       for (const t of this.land.shown.values()) if (t.ground === "water" && t.team === undefined) this.marks.worth(ctx, t.id, "3");
-      for (const [team, id] of this.land.homes) this.marks.name(ctx, id, team, team === this.view.myTeam ? `Your village` : WORLDS["green-wall"].teams[team]!);
+      for (const [team, id] of this.land.homes) this.marks.name(ctx, id, team, team === this.view.myTeam ? `Your village` : WORLDS["green-wall"].teams[team]!, f.type);
     }
     if (this.lonely.length > 0 && !this.weather.blowing) this.marks.danger(ctx, this.lonely, this.t, (id) => this.land.shown.get(id)?.team === this.view.myTeam);
     drawBirds(ctx, this.birds.over(this.land.hearts(this.view.teamCount)), cam, this.relief, pal);

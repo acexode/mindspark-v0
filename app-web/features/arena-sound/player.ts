@@ -11,6 +11,7 @@ type Music = SoundWorld | "hall";
 export type SoundMode = "all" | "effects" | "off";
 const MODES: SoundMode[] = ["all", "effects", "off"];
 const KEY = "ms.arena.sound.mode";
+let key = KEY;
 
 const MUSIC = book.music as Record<string, { loop: number; layers: string[] }>;
 const EFFECTS = book.effects as unknown as Record<string, Record<string, [number, number]>>;
@@ -42,7 +43,7 @@ const listeners = new Set<() => void>();
 export function soundMode(): SoundMode {
   if (mode) return mode;
   try {
-    const kept = localStorage.getItem(KEY) as SoundMode | null;
+    const kept = localStorage.getItem(key) as SoundMode | null;
     mode = kept && MODES.includes(kept) ? kept : "all";
   } catch {
     mode = "all";
@@ -55,11 +56,30 @@ export function onSoundMode(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
+/**
+ * A class's big screen keeps its own choice, so quietening the laptop that opened it does not quieten the room. The
+ * returned function gives the page back to the student's own.
+ */
+export function keepSoundApart(name: string): () => void {
+  const change = (to: string) => {
+    key = to;
+    mode = null;
+    listeners.forEach((fn) => fn());
+  };
+  change(`${KEY}.${name}`);
+  return () => change(KEY);
+}
+
 /** Music and effects, then effects only (for thinking in quiet), then nothing. */
 export function nextSoundMode(): void {
-  mode = MODES[(MODES.indexOf(soundMode()) + 1) % MODES.length]!;
+  setSoundMode(MODES[(MODES.indexOf(soundMode()) + 1) % MODES.length]!);
+}
+
+/** `keep` false is for this visit only: the student's own choice is there again next time. */
+export function setSoundMode(next: SoundMode, keep = true): void {
+  mode = next;
   try {
-    localStorage.setItem(KEY, mode);
+    if (keep) localStorage.setItem(key, mode);
   } catch {
     // Storage blocked: the choice lasts until the page is left.
   }

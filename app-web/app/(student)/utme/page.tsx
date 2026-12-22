@@ -10,6 +10,7 @@ import { UtmeGate } from "@/features/utme/components/utme-gate";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { activeMock } from "@/lib/server/utme/mock-store";
 import { utmeHubTrend, utmePacingDrill } from "@/lib/server/utme/coach";
+import { DrillHistory } from "@/features/exam-coach/components/drill-history";
 import { HubTrend } from "@/features/exam-coach/components/hub-trend";
 import { buildToday, minutesOn, overview, subjectMeta, todayIso } from "@/lib/server/utme/service";
 
@@ -120,6 +121,8 @@ export default async function UtmeHubPage() {
           <HubTrend points={trend.points} reading={trend.reading} href={`/utme/mock/${trend.sessionId}/review?tab=coach`} kicker={trend.paperName} />
         </section>
       )}
+
+      <DrillHistory drills={view.state.drills ?? []} nameOf={(id) => view.subjects.find((s) => s.subjectId === id)?.name} />
 
       {novel && (
         <article className="card utme-novel-card">

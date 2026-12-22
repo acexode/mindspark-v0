@@ -221,7 +221,7 @@ export class SkyScene implements StageScene {
     this.cities(ctx);
     for (const c of this.craft) if (!this.behind(c)) drawCraft(ctx, c, this.homes[c.team]!.s, teamColour(pal, c.team), this.t, pal);
     this.fx.draw(ctx);
-    if (!poster && this.view.game === null) drawNames(ctx, this.homes, this.view, pal);
+    if (!poster && this.view.game === null) drawNames(ctx, this.homes, this.view, pal, this.f.type);
     ctx.restore();
   }
 

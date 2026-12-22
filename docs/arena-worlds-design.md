@@ -17,6 +17,13 @@ Rooms of up to 40 students, each on their own device, in two to four teams, play
 
 Words the student reads: `worlds/meta.ts` (story, how to play, team names).
 
+## The big screen
+`/arena/live/<code>/screen` is a room for a projector or TV. It is opened by the room's host from the lobby, and only by them (`ownsRoom`: the profile in the host's seat), and it takes no seat.
+- **What it is sent**: `buildScreenView` (`live-view.ts`). `myTeam` is `NO_TEAM` (-1); no question, no choices, no "miss" events, nobody's marks. A world whose state says who was right must hide it in `view(room, null)` (Bronzes empties `by` and the votes, Sky Cities drops `ok`). `screen.test.ts` plays all four worlds and checks this.
+- **In a world**: use `isWatching(view)` where a side matters and `isOurs(view, team)` for sounds; give `verdict` (the ending, taking nobody's side) beside `ending`. Words painted in the scene follow `frame.type`, which is above 1 only on a big screen.
+- **Sound**: `useSoundtrack` works for it unchanged; its sound choice is kept apart from the player's (`keepSoundApart`). While it is up `view.screen` is true, and players are offered "Effects only" in the lobby.
+- The lab: `page=screen` shows it, `screen=1` shows a player's lobby while one is up.
+
 ## Looking at it
 `node scripts/arena-lab.mjs shot <outDir> 1440x860 "name=world=<id>&teams=3&crew=3&at=60&me=0.8@2,4"` plays a whole room in one page with no server and takes pictures. See `scripts/arena-lab/main.tsx` for the query. Do not start `next dev` or a build for this: the laptop is short of memory.
 

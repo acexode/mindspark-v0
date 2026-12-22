@@ -18,6 +18,8 @@ export interface Frame {
   focus: Rect;
   /** Canvas pixels per CSS pixel, for sprites made once. */
   scale: number;
+  /** How much bigger words in the picture are than on a player's own screen: a big screen is read from across a room. */
+  type: number;
 }
 
 /**

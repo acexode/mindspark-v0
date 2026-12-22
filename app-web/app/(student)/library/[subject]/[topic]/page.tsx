@@ -18,6 +18,7 @@ import { problemsForTopic } from "@/lib/server/maths-workspace/problems";
 import { getLabsForTopic } from "@/lib/content/labs";
 import { labStateOf } from "@/lib/domain/labs/state";
 import { LabsSection } from "@/features/labs/components/labs-section";
+import { ChallengeLinks } from "@/features/challenges/components/challenge-links";
 import { walkedExampleIds } from "@/lib/server/worked-examples/walked";
 import { walkedLabel } from "@/lib/domain/worked-examples/walked";
 
@@ -144,6 +145,7 @@ export default async function TopicPage({
       <LessonList items={items} />
 
       <LabsSection labs={getLabsForTopic(topic.id)} state={labStateOf(profile)} place="topic" />
+      <ChallengeLinks id={topic.id} name={topic.name} profile={profile} />
 
       <LessonTutor scope={{ subjectName: subject.name, topicId: topic.id }} heading={`Ask about ${topic.name}`} />
     </section>
