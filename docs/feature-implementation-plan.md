@@ -984,7 +984,6 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Repeat the model comparison when OpenAI's line-up or prices change.** Ten turns is a small sample: add questions per subject, and try newer models against gpt-4o on quality and cost before pricing is settled.
 - [ ] **Price the plans.** Pricing is still to be discussed; the research and measured costs are in `reports/Mindspark willingness to pay Nigeria.md`.
 
-
 ### From round 6: examples (`round6/examples`)
 
 - [ ] **Wire "Try it yourself".** The walkthrough's closing area takes a `tryItYourself` node (`features/worked-examples/components/walkthrough.tsx`), rendered first beside the next links; at integration, pass the maths workspace entry with the example's `problem` and `answer` (both read on the server from `getWorkedExample`, never from the public shape).
@@ -1022,7 +1021,6 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **University catalogues.** Detection works for any subject with `misconceptions.json`; none exist for university courses yet (plan 2.2, step 1).
 - [x] **The end-of-session card is on practice, quizzes, the notebook review and UTME practice.** SSCE objective practice, the maths workspace and lesson checks have no session summary to put it on; Home picks a suspicion up there instead. *Done in `round8/followups`: the card is now also at the end of a WAEC/NECO objective set and under a finished maths workspace problem. Lesson checks still have no session summary.*
 
-
 ### From round 7: graph (`round7/graph`)
 
 - [ ] **Real prerequisites for university courses.** Courses list none, so the map and root causes use edges inferred from course order (`course-order` in `lib/domain/knowledge-graph/graph.ts`). Write real ones (and cross-course ones within a programme), then the inferred edges switch off per course on their own.
@@ -1046,7 +1044,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 ### From round 7: integration review
 
 - [x] **Physics questions for untested misconceptions** (round 8: `round8/physics-probes`; 21 new entries and 197 probe MCQs; Physics now maps 16% of MCQs, every entry has at least six). Original note: 21 well-known Physics misconceptions (current used up, heavier objects fall faster, a force needed to keep moving, mass and weight, half-life as half the lifetime…) have no bank question whose wrong options test them, so they were left out of the catalogue. Write a few probe MCQs for each (Sonnet), then add the entries. Physics maps only 9% of MCQs today, Chemistry 20%.
-- [ ] **Chemistry catalogue additions the mappers saw repeatedly** but did not write: Kc expression, a catalyst shifting equilibrium, mass number as the neutron count, salt-solution pH, oxide classification, Hess's law signs, addition versus condensation polymers, covalent compounds conducting, qualitative-test reagents. Check `chemical-equilibrium` q008, q016, q026 and q028 (stems look cut short; q026's rationale is wrong for equal gas moles).
+- [x] **Chemistry catalogue additions the mappers saw repeatedly** (round 8: `round8/chemistry-additions`; nine entries with six probes each, q008/q016/q026/q028 fixed) but did not write: Kc expression, a catalyst shifting equilibrium, mass number as the neutron count, salt-solution pH, oxide classification, Hess's law signs, addition versus condensation polymers, covalent compounds conducting, qualitative-test reagents. Check `chemical-equilibrium` q008, q016, q026 and q028 (stems look cut short; q026's rationale is wrong for equal gas moles).
 - [ ] **Person spot-check of the Physics and Chemistry mappings.** Integration sampled 14 each (13 and 12 right; the two misnamed entries were renamed). A teacher should read a larger sample before the catalogues are trusted for parents' reports.
 - [x] **Map readability on desktop.** Fitting a topic's lane opens the map at about 70% scale, so node labels are small until zoomed. Let the stage use the full width when no node is selected (panel as an overlay), or wrap long lanes. *Done in `round8/followups`: the map takes the full width; the panel lies over its right side only when a subtopic is chosen (above 1024px), and the map never opens below 85% (a wide lane opens from its left edge).*
 - [x] **Home can show two cards at once** (a pattern to check and a root cause). Fine for now; if both appear often, show the more urgent one and keep the other on its own page. *Done in `round8/followups`: `homeFocus()` in `lib/domain/recommendations/home-focus.ts` shows one: a follow-up, finish-check or check first, then the root cause, then a fix; the other becomes one line under it.*
@@ -1112,3 +1110,10 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **The answer-leak guard is a check, not a proof.** It catches stated numbers, MCQ letters, key phrases and "the answer is" sentences (`lib/domain/homework/leak.ts`, table-tested), then asks once for a rewrite and falls back to lesson-based help. A reply that hints at the answer in words ("it's the number after four") can pass. Collect guarded replies (`[homework-help] … gave the answer away` in the log) to tune it.
 - [ ] **Mapping is per question across the student's own subjects first.** A question from a subject the student hasn't chosen is matched against all subjects at their level; one with no good match is shown as "couldn't match this to a lesson", with help still working.
 - [ ] **Teachers and parents.** The page tells them what the assistant will and won't do. A teacher view of what was asked (plan §8) waits for teacher accounts; sessions are on the profile's session store (`homework`, newest 20), in the export (version 4) without the private answers.
+
+### From round 8: integration review
+
+- [ ] **Teach Me Back key points for Biology, Economics, English and Government need a read.** About 25 thin lessons (JSS English, `economic-planning`, `citizenship`, `tools-of-analysis`) have literal points, and some `accept` phrases are too loose for the quick check (a lone "thin" covers the leaf-structure point in photosynthesis). A teacher should read them and tighten the phrases, as the guide (§8d) asks.
+- [ ] **New Chemistry and Physics probe questions need a teacher's review.** 85 Chemistry and 202 Physics questions are `verified: false`. Two Physics mappings are judgement calls (a charged-rod option mapped to `like-poles-attract`; the 19° refraction option). Hess's law and Kc are tested but not taught in the remedy lessons.
+- [ ] **The pendulum bob-mass experiment lists a lighter bob the bench never uses** (the comparison is in the conclusion questions only). Reword the apparatus line, or add the mass setting (see lab-experiments above).
+- [ ] **The sidebar has grown** to 14 entries for secondary and 15 for university (Challenges, Arena, Homework, Interviews/Viva this round). Consider grouping the practice tools (Practice, Quiz, Challenges, Arena) or a "More" section before adding more.
