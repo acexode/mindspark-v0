@@ -14,7 +14,8 @@ export interface Equation {
 
 export type Line =
   | { kind: "equations"; equations: Equation[] }
-  | { kind: "expression"; parts: MathJson[] }
+  /** `raw`: the same parts exactly as written (fractions and brackets kept), for naming a slip. */
+  | { kind: "expression"; parts: MathJson[]; raw?: MathJson[] }
   | { kind: "unreadable"; reason: string };
 
 const INEQUALITIES = new Set(["Less", "LessEqual", "Greater", "GreaterEqual", "NotEqual"]);
@@ -80,7 +81,7 @@ export function readLine(latex: string): Line {
   if (json === null) return { kind: "unreadable", reason: UNREADABLE };
 
   const h = head(json);
-  if (h === "Equal" && (json as MathJson[]).length > 3) return { kind: "expression", parts: (json as MathJson[]).slice(1) };
+  if (h === "Equal" && (json as MathJson[]).length > 3) return expression((json as MathJson[]).slice(1), text);
 
   const equations: Equation[] = [];
   const result = collect(json, equations);
@@ -95,5 +96,11 @@ export function readLine(latex: string): Line {
     return { kind: "equations", equations };
   }
   if (h && LISTS.has(h)) return { kind: "unreadable", reason: UNREADABLE };
-  return { kind: "expression", parts: [json] };
+  return expression([json], text);
+}
+
+function expression(parts: MathJson[], text: string): Line {
+  const raw = parseLatexRaw(text);
+  const rawParts = raw === null ? null : head(raw) === "Equal" ? (raw as MathJson[]).slice(1) : [raw];
+  return { kind: "expression", parts, ...(rawParts && rawParts.length === parts.length ? { raw: rawParts } : {}) };
 }
