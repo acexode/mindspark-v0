@@ -1178,3 +1178,17 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 - [ ] **Export version 5** (boards and `constructions`). If another round 10 branch also bumps to 5, keep one step at merge. The table is migration `0007_boards`; regenerate if another branch adds a 0007.
 - [ ] **`db:import-dev` does not copy boards** (nor viva sessions) from `.dev-data` into the database.
 - [ ] **The privacy notice does not mention boards**, or that "Ask about my drawing" sends a picture (homework photos and viva sessions are missing too). Left alone because changing its `version` asks every account to agree again: add all three at the legal review.
+
+### From round 11: JSS Mathematics and English
+
+A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 17 and 13; JSS2 sees 30 and 22, JSS3 38 and 28 (a class also sees the years before it). 54 lessons are new and the 12 old ones were rewritten. Scope follows NERDC Basic 7 to 9 through the published Lagos State unified schemes of work; NERDC's own document was not found online. 1,616 questions, 1,533 of them written this round.
+
+- [ ] **A teacher should read these first:** Bearings and Angles of Elevation, Construction with Ruler and Compasses, Sine, Cosine and Tangent, Proportion and Compound Interest, Stress and Intonation, Consonant Sounds, Reported Speech, and the three literature lessons with their original poems and scene. Nothing here has been read by a teacher (`verified: false`).
+- [ ] **A JSS3 student starts at JSS1 work.** Topics hold all three years and unlock in order, so a new JSS3 student is first sent to Place Value. They can clear a topic with 50% in its practice. A short placement test, or starting at the student's own class, would be kinder.
+- [ ] **JSS3 no longer sees senior topics** (number and numeration, sets, parts of speech, punctuation were tagged JSS3 and SS1). Their own lessons replace them, except sets, which the junior schemes of work we used do not list.
+- [ ] **Subject and topic descriptions are written for seniors.** A JSS1 student reads "trigonometry, longitude and latitude" under Mathematics, and the constructions shelf says "WAEC and NECO". Let `subject.json` carry a description per band.
+- [ ] **No worked examples, revision cards, labs or challenges for JSS** in the new topics.
+- [ ] **Listening is tested by reading.** The listening questions print the announcement; they need recorded audio.
+- [ ] **Quiz review does not show the passage** beside a wrong answer (the quiz itself and the mistakes notebook do), and the homework, step-by-step and "welcome back" question pickers leave passage questions out.
+- [ ] **English Arena cities moved** when four topics were added: the light a student has won stays with its topic, but the topic may now be another city.
+- [ ] **`lib/server/secrets/sealed.test.ts` fails about 1 run in 64**: it "tampers" with a value by writing an A where there may already be an A. Flip the character instead.
