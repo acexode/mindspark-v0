@@ -43,6 +43,13 @@ describe("buildDailySet", () => {
     expect(buildDailySet({ ...base, phase: 1, drill: null }).drill).toBeUndefined();
   });
 
+  it("keeps a drill done today on the plan, marked done, without taking time from the day", () => {
+    const drill = { kind: "sinks" as const, subjectId: "hard1", seconds: 45, count: 10, minutes: 11, reason: "Your last mock: slow.", sessionId: "m1", doneToday: true };
+    const set = buildDailySet({ ...base, phase: 1, drill });
+    expect(set.drill?.doneToday).toBe(true);
+    expect(set.questionIds).toHaveLength(questionsForMinutes(45));
+  });
+
   it("shifts to the hard pair in phase 2, starting with easier questions", () => {
     const set = buildDailySet({ ...base, phase: 2 });
     const hard = set.questionIds.filter((id) => id.startsWith("utme.h"));

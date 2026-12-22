@@ -72,7 +72,8 @@ export function lineScore(line: PlanLine, meanWeight: number, target: number, st
  */
 export function buildDailySet(input: PlanInput): DailySet {
   const drill = input.drill ?? undefined;
-  const total = questionsForMinutes(Math.max(0, input.minutes - (drill?.minutes ?? 0)));
+  // A drill already done today takes no more of the day's time.
+  const total = questionsForMinutes(Math.max(0, input.minutes - (drill && !drill.doneToday ? drill.minutes : 0)));
   const reviews = input.reviewDue.slice(0, Math.floor(total * REVIEW_SHARE));
   const fresh = total - reviews.length;
   const rng = seededRng(input.today);

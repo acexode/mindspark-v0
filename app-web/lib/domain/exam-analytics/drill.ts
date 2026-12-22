@@ -40,3 +40,25 @@ export function drillVerdict(s: DrillSummary, pace: number): string {
   const speed = s.averageSeconds < pace * 0.4 ? " You averaged well under the pace; use the time to read each question to the end." : "";
   return `${paceLine}, and ${s.rightWithinPace} of those were right.${speed}`;
 }
+
+/** A finished timed drill, kept on the exam state so the study plan knows it was done. */
+export interface DrillRecord {
+  /** yyyy-mm-dd (Lagos) the drill was finished. */
+  on: string;
+  subjectId: string;
+  /** Seconds a question on the drill clock. */
+  seconds: number;
+}
+
+/** The most recent drills kept; older ones say nothing the plan needs. */
+export const DRILL_RECORDS_KEPT = 20;
+
+/** Adds a finished drill, newest first, keeping the last few. */
+export function withDrill(records: readonly DrillRecord[] | undefined, record: DrillRecord): DrillRecord[] {
+  return [record, ...(records ?? [])].slice(0, DRILL_RECORDS_KEPT);
+}
+
+/** Whether a drill in this subject was finished today: the plan then shows the suggestion as done. */
+export function drillDoneOn(records: readonly DrillRecord[] | undefined, subjectId: string, day: string): boolean {
+  return (records ?? []).some((r) => r.subjectId === subjectId && r.on === day);
+}

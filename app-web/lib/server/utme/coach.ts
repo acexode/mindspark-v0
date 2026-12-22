@@ -4,6 +4,7 @@ import type { StudentProfile } from "@/lib/domain/student/types";
 import { buildCoachView, type CoachOptions, type CoachView } from "@/lib/server/exams/coach";
 import { readTrend, type TrendPoint, type TrendReading } from "@/lib/domain/exam-analytics/trend";
 import type { PacingDrill } from "@/lib/domain/exam-analytics/pacing";
+import { drillDoneOn } from "@/lib/domain/exam-analytics/drill";
 import { latestPacingDrill, sameSubjects, trendFor } from "@/lib/server/exams/insights";
 import { listMocks, type MockSession } from "./mock-store";
 import { subjectMeta } from "./service";
@@ -54,5 +55,6 @@ export async function utmePacingDrill(profileId: string, profile: StudentProfile
     label: (s) => (s.kind === "diagnostic" ? "Your diagnostic" : "Your last mock"),
     examPace: () => UTME_PACE,
   });
-  return drill && profile.utme?.subjectIds.includes(drill.subjectId) ? drill : null;
+  if (!drill || !profile.utme?.subjectIds.includes(drill.subjectId)) return null;
+  return drillDoneOn(profile.utme.drills, drill.subjectId, today) ? { ...drill, doneToday: true } : drill;
 }
