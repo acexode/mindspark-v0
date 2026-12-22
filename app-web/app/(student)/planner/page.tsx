@@ -4,7 +4,7 @@ import { GearSix } from "@phosphor-icons/react/dist/ssr";
 import { getSubject } from "@/lib/content/loader";
 import { EmptyState } from "@/components/ui/empty-state";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
-import { plannerToday, weekPlanFor } from "@/lib/server/planner/service";
+import { plannerToday, showWeekPlan, weekPlanFor } from "@/lib/server/planner/service";
 import { PlannerSetup } from "@/features/planner/components/planner-setup";
 import { TodaySessions } from "@/features/planner/components/today-sessions";
 import { WeekGrid } from "@/features/planner/components/week-grid";
@@ -18,9 +18,9 @@ export const dynamic = "force-dynamic";
 
 export default async function PlannerPage({ searchParams }: { searchParams: Promise<{ edit?: string; week?: string }> }) {
   const { edit, week } = await searchParams;
-  const profile = await readProfileOrDefault();
+  const read = await readProfileOrDefault();
   const today = plannerToday();
-  const courses = profile.selectedSubjectIds.flatMap((id) => {
+  const courses = read.selectedSubjectIds.flatMap((id) => {
     const s = getSubject(id);
     return s ? [{ id, name: s.courseCode ? `${s.courseCode} ${s.name}` : s.name, accent: s.accentColor }] : [];
   });
@@ -38,7 +38,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const thisWeek = weekPlanFor(profile, today);
+  const { profile, plan: thisWeek } = await showWeekPlan(read, today);
   if (!thisWeek || edit) {
     const s = profile.planner?.settings;
     return (
@@ -74,7 +74,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
         <div>
           <span className="eyebrow">Study planner · {longDate(today)}</span>
           <h1>Your week</h1>
-          <p>Built from your mastery and your exam date, and it changes as you learn. It is a suggestion: study something else whenever you need to.</p>
+          <p>Built from your mastery and your exam date. Today stays as it is; the days ahead change as you learn. It is a suggestion: study something else whenever you need to.</p>
         </div>
         <div className="planner-head-side">
           {plan.nextExam && (
