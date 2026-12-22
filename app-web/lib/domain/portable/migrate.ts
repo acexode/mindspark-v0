@@ -12,12 +12,24 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  * Version 3 added the profile's `misconceptions` (the misconception check's statuses, plan 3.2). Optional too: a
  * version 2 file simply has no patterns yet, and the student starts with none.
  * It also added `labs` (virtual lab attempts), likewise optional, so the step changes nothing.
+ *
+ * Version 4 added homework sessions (`sessions.homework`, plan 4.6). A version 3 file has none, so the step adds an
+ * empty list.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {
   1: (v1) => v1,
   2: (v2) => v2,
+  3: (v3) => addHomework(v3),
 };
+
+/** Version 3 to 4: an empty homework list (homework did not exist before). */
+function addHomework(v3: unknown): unknown {
+  if (!v3 || typeof v3 !== "object") return v3;
+  const payload = v3 as { sessions?: Record<string, unknown> };
+  if (!payload.sessions || typeof payload.sessions !== "object") return v3;
+  return { ...payload, sessions: { ...payload.sessions, homework: payload.sessions.homework ?? [] } };
+}
 
 export type MigrateResult = { ok: true; payload: ExportPayload } | { ok: false; problem: "newer" | "invalid" };
 

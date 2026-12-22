@@ -134,6 +134,7 @@ export function planRestore(payload: ExportPayload, manifest: Pick<ExportManifes
       "utme-mocks": keptSessions(payload.sessions["utme-mocks"], true),
       "ssce-mocks": keptSessions(payload.sessions["ssce-mocks"], true),
       "teach-back": keptSessions(payload.sessions["teach-back"], false),
+      homework: keptSessions(payload.sessions.homework, false),
     },
   };
 }

@@ -22,6 +22,10 @@ export const AI_FEATURES = [
   "drafting",
   "workspace-hint",
   "lab-marking",
+  "homework-extract",
+  "homework-map",
+  "homework-solve",
+  "homework-help",
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
@@ -42,6 +46,11 @@ export const FEATURE_BUCKET: Readonly<Record<AiFeature, AiBucket>> = {
   drafting: "study",
   "workspace-hint": "chat",
   "lab-marking": "exam",
+  // Homework: reading the sheet and placing it in the curriculum are study work; the help itself is tutor time.
+  "homework-extract": "study",
+  "homework-map": "study",
+  "homework-solve": "chat",
+  "homework-help": "chat",
 };
 
 /** A task name used in logs ("teachback-mark") may be a feature; anything else counts as tutor time. */

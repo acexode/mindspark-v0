@@ -62,6 +62,8 @@ export interface MockStore<S extends StoredMock> {
    * model call) before it, not inside: the session stays locked while `fn` runs.
    */
   updateMockWith<T>(profileId: string, id: string, fn: MockChanger<S, T>): Promise<T>;
+  /** Deletes one session (a student removing their own homework); false when it was not there. */
+  removeMock(profileId: string, id: string): Promise<boolean>;
   clearMocksFor(profileId: string): Promise<void>;
 }
 
@@ -75,6 +77,7 @@ export function mockStoreOver<S extends StoredMock>(repo: () => MockRepo<S>): Mo
     saveMock: (profileId, session) => repo().save(profileId, session),
     updateMock: (profileId, session) => repo().update(profileId, session),
     updateMockWith: (profileId, id, fn) => repo().change(profileId, id, fn),
+    removeMock: (profileId, id) => repo().remove(profileId, id),
     clearMocksFor: (profileId) => repo().clear(profileId),
   };
 }

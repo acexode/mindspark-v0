@@ -39,6 +39,7 @@ const COVERED: Record<string, string> = {
   "lib/server/exams/mock-repo.ts": "sessions",
   "lib/server/exams/mock-store.ts": "sessions",
   "lib/server/exams/session-erasure.ts": "sessions",
+  "lib/server/homework/store.ts": "sessions",
   "lib/server/materials/material-repo.ts": "materials",
   "lib/server/materials/store.ts": "materials",
   "lib/server/profile/profile-repo.ts": "profile",

@@ -14,7 +14,7 @@ describe("migratePayload", () => {
   });
 
   it("refuses a newer version, and a payload that fails the schema", () => {
-    expect(migratePayload(4, v1Payload())).toEqual({ ok: false, problem: "newer" });
+    expect(migratePayload(5, v1Payload())).toEqual({ ok: false, problem: "newer" });
     expect(migratePayload(1, { ...v1Payload(), evidence: [{ k: "answer", at: "nope" }] })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, xp: -5 } })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, "a string")).toEqual({ ok: false, problem: "invalid" });
@@ -25,6 +25,17 @@ describe("migratePayload", () => {
     // A pretend version 3 app reading a version 1 file: both steps run, then the (current) schema checks it.
     expect(migratePayload(1, v1Payload(), steps, 3).ok).toBe(true);
     expect(migratePayload(1, v1Payload(), { 2: (v: unknown) => v }, 3)).toEqual({ ok: false, problem: "invalid" });
+  });
+
+  it("gives a version 3 file an empty homework list (version 4), and carries a version 4 file's homework", () => {
+    const v3 = v1Payload();
+    const { homework: _none, ...olderSessions } = v3.sessions;
+    const result = migratePayload(3, { ...v3, sessions: olderSessions });
+    expect(result.ok && result.payload.sessions.homework).toEqual([]);
+    const session = { id: "hw-1", deadline: "2999-12-31T00:00:00.000Z", title: "Simultaneous equations", items: [] };
+    const v4 = migratePayload(4, { ...v3, sessions: { ...v3.sessions, homework: [session] } });
+    expect(v4.ok && v4.payload.sessions.homework[0]).toMatchObject({ id: "hw-1", title: "Simultaneous equations" });
+    expect(v4.ok && planRestore(v4.payload, MANIFEST, new Date()).sessions.homework).toHaveLength(1);
   });
 
   it("carries version 2's results, CGPA target and term scores, and checks them", () => {
