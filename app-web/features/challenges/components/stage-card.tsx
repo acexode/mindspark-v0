@@ -63,7 +63,7 @@ export function StageCard({ challengeId, stage, index, view, state, onSettled }:
         </header>
 
         {state === "locked" ? (
-          <p className="chl-stage__locked">Opens when stage {index} is done.</p>
+          <p className="chl-stage__locked">{index === 0 ? "Opens when you start." : `Opens when stage ${index} is done.`}</p>
         ) : (
           <>
             <p className="chl-stage__prompt">

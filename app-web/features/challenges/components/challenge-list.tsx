@@ -24,6 +24,9 @@ interface Props {
 }
 
 /** The challenges for the student's level: what each mixes, how long it takes, and where they are with it. */
+/** Subject chips on a card; a challenge drawing on more courses names the rest on hover. */
+const MAX_CHIPS = 2;
+
 export function ChallengeList({ level, cards }: Props) {
   return (
     <section className="page chl-list" aria-labelledby="chl-list-title">
@@ -50,6 +53,7 @@ export function ChallengeList({ level, cards }: Props) {
           <Lightbulb size={20} weight="duotone" aria-hidden />
           <span>
             <strong>Hints never cost marks.</strong> <span className="chl-xp">Each one takes 4 XP off the run.</span>
+            {level === "ug" && " Open one whenever you are stuck."}
           </span>
         </li>
         <li>
@@ -81,11 +85,17 @@ function ChallengeCard({ card }: { card: ChallengeCardData }) {
   return (
     <Link className="chl-card" href={card.href as Route} style={{ ["--accent" as string]: card.subjects[0]?.accent }}>
       <span className="chl-card__subjects">
-        {card.subjects.map((s) => (
+        {card.subjects.slice(0, MAX_CHIPS).map((s) => (
           <span key={s.id} className="chl-subject" style={{ ["--dot" as string]: s.accent }}>
             {s.name}
           </span>
         ))}
+        {card.subjects.length > MAX_CHIPS && (
+          <span className="chl-subject chl-subject--more" title={card.subjects.slice(MAX_CHIPS).map((s) => s.name).join(", ")}>
+            +{card.subjects.length - MAX_CHIPS} more
+            <span className="sr-only">: {card.subjects.slice(MAX_CHIPS).map((s) => s.name).join(", ")}</span>
+          </span>
+        )}
         {card.yourCourse && <span className="chl-card__yours">Your courses</span>}
       </span>
       <span className="chl-card__title">{card.title}</span>

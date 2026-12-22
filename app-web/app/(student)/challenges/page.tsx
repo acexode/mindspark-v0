@@ -3,6 +3,7 @@ import { challengeHref, challengeSubjectIds, getChallengesForLevel } from "@/lib
 import { getSubject } from "@/lib/content/loader";
 import { bestByChallenge, challengeStateOf, currentStageIndex } from "@/lib/domain/challenges/state";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
+import { SECONDARY_CLASS_LEVELS, UNDERGRADUATE_CLASS_LEVELS } from "@/lib/domain/student/types";
 import { ChallengeList, type ChallengeCardData } from "@/features/challenges/components/challenge-list";
 
 export const metadata: Metadata = { title: "Challenges" };
@@ -36,7 +37,9 @@ export default async function ChallengesPage() {
       yourCourse: level === "ug" && subjects.some((s) => enrolled.has(s.id)),
     };
   });
-  cards.sort((a, b) => Number(b.yourCourse) - Number(a.yourCourse));
+  // Their own courses first, then the youngest class first, then the shorter challenge.
+  const classOrder = (c: string) => [...SECONDARY_CLASS_LEVELS, ...UNDERGRADUATE_CLASS_LEVELS].indexOf(c as never);
+  cards.sort((a, b) => Number(b.yourCourse) - Number(a.yourCourse) || classOrder(a.classLevel) - classOrder(b.classLevel) || a.minutes - b.minutes);
 
   return <ChallengeList level={level} cards={cards} />;
 }

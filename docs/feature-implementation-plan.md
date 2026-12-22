@@ -1048,3 +1048,12 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Person spot-check of the Physics and Chemistry mappings.** Integration sampled 14 each (13 and 12 right; the two misnamed entries were renamed). A teacher should read a larger sample before the catalogues are trusted for parents' reports.
 - [ ] **Map readability on desktop.** Fitting a topic's lane opens the map at about 70% scale, so node labels are small until zoomed. Let the stage use the full width when no node is selected (panel as an overlay), or wrap long lanes.
 - [ ] **Home can show two cards at once** (a pattern to check and a root cause). Fine for now; if both appear often, show the more urgent one and keep the other on its own page.
+
+### From round 8: challenges (`round8/challenges`)
+
+- [ ] **Lab-engine stages.** Plan 4.5 allows a stage that runs a lab engine (a pendulum or circuit reading inside a challenge). Not built: the five other stage kinds cover the six written challenges. Add a `lab` kind that embeds a bench with its own seed once a challenge needs measured data.
+- [ ] **More challenges** (Sonnet writers, careful review, since numbers must be right): planning a road between towns (Geography, with a map image), a small firm's financial statements (accounting), dosage calculations (MBBS), plus JSS sets (the six today suit SS1–SS2 and Year 2–3). Each needs a block in `lib/content/challenges-content.test.ts` recomputing its answers.
+- [ ] **A person to check the engineering figures.** The footbridge uses a simplified ultimate-limit check (S275 steel, factored UDL, plastic modulus, no deflection or buckling check, which its last stage asks the student to name) and assumed Owerri steel prices; the results system uses assumed row sizes and hosting prices. A lecturer should confirm the method and the numbers are what a Year 2–3 student is taught.
+- [ ] **Links into challenges.** Reached from the sidebar only. Link a challenge from the subject and topic pages of its concepts, and offer one on Home after a topic is mastered.
+- [ ] **Export version 4.** `StudentProfile.challenges` is in the export at version 4 (identity step from 3). If another round 8 branch also bumps to 4, keep one version 4 step that carries both at merge.
+- [ ] **Teachers.** Challenge results per class (plan §8) once teacher accounts exist; attempts are on the profile (`challenges.attempts`, newest 60).
