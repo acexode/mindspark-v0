@@ -152,11 +152,11 @@ export class Marks {
   }
 
   /** A village's name on a board in its own colour. */
-  name(ctx: Ctx, id: HexId, team: number, words: string): void {
+  name(ctx: Ctx, id: HexId, team: number, words: string, type: number): void {
     const { pal } = this;
     const m = middle(id);
     const p = this.cam.at(m.x, m.y + 0.95, this.relief.height(m.x, m.y));
-    const size = Math.max(10.5, p.s * 0.25);
+    const size = Math.max(10.5 * type, p.s * 0.25);
     ctx.font = `600 ${size}px Lexend, sans-serif`;
     ctx.textAlign = "center";
     const wide = ctx.measureText(words).width + size * 1.3;

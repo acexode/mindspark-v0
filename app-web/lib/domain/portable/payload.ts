@@ -2,6 +2,7 @@ import { z } from "zod";
 import { evidenceEventSchema } from "@/lib/domain/evidence/types";
 import { MAX_MATERIALS, MAX_QUESTIONS } from "@/lib/domain/materials/limits";
 import { MAX_STORED_CHARS } from "@/lib/domain/materials/sections";
+import { boardSchema } from "@/lib/domain/board/schema";
 import { profileSchema } from "./profile-schema";
 
 /**
@@ -63,6 +64,8 @@ const vivaSession = z
   .object({ id: z.string().regex(/^v-[A-Za-z0-9-]{1,40}$/), kind: z.string().max(40), createdAt: iso, status: z.enum(["ready", "live", "finished"]) })
   .passthrough()
   .refine((value) => JSON.stringify(value).length <= 1_000_000, "viva session too large");
+/** Version 5: drawing boards, checked in full, since a board is painted straight from what it holds. */
+export const MAX_EXPORTED_BOARDS = 200;
 export type SessionStoreName = (typeof SESSION_STORES)[number];
 
 export const payloadV1Schema = z.object({
@@ -79,6 +82,8 @@ export const payloadV1Schema = z.object({
   account: z.object({ kind: z.enum(["username", "email"]), signInName: z.string().max(320), createdAt: iso }).nullable(),
   // Version 4 (viva sessions).
   viva: z.array(vivaSession).max(MAX_EXPORTED_VIVA).optional(),
+  // Version 5 (drawing boards).
+  boards: z.array(boardSchema).max(MAX_EXPORTED_BOARDS).optional(),
 });
 
 export type ExportPayload = z.infer<typeof payloadV1Schema>;

@@ -59,7 +59,7 @@ export function ConclusionPanel({ labId, questions, aiAvailable, onFinished }: P
           <li key={q.id} className="lab-question">
             <p className="lab-question__prompt">
               <span className="lab-question__num">{i + 1}</span>
-              <MathText text={q.prompt} />
+              <span><MathText text={q.prompt} /></span>
               {q.kind === "short" && <span className="lab-question__marks">{q.points} marks</span>}
             </p>
             {q.kind === "mcq" ? (

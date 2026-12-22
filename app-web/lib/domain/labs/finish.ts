@@ -1,6 +1,7 @@
-import type { Lab } from "@/lib/content/lab-schema";
+import { isObservation, type Lab } from "@/lib/content/lab-schema";
 import { analysisMarks } from "./analysis";
 import { conclusionTotal, markConclusions, type ConclusionAnswer, type ConclusionMark } from "./conclusion";
+import { namingMarks } from "./naming";
 import { labPercent, labPassed } from "./state";
 import type { ActiveLab, LabAttempt } from "./types";
 
@@ -14,19 +15,19 @@ export interface LabResult {
 export function finishProblem(active: ActiveLab | undefined): string | null {
   if (!active) return "Start the experiment first.";
   if (!active.prediction) return "Make your prediction first.";
-  if (!active.readings?.complete) return "Finish your results table first: every reading checked and right.";
+  if (!active.readings?.complete) return active.notebook ? "Finish your notebook first: every row checked and right." : "Finish your results table first: every reading checked and right.";
   return null;
 }
 
 /**
  * Marks a finished experiment: the readings as last checked, the analysis values (one mark each, half on a second
- * try), and the conclusion questions. The prediction is recorded but never marked. Pure; the caller has checked
+ * try; for an observation practical, the salt's two ions and formula), and the conclusion questions. The prediction is recorded but never marked. Pure; the caller has checked
  * `finishProblem` and writes the attempt.
  */
 export function markLab(lab: Lab, active: ActiveLab, answers: Readonly<Record<string, ConclusionAnswer | undefined>>, method: "self" | "ai", now: string): LabResult {
   const marks = markConclusions(lab.conclusion, answers);
   const readings = { ok: active.readings?.ok ?? 0, total: active.readings?.total ?? 0 };
-  const analysis = analysisMarks(active.analysis ?? {}, lab.analysis);
+  const analysis = isObservation(lab) ? namingMarks(active.naming) : analysisMarks(active.analysis ?? {}, lab.analysis);
   const conclusion = conclusionTotal(marks);
   const percent = labPercent({ readings, analysis, conclusion });
   return {
@@ -43,6 +44,7 @@ export function markLab(lab: Lab, active: ActiveLab, answers: Readonly<Record<st
       percent,
       method,
       rows: active.rows ?? [],
+      ...(active.notebook ? { notebook: active.notebook } : {}),
     },
   };
 }

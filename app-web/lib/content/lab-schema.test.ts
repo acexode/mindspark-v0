@@ -1,19 +1,19 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { labSchema, toPublicLab, type Lab } from "./lab-schema";
+import { LAB_ENGINES, labSchema, toPublicLab, type Lab, type MeasurementLab } from "./lab-schema";
 import { labIssues } from "./lab-validate";
 import { loadLabs } from "./labs-load";
 import { labMatchesQuestion } from "./labs";
 
 const loaded = loadLabs(path.join(process.cwd(), "content"));
-const pendulum = loaded.labs.find((l) => l.id === "sec.physics.lab.simple-pendulum")!;
-const circuit = loaded.labs.find((l) => l.id === "sec.physics.lab.ohms-law")!;
-const subjectOf = (id: string) => (id.startsWith("sec.physics.") ? "sec.physics" : id.startsWith("sec.chemistry.") ? "sec.chemistry" : null);
+const pendulum = loaded.labs.find((l) => l.id === "sec.physics.lab.simple-pendulum") as MeasurementLab;
+const circuit = loaded.labs.find((l) => l.id === "sec.physics.lab.ohms-law") as MeasurementLab;
+const subjectOf = (id: string) => ["sec.physics", "sec.chemistry", "sec.biology"].find((s) => id.startsWith(`${s}.`)) ?? null;
 
 describe("lab content", () => {
-  it("loads every experiment with no errors, covering all three engines", () => {
+  it("loads every experiment with no errors, covering every engine", () => {
     expect(loaded.errors).toEqual([]);
-    expect([...new Set(loaded.labs.map((l) => l.setup.engine))].sort()).toEqual(["dc-circuit", "pendulum", "titration"]);
+    expect([...new Set(loaded.labs.map((l) => l.setup.engine))].sort()).toEqual([...LAB_ENGINES].sort());
   });
 
   it("strips the answer key before an experiment reaches the browser", () => {
@@ -41,7 +41,7 @@ describe("validateLabs", () => {
   });
 
   it("catches column and analysis names the engine does not have, and a graph it cannot draw", () => {
-    const broken: Lab = {
+    const broken: MeasurementLab = {
       ...pendulum,
       table: { ...pendulum.table, columns: [...pendulum.table.columns.slice(1), { id: "mass", label: "$m$", unit: "kg", decimals: 2 }] },
       analysis: [{ ...pendulum.analysis[0], id: "speed" }],
@@ -60,7 +60,7 @@ describe("validateLabs", () => {
       ...circuit,
       subtopicIds: ["sec.physics.nowhere.nothing", "sec.chemistry.stoichiometry.mole-concept"],
       objective: "Find $\\frac{V}{I$.",
-      setup: { ...circuit.setup, engine: "dc-circuit", resistorChoices: [1] } as Lab["setup"],
+      setup: { ...circuit.setup, engine: "dc-circuit", resistorChoices: [1] } as MeasurementLab["setup"],
     };
     const issues = labIssues(broken, (id) => (id.includes("nowhere") ? null : subjectOf(id)), true).join("\n");
     expect(issues).toMatch(/Unknown subtopic sec.physics.nowhere.nothing/);

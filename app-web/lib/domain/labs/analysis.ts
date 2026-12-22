@@ -1,15 +1,17 @@
-import type { Lab, LabAnalysisItem } from "@/lib/content/lab-schema";
+import type { LabAnalysisItem, MeasurementLab } from "@/lib/content/lab-schema";
 import { equivalentResistance } from "@/lib/domain/simulations/dc-circuit/model";
-import { gravityFromGradient } from "@/lib/domain/simulations/pendulum/model";
+import { focalFromIntercept } from "@/lib/domain/simulations/optics/model";
+import { readAt, zeroCrossing } from "@/lib/domain/simulations/osmosis/model";
+import { gravityFromGradient, gravityFromPeriod } from "@/lib/domain/simulations/pendulum/model";
 import { accurateTitres, CONCORDANT_SPREAD } from "@/lib/domain/simulations/titration/check";
 import { acidConcentrationFromTitre, concordantTitres, mean } from "@/lib/domain/simulations/titration/model";
 import { show } from "./cells";
 import { benchFor } from "./engines";
 import { leastSquares, pointsFrom, withinTolerance } from "./fit";
+import { MAX_ANALYSIS_TRIES } from "./tries";
 import type { AnalysisCheck, AnalysisReference, LabRow } from "./types";
 
-/** Tries per value: a second go after the hint earns half. */
-export const MAX_ANALYSIS_TRIES = 2;
+export { MAX_ANALYSIS_TRIES };
 
 export interface References {
   /** What each analysis value is checked against: the student's own readings, or the accepted value. */
@@ -23,7 +25,7 @@ export interface References {
  * (a fair line through their points; the mean of their agreeing titres). The result (g, the resistance, the
  * concentration) is checked against the true value for this attempt's bench. Server only: it holds the answer.
  */
-export function analysisReferences(lab: Lab, seed: number, rows: readonly LabRow[]): References {
+export function analysisReferences(lab: MeasurementLab, seed: number, rows: readonly LabRow[]): References {
   const bench = benchFor(lab.setup, seed);
   const own = (value: number | null | undefined): AnalysisReference | null =>
     value === null || value === undefined || !Number.isFinite(value) ? null : { value, basis: "your-readings" };
@@ -31,6 +33,10 @@ export function analysisReferences(lab: Lab, seed: number, rows: readonly LabRow
 
   switch (bench.engine) {
     case "pendulum": {
+      if (bench.bobs) {
+        const T = mean(rows.map((r) => r.period).filter((v): v is number => typeof v === "number"));
+        return { values: { meanPeriod: own(T), gravity: accepted(bench.bench.gravity) }, ownResult: T ? gravityFromPeriod(bench.length.start, T) : null };
+      }
       const fit = leastSquares(pointsFrom(rows, "length", "periodSquared"));
       return {
         values: { gradient: own(fit?.gradient), intercept: own(fit?.intercept), gravity: accepted(bench.bench.gravity) },
@@ -50,6 +56,29 @@ export function analysisReferences(lab: Lab, seed: number, rows: readonly LabRow
       return {
         values: { meanTitre: own(meanTitre), concentration: accepted(bench.bench.acidConcentration) },
         ownResult: meanTitre === null ? null : acidConcentrationFromTitre(meanTitre, bench.bench),
+      };
+    }
+    case "spring": {
+      const limit = bench.bench.limit;
+      // The line is drawn through the straight part only; points past the elastic limit leave it.
+      const fit = leastSquares(pointsFrom(rows, "extension", "load").filter((p) => limit === null || p.y <= limit));
+      return {
+        values: { gradient: own(fit?.gradient), springConstant: accepted(bench.bench.k), elasticLimit: limit === null ? null : accepted(limit) },
+        ownResult: fit ? fit.gradient * 100 : null,
+      };
+    }
+    case "optics": {
+      const fit = leastSquares(pointsFrom(rows, "inverseU", "inverseV"));
+      return {
+        values: { intercept: own(fit?.intercept), focalLength: accepted(bench.bench.focal) },
+        ownResult: fit ? focalFromIntercept(fit.intercept) : null,
+      };
+    }
+    case "osmosis": {
+      const points = pointsFrom(rows, "concentration", "percent");
+      return {
+        values: { percentRead: own(readAt(points, bench.readAt)), isotonic: accepted(bench.bench.isotonic) },
+        ownResult: zeroCrossing(points),
       };
     }
   }
@@ -77,7 +106,7 @@ export function checkAnalysisItem(
   const settled = ok || tries >= MAX_ANALYSIS_TRIES;
   const withRef = settled ? { reference } : {};
   if (ok) {
-    const reason = reference.basis === "accepted" ? `Within ${toleranceWords(item)} of the accepted value.` : "This agrees with a fair line through your own points.";
+    const reason = reference.basis === "accepted" ? `Within ${toleranceWords(item)} of the accepted value.` : "This agrees with your own points.";
     return { ok, tries, value, reason, ...withRef };
   }
 

@@ -223,7 +223,7 @@ export class BronzesScene implements StageScene {
     this.arms(ctx, c, net);
     if (poster) return;
     const worth = worthOf(c.net);
-    if (worth && c.part("home") < 0.8 && c.part("taken") < 0.8) tag(ctx, pal, `Net ${worth}`, net.x, net.y + (36 + Math.min(6, c.net.length) * 3) * l.s + 8, Math.max(12, 13 * l.s));
+    if (worth && c.part("home") < 0.8 && c.part("taken") < 0.8) tag(ctx, pal, `Net ${worth}`, net.x, net.y + (36 + Math.min(6, c.net.length) * 3) * l.s + 8, Math.max(12 * this.f.type, 13 * l.s));
     if (c.mine >= 0) this.you(ctx, at.x + 3 * l.s, at.y - 56 * l.s);
   }
 

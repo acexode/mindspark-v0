@@ -12,6 +12,8 @@ interface Props {
   showFit: boolean;
   /** The student's gradient, drawn through the mean point for comparison. */
   studentGradient?: number | null;
+  /** The points lie on a curve: join them smoothly instead of fitting a line. */
+  curve?: boolean;
 }
 
 const W = 560;
@@ -19,18 +21,18 @@ const H = 360;
 const M = { left: 58, right: 22, top: 18, bottom: 40 };
 
 /** The student's own readings plotted as crosses on graph paper, as they would draw them for WAEC. */
-export function LabPlot({ title, xLabel, yLabel, points, showFit, studentGradient }: Props) {
+export function LabPlot({ title, xLabel, yLabel, points, showFit, studentGradient, curve }: Props) {
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
-  const xTicks = niceTicks(0, Math.max(0.1, ...xs));
-  const yTicks = niceTicks(0, Math.max(0.1, ...ys));
+  const xTicks = niceTicks(Math.min(0, ...xs), xs.length ? Math.max(1e-6, ...xs) : 1);
+  const yTicks = niceTicks(Math.min(0, ...ys), ys.length ? Math.max(1e-6, ...ys) : 1);
   const x0 = xTicks[0];
   const x1 = xTicks.at(-1)!;
   const y0 = yTicks[0];
   const y1 = yTicks.at(-1)!;
   const sx = (x: number) => M.left + ((x - x0) / (x1 - x0)) * (W - M.left - M.right);
   const sy = (y: number) => H - M.bottom - ((y - y0) / (y1 - y0)) * (H - M.top - M.bottom);
-  const fit = showFit ? leastSquares(points) : null;
+  const fit = showFit && !curve ? leastSquares(points) : null;
   const mean = points.length ? { x: xs.reduce((a, b) => a + b, 0) / points.length, y: ys.reduce((a, b) => a + b, 0) / points.length } : null;
   const minor = (ticks: number[]) => ticks.slice(0, -1).flatMap((t, i) => [1, 2, 3, 4].map((k) => t + ((ticks[i + 1] - t) * k) / 5));
 
@@ -64,7 +66,7 @@ export function LabPlot({ title, xLabel, yLabel, points, showFit, studentGradien
             {yTicks.map((t) => <line key={`Y${t}`} x1={M.left} y1={sy(t)} x2={W - M.right} y2={sy(t)} />)}
           </g>
           <g className="lab-plot__axis">
-            <line x1={M.left} y1={H - M.bottom} x2={W - M.right} y2={H - M.bottom} />
+            <line x1={M.left} y1={sy(Math.max(y0, 0))} x2={W - M.right} y2={sy(Math.max(y0, 0))} />
             <line x1={M.left} y1={M.top} x2={M.left} y2={H - M.bottom} />
           </g>
           <g className="lab-plot__ticks">
@@ -76,6 +78,7 @@ export function LabPlot({ title, xLabel, yLabel, points, showFit, studentGradien
             ))}
           </g>
           <g clipPath="url(#plot-area)">
+            {showFit && curve && <path d={smoothPath(points.map((p) => ({ x: sx(p.x), y: sy(p.y) })))} className="lab-plot__fit" fill="none" />}
             {fit && <line {...line(fit.gradient, fit.intercept)} className="lab-plot__fit" />}
             {studentGradient && mean && <line {...line(studentGradient, mean.y - studentGradient * mean.x)} className="lab-plot__student" />}
           </g>
@@ -89,8 +92,9 @@ export function LabPlot({ title, xLabel, yLabel, points, showFit, studentGradien
           <MathText text={xLabel} />
         </span>
       </div>
-      {(fit || studentGradient) && (
+      {(fit || studentGradient || (showFit && curve)) && (
         <p className="lab-plot__legend">
+          {showFit && curve && <span className="is-fit">Smooth curve through your points</span>}
           {fit && <span className="is-fit">Line of best fit through your points</span>}
           {studentGradient && <span className="is-student">Your gradient</span>}
         </p>
@@ -99,6 +103,18 @@ export function LabPlot({ title, xLabel, yLabel, points, showFit, studentGradien
   );
 }
 
+/** A smooth curve through the points, left to right (Catmull-Rom as Béziers). */
+function smoothPath(points: Point[]): string {
+  const p = [...points].sort((a, b) => a.x - b.x);
+  if (p.length < 2) return "";
+  return p.slice(1).reduce((d, end, i) => {
+    const start = p[i];
+    const before = p[i - 1] ?? start;
+    const after = p[i + 2] ?? end;
+    return `${d} C${start.x + (end.x - before.x) / 6} ${start.y + (end.y - before.y) / 6} ${end.x - (after.x - start.x) / 6} ${end.y - (after.y - start.y) / 6} ${end.x} ${end.y}`;
+  }, `M${p[0].x} ${p[0].y}`);
+}
+
 function trim(value: number): string {
-  return String(Number(value.toFixed(4)));
+  return String(Number(value.toFixed(4))).replace("-", "−");
 }

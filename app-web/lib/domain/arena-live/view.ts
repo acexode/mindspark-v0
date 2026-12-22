@@ -1,5 +1,6 @@
 import { isAway } from "./room";
 import type { LiveEvent, LiveRoom, RoundState, TeamScore, WorldId } from "./types";
+import { hasScreen } from "./screen";
 import { rulesOf } from "./worlds";
 
 /** One room as one player's browser may see it: no keys, no profile ids, and no other team's plans. */
@@ -51,6 +52,8 @@ export interface RoomView<G = unknown> {
   /** Sprint: when my next question may be drawn. */
   opensAt?: number;
   games: number;
+  /** The room is up on a big screen, so the music is already playing for everyone. */
+  screen: boolean;
 }
 
 export function winnersOf(scores: TeamScore[]): number[] {
@@ -103,5 +106,6 @@ export function viewFor(room: LiveRoom, playerId: string, leading: boolean, now:
     myChoice: me?.choice,
     opensAt: me?.run?.card === null ? me.run.opensAt : undefined,
     games: room.games,
+    screen: hasScreen(room, now),
   };
 }

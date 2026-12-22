@@ -29,6 +29,7 @@ const { saveSsceMock } = await import("@/lib/server/ssce/mock-store");
 const { saveAttempt } = await import("@/lib/server/teach-back/attempts");
 const { usageRepo } = await import("@/lib/server/ai/usage/store");
 const { createVivaSession } = await import("@/lib/server/viva/store");
+const { createBoard } = await import("@/lib/server/board/store");
 
 const SESSION = "mindspark-session";
 const unique = () => Math.random().toString(36).slice(2, 8);
@@ -42,7 +43,7 @@ function newBrowser(): void {
 
 const MOCK = { kind: "full", sections: [], startedAt: "2026-12-01T08:00:00.000Z", deadline: "2026-12-01T10:00:00.000Z", answers: {}, flagged: [], shortfall: [] };
 
-/** A student with something in every store: an account, a profile, evidence, materials, mocks, Teach Me Back, a viva, a live Arena room, a key. */
+/** A student with something in every store: an account, a profile, evidence, materials, mocks, Teach Me Back, a viva, a board, a live Arena room, a key. */
 async function seedStudent(withAccount: boolean) {
   newBrowser();
   const profileId = newProfileId();
@@ -66,6 +67,7 @@ async function seedStudent(withAccount: boolean) {
     sections: [{ id: "s1", title: "What you told the panel", text: "I want to study medicine at UNILAG.", askable: true }],
     settings: { length: "short", timerSeconds: null },
   });
+  await createBoard(profileId, { title: "Working", paper: "graph" });
   const empty = { code: roomCode(Math.random), world: "regatta", status: "lobby", hostId: "h", level: "secondary", classLevel: "SS2", subjectId: "s", teamCount: 2, players: [], seed: "s", version: 0, createdAt: Date.now(), cards: [], game: null, feed: [], eventCount: 0, games: 0 } as const;
   expect(await insertRoom(join({ ...empty, players: [], cards: [], feed: [] }, profileId, "h", Date.now()).room)).toBe(true);
   expect(await setTutorKey("sk-test-delete-me")).toBe(true);

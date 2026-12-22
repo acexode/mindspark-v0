@@ -2,7 +2,7 @@
 
 import { cue } from "@/features/arena-sound/player";
 import { WORLDS } from "../meta";
-import type { WorldUi } from "../ui";
+import { isOurs, listed, type WorldUi } from "../ui";
 import { Aim } from "./choice";
 import { Skyline } from "./hud";
 import { GreenWallScene } from "./scene";
@@ -27,8 +27,14 @@ export const greenWallUi: WorldUi = {
     if (won) return { shout: "The forest has your name", line: by === 1 ? "One patch was the difference. The desert has stopped at your trees." : `You held ${by} patches more than anyone. The desert has stopped at your trees.` };
     return { shout: `The forest is called ${teams[best]}`, line: by <= 3 ? "It came down to a few patches. The desert has stopped, and some of the shade is yours." : "They planted the most this time. The desert has stopped, and some of the shade is yours." };
   },
+  verdict: (view) => {
+    const first = view.winners ?? [0];
+    if (first.length > 1) return { shout: `One forest, ${first.length === 2 ? "two" : "many"} names`, line: `${listed(first.map((t) => teams[t]!))} finished level, to the very patch. The desert has stopped at their trees.` };
+    const by = (view.scores[first[0]!]?.score ?? 0) - Math.max(0, ...view.scores.filter((_, i) => i !== first[0]).map((s) => s.score));
+    return { shout: `The forest is called ${teams[first[0]!]}`, line: by === 1 ? "One patch was the difference. The desert has stopped, and there is shade for every village." : `They held ${by} patches more than anyone. The desert has stopped, and there is shade for every village.` };
+  },
   sound: (e, view) => {
-    const mine = e.team === view.myTeam;
+    const mine = isOurs(view, e.team);
     const gain = mine ? 1 : 0.16;
     if (e.kind === "plant" || e.kind === "mend") cue("plant", { gain });
     else if (e.kind === "take") cue("take", { gain: mine ? 1 : e.target === view.myTeam ? 0.7 : 0.16 });

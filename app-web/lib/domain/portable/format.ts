@@ -12,7 +12,7 @@ import { z } from "zod";
  */
 export const EXPORT_FORMAT = "mindspark-export";
 /** Bump when the payload shape changes, and add a step to `migrate.ts` from the old version. */
-export const CURRENT_EXPORT_VERSION = 4;
+export const CURRENT_EXPORT_VERSION = 5;
 export const FILE_EXTENSION = ".mindspark";
 
 /** Largest file accepted for import. A busy student's export is a few hundred kilobytes compressed. */

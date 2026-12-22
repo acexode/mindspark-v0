@@ -1,0 +1,59 @@
+/* The tray under the sheet (features/board/components/tray.tsx): instruments with their tips up. What is in hand
+   stands taller; the choices that go with it sit beside it. */
+.bd-tray { position: absolute; left: 50%; bottom: 0; z-index: 2; transform: translateX(-50%); display: flex; align-items: flex-end; max-width: calc(100% - 16px); pointer-events: none; }
+.bd-tray > * { pointer-events: auto; }
+.bd-tray__case { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 66px; padding: 0 var(--sp-4); border: 1px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; background: var(--bd-tray); box-shadow: 0 -6px 28px -10px rgba(22, 27, 38, .22); }
+/* The slot the instruments stand in. */
+.bd-tray__case::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 7px; border-radius: 8px 8px 0 0; background: linear-gradient(var(--surface-sunk), var(--line)); }
+
+.bd-tool { position: relative; width: 50px; height: 92px; padding: 0; border: 0; background: transparent; color: var(--in, var(--text-2)); cursor: pointer; overflow: hidden; border-radius: 12px 12px 0 0; }
+.bd-tool__stand { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; height: 84px; transform: translateY(34px); transition: transform var(--dur-2) var(--ease-out); filter: drop-shadow(0 1px 1.5px rgba(22, 27, 38, .22)); }
+.bd-tool:hover .bd-tool__stand { transform: translateY(24px); }
+.bd-tool[aria-pressed="true"] .bd-tool__stand { transform: translateY(6px); }
+/* A highlighter's barrel and its inkpot are solid; only its mark on the paper lets the writing through. */
+.bd-tray [data-ink="sun"] { --in: var(--bd-sun-cap); } .bd-tray [data-ink="leaf"] { --in: var(--bd-leaf-cap); } .bd-tray [data-ink="rose"] { --in: var(--bd-rose-cap); }
+
+.bd-tool[data-flat] { width: 44px; height: 66px; color: var(--text-2); }
+.bd-tool[data-flat] .bd-tool__stand { inset: 11px 2px 13px; height: auto; place-items: center; transform: none; filter: none; border-radius: var(--r-md); transition: background var(--dur-1); }
+.bd-tool[data-flat]:hover .bd-tool__stand { background: var(--surface-sunk); transform: none; }
+.bd-tool[data-flat][aria-pressed="true"] .bd-tool__stand { background: var(--brand-tint); color: var(--brand); transform: none; }
+.bd-tool__word { font: 400 25px/1 var(--font-handwriting); }
+.bd-tool__word--maths { font: italic 400 20px/1 var(--font-math); }
+.bd-tray .bd-tool:focus-visible { box-shadow: none; }
+.bd-tray .bd-tool:focus-visible .bd-tool__stand { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: 10px; }
+
+.bd-options { display: flex; align-items: center; gap: var(--sp-3); height: 52px; margin: 0 0 7px var(--sp-2); padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bd-tray); box-shadow: var(--sh-2); }
+.bd-options__group { display: flex; align-items: center; gap: 3px; }
+.bd-options__group + .bd-options__group { padding-left: var(--sp-3); border-left: 1px solid var(--line); }
+.bd-kind, .bd-weight { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--text-2); cursor: pointer; }
+.bd-kind:hover, .bd-weight:hover { background: var(--surface-sunk); }
+.bd-kind[aria-pressed="true"], .bd-weight[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); }
+.bd-weight span { display: block; width: 20px; border-radius: 9px; background: currentColor; transform: rotate(-24deg); }
+.bd-weight[data-weight="0"] span { height: 2px; } .bd-weight[data-weight="1"] span { height: 4px; } .bd-weight[data-weight="2"] span { height: 8px; }
+.bd-inkpot { position: relative; width: 34px; height: 36px; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: var(--r-pill); }
+.bd-inkpot::before { content: ""; position: absolute; inset: 6px 5px; border-radius: 50%; background: var(--in); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent); transition: transform var(--dur-1); }
+.bd-inkpot:hover::before { transform: scale(1.1); }
+.bd-inkpot[aria-pressed="true"]::after { content: ""; position: absolute; inset: 2px 1px; border-radius: 50%; border: 2px solid var(--brand); }
+.bd-opening { gap: 0 !important; }
+.bd-opening button { width: 34px; height: 36px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--text-2); font: 500 20px/1 var(--font-ui); cursor: pointer; }
+.bd-opening button:hover { background: var(--surface-sunk); }
+.bd-opening label { display: flex; align-items: baseline; gap: 3px; font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--text-muted); }
+.bd-opening input { width: 3.4ch; padding: 6px 0; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: 600 var(--fs-md)/1 var(--font-ui); font-variant-numeric: tabular-nums; text-align: right; }
+
+.bd-tray[data-compact] { flex-direction: column-reverse; align-items: center; max-width: 100%; }
+.bd-tray[data-compact] .bd-options { margin: 0 0 30px; height: 46px; max-width: calc(100vw - 16px); overflow-x: auto; }
+.bd-tray[data-compact] .bd-tray__case { gap: 0; padding: 0 var(--sp-2); }
+
+@media (max-width: 1023px) {
+  .bd-tray { flex-direction: column-reverse; align-items: center; max-width: 100%; }
+  .bd-options { margin: 0 0 var(--sp-2); height: 48px; max-width: calc(100vw - 16px); overflow-x: auto; overscroll-behavior-x: contain; }
+  .bd-options:has(+ *) { margin: 0; }
+}
+@media (max-width: 1023px) { .bd-tray:has(.bd-tool[aria-pressed="true"]:not([data-flat])) .bd-options { margin-bottom: 30px; } }
+@media (max-width: 759px) {
+  .bd-tray { width: 100%; }
+  .bd-tray__case { width: 100%; justify-content: space-around; gap: 0; padding: 0 6px; border-radius: 18px 18px 0 0; border-inline: 0; }
+  .bd-tool { width: 44px; flex: 0 1 44px; }
+  .bd-tool[data-flat] { width: 40px; flex: 0 1 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .bd-tool__stand { transition: none; } }

@@ -4,7 +4,8 @@ import { misconceptionNote } from "@/lib/content/misconception-note";
 import { act, join, leads, type LiveAction } from "@/lib/domain/arena-live/act";
 import { roomCode } from "@/lib/domain/arena-live/names";
 import { addWorldGame } from "@/lib/domain/arena-live/records";
-import { buildLiveView, type CardLookup, type LiveView } from "@/lib/domain/arena-live/live-view";
+import { buildLiveView, buildScreenView, type CardLookup, type LiveView } from "@/lib/domain/arena-live/live-view";
+import { ownsRoom } from "@/lib/domain/arena-live/screen";
 import { winnersOf } from "@/lib/domain/arena-live/view";
 import { rulesOf } from "@/lib/domain/arena-live/worlds";
 import { MIN_TEAMS, type LiveRoom, type WorldId } from "@/lib/domain/arena-live/types";
@@ -35,6 +36,11 @@ const lookup: CardLookup = (id) => {
 
 export function liveView(room: LiveRoom, playerId: string, now = Date.now()): LiveView {
   return buildLiveView(room, playerId, leads(room, playerId, now), scopeOf(room), lookup, now);
+}
+
+/** The room for its host's big screen; null for anyone else, so no one can watch a room they do not run. */
+export function hostScreen(room: LiveRoom, profileId: string, now = Date.now()): LiveView | null {
+  return ownsRoom(room, profileId) ? buildScreenView(room, scopeOf(room), now) : null;
 }
 
 export interface NewRoom {

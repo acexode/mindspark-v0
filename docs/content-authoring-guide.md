@@ -246,6 +246,8 @@ Good: each option is the result of a real, identifiable error.
 
 Wrap inline maths in single `$`: `"Solve for $x$: $3x + 5 = 20$"`. Escape backslashes in JSON: `"$\\frac{a}{b}$"`. For non-mathematical subjects, plain text is fine — do not force LaTeX.
 
+Powers are the exception in every subject: a caret outside maths markup shows to students as a caret, so write `$x^{2}$`, never `x^2` (`tests/guards/plain-power.test.ts` fails the build). Where `^` is code or an operator, put it in backticks. Fields that are already bare LaTeX (`latex`, `math`, a worked example's `answer`) and phrases matched against typing (`accept`, `detect`) are exempt. Fields shown as plain text (objectives, captions) take Unicode (`x²`).
+
 ---
 
 ## 8a. Revision cards
@@ -494,7 +496,13 @@ A practical the student carries out on a drawn bench: predict, take readings, pl
 |---|---|---|---|
 | `pendulum` | `length`, `time`, `period`*, `periodSquared`* | `gradient`, `intercept`, **`gravity`** | `periodSquared` against `length` |
 | `dc-circuit` | `current`, `pd` | `gradient`, **`resistance`** | `pd` against `current` |
+| `pendulum` with `bobs` | `mass`, `time`, `period`* | `meanPeriod`, **`gravity`** | `period` against `mass` |
 | `titration` | `final`, `initial`, `titre`* | `meanTitre`, **`concentration`** | none (rows need `labels`: Rough, 1st, …) |
+| `osmosis` | `concentration`, `initial`, `final`, `change`*, `percent`* | `percentRead`, **`isotonic`** | `percent` against `concentration` (a curve) |
+| `optics` | `u`, `v`, `inverseU`*, `inverseV`*, `magnification`* | `intercept`, **`focalLength`** | `inverseV` against `inverseU` |
+| `spring` | `mass`, `load`*, `reading`, `extension`* | `gradient`, **`springConstant`**, `elasticLimit` | `load` against `extension` |
+
+The setup of each engine is in `lib/content/lab-setups.ts`. Notes: `dc-circuit` draws `arrangement` and the supply from `emf` (cells of 1.5 V up to four, otherwise a battery), so any supply whose readings stay on the meters may be used. `pendulum.bobs` (grams) keeps the thread at `length.start` and lets the student change the bob. `osmosis` needs one table row per solution, distilled water first, and a `readAt` between two solutions. `optics` takes `element: "lens" | "mirror"`; there is no added noise, because judging the sharp position is the measuring error. `spring` with a `limit` must ask for `elasticLimit`, and without one must not.
 
 - The table must list exactly the engine's columns, each once; `label` is maths in `$…$`, `decimals` is how many places a reading is written to.
 - `setup` holds the bench. Values the student must find (the resistor, the acid's concentration) are given as a choice or a range, and one is drawn per attempt from a seed, so two students, or two attempts, get different benches. `content:validate` checks the bench works: meters stay on scale at every rheostat setting, titres fit the burette with room to spare and are at least 10 cm³.
@@ -505,6 +513,26 @@ A practical the student carries out on a drawn bench: predict, take readings, pl
 - Prose fields take maths in `$…$` and must render in KaTeX.
 - What reaches the browser: `toPublicLab()` drops the prediction answer and explanation, the analysis tolerances, the guides, model answers, mcq keys and `practiceMatch`. The engine's model runs in the browser from the attempt's seed (as a real bench shows its behaviour), but every check and mark is made on the server.
 - `content:validate` checks the schema, that the subject and subtopics exist and the subtopics are in the lab's subject, the engine's columns, analysis ids and graph, the bench (above), the file's folder and name, and KaTeX.
+
+### Observation practicals (`"kind": "observation"`: salt analysis)
+
+An observation practical has no table, graph or values: the student does tests on an unknown, writes a Test / Observation / Inference notebook, and names what is there. It keeps every common field above (brief, prediction, conclusion, `practiceMatch`) and leaves out `table`, `graph` and `analysis`. References: `content/labs/chemistry/salt-analysis.json`, `white-precipitates.json`, `carbonates-and-sulphites.json`.
+
+```jsonc
+"kind": "observation",
+"setup": {
+  "engine": "salt-analysis",
+  "bottle": "X",                                         // the letter on the jar
+  "salts": ["copper-sulphate", "zinc-nitrate", …],       // 4 to 12 ids from ions.ts; the seed picks one
+  "tests": ["water", "naoh", "ammonia", "acid", "barium", "silver", "ring", "flame", "heat"],  // water first
+  "barium": "chloride"                                   // "nitrate" when a lead salt is listed
+}
+```
+
+- The chemistry is code, in `lib/domain/simulations/salt-analysis/`: `ions.ts` (ions, salts, solubility, heating), `reactions.ts` (what is seen at each step), `words.ts` (the phrases offered) and `key.ts` (what each observation proves; server only). A new salt or test goes there, with its row in the tests.
+- Marks: observations and inferences 40% (a cell right first time earns 1, put right after a check ½), naming the positive ion, the negative ion and the formula 30% (two tries each, the second worth ½), conclusion 30%.
+- The notebook is complete when every row is right and only one positive and one negative ion fit it, each shown by a test of its own.
+- `content:validate` checks that the tests laid out can name every salt listed, that a lead salt is not used with barium chloride (lead chloride is a white precipitate too), a sulphite not with nitric acid, and that every salt has a heating result if `heat` is laid out.
 
 ---
 
@@ -563,6 +591,45 @@ A real problem worked through in 3 to 8 stages that unlock in order: tiling a ro
 - `content:validate` checks the schema, the folder and file name, unique slugs, that concept subtopics exist at the challenge's level, the image file, units of one family, a sensible rounding step, a noun on counts, and KaTeX.
 
 ---
+
+## 8h. Constructions (`content/constructions/<subject>/<slug>.json`)
+
+A ruler-and-compasses task on the Board that checks itself. Schema: `lib/content/construction-schema.ts`; checks: `lib/content/construction-validate.ts`; copy `content/constructions/mathematics/perpendicular-bisector.json`. The id is `{subjectId}.construct.{slug}` and the file is named by the slug.
+
+| Field | What it holds |
+|---|---|
+| `title`, `summary`, `order`, `minutes`, `examinedBy` | The card. `order` is teaching order, easiest first. |
+| `subtopicId` | The one subtopic a finished task counts towards. `alsoOn` lists other subtopics whose topic pages should show it. |
+| `brief` | The task, worded as an exam would. Maths in `$…$`. |
+| `start` | The starting drawing. Every object has `"given": true`. |
+| `tools` | What the tray offers: `segment`, `ray`, `line`, `compass`, `circle`, and only where a task really allows them `mid`, `perp`, `parallel`. Points and crossings are always there. |
+| `goal` | What the finished drawing must contain (below). |
+| `steps` | 2 to 10 short steps, each with the ids from `solution` it adds (`adds`), drawn faintly when the student asks. |
+| `solution` | One full, correct drawing: `start` unchanged, then everything the student could add, in order. |
+| `why`, `examTip` | Why it works, told only after it passes; and what an examiner looks for. |
+
+**Objects** are listed in the order they are made; each may only use ones before it. Units are cm, y points up.
+`{ "id": "A", "k": "point", "x": 0, "y": 0, "label": "A" }`, `on` (`of`, `t`: a point on a line or circle), `meet` (`a`, `b`, `n`: 0 or 1, which crossing), `segment` / `ray` / `line` (`a`, `b`), `arc` (`c`, and `r`: `{ "len": 4 }` or `{ "from": "A", "to": "B" }`), `circle` (`c`, `p`), `mid`, `perp` / `parallel` (`p`, `l`).
+For two circles, `n: 0` is the crossing on the left as you go from the first centre to the second. For a line and a circle, `n: 0` is the first one along the line.
+
+**Goal.** A list of things to find among whatever the student drew, in order: `as` (a small-letter name later facts can use), `find` (`line`, `point` or `circle`), `what` (shown in the checklist), and `must`: facts with `rel`, `args` (names from `start` or earlier `as`), a `value` for `angle` and `distance`, and `missing`.
+
+| `rel` | `args` | True when |
+|---|---|---|
+| `passes` | line or circle, point | it goes through the point |
+| `halves` | line, A, B | it goes through the middle of AB |
+| `perpendicular`, `parallel` | line, line | |
+| `angle` + `value` | line, line | they meet at that angle (0 to 90) |
+| `bisects` | line, P, V, Q | it runs along the inside bisector of angle PVQ |
+| `distance` + `value` | A, B | they are that many cm apart |
+| `joins` | line, A, B | the drawn line reaches both |
+| `touches` | circle, line | it just touches |
+| `inside` | circle, A, B, C | its centre is inside the triangle |
+
+Each fact is measured on the drawing and again after every free point has been moved, so only what was constructed passes.
+- **`missing` is what the student reads** when that fact is the one missing. Say what is right so far and what to look at. Never the answer.
+- Put `passes` before `angle` or `bisects`, so the message about the right place comes first.
+- `content:validate` runs the checker on `solution`, checks that only allowed tools are used and that the steps show every line and arc. `lib/content/constructions.test.ts` also checks that the same picture made of loose points does **not** pass.
 
 ## 9. Validate
 

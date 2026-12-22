@@ -17,8 +17,11 @@ export interface Room {
 
 const TICK_MS = 100;
 
-/** A live room in this browser: the stream keeps the view up to date, and every action answers with a fresh one. */
-export function useRoom(first: LiveView): Room {
+/**
+ * A live room in this browser: the stream keeps the view up to date, and every action answers with a fresh one. A big
+ * screen follows a stream of its own and never acts.
+ */
+export function useRoom(first: LiveView, follow: "stream" | "screen" = "stream"): Room {
   const [view, setView] = useState(first);
   const [now, setNow] = useState(first.now);
   const [notice, setNotice] = useState<string | null>(null);
@@ -45,7 +48,7 @@ export function useRoom(first: LiveView): Room {
     let quiet = 0;
     let closed = false;
     const open = () => {
-      source = new EventSource(`${url}/stream`);
+      source = new EventSource(`${url}/${follow}`);
       source.onopen = () => {
         window.clearTimeout(quiet);
         setOffline(false);
@@ -71,7 +74,7 @@ export function useRoom(first: LiveView): Room {
       window.clearTimeout(quiet);
       source?.close();
     };
-  }, [url, take]);
+  }, [url, take, follow]);
 
   useEffect(() => {
     if (!notice) return;

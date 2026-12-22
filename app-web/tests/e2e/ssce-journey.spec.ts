@@ -87,6 +87,10 @@ test("an SS3 student practises WAEC theory and sits an objective paper", async (
     await page.locator(".qv__option").first().click({ timeout: 3000 });
     await expect(page.locator(".qv__option[aria-checked='true'], .practice__feedback").first()).toBeVisible({ timeout: 3000 });
   }).toPass(SLOW);
+  // Some questions first ask how sure the student is; saying so checks the answer.
+  const sure = page.getByRole("button", { name: /^Fairly sure/ });
+  await expect(sure.or(page.locator(".practice__feedback")).first()).toBeVisible(SLOW);
+  if (await sure.isVisible()) await sure.click();
   await expect(page.locator(".practice__feedback")).toBeVisible(SLOW);
   await shoot(page, "05-objective-feedback");
 

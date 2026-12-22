@@ -2,32 +2,32 @@
   "id": "sec.physics.lab.pendulum-bob-mass",
   "subjectId": "sec.physics",
   "title": "The simple pendulum: does the mass of the bob matter?",
-  "summary": "Use a heavy bob, find g from a graph of T² against l, and decide what the result says about mass.",
+  "summary": "Swing four bobs of different mass on the same thread, plot T against m, and see what the line says.",
   "examinedBy": [
     "WAEC",
     "NECO"
   ],
-  "minutes": 25,
+  "minutes": 20,
   "subtopicIds": [
     "sec.physics.circular-motion-and-gravitation.simple-harmonic-motion",
     "sec.physics.measurement.errors-and-precision"
   ],
-  "objective": "To determine $g$ using a pendulum with a heavy bob, and to find out whether the mass of the bob affects the period.",
+  "objective": "To find out whether the mass of the bob affects the period of a simple pendulum, and to work out $g$ from the period.",
   "apparatus": [
     "Retort stand and clamp",
     "Split cork to grip the thread",
-    "Brass bob of mass 200 g on a light, inextensible thread",
-    "A lighter bob (for the comparison in the conclusion)",
+    "Four brass bobs of mass 20 g, 50 g, 100 g and 200 g",
+    "A light, inextensible thread",
     "Metre rule",
     "Stopwatch"
   ],
   "method": [
-    "Clamp the thread of the 200 g bob in the split cork so that the length $l$, from the point of suspension to the centre of the bob, is 0.40 m.",
+    "Hang the 20 g bob from the split cork so that the length $l$, from the point of suspension to the centre of the bob, is 0.80 m.",
     "Pull the bob aside through a small angle, less than 10°, and release it so that it swings in one vertical plane.",
-    "Time 20 complete oscillations, $t$. Work out the period $T = t / 20$ and then $T^2$.",
-    "Repeat for at least four other lengths, for example 0.50 m, 0.60 m, 0.70 m and 0.80 m.",
-    "Plot $T^2$ on the vertical axis against $l$ and draw the line of best fit. Find its gradient $s$ and use $g = 4\\pi^2 / s$.",
-    "Compare your value of $g$ with the accepted value. On a real bench, repeat the timing at one length with a bob of a different mass and compare the two periods."
+    "Time 20 complete oscillations, $t$, and work out the period $T = t / 20$.",
+    "Change the bob for the 50 g, 100 g and 200 g ones in turn. Keep $l$ at 0.80 m, measured to the centre of each bob, and keep the angle the same.",
+    "Plot $T$ on the vertical axis against $m$ and look at the line.",
+    "Find the mean of your periods, and use $g = 4\\pi^2 l / T^2$ with $l = 0.80$ m."
   ],
   "setup": {
     "engine": "pendulum",
@@ -35,12 +35,18 @@
       "min": 0.2,
       "max": 1.2,
       "step": 0.01,
-      "start": 0.4
+      "start": 0.8
     },
     "oscillations": 20,
     "gravity": 9.78,
     "reactionSd": 0.12,
-    "amplitudeDegrees": 6
+    "amplitudeDegrees": 6,
+    "bobs": [
+      20,
+      50,
+      100,
+      200
+    ]
   },
   "prediction": {
     "prompt": "You hang a bob of 200 g on a thread in place of a bob of 50 g, with the same length of thread and the same small swing. What do you expect to happen to the period?",
@@ -68,10 +74,10 @@
   "table": {
     "columns": [
       {
-        "id": "length",
-        "label": "$l$",
-        "unit": "m",
-        "decimals": 2
+        "id": "mass",
+        "label": "$m$",
+        "unit": "g",
+        "decimals": 0
       },
       {
         "id": "time",
@@ -84,53 +90,37 @@
         "label": "$T = t/20$",
         "unit": "s",
         "decimals": 3
-      },
-      {
-        "id": "periodSquared",
-        "label": "$T^2$",
-        "unit": "s²",
-        "decimals": 3
       }
     ],
     "rows": {
-      "min": 5,
+      "min": 4,
       "max": 8
     }
   },
   "graph": {
-    "x": "length",
-    "y": "periodSquared",
-    "title": "$T^2$ against $l$"
+    "x": "mass",
+    "y": "period",
+    "title": "$T$ against $m$"
   },
   "analysis": [
     {
-      "id": "gradient",
-      "label": "Gradient $s$ of your line",
-      "unit": "s² m⁻¹",
-      "decimals": 2,
-      "hint": "Draw a large right-angled triangle on your line and divide its rise (in s²) by its run (in m).",
+      "id": "meanPeriod",
+      "label": "Mean period $T$ of your readings",
+      "unit": "s",
+      "decimals": 3,
+      "hint": "Add up your values of $T$ and divide by how many there are.",
       "tolerance": {
-        "percent": 8
-      }
-    },
-    {
-      "id": "intercept",
-      "label": "Intercept on the $T^2$ axis",
-      "unit": "s²",
-      "decimals": 2,
-      "hint": "Read where your line crosses the $T^2$ axis, at $l = 0$. Extend the line back if you need to.",
-      "tolerance": {
-        "absolute": 0.15
+        "absolute": 0.006
       }
     },
     {
       "id": "gravity",
-      "label": "$g = 4\\pi^2 / s$",
+      "label": "$g = 4\\pi^2 l / T^2$",
       "unit": "m s⁻²",
       "decimals": 2,
-      "hint": "Divide $4\\pi^2$ (about 39.48) by your gradient.",
+      "hint": "Use $l = 0.80$ m and your mean $T$. Square $T$ first, then divide $4\\pi^2 \\times 0.80$ (about 31.58) by it.",
       "tolerance": {
-        "percent": 5
+        "percent": 4
       }
     }
   ],
@@ -138,27 +128,27 @@
     {
       "id": "c1",
       "kind": "mcq",
-      "prompt": "Your value of $g$ from the 200 g bob agrees with the value a classmate found with a 50 g bob and the same method. What does this show?",
+      "prompt": "Your graph of $T$ against $m$ is a line that is almost level. What does this show?",
       "options": [
         {
           "id": "a",
-          "text": "The period depends on the mass of the bob."
+          "text": "The period is proportional to the mass of the bob."
         },
         {
           "id": "b",
-          "text": "The period of a simple pendulum does not depend on the mass of the bob."
+          "text": "The period does not depend on the mass of the bob."
         },
         {
           "id": "c",
-          "text": "Heavier bobs always give a larger value of $g$."
+          "text": "Heavier bobs swing through a bigger angle."
         },
         {
           "id": "d",
-          "text": "The value of $g$ depends on the length of the thread chosen."
+          "text": "The stopwatch was not working."
         }
       ],
       "correctOptionId": "b",
-      "explanation": "$g$ is worked out from the gradient of $T^2$ against $l$, which is $4\\pi^2/g$. If two bobs of different mass give the same gradient, the period at each length is the same, so it does not depend on mass."
+      "explanation": "A level line means $T$ has the same value whatever $m$ is. The small ups and downs come from starting and stopping the stopwatch by hand. If $T$ were proportional to $m$, the line would slope up from the origin."
     },
     {
       "id": "c2",
@@ -174,13 +164,14 @@
     {
       "id": "c3",
       "kind": "short",
-      "prompt": "Describe how you would test, on a real bench, whether the mass of the bob affects the period.",
+      "prompt": "State two things that had to be kept the same for each bob, and say why.",
       "guide": [
-        "Use the same length of thread (measured to the centre of each bob) and the same small angle for each bob",
-        "Time 20 oscillations for each bob and work out $T$",
-        "Compare the periods: if they agree within the error of timing, the mass has no effect"
+        "The length of the pendulum, measured to the centre of each bob",
+        "because the period depends on the length",
+        "The angle of swing, kept small",
+        "so that only the mass changes, and any difference in $T$ must come from it"
       ],
-      "modelAnswer": "Hang bobs of different masses on the same length of thread, measured to the centre of each bob, and release each through the same small angle. Time 20 oscillations for each bob and work out its period. If the periods agree within the error of timing, the mass has no effect."
+      "modelAnswer": "I kept the length the same, 0.80 m to the centre of each bob, because the period depends on the length. I also released each bob through the same small angle. Then only the mass changed, so any difference in the period would have to come from the mass."
     },
     {
       "id": "c4",
@@ -194,9 +185,5 @@
       "modelAnswer": "Air resistance opposes the bob's motion. For a light bob it is large compared with the bob's weight, so it noticeably damps the swing and disturbs the timing. A dense, heavy bob is affected much less, which is why a metal bob is used."
     }
   ],
-  "practiceMatch": [
-    "pendulum",
-    "bob",
-    "oscillations"
-  ]
+  "practiceMatch": ["mass of the bob", "heavier bob", "heavy bob", "bob of mass", "mass of a pendulum"]
 }

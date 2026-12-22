@@ -5,7 +5,8 @@ import { cue } from "@/features/arena-sound/player";
 import { RIVER_M, SUNSET_MS, type RegattaGame } from "@/lib/domain/arena-live/worlds/regatta";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
 import { WORLDS } from "../meta";
-import type { ChoiceProps, WorldUi } from "../ui";
+import { isWatching } from "@/lib/domain/arena-live/screen";
+import { isOurs, listed, type ChoiceProps, type WorldUi } from "../ui";
 import { RegattaScene } from "./scene";
 
 const { teams } = WORLDS.regatta;
@@ -83,14 +84,21 @@ export const regattaUi: WorldUi = {
     if (won) return { shout: "The river chose you", line: home ? "First to the sea. It will run past your town for a hundred years." : "The sun went down with nobody at the sea, and your canoe was the furthest along." };
     return { shout: `The river chose ${teams[best]}`, line: home ? "They reached the sea first. The river will ask again in a hundred years, or right now." : "The sun went down with them in front. It was still anyone’s river." };
   },
+  verdict: (view) => {
+    const first = view.winners ?? [];
+    if (first.length > 1) return { shout: `${listed(first.map((t) => teams[t]!))}, side by side`, line: "Not a paddle between them. The river will have to run past both towns." };
+    const home = (view.scores[first[0] ?? 0]?.score ?? 0) >= RIVER_M;
+    return { shout: `The river chose ${teams[first[0] ?? 0]}`, line: home ? "First to the sea. It will run past their town for a hundred years." : "The sun went down with nobody at the sea, and their canoe was the furthest along." };
+  },
   sound: (e, view) => {
-    const mine = e.team === view.myTeam;
+    const all = isWatching(view);
+    const mine = !all && e.team === view.myTeam;
     // Other canoes are heard further off, each from its own side.
-    const far = { gain: mine ? 1 : 0.3, pan: mine ? 0 : (e.team ?? 0) % 2 ? 0.6 : -0.6 };
+    const far = { gain: mine ? 1 : all ? 0.6 : 0.3, pan: mine ? 0 : (e.team ?? 0) % 2 ? 0.6 : -0.6 };
     if (e.kind === "stroke") {
       if (e.spot?.includes("power")) cue("power", { ...far, big: mine });
       else cue(e.n % 2 ? "stroke1" : "stroke2", far);
       if (e.spot?.includes("drum")) cue("drum", { ...far, after: 0.12 });
-    } else if (e.kind === "mark") cue("mark", { gain: mine ? 1 : 0.45 });
+    } else if (e.kind === "mark") cue("mark", { gain: isOurs(view, e.team) ? 1 : 0.45 });
   },
 };

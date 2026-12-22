@@ -1,7 +1,7 @@
 import type { LimitKind } from "./limits";
 
 /** Where a limit was met, so the message can say what still works there. */
-export type LimitSurface = "tutor" | "teach-back" | "study-lab" | "theory" | "coach" | "notes" | "drafting" | "workspace" | "challenge" | "viva" | "homework";
+export type LimitSurface = "tutor" | "teach-back" | "study-lab" | "theory" | "coach" | "notes" | "drafting" | "workspace" | "challenge" | "viva" | "homework" | "board";
 
 export interface LimitMessage {
   title: string;
@@ -21,6 +21,7 @@ const ALLOWANCE: Record<LimitSurface, string> = {
   challenge: "today's AI feedback",
   viva: "today's panel time",
   homework: "today's homework help",
+  board: "today's notes on drawings",
 };
 
 const MEANWHILE: Record<LimitSurface, string> = {
@@ -35,6 +36,7 @@ const MEANWHILE: Record<LimitSurface, string> = {
   challenge: "Meanwhile your explanation was read with the quick check against the challenge's key points.",
   viva: "Meanwhile your past sessions and their feedback are here, and the printable list of likely questions works without it.",
   homework: "Meanwhile the lesson's hints, the similar examples, the step checker and practice all still work.",
+  board: "Meanwhile the board itself, graphs and construction checks all work as usual, and you can describe your drawing to the tutor.",
 };
 
 /**

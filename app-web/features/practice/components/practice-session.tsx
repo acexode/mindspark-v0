@@ -11,6 +11,7 @@ import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
 import { signedDelta } from "@/lib/domain/mastery/describe";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
+import { NextOffer } from "./next-offer";
 import { QuestionCard } from "./question-card";
 import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 import { StuckOffers } from "@/features/knowledge-graph/components/stuck-offers";
@@ -22,6 +23,8 @@ interface PracticeSessionProps {
   backHref: string;
   subjectSlug: string;
   sessionLength?: number;
+  /** The topic this session is on, for what is offered after a good one. */
+  topicId?: string;
   /** When set, this session is the topic checkpoint that can unlock the next topic. */
   checkpointTopicId?: string;
   nextTopicName?: string | null;
@@ -35,6 +38,9 @@ interface PracticeSessionProps {
   workspaceHrefs?: Record<string, string>;
 }
 
+/** Enough answers, and enough of them right, for the topic to be worth taking further today. */
+const wentWell = (answered: number, accuracy: number) => answered >= 5 && accuracy >= 70;
+
 export function PracticeSession({
   title,
   scopeLabel,
@@ -42,6 +48,7 @@ export function PracticeSession({
   backHref,
   subjectSlug,
   sessionLength = 8,
+  topicId,
   checkpointTopicId,
   nextTopicName,
   gamified = true,
@@ -158,6 +165,8 @@ export function PracticeSession({
 
         <PatternCheckCard />
         <StuckOffers subtopicIds={touched} />
+        {/* The checkpoint is recorded first, so a topic it has just cleared counts as mastered. */}
+        {topicId && wentWell(scoredResults.length, accuracy) && (!checkpointTopicId || checkpoint) && <NextOffer topicId={topicId} />}
 
         <div className="summary-actions">
           <Link className="primary-action" href={backHref as Route}>

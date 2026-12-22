@@ -46,6 +46,11 @@ export function trueGradient(gravity: number): number {
   return (4 * Math.PI * Math.PI) / gravity;
 }
 
+/** g from one length and its period: 4π²l / T². */
+export function gravityFromPeriod(lengthM: number, T: number): number | null {
+  return T > 0 ? (4 * Math.PI * Math.PI * lengthM) / (T * T) : null;
+}
+
 /** g from a gradient of T² against l. */
 export function gravityFromGradient(gradient: number): number | null {
   return gradient > 0 ? (4 * Math.PI * Math.PI) / gradient : null;

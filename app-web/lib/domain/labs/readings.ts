@@ -1,6 +1,9 @@
-import type { Lab } from "@/lib/content/lab-schema";
+import type { MeasurementLab } from "@/lib/content/lab-schema";
 import { checkCircuitRow, circuitTableProblems } from "@/lib/domain/simulations/dc-circuit/check";
-import { checkPendulumRow, pendulumTableProblems } from "@/lib/domain/simulations/pendulum/check";
+import { checkOpticsRow, opticsTableProblems } from "@/lib/domain/simulations/optics/check";
+import { checkOsmosisRow, osmosisTableProblems } from "@/lib/domain/simulations/osmosis/check";
+import { bobTableProblems, checkBobRow, checkPendulumRow, pendulumTableProblems } from "@/lib/domain/simulations/pendulum/check";
+import { checkSpringRow, springTableProblems } from "@/lib/domain/simulations/spring/check";
 import { checkTitrationRow, titrationTableProblems } from "@/lib/domain/simulations/titration/check";
 import type { ColumnDecimals } from "./cells";
 import { benchFor } from "./engines";
@@ -13,7 +16,7 @@ const MAX_CELL = 1_000_000;
  * The results table as the browser sent it, made safe: only the experiment's columns, finite numbers or null, at
  * most the table's rows. Anything else is dropped rather than refused, so a half-filled table still checks.
  */
-export function cleanRows(raw: unknown, lab: Lab): LabRow[] {
+export function cleanRows(raw: unknown, lab: MeasurementLab): LabRow[] {
   if (!Array.isArray(raw)) return [];
   const columns = lab.table.columns.map((c) => c.id);
   return raw.slice(0, lab.table.rows.max).map((entry) => {
@@ -31,27 +34,39 @@ export function isBlankRow(row: LabRow): boolean {
   return Object.values(row).every((v) => v === null || v === undefined);
 }
 
-function checkRow(lab: Lab, seed: number, row: LabRow, index: number, decimals: ColumnDecimals): Record<string, CellCheck> {
+function checkRow(lab: MeasurementLab, seed: number, row: LabRow, index: number, rows: readonly LabRow[], decimals: ColumnDecimals): Record<string, CellCheck> {
   const bench = benchFor(lab.setup, seed);
   switch (bench.engine) {
     case "pendulum":
-      return checkPendulumRow(bench.bench, bench.length, row, decimals);
+      return bench.bobs ? checkBobRow(bench.bench, bench.length.start, bench.bobs, row, decimals) : checkPendulumRow(bench.bench, bench.length, row, decimals);
     case "dc-circuit":
       return checkCircuitRow(bench.bench, row, decimals);
     case "titration":
       return checkTitrationRow(bench.bench, row, index, decimals);
+    case "spring":
+      return checkSpringRow(bench.bench, seed, Array.from({ length: bench.slots + 1 }, (_, i) => i * bench.slot), row, rows, decimals);
+    case "optics":
+      return checkOpticsRow(bench.bench, bench.objectDistance, row, decimals);
+    case "osmosis":
+      return checkOsmosisRow(bench.bench, seed, row, decimals);
   }
 }
 
-function tableProblems(lab: Lab, seed: number, rows: readonly LabRow[]): string[] {
+function tableProblems(lab: MeasurementLab, seed: number, rows: readonly LabRow[]): string[] {
   const bench = benchFor(lab.setup, seed);
   switch (bench.engine) {
     case "pendulum":
-      return pendulumTableProblems(rows, bench.length);
+      return bench.bobs ? bobTableProblems(rows) : pendulumTableProblems(rows, bench.length);
     case "dc-circuit":
       return circuitTableProblems(rows, bench.bench);
     case "titration":
       return titrationTableProblems(rows);
+    case "spring":
+      return springTableProblems(rows);
+    case "optics":
+      return opticsTableProblems(rows, bench.objectDistance);
+    case "osmosis":
+      return osmosisTableProblems(rows);
   }
 }
 
@@ -59,12 +74,12 @@ function tableProblems(lab: Lab, seed: number, rows: readonly LabRow[]): string[
  * Checks every filled row against the bench's model for this seed, with realistic tolerance, and the table as a
  * whole. A blank row is skipped (titration rows keep their place: row 0 is always the rough run).
  */
-export function checkReadings(lab: Lab, seed: number, rows: readonly LabRow[]): ReadingsCheck {
+export function checkReadings(lab: MeasurementLab, seed: number, rows: readonly LabRow[]): ReadingsCheck {
   const decimals: ColumnDecimals = Object.fromEntries(lab.table.columns.map((c) => [c.id, c.decimals]));
   const used = rows.filter((r) => !isBlankRow(r));
   const checks: RowCheck[] = rows.map((row, index) => {
     if (isBlankRow(row)) return { cells: {}, ok: true };
-    const cells = checkRow(lab, seed, row, index, decimals);
+    const cells = checkRow(lab, seed, row, index, rows, decimals);
     return { cells, ok: Object.values(cells).every((c) => c.ok) };
   });
 

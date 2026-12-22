@@ -17,6 +17,8 @@ export interface WorldMeta {
   length: string;
   /** A student's own total in this world: "1,240 m paddled". */
   stat: (n: number) => string;
+  /** How far one team is ahead of another, after "in front by": "40 m". */
+  gap: (n: number) => string;
   /** Where the question sits. "side" leaves the scene the full height on a wide screen. */
   dock: "bottom" | "side";
 }
@@ -34,6 +36,7 @@ export const WORLDS: Record<WorldId, WorldMeta> = {
     side: "canoe",
     length: "4 minutes",
     stat: (v) => `${n(v)} m paddled`,
+    gap: (v) => `${n(v)} m`,
     dock: "bottom",
   },
   bronzes: {
@@ -46,6 +49,7 @@ export const WORLDS: Record<WorldId, WorldMeta> = {
     side: "crew",
     length: "8 rounds, about 6 minutes",
     stat: (v) => `${n(v)} worth of bronzes brought home`,
+    gap: (v) => n(v),
     dock: "side",
   },
   "green-wall": {
@@ -58,6 +62,7 @@ export const WORLDS: Record<WorldId, WorldMeta> = {
     side: "village",
     length: "4 minutes",
     stat: (v) => `${n(v)} patches planted`,
+    gap: (v) => (v === 1 ? "1 patch" : `${n(v)} patches`),
     dock: "side",
   },
   "sky-cities": {
@@ -70,6 +75,7 @@ export const WORLDS: Record<WorldId, WorldMeta> = {
     side: "city",
     length: "8 rounds, about 6 minutes",
     stat: (v) => `${n(v)} power sent`,
+    gap: (v) => n(v),
     dock: "bottom",
   },
 };

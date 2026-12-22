@@ -68,6 +68,19 @@ export const vivaSessions = pgTable(
   (t) => [primaryKey({ columns: [t.profileId, t.id] }), index("viva_sessions_created_idx").on(t.profileId, t.createdAt)],
 );
 
+/** Drawing boards: `data` is the whole board (strokes, exact geometry, graphs), capped at 600 KB by the app. */
+export const boards = pgTable(
+  "boards",
+  {
+    profileId: text("profile_id").notNull(),
+    id: text("id").notNull(),
+    data: jsonb("data").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.profileId, t.id] })],
+);
+
 /**
  * Live Arena rooms: one row per room while it lasts (a day at most). `data` is the whole room, changed only under the
  * row's lock; `version` goes up with every change, so another server can tell that its copy is old.
@@ -159,6 +172,7 @@ export const schema = {
   mockSessions,
   materials,
   vivaSessions,
+  boards,
   arenaRooms,
   tutorKeys,
   evidenceEvents,

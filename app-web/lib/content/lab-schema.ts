@@ -1,77 +1,30 @@
 import { z } from "zod";
+import { measuredSetupSchema, saltSetup } from "./lab-setups";
 import { ID_PATTERNS } from "./schema";
+
+export { LAB_ENGINES } from "./lab-setups";
+export type { CircuitSetup, LabEngineName, LabSetup, MeasuredEngineName, MeasuredSetup, PendulumSetup, SaltSetup, TitrationSetup } from "./lab-setups";
 
 /**
  * Virtual practical experiments: one JSON file per experiment, `content/labs/<subject-slug>/<lab-slug>.json`.
  * Id grammar: `{level}.{subject}.lab.{slug}`, for example `sec.physics.lab.simple-pendulum`. Contract:
  * docs/content-authoring-guide.md §8f.
  *
+ * Two kinds. A *measurement* experiment fills a table of readings, plots it and works out values. An *observation*
+ * practical (`"kind": "observation"`, today salt analysis) fills a notebook of tests, observations and inferences and
+ * names what was found. Both start with a prediction and end with conclusion questions.
+ *
  * The experiment names an engine (code in `features/labs/engines/` with its model in `lib/domain/simulations/`) and
- * says how it is set up: starting values, allowed ranges, the prediction, the results-table columns, the graph, the
+ * says how it is set up (`lab-setups.ts`): starting values, allowed ranges, the prediction, the results-table columns, the graph, the
  * values the student works out, and the conclusion questions. `toPublicLab()` strips the answer key (prediction
  * answer, tolerances, marking guides, model answers) before an experiment reaches the browser.
  */
 
 const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
 export const LAB_ID_PATTERN = new RegExp(`^(sec|ug)\\.${SLUG}\\.lab\\.${SLUG}$`);
-export const LAB_ENGINES = ["pendulum", "dc-circuit", "titration"] as const;
-export type LabEngineName = (typeof LAB_ENGINES)[number];
 
 const prose = z.string().trim().min(2);
 const OPTION_IDS = ["a", "b", "c", "d"] as const;
-
-/** A setting the student changes, in the unit the table records it in. */
-const rangeSchema = z
-  .object({ min: z.number(), max: z.number(), step: z.number().positive(), start: z.number() })
-  .refine((r) => r.min < r.max, "min must be below max")
-  .refine((r) => r.start >= r.min && r.start <= r.max, "start must lie between min and max");
-
-const meterSchema = z.object({ max: z.number().positive(), step: z.number().positive() });
-
-const pendulumSetup = z.object({
-  engine: z.literal("pendulum"),
-  /** Length of the pendulum, metres. */
-  length: rangeSchema,
-  oscillations: z.number().int().min(5).max(50),
-  /** Acceleration of free fall at the bench, m s⁻². 9.78 in Nigeria. */
-  gravity: z.number().min(9.7).max(9.9),
-  /** Standard deviation of the stopwatch reaction error per run, seconds. */
-  reactionSd: z.number().min(0).max(0.5),
-  amplitudeDegrees: z.number().min(2).max(10),
-});
-
-const circuitSetup = z.object({
-  engine: z.literal("dc-circuit"),
-  emf: z.number().positive().max(24),
-  internalResistance: z.number().min(0).max(5),
-  arrangement: z.enum(["single", "series", "parallel"]),
-  /** Plausible resistor values in ohms; the attempt's seed picks the one(s) under test. */
-  resistorChoices: z.array(z.number().positive()).min(1).max(20),
-  /** Rheostat setting in ohms. */
-  rheostat: rangeSchema,
-  ammeter: meterSchema,
-  voltmeter: meterSchema,
-});
-
-const solution = z.object({ name: prose.max(60), formula: z.string().trim().min(1).max(40) });
-
-const titrationSetup = z.object({
-  engine: z.literal("titration"),
-  /** The acid in the burette; its concentration is the unknown, drawn from this range by the seed. */
-  acid: solution.extend({ concentration: z.object({ min: z.number().positive(), max: z.number().positive() }) }),
-  /** The base pipetted into the flask: concentration in mol dm⁻³ and volume in cm³ are given to the student. */
-  base: solution.extend({ concentration: z.number().positive(), volume: z.number().positive().max(50) }),
-  /** From the balanced equation: `acid` mol of acid react with `base` mol of base. */
-  ratio: z.object({ acid: z.number().int().positive(), base: z.number().int().positive() }),
-  indicator: z.enum(["methyl-orange", "phenolphthalein"]),
-  capacity: z.number().positive().max(100),
-});
-
-export const labSetupSchema = z.discriminatedUnion("engine", [pendulumSetup, circuitSetup, titrationSetup]);
-export type LabSetup = z.infer<typeof labSetupSchema>;
-export type PendulumSetup = z.infer<typeof pendulumSetup>;
-export type CircuitSetup = z.infer<typeof circuitSetup>;
-export type TitrationSetup = z.infer<typeof titrationSetup>;
 
 const optionSchema = z.object({ id: z.enum(OPTION_IDS), text: prose.max(240) });
 
@@ -119,37 +72,48 @@ const conclusionSchema = z.discriminatedUnion("kind", [
   z.object({ id: z.string().regex(/^c\d+$/), kind: z.literal("mcq"), ...mcqFields }),
 ]);
 
+const commonFields = {
+  id: z.string().regex(LAB_ID_PATTERN, "Invalid lab id"),
+  subjectId: z.string().regex(ID_PATTERNS.subject, "Invalid subject id"),
+  title: prose.max(80),
+  /** One line for the Labs list. */
+  summary: prose.max(160),
+  examinedBy: z.array(z.enum(["WAEC", "NECO", "JAMB", "NABTEB"])).min(1),
+  minutes: z.number().int().min(5).max(120),
+  subtopicIds: z.array(z.string().regex(ID_PATTERNS.subtopic, "Invalid subtopic id")).min(1).max(6),
+  objective: prose.max(300),
+  apparatus: z.array(prose.max(120)).min(2).max(12),
+  /** The method in short numbered steps, as a practical instruction sheet gives it. */
+  method: z.array(prose.max(300)).min(2).max(10),
+  prediction: z.object(mcqFields),
+  conclusion: z.array(conclusionSchema).min(2).max(6),
+  /** Words in a bank question's stem that mark it as being about this experiment ("pendulum", "titre"). */
+  practiceMatch: z.array(z.string().trim().min(3).max(40)).min(1).max(12),
+};
+
+const measurementLab = z.object({
+  ...commonFields,
+  kind: z.literal("measurement").optional(),
+  setup: measuredSetupSchema,
+  table: z.object({
+    columns: z.array(columnSchema).min(2).max(6),
+    rows: z.object({ min: z.number().int().min(2).max(10), max: z.number().int().min(2).max(12), labels: z.array(z.string().max(20)).optional() }),
+  }),
+  graph: z.object({ x: z.string(), y: z.string(), title: prose.max(80) }).optional(),
+  analysis: z.array(analysisSchema).min(1).max(4),
+});
+
+const observationLab = z.object({ ...commonFields, kind: z.literal("observation"), setup: saltSetup });
+
 export const labSchema = z
-  .object({
-    id: z.string().regex(LAB_ID_PATTERN, "Invalid lab id"),
-    subjectId: z.string().regex(ID_PATTERNS.subject, "Invalid subject id"),
-    title: prose.max(80),
-    /** One line for the Labs list. */
-    summary: prose.max(160),
-    examinedBy: z.array(z.enum(["WAEC", "NECO", "JAMB", "NABTEB"])).min(1),
-    minutes: z.number().int().min(5).max(120),
-    subtopicIds: z.array(z.string().regex(ID_PATTERNS.subtopic, "Invalid subtopic id")).min(1).max(6),
-    objective: prose.max(300),
-    apparatus: z.array(prose.max(120)).min(2).max(12),
-    /** The method in short numbered steps, as a practical instruction sheet gives it. */
-    method: z.array(prose.max(300)).min(2).max(10),
-    setup: labSetupSchema,
-    prediction: z.object(mcqFields),
-    table: z.object({
-      columns: z.array(columnSchema).min(2).max(6),
-      rows: z.object({ min: z.number().int().min(2).max(10), max: z.number().int().min(2).max(12), labels: z.array(z.string().max(20)).optional() }),
-    }),
-    graph: z.object({ x: z.string(), y: z.string(), title: prose.max(80) }).optional(),
-    analysis: z.array(analysisSchema).min(1).max(4),
-    conclusion: z.array(conclusionSchema).min(2).max(6),
-    /** Words in a bank question's stem that mark it as being about this experiment ("pendulum", "titre"). */
-    practiceMatch: z.array(z.string().trim().min(3).max(40)).min(1).max(8),
-  })
+  .discriminatedUnion("kind", [measurementLab, observationLab])
   .superRefine((lab, ctx) => {
     const issue = (message: string, path: (string | number)[]) => ctx.addIssue({ code: z.ZodIssueCode.custom, message, path });
     if (!lab.id.startsWith(`${lab.subjectId}.lab.`)) issue("id must start with the subject id then .lab.", ["id"]);
-    if (lab.table.rows.min > lab.table.rows.max) issue("rows.min is above rows.max", ["table", "rows"]);
-    if (lab.table.rows.labels && lab.table.rows.labels.length !== lab.table.rows.max) issue("Give one row label per row (rows.max)", ["table", "rows", "labels"]);
+    if (lab.kind !== "observation") {
+      if (lab.table.rows.min > lab.table.rows.max) issue("rows.min is above rows.max", ["table", "rows"]);
+      if (lab.table.rows.labels && lab.table.rows.labels.length !== lab.table.rows.max) issue("Give one row label per row (rows.max)", ["table", "rows", "labels"]);
+    }
     const ids = new Set(lab.conclusion.map((c) => c.id));
     if (ids.size !== lab.conclusion.length) issue("Two conclusion questions share an id", ["conclusion"]);
     const mcqs: Array<[(string | number)[], { options: { id: string }[]; correctOptionId: string }]> = [[["prediction"], lab.prediction]];
@@ -163,20 +127,36 @@ export const labSchema = z
   });
 
 export type Lab = z.infer<typeof labSchema>;
-export type LabColumn = Lab["table"]["columns"][number];
-export type LabAnalysisItem = Lab["analysis"][number];
+export type MeasurementLab = z.infer<typeof measurementLab>;
+export type ObservationLab = z.infer<typeof observationLab>;
+export type LabColumn = MeasurementLab["table"]["columns"][number];
+export type LabAnalysisItem = MeasurementLab["analysis"][number];
 export type LabConclusion = Lab["conclusion"][number];
 
-/** An experiment as the browser may see it: no prediction answer, no tolerances, no marking guides or model answers. */
-export function toPublicLab(lab: Lab) {
-  const { prediction, analysis, conclusion, practiceMatch: _match, ...rest } = lab;
+export function isObservation(lab: Lab): lab is ObservationLab {
+  return lab.kind === "observation";
+}
+
+/** The parts of the answer key every kind of experiment has, taken out. */
+function publicCommon<T extends Lab>({ prediction, conclusion, practiceMatch: _match, ...rest }: T) {
   void _match;
   return {
     ...rest,
     prediction: { prompt: prediction.prompt, options: prediction.options },
-    analysis: analysis.map(({ tolerance: _t, ...item }) => (void _t, item)),
     conclusion: conclusion.map((c) => (c.kind === "mcq" ? { id: c.id, kind: c.kind, prompt: c.prompt, options: c.options } : { id: c.id, kind: c.kind, prompt: c.prompt, points: c.guide.length })),
   };
 }
 
-export type PublicLab = ReturnType<typeof toPublicLab>;
+function publicMeasurement(lab: MeasurementLab) {
+  const { analysis, ...rest } = publicCommon(lab);
+  return { ...rest, analysis: analysis.map(({ tolerance: _t, ...item }) => (void _t, item)) };
+}
+
+export type PublicMeasurementLab = ReturnType<typeof publicMeasurement>;
+export type PublicObservationLab = ReturnType<typeof publicCommon<ObservationLab>>;
+export type PublicLab = PublicMeasurementLab | PublicObservationLab;
+
+/** An experiment as the browser may see it: no prediction answer, no tolerances, no marking guides or model answers. */
+export function toPublicLab(lab: Lab): PublicLab {
+  return isObservation(lab) ? publicCommon(lab) : publicMeasurement(lab);
+}

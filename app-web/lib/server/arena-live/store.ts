@@ -1,5 +1,6 @@
 import { advance, finish } from "@/lib/domain/arena-live/engine";
 import { touch } from "@/lib/domain/arena-live/act";
+import { screenDown, screenUp } from "@/lib/domain/arena-live/screen";
 import type { LiveRoom } from "@/lib/domain/arena-live/types";
 import { byMode } from "@/lib/server/db/by-mode";
 import { getDb } from "@/lib/server/db/client";
@@ -112,6 +113,28 @@ export async function insertRoom(room: LiveRoom): Promise<boolean> {
 /** Still here: called while a screen is open. */
 export function keepAlive(code: string, playerId: string): Promise<void> {
   return changeRoom(code, (room, now) => ({ result: undefined, write: room ? touch(room, playerId, now) : undefined }));
+}
+
+function markScreen(code: string, up: boolean): Promise<void> {
+  return changeRoom(code, (room, now) => ({ result: undefined, write: room ? (up ? screenUp(room, now) : screenDown(room)) : undefined }));
+}
+
+/** Big screens open from this process. A page reloading opens its new stream before the old one has quite closed. */
+const screens = new Map<string, number>();
+
+/** The host's big screen comes on. The room is told it is off again when the last one closes. */
+export async function openScreen(code: string): Promise<{ alive: () => Promise<void>; close: () => Promise<void> }> {
+  screens.set(code, (screens.get(code) ?? 0) + 1);
+  await markScreen(code, true);
+  return {
+    alive: () => markScreen(code, true),
+    close: async () => {
+      const left = (screens.get(code) ?? 1) - 1;
+      if (left > 0) return void screens.set(code, left);
+      screens.delete(code);
+      await markScreen(code, false);
+    },
+  };
 }
 
 /** The live Arena's part in deleting a student: their seat in any room of the last day no longer points at them. */

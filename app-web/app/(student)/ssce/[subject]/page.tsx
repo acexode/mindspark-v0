@@ -12,7 +12,9 @@ import { activeSsceMock } from "@/lib/server/ssce/mock-store";
 import { ssceStateOf } from "@/lib/server/ssce/record";
 import { subjectFromSlug, subjectView } from "@/lib/server/ssce/service";
 import { DrillPlanItem } from "@/features/exam-coach/components/drill-plan-item";
-import { sscePacingDrills } from "@/lib/server/ssce/coach";
+import { DrillHistory } from "@/features/exam-coach/components/drill-history";
+import { HubTrend } from "@/features/exam-coach/components/hub-trend";
+import { ssceHubTrends, sscePacingDrills } from "@/lib/server/ssce/coach";
 import { todayIso } from "@/lib/server/utme/service";
 
 export const metadata = { title: "WAEC / NECO subject — Mindspark" };
@@ -26,7 +28,9 @@ export default async function SsceSubjectPage({ params }: { params: Promise<{ su
 
   const view = subjectView(access.profile, meta);
   const { objective, theory } = meta.exam;
-  const [running, drills] = await Promise.all([activeSsceMock(access.profileId), sscePacingDrills(access.profileId, access.profile, todayIso())]);
+  const [running, drills, trends] = await Promise.all([activeSsceMock(access.profileId), sscePacingDrills(access.profileId, access.profile, todayIso()), ssceHubTrends(access.profileId)]);
+  const trend = trends.get(meta.subjectId);
+  const drillsDone = (ssceStateOf(access.profile).drills ?? []).filter((d) => d.subjectId === meta.subjectId);
   const drill = drills.get(meta.subjectId);
   const stats = ssceStateOf(access.profile).lineStats;
   const syllabus = getSsceContent().syllabi.get(meta.subjectId);
@@ -112,6 +116,9 @@ export default async function SsceSubjectPage({ params }: { params: Promise<{ su
           </Link>
         </article>
       </div>
+
+      {trend && <HubTrend points={trend.points} reading={trend.reading} href={`/ssce/mock/${trend.sessionId}/review?tab=coach`} kicker={`Your last ${trend.points.length} timed papers`} accent={meta.accent} />}
+      <DrillHistory drills={drillsDone} />
 
       <PaperLayout exam={meta.exam} />
 

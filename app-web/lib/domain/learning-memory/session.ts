@@ -21,12 +21,19 @@ export function midSentence(text: string): string {
   return /^[A-Z][a-z]/.test(text) ? text[0]!.toLowerCase() + text.slice(1) : text;
 }
 
-/** A tutor turn with a named strategy, then a right answer on that subtopic within two hours. */
+/** The help an event was, if it was any: a tutor turn with a named strategy, or a worked example gone through to the end. */
+function helpIn(event: EvidenceEvent): { sub: string; strategy: HelpStrategy } | null {
+  if (event.k === "worked-example" && event.act === "end") return { sub: event.sub, strategy: "worked-example" };
+  return event.k === "tutor" && event.sub && isStrategy(event.mode) ? { sub: event.sub, strategy: event.mode } : null;
+}
+
+/** Help, then a right answer on that subtopic within two hours. */
 export function deriveHelped(events: readonly EvidenceEvent[], catalogue: MemoryCatalogue): HelpedFact[] {
   const latest = new Map<string, HelpedFact>();
   events.forEach((event, index) => {
-    if (event.k !== "tutor" || !event.sub || !isStrategy(event.mode)) return;
-    const sub = event.sub;
+    const help = helpIn(event);
+    if (!help) return;
+    const { sub, strategy } = help;
     const until = new Date(Date.parse(event.at) + HELPED_WITHIN_MS).toISOString();
     // Events are oldest first, so the search stops at the first one past the two hours.
     let worked = false;
@@ -40,7 +47,7 @@ export function deriveHelped(events: readonly EvidenceEvent[], catalogue: Memory
     if (!worked) return;
     const name = catalogue.subtopicName(sub);
     if (!name) return;
-    latest.set(`${sub}:${event.mode}`, { subtopicId: sub, name, strategy: event.mode, on: dayOf(event.at) });
+    latest.set(`${sub}:${strategy}`, { subtopicId: sub, name, strategy, on: dayOf(event.at) });
   });
   return [...latest.values()].sort((a, b) => b.on.localeCompare(a.on)).slice(0, MAX_HELPED);
 }

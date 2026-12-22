@@ -1,0 +1,184 @@
+/* =====================================================================
+   Virtual lab — salt analysis (features/labs/engines/salt/) and the
+   observation notebook. The reagent shelf runs across the top; under it the
+   bench, with the tube in hand, beside the steps and the write-up; then the
+   Test, Observation, Inference notebook and the panel that names the salt.
+   Chemical colours are the --chem-* tokens.
+   ===================================================================== */
+
+.salt-lab { display: flex; flex-direction: column; gap: var(--sp-5); min-width: 0; }
+
+/* ------------------------------------------------------------ the shelf */
+.salt-shelf { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--sp-1); padding: var(--sp-3) var(--sp-3) var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-card); background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%); }
+.salt-shelf::before { content: ""; position: absolute; left: var(--sp-3); right: var(--sp-3); top: 82px; height: 7px; border-radius: 2px; background: linear-gradient(180deg, var(--chem-wood), var(--chem-wood-dark)); }
+.salt-shelf__item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; padding: 6px 2px; border: 0; border-radius: var(--r-md); background: none; color: var(--text-2); font: 600 var(--fs-xs)/1.2 var(--font-ui); cursor: pointer; }
+.salt-shelf__item > svg { width: 56px; height: 64px; overflow: visible; transition: transform var(--dur-2) var(--ease-out); }
+.salt-shelf__item:hover:not(:disabled) > svg { transform: translateY(-3px); }
+.salt-shelf__item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.salt-shelf__item[aria-pressed="true"] > svg { transform: translateY(-6px); }
+.salt-shelf__item[aria-pressed="true"] .salt-shelf__name { background: var(--brand-fill); color: var(--text-on-brand); }
+.salt-shelf__item[data-locked] > svg { opacity: .55; }
+.salt-shelf__item:disabled { cursor: default; }
+.salt-shelf__name { padding: 4px 9px; border-radius: var(--r-pill); white-space: nowrap; }
+.salt-shelf__tick { position: absolute; top: 4px; right: calc(50% - 30px); display: grid; place-items: center; width: 19px; height: 19px; border-radius: var(--r-pill); background: var(--success); color: var(--surface); }
+
+/* ------------------------------------------------------------ the bench */
+.salt-bench { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
+.salt-figure { display: flex; flex-direction: column; gap: var(--sp-2); position: sticky; top: var(--sp-4); }
+.salt-figure figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); min-height: 40px; }
+.salt-figure__words { flex: 1 1 220px; font: 400 var(--fs-sm)/1.5 var(--font-read); color: var(--text-2); }
+.salt-scene { max-height: 520px; }
+
+.salt-panel__head h3 { margin: 0; font: 600 var(--fs-lg)/1.3 var(--font-ui); color: var(--text); }
+.salt-panel__head p { margin: 4px 0 0; font: 400 var(--fs-sm)/1.5 var(--font-read); color: var(--text-muted); }
+.salt-steps { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; }
+.salt-step { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 8px 16px; border: 1.5px solid var(--line-strong); border-radius: var(--r-control); background: var(--surface); color: var(--text); font: 600 var(--fs-sm)/1.3 var(--font-ui); text-align: left; cursor: pointer; transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out); }
+.salt-step svg { flex: none; }
+.salt-step:hover:not(:disabled) { border-color: var(--brand); }
+.salt-step:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.salt-step[data-state="todo"]:not(:disabled) { background: var(--brand-fill); border-color: var(--brand-fill); color: var(--text-on-brand); }
+.salt-step[data-state="todo"]:not(:disabled):hover { background: var(--brand-fill-hover); }
+.salt-step[data-state="current"] { border-color: var(--brand); color: var(--brand); }
+.salt-step[data-state="done"] { color: var(--text-2); }
+.salt-step:disabled { cursor: default; }
+.salt-step[data-state="todo"]:disabled { border-style: dashed; color: var(--text-muted); }
+.salt-wait { margin: 0; padding: var(--sp-5); border: 1.5px dashed var(--line-strong); border-radius: var(--r-md); font: 400 var(--fs-md)/1.5 var(--font-read); color: var(--text-muted); }
+
+.salt-write { display: flex; flex-direction: column; gap: var(--sp-4); }
+.salt-write .btn { align-self: flex-start; }
+.salt-choices { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; }
+.salt-choices legend { padding: 0; margin-bottom: 6px; font: 400 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-muted); }
+.salt-choices legend strong { margin-right: 4px; font-weight: 600; color: var(--text); }
+.salt-choice { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--sp-3); align-items: center; min-height: 38px; padding: 7px 12px; border: 1px solid var(--line); border-bottom-width: 0; background: var(--surface); font: 400 var(--fs-sm)/1.4 var(--font-read); color: var(--text); cursor: pointer; }
+.salt-choice:first-of-type { border-radius: var(--r-md) var(--r-md) 0 0; }
+.salt-choice:last-of-type { border-radius: 0 0 var(--r-md) var(--r-md); border-bottom-width: 1px; }
+.salt-choice input { appearance: none; width: 17px; height: 17px; margin: 0; border: 1.5px solid var(--text-muted); border-radius: var(--r-pill); background: var(--surface); }
+.salt-choice input:checked { border: 5px solid var(--brand-fill); background: var(--text-on-brand); }
+.salt-choice:hover { background: var(--surface-2); }
+.salt-choice:has(input:focus-visible) { box-shadow: var(--focus-ring); z-index: 1; }
+.salt-choice input:focus-visible { outline: none; }
+.salt-choice[data-chosen] { background: var(--brand-tint); font-weight: 700; }
+
+/* --------------------------------------------------- glass and liquid */
+.salt-tube__back { fill: color-mix(in srgb, var(--info) 5%, var(--surface)); opacity: .8; }
+.salt-tube__glass { fill: none; stroke: var(--lab-glass-line); stroke-width: 2; }
+.salt-tube__rim { fill: color-mix(in srgb, var(--info) 8%, var(--surface)); fill-opacity: .55; stroke: var(--lab-glass-line); stroke-width: 2; }
+.salt-tube__shine { fill: none; stroke: var(--chem-shine); stroke-width: 4; stroke-linecap: round; opacity: .55; }
+.salt-tube__shine--thin { stroke-width: 1.8; opacity: .4; }
+.salt-tube__meniscus { fill: none; stroke: var(--lab-glass-line); stroke-width: 1.2; }
+.salt-jelly { fill: none; stroke: var(--chem-shade); stroke-width: 1.2; stroke-linecap: round; opacity: .2; }
+.salt-speck { fill: var(--chem-shade); opacity: .12; }
+.salt-settled { fill: none; stroke: var(--chem-shade); stroke-opacity: .45; stroke-width: 1.2; }
+.salt-grain { stroke: var(--chem-shade); stroke-opacity: .38; stroke-width: .7; }
+.salt-join { fill: none; stroke: var(--chem-shade); stroke-opacity: .35; stroke-width: 1; }
+.salt-dew { fill: var(--chem-shine); fill-opacity: .8; stroke: var(--lab-glass-line); stroke-width: .8; }
+.salt-bubble, .salt-plume ellipse, .salt-fume { transform-box: fill-box; transform-origin: center; }
+.salt-bubble { fill: var(--chem-shine); fill-opacity: .55; stroke: var(--chem-shade); stroke-opacity: .5; stroke-width: .7; animation: salt-rise 1.4s linear infinite; }
+.salt-foam { fill: var(--chem-shine); fill-opacity: .75; stroke: var(--chem-shade); stroke-opacity: .35; stroke-width: .6; }
+@keyframes salt-rise { from { transform: translateY(0) scale(.6); opacity: .3; } 15% { opacity: 1; } to { transform: translateY(var(--rise)) scale(1.15); opacity: .9; } }
+.salt-fume { animation: salt-drift 4s ease-in-out infinite alternate; }
+@keyframes salt-drift { from { transform: translate(-5px, 8px); } to { transform: translate(6px, -14px); } }
+.salt-plume { filter: blur(6px); }
+.salt-plume ellipse { animation: salt-plume 4.4s ease-out infinite; }
+@keyframes salt-plume { from { transform: translateY(8px); opacity: .75; } to { transform: translate(14px, -78px) scale(1.3); opacity: 0; } }
+
+/* ----------------------------------------------------------- the props */
+.salt-jar { fill: color-mix(in srgb, var(--info) 7%, var(--surface)); fill-opacity: .85; stroke: var(--lab-glass-line); stroke-width: 1.8; }
+.salt-jar--brown { fill: var(--chem-brown-glass); fill-opacity: .9; stroke: var(--chem-wood-line); }
+.salt-label { fill: var(--lab-dial); stroke: var(--lab-dial-ink); stroke-opacity: .3; stroke-width: .8; }
+.salt-label__letter { font-size: 22px; font-weight: 700; fill: var(--lab-dial-ink); }
+.salt-label__line { stroke: var(--lab-dial-ink); stroke-width: 1.3; opacity: .55; }
+.salt-teat { fill: var(--chem-rubber); stroke: var(--chem-rubber-dark); stroke-width: 1.2; }
+.salt-drip { stroke: var(--lab-glass-line); stroke-width: .8; }
+.salt-wood { fill: var(--chem-wood); stroke: var(--chem-wood-line); stroke-width: 1; stroke-opacity: .55; }
+.salt-wood--dark { fill: var(--chem-wood-dark); }
+.salt-wood--rail { fill-opacity: .94; }
+.salt-grainline { stroke: var(--chem-wood-line); stroke-width: .8; opacity: .5; }
+.salt-hole { fill: var(--chem-wood-dark); }
+.salt-steel { fill: var(--lab-metal); stroke: var(--lab-metal-dark); stroke-width: 1; }
+.salt-steel--collar, .salt-steel--base { fill: var(--lab-metal-dark); }
+.salt-port { fill: var(--surface); }
+.salt-hose { fill: none; stroke: var(--chem-rubber); stroke-width: 7; stroke-linecap: round; }
+.salt-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: salt-flicker .5s ease-in-out infinite alternate; }
+@keyframes salt-flicker { from { scale: 1 .96; } to { scale: .96 1.03; } }
+.salt-paper { stroke: var(--chem-shade); stroke-opacity: .3; stroke-width: .8; }
+.salt-tweezers { fill: none; stroke: var(--lab-metal-dark); stroke-width: 2.2; stroke-linecap: round; }
+.salt-delivery { fill: none; stroke: var(--lab-glass-line); stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
+.salt-delivery__bore { fill: none; stroke: color-mix(in srgb, var(--info) 8%, var(--surface)); stroke-width: 4.6; stroke-linejoin: round; stroke-linecap: round; }
+.salt-wire { stroke: var(--lab-metal-dark); stroke-width: 1.8; }
+.salt-ember { animation: salt-glow .7s ease-in-out infinite alternate; }
+@keyframes salt-glow { from { r: 4px; } to { r: 5.6px; } }
+.salt-wisp { fill: none; stroke: var(--text-muted); stroke-width: 1.4; opacity: .6; }
+.salt-shadow { fill: var(--chem-shade); opacity: .16; }
+
+/* --------------------------------------------------------- the notebook */
+.lab-notebook table { table-layout: fixed; }
+.lab-notebook__title { padding: var(--sp-4) var(--sp-5) var(--sp-3); text-align: left; font: 600 var(--fs-md)/1.3 var(--font-ui); color: var(--text); }
+.lab-notebook thead th { padding: var(--sp-2) var(--sp-4); font: 600 var(--fs-sm)/1.4 var(--font-ui); color: var(--text); border-top: 1px solid var(--line); }
+.lab-notebook thead th:last-child, .lab-notebook__remove { width: 52px; }
+.lab-notebook tbody th, .lab-notebook tbody td { padding: var(--sp-3) var(--sp-4); vertical-align: top; font: 400 var(--fs-sm)/1.5 var(--font-read); color: var(--text); }
+.lab-notebook tbody th { font: 500 var(--fs-sm)/1.5 var(--font-ui); color: var(--text-2); }
+.lab-notebook tbody td { border-left: 1px solid var(--line); }
+.lab-notebook td.lab-notebook__remove { padding: 6px; border-left: 0; text-align: center; }
+.lab-notebook__remove button { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-muted); cursor: pointer; }
+.lab-notebook__remove button:hover { background: var(--surface-sunk); color: var(--error); }
+.lab-notebook__remove button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.lab-notebook td.lab-notebook__empty { padding: var(--sp-6) var(--sp-5); border-left: 0; color: var(--text-muted); }
+.lab-notebook__text { display: flex; gap: var(--sp-2); align-items: flex-start; }
+.lab-notebook__text svg { flex: none; margin-top: 3px; }
+.lab-notebook td[data-state="ok"] svg { color: var(--success); }
+.lab-notebook td[data-state="bad"] { background: var(--error-tint); }
+.lab-notebook td[data-state="bad"] svg { color: var(--error); }
+.lab-notebook__why { display: block; margin: 4px 0 0 24px; font: 400 var(--fs-xs)/1.5 var(--font-ui); color: var(--text-2); }
+.lab-notebook__next { background: var(--warning-tint); }
+
+/* ----------------------------------------------------- naming the salt */
+.lab-ions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.lab-ions[data-many] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lab-ions legend { margin-bottom: var(--sp-3); padding: 0; }
+.lab-ion { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--surface); font: 400 var(--fs-xs)/1.4 var(--font-ui); color: var(--text-muted); cursor: pointer; }
+.lab-ion strong { font: 600 var(--fs-lg)/1.3 var(--font-ui); color: var(--text); }
+.lab-ion input { position: absolute; opacity: 0; pointer-events: none; }
+.lab-ion:hover { border-color: var(--line-strong); }
+.lab-ion:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+.lab-ion[data-chosen] { border-color: var(--brand); background: var(--brand-tint); }
+.lab-ion[data-chosen] strong { color: var(--brand); }
+fieldset:disabled .lab-ion { cursor: default; }
+.lab-calc__body > .btn { align-self: flex-start; }
+.lab-calc p.lab-calc__label { margin: 0; }
+.lab-formula { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.lab-stepper { display: inline-flex; align-items: center; gap: var(--sp-2); padding: 4px; border: 1.5px solid var(--line); border-radius: var(--r-control); font: 500 var(--fs-md)/1 var(--font-ui); color: var(--text); }
+.lab-stepper > span { min-width: 88px; text-align: center; }
+.lab-stepper button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: var(--r-sm); background: var(--surface-sunk); color: var(--text); cursor: pointer; }
+.lab-stepper button:hover:not(:disabled) { background: var(--brand-tint); color: var(--brand); }
+.lab-stepper button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.lab-stepper button:disabled { opacity: .4; cursor: default; }
+.lab-formula__out { margin-left: var(--sp-3); font: 600 var(--fs-2xl)/1 var(--font-ui); letter-spacing: -.01em; color: var(--text); }
+
+[data-motion="reduce"] :is(.salt-bubble, .salt-fume, .salt-plume ellipse, .salt-flame, .salt-ember) { animation: none; }
+[data-motion="reduce"] .salt-bubble { transform: translateY(calc(var(--rise) * .5)); }
+@media (prefers-reduced-motion: reduce) {
+  .salt-bubble, .salt-fume, .salt-plume ellipse, .salt-flame, .salt-ember { animation: none; }
+  .salt-bubble { transform: translateY(calc(var(--rise) * .5)); }
+}
+
+@media (max-width: 900px) {
+  .salt-shelf { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: var(--sp-2); }
+  .salt-shelf::before { display: none; }
+  .salt-shelf__item { gap: 6px; }
+  .salt-bench { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
+  .salt-figure { position: static; }
+}
+@media (max-width: 560px) {
+  .salt-shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--sp-2); }
+  .salt-shelf__item > svg { width: 46px; height: 52px; }
+  .lab-notebook thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lab-notebook table, .lab-notebook tbody, .lab-notebook tr, .lab-notebook caption { display: block; }
+  .lab-notebook tr { position: relative; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+  .lab-notebook tbody th, .lab-notebook tbody td { display: block; padding: 4px var(--sp-4); border: 0; }
+  .lab-notebook tbody th { padding-right: 52px; font-weight: 600; color: var(--text); }
+  .lab-notebook td[data-label]::before { content: attr(data-label); display: block; font: 600 var(--fs-xs)/1.5 var(--font-ui); color: var(--text-muted); }
+  .lab-notebook td.lab-notebook__remove { position: absolute; top: 4px; right: 4px; width: auto; padding: 0; }
+  .lab-ions, .lab-ions[data-many] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-formula__out { width: 100%; margin-left: 0; }
+}

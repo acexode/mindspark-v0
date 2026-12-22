@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { PublicLab } from "@/lib/content/lab-schema";
+import type { PublicMeasurementLab } from "@/lib/content/lab-schema";
 import type { LabRow } from "@/lib/domain/labs/types";
 import { formatValue, parseCell } from "./use-lab-motion";
 
@@ -9,7 +9,7 @@ import { formatValue, parseCell } from "./use-lab-motion";
  * The results table's text, as typed: one string per cell, so "0.5" can be on its way to "0.50" without being
  * rewritten. Readings from the bench are written in at the column's decimal places.
  */
-export function useResultsTable(lab: PublicLab, saved: LabRow[]) {
+export function useResultsTable(lab: PublicMeasurementLab, saved: LabRow[]) {
   const columns = lab.table.columns;
   const labels = lab.table.rows.labels;
   const emptyRow = () => columns.map(() => "");

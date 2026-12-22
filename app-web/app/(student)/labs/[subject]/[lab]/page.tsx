@@ -67,7 +67,7 @@ export default async function LabPage({ params }: { params: Params }) {
       <LabRunner
         lab={toPublicLab(lab)}
         resume={resume}
-        brief={<LabBrief lab={lab} />}
+        brief={<LabBrief lab={{ apparatus: lab.apparatus, method: lab.method }} />}
         aiAvailable={await aiMarkingAvailable()}
         subtopicNames={linked.map((s) => s.subtopic.name)}
         practiceHref={practiceHref}

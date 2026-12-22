@@ -1,5 +1,6 @@
 "use client";
 
+import { roundTo } from "@/lib/domain/simulations/random";
 import { formatValue } from "../use-lab-motion";
 
 interface Props {
@@ -16,7 +17,7 @@ const SWEEP = 50; // degrees either side of upright
 
 /** A moving-coil meter face: a scale, a needle that settles on the reading, and the reading in words below. */
 export function AnalogMeter({ symbol, name, value, max, step, unit }: Props) {
-  const major = max <= 1 ? 0.1 : 0.5;
+  const major = max <= 1 ? 0.1 : max <= 3 ? 0.5 : 1;
   const minor = major / 5;
   const ticks = Math.round(max / minor);
   const labelEvery = max <= 1 ? 2 : 1;
@@ -67,7 +68,8 @@ export function AnalogMeter({ symbol, name, value, max, step, unit }: Props) {
 
 function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
   const rad = (deg * Math.PI) / 180;
-  return [cx + r * Math.sin(rad), cy - r * Math.cos(rad)];
+  // Two decimals: sines can differ in the last digit between the server and the browser.
+  return [roundTo(cx + r * Math.sin(rad), 2), roundTo(cy - r * Math.cos(rad), 2)];
 }
 
 function arcPath(cx: number, cy: number, r: number): string {

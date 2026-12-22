@@ -56,7 +56,7 @@ export interface Report {
   /** Light that brought a dark city back, beyond what its posts earned. */
   relit: number[];
   beams: Beam[];
-  posts: Array<{ id: string; team: number; post: Post; ok: boolean }>;
+  posts: Array<{ id: string; team: number; post: Post; ok?: boolean }>;
 }
 
 export interface SkyGame {
@@ -220,5 +220,7 @@ export const skyCities: WorldRules<SkyGame> = {
     emit(room, { at, kind: "settled", value: round });
     tell(room, last, at);
   },
+  // A screen for everyone is told where each player stood, not whether they were right.
+  view: ({ game }, me) => (me || !game.last ? game : { ...game, last: { ...game.last, posts: game.last.posts.map(({ id, team, post }) => ({ id, team, post })) } }),
   scores: (room) => room.game.shine.map((n) => ({ score: n, label: n > 0 ? String(n) : "Dark" })),
 };

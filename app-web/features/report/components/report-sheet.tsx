@@ -59,6 +59,11 @@ export function ReportSheet({ data, audience, school }: { data: ReportData; audi
             <b>School results</b> {data.schoolResults}
           </p>
         )}
+        {data.vivas && (
+          <p className="rpt-results">
+            <b>{data.undergraduate ? "Viva practice" : "Interview practice"}</b> {data.vivas}
+          </p>
+        )}
       </section>
 
       <dl className="rpt-kpis">

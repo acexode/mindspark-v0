@@ -35,8 +35,27 @@ test("two students in a live room: join by code, choose teams, race, and leave",
   await expect(page.getByRole("heading", { name: /^2 players/ })).toBeVisible();
   await expect(page.locator('.lv-team[data-team="1"] li')).toHaveCount(1);
   await friend.getByRole("button", { name: "Join Kingfisher" }).click();
-  await expect(page.locator('.lv-team[data-team="0"] li')).toHaveCount(2);
+  // The first action in a room may have to wait for the dev server to build its route.
+  await expect(page.locator('.lv-team[data-team="0"] li')).toHaveCount(2, { timeout: 60_000 });
   await expect(page.getByRole("button", { name: "Start the game" })).toBeDisabled();
+  await friend.getByRole("button", { name: "Join Crocodile" }).click();
+
+  // The class screen: opened by the host only, it follows the room and takes no seat.
+  const opening = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Show on the big screen" }).click();
+  const screen = await opening;
+  await expect(screen.locator(".ls-code")).toHaveAttribute("aria-label", code.split("").join(" "), { timeout: 240_000 });
+  await expect(screen.locator(".ls-sides li")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: /^2 players/ })).toBeVisible();
+  await expect(friend.getByText("The music is on the big screen.")).toBeVisible({ timeout: 60_000 });
+  await friend.getByRole("button", { name: "Effects only here" }).click();
+  await expect(friend.getByRole("button", { name: "Sound: Effects only. Change" })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(`/arena/live/${code}/screen`);
+  await expect(other.getByRole("heading", { name: "Only the host can open the big screen" })).toBeVisible({ timeout: 240_000 });
+  await other.close();
+  await friend.getByRole("button", { name: "Join Kingfisher" }).click();
+  await expect(screen.locator('.ls-sides [data-team="0"] li')).toHaveCount(2);
   await friend.getByRole("button", { name: "Join Crocodile" }).click();
 
   // Real names never leave their own browser.
@@ -45,8 +64,14 @@ test("two students in a live room: join by code, choose teams, race, and leave",
   await page.getByRole("button", { name: "Start the game" }).click();
   await answer(page);
   await answer(friend);
-  await friend.getByRole("button", { name: "Well played" }).click();
+  await expect(screen.locator(".ls-lead")).toContainText(/in front|All level/);
+  await expect(screen.locator(".ls-clock b")).toHaveText(/^\d:\d\d$/);
+  await expect(screen.locator(".lv-options, .lv-question, .lv-cheers")).toHaveCount(0);
+  await expect(screen.locator("body")).not.toContainText("Ada");
+  // Within reach even when a long explanation has grown the question panel over the scene.
+  await friend.getByRole("button", { name: "Well played" }).click({ timeout: 15_000 });
   await expect(page.locator(".lv-feed")).toContainText("Well played");
+  await expect(screen.locator(".ls-news")).toContainText("Well played");
 
   // A reload in the middle takes the same seat again.
   await friend.reload();

@@ -117,6 +117,15 @@ describe("deriveMemory", () => {
     expect(deriveMemory(profile(), events, TODAY, catalogue).whatHelped).toEqual([{ subtopicId: SUB, name: "Linear equations", strategy: "analogy", on: "2026-12-19" }]);
   });
 
+  it("counts a worked example gone through to the end, with the same two hours", () => {
+    const walked = (hour: number, act: "predict" | "end" = "end"): EvidenceEvent => ({ k: "worked-example", at: at("2026-12-19", hour), sub: SUB, ex: `${SUB}.we01`, act });
+    const right = (hour: number): EvidenceEvent => ({ ...answer("2026-12-19", true), at: at("2026-12-19", hour) });
+    const helped = (events: EvidenceEvent[]) => deriveMemory(profile(), events, TODAY, catalogue).whatHelped;
+    expect(helped([walked(9), right(10)])).toEqual([{ subtopicId: SUB, name: "Linear equations", strategy: "worked-example", on: "2026-12-19" }]);
+    expect(helped([walked(9), right(12)])).toEqual([]);
+    expect(helped([walked(9, "predict"), right(10)])).toEqual([]);
+  });
+
   it("keeps key points missed in Teach Me Back until a full explanation", () => {
     const missed: EvidenceEvent = { k: "teachback", at: at("2026-12-18"), sub: SUB, score: 50, missing: ["kp2", "kp9"] };
     expect(deriveMemory(profile(), [missed], TODAY, catalogue).stillToExplain).toEqual([

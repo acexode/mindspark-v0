@@ -133,6 +133,8 @@ export interface LiveRoom<G = unknown> {
   feed: LiveEvent[];
   eventCount: number;
   games: number;
+  /** When the host's big screen was last heard from; missing when there is none. */
+  screenAt?: number;
 }
 
 export interface TeamScore {
@@ -177,6 +179,9 @@ export interface WorldRules<G = unknown> {
   scores(room: LiveRoom<G>): TeamScore[];
   /** True ends the game early (someone reached the sea). */
   done?(room: LiveRoom<G>): boolean;
-  /** What a player may see of the world's state. Left out: all of it. */
+  /**
+   * What a player may see of the world's state. Left out: all of it. With no player it is a screen for everyone: no
+   * plans, and nothing that says who was right.
+   */
   view?(room: LiveRoom<G>, me: LivePlayer | null): unknown;
 }
