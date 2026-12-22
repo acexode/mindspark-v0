@@ -51,6 +51,12 @@ Content is loaded from disk and validated at runtime by [lib/content/loader.ts](
 
 `toPublicQuestion()` in `schema.ts` strips answer-key fields (`correctOptionId`, `explanation`, `markingGuide`, etc.) — this is the only question shape that may reach the client before grading.
 
+### JSS Mathematics and English
+
+JSS1 to JSS3 have their own topics (`jss-*`) in both subjects: 38 Mathematics and 28 English subtopics, each with one class in `classLevels`, in teaching order. Senior topics carry no JSS class. A topic can hold subtopics of several classes, so anything that lists or samples a topic must filter by class (`lib/content/class-visibility.ts`). New topics go at the end of the `topics` array and take their place from `order`: the array position decides a topic's Arena city. Topic order anywhere else comes from `order`.
+
+Questions about a passage (`passageId`) show it beside the question in practice and quizzes and above it in a lesson (`WithPassage`, `passagesFor`); a passage's questions are kept together (`lib/domain/assessment/passages.ts`).
+
 ### Subject-agnostic routing
 
 Nothing is scoped to a single subject. Routes are parameterized (`/learn/[subject]/[topic]/[subtopic]`, `/practice/[subject]/[topic]`, `/quiz/[subject]/[mode]`); practice and quizzes always start from an explicit subject picker. No subject slug is ever hardcoded in a route string — a guard test enforces this too.

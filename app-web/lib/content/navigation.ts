@@ -54,6 +54,9 @@ export function quizHref(subject: Subject, mode: "topic" | "subject" | "exam" = 
   return `/quiz/${idSlug(subject.id)}/${mode}`;
 }
 
+/** Topics as they unlock. The file may list them otherwise: a topic's place there decides its Arena city. */
+const inTeachingOrder = (topics: Topic[]) => [...topics].sort((a, b) => a.order - b.order);
+
 /** Flattens every subtopic across the given subjects into recommendation candidates. */
 export function buildCandidates(subjectIds: string[], studentClass?: string): RecommendationCandidate[] {
   const subjects = subjectIds.length > 0
@@ -63,7 +66,7 @@ export function buildCandidates(subjectIds: string[], studentClass?: string): Re
   const scoped = studentClass ? filterSubjectsForClass(subjects, studentClass) : subjects;
 
   return scoped.flatMap((subject) =>
-    subject.topics.flatMap((topic) =>
+    inTeachingOrder(subject.topics).flatMap((topic) =>
       topic.subtopics.map((subtopic) => ({
         subtopicId: subtopic.id,
         subtopicName: subtopic.name,

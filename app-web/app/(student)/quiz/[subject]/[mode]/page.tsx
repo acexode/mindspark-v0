@@ -1,3 +1,4 @@
+import { passagesFor } from "@/lib/content/passages";
 import { notFound } from "next/navigation";
 import { getQuestionsForSubject, getQuestionsForTopic, idSlug, resolveSubjectSlug, resolveTopicSlug } from "@/lib/content/loader";
 import { toPublicQuestion } from "@/lib/content/schema";
@@ -74,6 +75,7 @@ export default async function QuizPage({
         subjectName={subject.name}
         subjectSlug={idSlug(subject.id)}
         questions={questions.map(toPublicQuestion)}
+        passages={passagesFor(questions)}
         durationSeconds={Math.round(questions.length * minutesPerQuestion * 60)}
         difficultyLabel={DIFFICULTY_LABELS[difficulty]}
         gamified={experienceFor(profile).gamification}

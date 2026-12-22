@@ -11,6 +11,7 @@ import {
   resolveTopicSlug,
 } from "@/lib/content/loader";
 import { toPublicLesson, toPublicQuestion } from "@/lib/content/schema";
+import { passagesFor } from "@/lib/content/passages";
 import { classLevelsForSubtopic, isClassVisible, isYearGated } from "@/lib/content/class-visibility";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
 import { LessonPlayer } from "@/features/lesson/components/lesson-player";
@@ -115,6 +116,7 @@ export default async function LessonPage({
       <LessonPlayer
         lesson={toPublicLesson(lesson)}
         checkQuestions={checkQuestions}
+        passages={passagesFor(checkQuestions)}
         subjectId={subject.id}
         subjectName={subject.name}
         topicName={topic.name}
