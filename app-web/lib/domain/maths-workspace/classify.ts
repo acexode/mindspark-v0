@@ -59,6 +59,7 @@ export const SLIP_MISCONCEPTIONS: Partial<Record<SlipKind, string>> = {
   "sign-flip": `${MC}negative-sign-dropped`,
   "square-of-sum": `${MC}square-of-sum-as-sum-of-squares`,
   "wrong-inverse": `${MC}wrong-inverse-operation-when-rearranging`,
+  "fraction-cancel": `${MC}cancelling-terms-not-factors`,
   "index-law": `${MC}index-laws-misapplied`,
   "log-of-sum": `${MC}log-laws-applied-to-the-numbers`,
 };
