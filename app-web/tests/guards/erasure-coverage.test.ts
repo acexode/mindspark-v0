@@ -50,6 +50,8 @@ const COVERED: Record<string, string> = {
   "lib/server/teach-back/attempts.ts": "sessions",
   "lib/server/utme/mock-store.ts": "sessions",
   "lib/server/arena/store.ts": "sessions",
+  "lib/server/viva/store.ts": "viva",
+  "lib/server/viva/viva-repo.ts": "viva",
 };
 const NO_STUDENT_DATA: Record<string, string> = {
   "lib/server/ai/usage/reply-cache-repo.ts": "model replies shared by every student, keyed by a prompt that holds nothing of a student's",

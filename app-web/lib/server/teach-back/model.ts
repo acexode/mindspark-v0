@@ -13,7 +13,7 @@ const PROBE_MS = 600;
 const REMEMBER_MS = 60_000;
 let probed: { at: number; up: boolean } | null = null;
 
-async function ollamaUp(env: Record<string, string | undefined> = process.env): Promise<boolean> {
+export async function ollamaUp(env: Record<string, string | undefined> = process.env): Promise<boolean> {
   if (probed && Date.now() - probed.at < REMEMBER_MS) return probed.up;
   const base = (env.OLLAMA_BASE_URL ?? "http://localhost:11434").replace(/\/+$/, "");
   let up = false;

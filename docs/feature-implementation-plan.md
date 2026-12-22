@@ -597,6 +597,8 @@ Molecular 3D models (**3Dmol.js**, BSD) come after the first set. Human anatomy 
 
 **Size.** M to L (7 to 10 days). **Depends on** 2.4 and Study Lab extraction.
 
+**Built in round 8** (`round8/viva`): `/viva`, typed answers only (voice is a follow-up in §12). See CLAUDE.md "Viva and interviews".
+
 ### 5.3 Research and practical workspaces (from the roadmap's phase 3)
 
 Not detailed here: the drafting studio already covers AutoCAD students; research assistance overlaps the Study Lab. Listed so it is not lost; plan it after 5.1 and 5.2 based on what university students ask for.
@@ -1089,3 +1091,16 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Arena matches are not in the export file.** They are short-lived sessions (the newest 20 kept); ratings, bests and weekly cards travel in the profile (format version 4). Add them only if a review of past matches on a new laptop is wanted.
 - [ ] **Bot calibration from real data.** The question ratings (700/900/1100 by difficulty) and the bot's base times are judgement calls; once students have played, fit them to observed accuracy and answer times per difficulty.
 - [ ] **A link to the Arena from Home and the end of practice.** Today it is reached from the sidebar only.
+
+### From round 8: viva (`round8/viva`)
+
+- [ ] **Voice answers.** Typed only. Speech to text in the browser where available (same caveat as Teach Me Back, 3.3), and reading the examiner's question aloud with the existing read-aloud setting.
+- [ ] **Local model untested.** Ollama was not running this round: the local path (a simpler panel, one follow-up, Mindspark's own questions as top-up) is covered by unit tests with fake providers only. Run one real session on a laptop with Ollama and check the plan and report survive the smaller model (`DIGEST_CHARS.local` is 4,500 characters).
+- [ ] **End-to-end test** of a session (choose, set up, answer, report) with fake providers or no model (the likely-questions page needs none). Checked by unit tests, a few real calls and screenshots this round.
+- [ ] **Scanned PDFs.** Extraction is the Study Lab's: a scanned report has no text and is refused. OCR would help many final-year students whose reports are scans.
+- [ ] **Oral exam from lessons is thin for courses without lessons.** `courseOptions` lists only modules with lessons; in a fresh worktree (catalogue-only database) a university student sees none and is told to pick another kind.
+- [ ] **Supervisor view.** A lecturer could set the panel's focus or see a student's practice sessions once teacher accounts exist (plan §6.3).
+- [ ] **Report in the progress report.** `/report` does not mention viva practice; a line ("3 practice vivas, last on …") could be added if students want it there. Nothing goes to mastery on purpose.
+- [ ] **Export version 4.** Viva sessions are in the export as version 4 (identity step from 3). If another round 8 branch also bumps the version, keep one version 4 step at merge that carries both.
+- [ ] **Migration number.** The `viva_sessions` table is migration `0005_viva_sessions`; another round 8 branch may also add a 0005. At merge regenerate the later one (`npm run db:generate`) so the journal stays in order.
+

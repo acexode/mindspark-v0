@@ -53,6 +53,16 @@ const session = z
   .refine((value) => JSON.stringify(value).length <= 2_000_000, "session too large");
 
 export const SESSION_STORES = ["utme-mocks", "ssce-mocks", "teach-back"] as const;
+
+/**
+ * Version 4: viva and interview practice sessions (the document outline, questions, answers and feedback). The
+ * fields storage relies on are checked; the rest travels as written. Absent in older files.
+ */
+export const MAX_EXPORTED_VIVA = 100;
+const vivaSession = z
+  .object({ id: z.string().regex(/^v-[A-Za-z0-9-]{1,40}$/), kind: z.string().max(40), createdAt: iso, status: z.enum(["ready", "live", "finished"]) })
+  .passthrough()
+  .refine((value) => JSON.stringify(value).length <= 1_000_000, "viva session too large");
 export type SessionStoreName = (typeof SESSION_STORES)[number];
 
 export const payloadV1Schema = z.object({
@@ -65,6 +75,8 @@ export const payloadV1Schema = z.object({
     "teach-back": z.array(session).max(MAX_SESSIONS),
   }),
   account: z.object({ kind: z.enum(["username", "email"]), signInName: z.string().max(320), createdAt: iso }).nullable(),
+  // Version 4 (viva sessions).
+  viva: z.array(vivaSession).max(MAX_EXPORTED_VIVA).optional(),
 });
 
 export type ExportPayload = z.infer<typeof payloadV1Schema>;
