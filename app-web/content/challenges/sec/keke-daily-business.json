@@ -1,0 +1,364 @@
+{
+  "id": "sec.challenge.keke-daily-business",
+  "level": "sec",
+  "title": "A keke rider's daily business in Aba",
+  "summary": "Find the profit on each trip, the break-even point and a target day for a keke rider.",
+  "classLevel": "SS2",
+  "minutes": 30,
+  "scenario": {
+    "setting": "Chidi rides a keke (tricycle) in Aba. They are still paying for it, so every working day starts with money already owed: the daily instalment, the union ticket and an allowance for washing and repairs. Each trip on their usual route also burns fuel. Assume every trip carries the average number of passengers, and use the December 2026 prices below.",
+    "facts": [
+      {
+        "id": "instalment",
+        "label": "Keke instalment for each working day",
+        "value": 6000,
+        "unit": "NGN"
+      },
+      {
+        "id": "ticket",
+        "label": "Union ticket for the day",
+        "value": 800,
+        "unit": "NGN"
+      },
+      {
+        "id": "upkeep",
+        "label": "Washing and repairs, per day",
+        "value": 700,
+        "unit": "NGN"
+      },
+      {
+        "id": "tripKm",
+        "label": "Length of one trip",
+        "value": 4,
+        "unit": "km"
+      },
+      {
+        "id": "kmPerLitre",
+        "label": "Distance the keke goes on 1 litre",
+        "value": 25,
+        "unit": "km"
+      },
+      {
+        "id": "fuelPrice",
+        "label": "Price of 1 litre of petrol",
+        "value": 1050,
+        "unit": "NGN"
+      },
+      {
+        "id": "fare",
+        "label": "Fare for each passenger",
+        "value": 200,
+        "unit": "NGN"
+      },
+      {
+        "id": "passengers",
+        "label": "Passengers on an average trip",
+        "value": 3,
+        "unit": "count",
+        "noun": "passengers"
+      },
+      {
+        "id": "target",
+        "label": "Profit Chidi wants for the day",
+        "value": 9000,
+        "unit": "NGN"
+      },
+      {
+        "id": "usualTrips",
+        "label": "Trips Chidi makes on a usual day",
+        "value": 40,
+        "unit": "count",
+        "noun": "trips"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "kind": "numeric",
+      "title": "Fuel for one trip",
+      "prompt": "What does the fuel for one trip cost?",
+      "hints": [
+        "How much petrol does 4 km use if 1 litre covers 25 km?",
+        "Multiply the litres used by the price of a litre."
+      ],
+      "solution": "One trip uses $4 \\div 25 = 0.16$ litres. $0.16 \\times 1050 = 168$, so the fuel costs ₦168.",
+      "conceptIds": [
+        "sec.economics.theory-of-production.cost-and-revenue"
+      ],
+      "answer": 168,
+      "unit": "NGN",
+      "units": [
+        "NGN",
+        "kNGN"
+      ],
+      "tolerance": {
+        "absolute": 1
+      }
+    },
+    {
+      "id": "s2",
+      "kind": "numeric",
+      "title": "What a trip leaves",
+      "prompt": "After paying for its fuel, how much money does one trip leave Chidi?",
+      "hints": [
+        "Find the fares collected on one trip.",
+        "Take the fuel cost away from the fares."
+      ],
+      "solution": "Fares: $3 \\times 200 = 600$. Less fuel: $600 - 168 = 432$, so each trip leaves ₦432.",
+      "conceptIds": [
+        "sec.economics.theory-of-production.cost-and-revenue"
+      ],
+      "answer": 432,
+      "unit": "NGN",
+      "units": [
+        "NGN",
+        "kNGN"
+      ],
+      "tolerance": {
+        "absolute": 1
+      }
+    },
+    {
+      "id": "s3",
+      "kind": "numeric",
+      "title": "Money owed each day",
+      "prompt": "How much must Chidi pay in a working day even before the first trip?",
+      "hints": [
+        "Look for costs that do not change with the number of trips."
+      ],
+      "solution": "$6000 + 800 + 700 = 7500$. These fixed costs are ₦7,500 a day.",
+      "conceptIds": [
+        "sec.economics.theory-of-production.cost-and-revenue"
+      ],
+      "answer": 7500,
+      "unit": "NGN",
+      "units": [
+        "NGN",
+        "kNGN"
+      ],
+      "tolerance": {
+        "absolute": 1
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "mcq",
+      "title": "The profit equation",
+      "prompt": "Let $n$ be the number of trips in a day and $P$ the profit in naira. Which equation is right?",
+      "hints": [
+        "Each trip adds the same amount to profit.",
+        "The fixed costs are paid once, whatever $n$ is."
+      ],
+      "solution": "Each trip adds ₦432 and the day starts ₦7,500 down, so $P = 432n - 7500$. On a graph this is a straight line with gradient 432 that starts at $-7500$.",
+      "conceptIds": [
+        "sec.mathematics.algebra.linear-equations",
+        "sec.mathematics.coordinate-geometry.gradient-and-straight-lines"
+      ],
+      "options": [
+        {
+          "id": "a",
+          "text": "$P = 600n - 7500$"
+        },
+        {
+          "id": "b",
+          "text": "$P = 432n - 7500$"
+        },
+        {
+          "id": "c",
+          "text": "$P = 7500 - 432n$"
+        },
+        {
+          "id": "d",
+          "text": "$P = 432(n - 7500)$"
+        }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "s5",
+      "kind": "numeric",
+      "title": "Break-even",
+      "prompt": "What is the smallest number of whole trips that covers all of the day's costs?",
+      "hints": [
+        "At break-even the profit is zero.",
+        "Solve $432n - 7500 = 0$, then think about whole trips."
+      ],
+      "solution": "$432n = 7500$ gives $n \\approx 17.36$. After 17 trips Chidi is still short, so they need 18 trips to break even.",
+      "conceptIds": [
+        "sec.mathematics.algebra.linear-equations",
+        "sec.economics.further-microeconomics.break-even-and-shutdown"
+      ],
+      "answer": 17.36111111111111,
+      "unit": "count",
+      "noun": "trips",
+      "rounding": {
+        "mode": "up",
+        "step": 1,
+        "why": "after 17 trips the day's costs are still not covered, and there is no such thing as part of a trip."
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "numeric",
+      "title": "The target day",
+      "prompt": "Chidi wants a profit of at least ₦9,000 for the day. How many whole trips must they make?",
+      "hints": [
+        "Put the target in place of $P$ in your equation.",
+        "Add 7,500 to both sides, then divide by 432."
+      ],
+      "solution": "$432n - 7500 = 9000$ gives $432n = 16500$, so $n \\approx 38.19$. Chidi needs 39 trips.",
+      "conceptIds": [
+        "sec.mathematics.algebra.linear-equations"
+      ],
+      "answer": 38.19444444444444,
+      "unit": "count",
+      "noun": "trips",
+      "rounding": {
+        "mode": "up",
+        "step": 1,
+        "why": "38 trips fall just short of the target."
+      }
+    },
+    {
+      "id": "s7",
+      "kind": "choice",
+      "title": "Raise the fare?",
+      "prompt": "Chidi makes 40 trips at ₦200 on a usual day. At ₦250 they expect fewer riders: 2.6 passengers a trip on average and only 36 trips. They could also keep ₦200 and ride late into the night, making 55 trips. What should they do? Choose an option, then the two reasons that best back it.",
+      "hints": [
+        "Work out the profit for each plan: trips × (fares − fuel) − ₦7,500.",
+        "Money is one thing to weigh. Think too about safety, tiredness and regular riders."
+      ],
+      "solution": "At ₦200 and 40 trips the profit is $432 \\times 40 - 7500 = 9780$. At ₦250 each trip leaves $2.6 \\times 250 - 168 = 482$, so 36 trips give ₦9,852. The two are within ₦72 of each other. 55 trips would give ₦16,260, but tired riding at night is dangerous.",
+      "conceptIds": [
+        "sec.economics.theory-of-production.cost-and-revenue",
+        "sec.economics.further-microeconomics.break-even-and-shutdown"
+      ],
+      "options": [
+        {
+          "id": "a",
+          "text": "Keep the fare at ₦200 and make the usual 40 trips.",
+          "score": 3,
+          "feedback": "Defensible. The profit is ₦9,780, above the target, and regular riders are not lost."
+        },
+        {
+          "id": "b",
+          "text": "Raise the fare to ₦250 and expect 36 trips.",
+          "score": 3,
+          "feedback": "Defensible. The profit is ₦9,852 with 4 fewer trips, but it depends on the guess about riders being right."
+        },
+        {
+          "id": "c",
+          "text": "Keep ₦200 and make 55 trips, riding late into the night.",
+          "score": 1,
+          "feedback": "It earns ₦16,260, but a tired rider on a dark road risks their life and their passengers'."
+        }
+      ],
+      "reasons": [
+        {
+          "id": "r1",
+          "text": "Regular passengers keep coming, so the 40 trips are more certain.",
+          "supports": [
+            "a"
+          ]
+        },
+        {
+          "id": "r2",
+          "text": "₦9,780 is already above the ₦9,000 target.",
+          "supports": [
+            "a"
+          ]
+        },
+        {
+          "id": "r3",
+          "text": "It earns ₦9,852 with 4 fewer trips and less fuel.",
+          "supports": [
+            "b"
+          ]
+        },
+        {
+          "id": "r4",
+          "text": "The keke wears out more slowly with fewer trips and fewer riders.",
+          "supports": [
+            "b"
+          ]
+        },
+        {
+          "id": "r5",
+          "text": "It earns the most money of the three plans.",
+          "supports": [
+            "c"
+          ]
+        }
+      ],
+      "pickReasons": 2
+    }
+  ],
+  "explain": {
+    "prompt": "Explain to Chidi how you work out whether a day made a profit, and what break-even means.",
+    "keyPoints": [
+      {
+        "id": "kp1",
+        "text": "Each trip leaves the fares less the fuel for that trip.",
+        "ask": "What does one trip really earn?",
+        "accept": [
+          "minus fuel",
+          "less fuel",
+          "after fuel",
+          "fuel cost",
+          "432"
+        ]
+      },
+      {
+        "id": "kp2",
+        "text": "Some costs are fixed: they are paid however many trips are made.",
+        "ask": "Which costs are paid even with no trips?",
+        "accept": [
+          "fixed cost",
+          "fixed costs",
+          "instalment",
+          "7500",
+          "7,500",
+          "even before"
+        ]
+      },
+      {
+        "id": "kp3",
+        "text": "Profit is what the trips leave, less the fixed costs.",
+        "ask": "How do you get from one trip to the day's profit?",
+        "accept": [
+          "432n",
+          "times the number of trips",
+          "multiply by the trips",
+          "subtract 7500",
+          "minus the fixed"
+        ]
+      },
+      {
+        "id": "kp4",
+        "text": "Break-even is the number of trips where profit is zero.",
+        "ask": "What is special about the break-even number of trips?",
+        "accept": [
+          "profit is zero",
+          "profit is 0",
+          "no profit no loss",
+          "covers all costs",
+          "covers the costs",
+          "18 trips"
+        ]
+      }
+    ],
+    "commonErrors": [
+      {
+        "text": "Treating all the fares as profit.",
+        "detect": [
+          "fares are profit",
+          "600 is profit",
+          "all the fare is profit"
+        ],
+        "correction": "Fuel and the daily costs must be paid out of the fares. Only what is left is profit.",
+        "keyPoint": "kp1"
+      }
+    ]
+  }
+}

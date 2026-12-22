@@ -1092,7 +1092,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [x] **The Arena rebuilt** after the user's review ("I was expecting something that will blow my mind"): the night map of Nigeria, battles with Blackout over a drawn city, light, storm rounds and gear, and two players on one laptop. See CLAUDE.md, "Arena".
 - [ ] **Have someone who knows each city look at its scene** (20 landmarks drawn in code). Benin's palace, Kano's gate and the two mosques are simplified shapes, not portraits.
 - [ ] **Try the Arena on a real low-end laptop.** The scenes are plain 2D canvas at 40 frames a second and at most 1.5x pixels; if a school machine struggles, add a "simple scenes" setting (the still mode already exists).
-- [ ] **64 multiple choice questions show powers as plain text** ("x^2 + x - 6" outside maths markup) in stems or options. Seen in the Arena, but they show everywhere. Wrap them in maths markup, checked by eye.
+- [x] **64 multiple choice questions show powers as plain text** ("x^2 + x - 6" outside maths markup) in stems or options. Seen in the Arena, but they show everywhere. Wrap them in maths markup, checked by eye. *Done in `round10/content`, with plain-text subscripts and roots too, and a guard test.*
 
 ### From round 8: viva (`round8/viva`)
 
@@ -1129,3 +1129,13 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Rooms are open to anyone with the code.** Fine for friends and a class; there is no public list. When teacher accounts exist, let a teacher lock a room and see who is who.
 - [ ] **A classroom screen.** A view of the room for a projector: the scene and standings with no question panel.
 - [ ] **Someone from each culture should look at the drawings and stories**: the bronzes, the four cities, the masquerade and canoe details.
+
+### From round 10: content
+
+- [ ] **Wrong answer keys found in Physics, not changed.** `circular-motion` q029 (key 2 m/s², working gives 5); `current-and-ohms-law` q018 (working gives 6×10⁻⁵ Ω; no option is right) and q031 (15 Ω; key 0.15); `projectile-motion` q013 (10 m; key 15), q015 (about 77.9 m; key 90) and q022 (about 23.4 m; key 19.53); `electrostatics` q010 (no option is k q₁q₂/r²) and q013 (1.8×10⁴ V; key 4.5×10³).
+- [ ] **Wrong key in Chemistry.** `mole-concept` q030: Ca₃(PO₄)₂ has 13 atoms, not 5, so 0.4 mol holds about 3.1×10²⁴; no option is right.
+- [ ] **Audit the calculation keys in Physics and Chemistry.** These were met by chance while editing notation. Recompute every numeric MCQ from its stem.
+- [ ] **Plain fractions, products and Greek words** ("1/2 k e^2" is now maths, but "2 pi r", "v = u + at" and many "R = ρL/A" lines are still plain text). Only powers, subscripts and roots were rewritten.
+- [ ] **No university accounting or finance subject.** The year-end accounts challenge is tagged with Mechanical Engineering economics and costing subtopics; retag it if an accounting course is added.
+- [ ] **Person check of the six new challenges:** late-2026 prices, the dose exercise (a made-up drug; a pharmacist or doctor should read it) and the accounting treatment.
+

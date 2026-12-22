@@ -1,0 +1,386 @@
+{
+  "id": "sec.challenge.compound-water-tank",
+  "level": "sec",
+  "title": "A water tank for a compound in Kaduna",
+  "summary": "Size an overhead tank for four households, check its volume, filling time and tap pressure.",
+  "classLevel": "SS2",
+  "minutes": 30,
+  "scenario": {
+    "setting": "Four households share a compound in Kaduna with a borehole and a pump. Power is not steady, so they want an overhead tank that holds at least two days of water. You are helping them choose. Take 1 m³ as 1,000 litres, the density of water as 1,000 kg/m³, $g = 10$ m/s² and $\\pi = 3.142$. Prices are quotes for December 2026.",
+    "facts": [
+      {
+        "id": "people",
+        "label": "People living in the compound",
+        "value": 22,
+        "unit": "count",
+        "noun": "people"
+      },
+      {
+        "id": "perPerson",
+        "label": "Water each person uses in a day",
+        "value": 60,
+        "unit": "L"
+      },
+      {
+        "id": "days",
+        "label": "Days of water the tank must hold",
+        "value": 2,
+        "unit": "count",
+        "noun": "days"
+      },
+      {
+        "id": "diameter",
+        "label": "Inside diameter of the 3,000-litre tank",
+        "value": 1.6,
+        "unit": "m"
+      },
+      {
+        "id": "height",
+        "label": "Height of water when that tank is full",
+        "value": 1.5,
+        "unit": "m"
+      },
+      {
+        "id": "pumpRate",
+        "label": "Water the pump delivers each minute",
+        "value": 30,
+        "unit": "L"
+      },
+      {
+        "id": "standHeight",
+        "label": "Height of the tank stand (bottom of the tank)",
+        "value": 6,
+        "unit": "m"
+      },
+      {
+        "id": "tapHeight",
+        "label": "Height of the yard tap above the ground",
+        "value": 1,
+        "unit": "m"
+      }
+    ],
+    "tables": [
+      {
+        "title": "Tanks and stands on offer",
+        "columns": [
+          "Item",
+          "Price (₦)"
+        ],
+        "rows": [
+          [
+            "2,000-litre tank",
+            290000
+          ],
+          [
+            "3,000-litre tank",
+            420000
+          ],
+          [
+            "5,000-litre tank",
+            690000
+          ],
+          [
+            "6 m stand for one tank",
+            350000
+          ],
+          [
+            "6 m stand for two 2,000-litre tanks",
+            450000
+          ],
+          [
+            "3 m stand for one tank",
+            220000
+          ]
+        ]
+      }
+    ],
+    "image": {
+      "src": "/challenges/compound-water-tank.svg",
+      "alt": "An overhead water tank on a steel stand. The bottom of the tank is 6 metres above the ground. A pipe runs down to a yard tap 1 metre above the ground.",
+      "caption": "The tank, the stand and the yard tap. Not to scale."
+    }
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "kind": "numeric",
+      "title": "Water for a day",
+      "prompt": "How much water does the compound use in one day?",
+      "hints": [
+        "Every person uses the same amount."
+      ],
+      "solution": "$22 \\times 60 = 1320$, so the compound uses 1,320 litres a day.",
+      "conceptIds": [
+        "sec.mathematics.number-and-numeration.ratio-and-proportion"
+      ],
+      "answer": 1320,
+      "unit": "L",
+      "units": [
+        "L",
+        "m3"
+      ],
+      "tolerance": {
+        "absolute": 1
+      }
+    },
+    {
+      "id": "s2",
+      "kind": "numeric",
+      "title": "Two days of water",
+      "prompt": "What is the smallest volume the tank must hold?",
+      "hints": [
+        "Two days means twice the daily use."
+      ],
+      "solution": "$2 \\times 1320 = 2640$ litres, which is 2.64 m³.",
+      "conceptIds": [
+        "sec.mathematics.number-and-numeration.ratio-and-proportion"
+      ],
+      "answer": 2640,
+      "unit": "L",
+      "units": [
+        "L",
+        "m3"
+      ],
+      "tolerance": {
+        "absolute": 1
+      }
+    },
+    {
+      "id": "s3",
+      "kind": "mcq",
+      "title": "Which single tank?",
+      "prompt": "Which is the smallest single tank in the table that holds two days of water?",
+      "hints": [
+        "Compare each size with 2,640 litres."
+      ],
+      "solution": "2,000 litres is less than 2,640, so it is too small. The 3,000-litre tank is the smallest that is big enough.",
+      "conceptIds": [
+        "sec.mathematics.mensuration.volume-and-surface-area"
+      ],
+      "options": [
+        {
+          "id": "a",
+          "text": "2,000-litre tank"
+        },
+        {
+          "id": "b",
+          "text": "3,000-litre tank"
+        },
+        {
+          "id": "c",
+          "text": "5,000-litre tank"
+        }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "s4",
+      "kind": "numeric",
+      "title": "Check the label",
+      "prompt": "The 3,000-litre tank is a cylinder. Using its inside measurements, what volume does it really hold when full?",
+      "hints": [
+        "Volume of a cylinder $= \\pi r^2 h$. The radius is half the diameter.",
+        "Work in metres to get m³, then change to litres."
+      ],
+      "solution": "$r = 0.8$ m. $V = 3.142 \\times 0.8^2 \\times 1.5 \\approx 3.016$ m³, about 3,016 litres. The label is honest.",
+      "conceptIds": [
+        "sec.mathematics.mensuration.volume-and-surface-area"
+      ],
+      "answer": 3.0163199999999994,
+      "unit": "m3",
+      "units": [
+        "m3",
+        "L",
+        "cm3"
+      ],
+      "tolerance": {
+        "percent": 0.5
+      }
+    },
+    {
+      "id": "s5",
+      "kind": "numeric",
+      "title": "Time to fill",
+      "prompt": "How long does the pump take to put 3,000 litres into the empty tank?",
+      "hints": [
+        "How many lots of 30 litres make 3,000 litres?"
+      ],
+      "solution": "$3000 \\div 30 = 100$ minutes, which is 1 hour 40 minutes.",
+      "conceptIds": [
+        "sec.mathematics.number-and-numeration.ratio-and-proportion"
+      ],
+      "answer": 100,
+      "unit": "min",
+      "units": [
+        "min",
+        "h"
+      ],
+      "tolerance": {
+        "absolute": 0.5
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "numeric",
+      "title": "Pressure at the tap",
+      "prompt": "When the tank is almost empty, the water surface is at the bottom of the tank. What is the water pressure at the yard tap then?",
+      "hints": [
+        "Pressure depends on the height of water above the tap, not above the ground.",
+        "Use $p = \\rho g h$ with $h$ in metres."
+      ],
+      "solution": "The water is $6 - 1 = 5$ m above the tap. $p = 1000 \\times 10 \\times 5 = 50000$ Pa, which is 50 kN/m². A fuller tank gives a little more.",
+      "conceptIds": [
+        "sec.physics.pressure-and-fluids.pressure"
+      ],
+      "answer": 50,
+      "unit": "kPa",
+      "units": [
+        "Pa",
+        "kPa"
+      ],
+      "tolerance": {
+        "percent": 0.5
+      }
+    },
+    {
+      "id": "s7",
+      "kind": "choice",
+      "title": "What to build",
+      "prompt": "Which set-up would you advise? Choose an option, then the two reasons that best back it.",
+      "hints": [
+        "Add the tank and stand prices for each set-up.",
+        "Work out the days of water, and the pressure at the tap from a 3 m stand."
+      ],
+      "solution": "One 3,000-litre tank on a 6 m stand costs ₦770,000 and meets the need. Two 2,000-litre tanks cost ₦1,030,000, hold $4000 \\div 1320 \\approx 3$ days, and one can be cleaned while the other supplies. A 3 m stand costs less, but the tap pressure falls to $1000 \\times 10 \\times 2 = 20000$ Pa.",
+      "conceptIds": [
+        "sec.physics.pressure-and-fluids.pressure",
+        "sec.mathematics.mensuration.volume-and-surface-area"
+      ],
+      "options": [
+        {
+          "id": "a",
+          "text": "One 3,000-litre tank on a 6 m stand (₦770,000).",
+          "score": 3,
+          "feedback": "Defensible. It holds more than two days of water at good pressure for the least money at that height."
+        },
+        {
+          "id": "b",
+          "text": "Two 2,000-litre tanks on a 6 m two-tank stand (₦1,030,000).",
+          "score": 3,
+          "feedback": "Defensible. About three days of water and a spare tank, if the households can find ₦260,000 more."
+        },
+        {
+          "id": "c",
+          "text": "One 3,000-litre tank on a 3 m stand (₦640,000).",
+          "score": 1,
+          "feedback": "It saves ₦130,000, but the tap pressure drops from 50 kN/m² to 20 kN/m², so water comes out weakly."
+        }
+      ],
+      "reasons": [
+        {
+          "id": "r1",
+          "text": "It meets the two-day need and costs ₦260,000 less than two tanks.",
+          "supports": [
+            "a"
+          ]
+        },
+        {
+          "id": "r2",
+          "text": "The 6 m stand keeps 50 kN/m² at the tap.",
+          "supports": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "id": "r3",
+          "text": "4,000 litres lasts about three days when the pump has no power.",
+          "supports": [
+            "b"
+          ]
+        },
+        {
+          "id": "r4",
+          "text": "One tank can be cleaned or repaired while the other still supplies.",
+          "supports": [
+            "b"
+          ]
+        },
+        {
+          "id": "r5",
+          "text": "It is the cheapest of the three set-ups.",
+          "supports": [
+            "c"
+          ]
+        }
+      ],
+      "pickReasons": 2
+    }
+  ],
+  "explain": {
+    "prompt": "Explain to the households how you chose the size of the tank and why its height matters.",
+    "keyPoints": [
+      {
+        "id": "kp1",
+        "text": "Daily use is the number of people times the water each uses.",
+        "ask": "How did you find what the compound needs?",
+        "accept": [
+          "22 x 60",
+          "people times",
+          "multiply the number of people",
+          "1320",
+          "1,320"
+        ]
+      },
+      {
+        "id": "kp2",
+        "text": "The tank must hold at least two days of water, 2,640 litres.",
+        "ask": "Why is one day of water not enough?",
+        "accept": [
+          "two days",
+          "2 days",
+          "2640",
+          "2,640",
+          "double"
+        ]
+      },
+      {
+        "id": "kp3",
+        "text": "A cylinder's volume is pi times radius squared times height.",
+        "ask": "How did you check what the tank holds?",
+        "accept": [
+          "pi r",
+          "radius squared",
+          "cylinder",
+          "3016",
+          "3,016"
+        ]
+      },
+      {
+        "id": "kp4",
+        "text": "A higher tank gives more pressure at the tap.",
+        "ask": "What does the height of the stand change?",
+        "accept": [
+          "more pressure",
+          "higher pressure",
+          "pressure increases",
+          "rho g h",
+          "stronger flow",
+          "height gives pressure"
+        ]
+      }
+    ],
+    "commonErrors": [
+      {
+        "text": "A bigger tank gives more pressure than a taller stand.",
+        "detect": [
+          "bigger tank more pressure",
+          "more water more pressure",
+          "volume gives pressure"
+        ],
+        "correction": "Pressure at the tap depends on the height of water above it, not on how many litres the tank holds.",
+        "keyPoint": "kp4"
+      }
+    ]
+  }
+}

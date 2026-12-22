@@ -36,10 +36,10 @@ const rows = (c: Challenge, table = 0) => c.scenario.tables[table].rows;
 const num = (cell: string | number) => (typeof cell === "number" ? cell : Number.NaN);
 
 describe("written challenges", () => {
-  it("all load without errors: four secondary and two university", () => {
+  it("all load without errors: eight secondary and four university", () => {
     expect(errors).toEqual([]);
-    expect(challenges.filter((c) => c.level === "sec")).toHaveLength(4);
-    expect(challenges.filter((c) => c.level === "ug")).toHaveLength(2);
+    expect(challenges.filter((c) => c.level === "sec")).toHaveLength(8);
+    expect(challenges.filter((c) => c.level === "ug")).toHaveLength(4);
   });
 
   it("tiling a room", () => {
@@ -168,6 +168,138 @@ describe("written challenges", () => {
     const units = courses.reduce((s, r) => s + r.units, 0);
     expectAnswer(c, "s5", quality / units);
     expectAnswer(c, "s5", Math.round((100 * quality) / units) / 100, "rounded");
+  });
+
+  it("class party costs", () => {
+    const c = challenge("sec.challenge.class-party-costs");
+    const students = fact(c, "studentsA") + fact(c, "studentsB");
+    const people = students + fact(c, "teachers");
+    const rice = (people / fact(c, "ricePeople")) * fact(c, "riceKg");
+    expectAnswer(c, "s1", rice);
+    const crates = people / fact(c, "crateBottles");
+    expectAnswer(c, "s2", crates);
+    expectAnswer(c, "s2", ceil(crates), "rounded");
+    const bill = rice * fact(c, "ricePrice") + fact(c, "stew") + people * fact(c, "chicken") + ceil(crates) * fact(c, "cratePrice") + fact(c, "cake");
+    expectAnswer(c, "s3", bill);
+    const left = bill * (1 - pct(fact(c, "ptaShare")));
+    expectAnswer(c, "s4", left);
+    expectAnswer(c, "s5", (left * fact(c, "studentsA")) / students);
+    // Quoted in the solutions and the choice stage.
+    expect(left / students).toBe(2050);
+    expect(left / 2 / fact(c, "studentsA")).toBeCloseTo(1708, 0);
+    expect(left / 2 / fact(c, "studentsB")).toBeCloseTo(2562.5, 1);
+    expect(ceil(left / (students - 5) / 50) * 50).toBe(2350);
+    const noCake = (bill - fact(c, "cake")) * (1 - pct(fact(c, "ptaShare")));
+    expect(noCake).toBeCloseTo(67600, 6);
+    expect(noCake / students).toBeCloseTo(1690, 6);
+  });
+
+  it("school farm plot", () => {
+    const c = challenge("sec.challenge.school-farm-plot");
+    const length = fact(c, "plotLength");
+    const width = fact(c, "plotWidth");
+    expectAnswer(c, "s1", length * width);
+    const wire = 2 * (length + width) - fact(c, "gate");
+    expectAnswer(c, "s2", wire);
+    const fence = ceil(wire / fact(c, "rollLength")) * fact(c, "rollPrice");
+    expectAnswer(c, "s3", fence);
+    const stands = Math.round(width / (fact(c, "rowSpace") / 100)) * Math.round(length / (fact(c, "plantSpace") / 100));
+    expectAnswer(c, "s4", stands);
+    const cobs = stands * pct(fact(c, "survive"));
+    expectAnswer(c, "s5", cobs * fact(c, "grain"));
+    // Quoted in the choice stage: the table's prices against the season's costs.
+    expect(fence + fact(c, "inputs")).toBe(108000);
+    expect(cobs * 100).toBe(144000);
+    expect(cobs * fact(c, "grain") * fact(c, "grainPrice")).toBeCloseTo(129600, 6);
+    expect(cobs * fact(c, "grain") * 0.9 * 800).toBeCloseTo(155520, 6);
+  });
+
+  it("keke daily business", () => {
+    const c = challenge("sec.challenge.keke-daily-business");
+    const fuel = (fact(c, "tripKm") / fact(c, "kmPerLitre")) * fact(c, "fuelPrice");
+    expectAnswer(c, "s1", fuel);
+    const perTrip = fact(c, "passengers") * fact(c, "fare") - fuel;
+    expectAnswer(c, "s2", perTrip);
+    const fixed = fact(c, "instalment") + fact(c, "ticket") + fact(c, "upkeep");
+    expectAnswer(c, "s3", fixed);
+    const s4 = stage(c, "s4");
+    expect(s4.kind === "mcq" && s4.options.find((o) => o.id === s4.correctOptionId)?.text).toBe(`$P = ${perTrip}n - ${fixed}$`);
+    expectAnswer(c, "s5", fixed / perTrip);
+    expectAnswer(c, "s5", ceil(fixed / perTrip), "rounded");
+    const needed = (fact(c, "target") + fixed) / perTrip;
+    expectAnswer(c, "s6", needed);
+    expectAnswer(c, "s6", ceil(needed), "rounded");
+    // Quoted in the choice stage.
+    expect(perTrip * fact(c, "usualTrips") - fixed).toBeCloseTo(9780, 6);
+    expect((2.6 * 250 - fuel) * 36 - fixed).toBeCloseTo(9852, 6);
+    expect(perTrip * 55 - fixed).toBeCloseTo(16260, 6);
+  });
+
+  it("compound water tank", () => {
+    const c = challenge("sec.challenge.compound-water-tank");
+    const daily = fact(c, "people") * fact(c, "perPerson");
+    expectAnswer(c, "s1", daily);
+    const needed = daily * fact(c, "days");
+    expectAnswer(c, "s2", needed);
+    const s3 = stage(c, "s3");
+    const smallest = [2000, 3000, 5000].find((litres) => litres >= needed);
+    expect(s3.kind === "mcq" && s3.options.find((o) => o.id === s3.correctOptionId)?.text).toBe(`${smallest?.toLocaleString("en-NG")}-litre tank`);
+    const volume = 3.142 * (fact(c, "diameter") / 2) ** 2 * fact(c, "height");
+    expectAnswer(c, "s4", volume);
+    expectAnswer(c, "s5", 3000 / fact(c, "pumpRate"));
+    const kPa = (head: number) => (1000 * 10 * head) / 1000;
+    expectAnswer(c, "s6", kPa(fact(c, "standHeight") - fact(c, "tapHeight")));
+    // Quoted in the choice stage: prices from the table.
+    const price = (row: number) => num(rows(c)[row][1]);
+    expect(price(1) + price(3)).toBe(770000);
+    expect(2 * price(0) + price(4)).toBe(1030000);
+    expect(price(1) + price(5)).toBe(640000);
+    expect(4000 / daily).toBeCloseTo(3, 0);
+    expect(kPa(3 - fact(c, "tapHeight"))).toBe(20);
+  });
+
+  it("workshop year-end accounts", () => {
+    const c = challenge("ug.challenge.workshop-year-end-accounts");
+    const all = [...rows(c, 0), ...rows(c, 1)];
+    const cell = (name: string, column: 1 | 2) => num(all.find((r) => r[0] === name)?.[column] ?? "");
+    const debits = all.reduce((s, r) => s + (typeof r[1] === "number" ? r[1] : 0), 0);
+    const otherCredits = all.reduce((s, r) => s + (typeof r[2] === "number" ? r[2] : 0), 0);
+    const capital = debits - otherCredits;
+    expectAnswer(c, "s1", capital);
+    const sales = cell("Sales", 2);
+    const gross = sales - (cell("Opening stock, 1 January", 1) + cell("Purchases", 1) - fact(c, "closingStock"));
+    expectAnswer(c, "s2", gross);
+    const equipment = cell("Equipment at cost", 1);
+    const depreciation = equipment * pct(fact(c, "depRate"));
+    const rent = cell("Rent", 1) - fact(c, "rentPrepaid");
+    const power = cell("Electricity and diesel", 1) + fact(c, "powerOwed");
+    const net = gross - cell("Wages", 1) - rent - power - depreciation;
+    expectAnswer(c, "s3", net);
+    const current = fact(c, "closingStock") + cell("Owed by customers", 1) + fact(c, "rentPrepaid") + cell("Bank", 1);
+    const assets = equipment - cell("Accumulated depreciation, 1 January", 2) - depreciation + current;
+    expectAnswer(c, "s5", assets);
+    const liabilities = cell("Owed to suppliers", 2) + fact(c, "powerOwed");
+    // The balance sheet balances.
+    expect(capital + net - cell("Owner's drawings", 1) + liabilities).toBe(assets);
+    expectAnswer(c, "s6", current / liabilities);
+    expectAnswer(c, "s6", Math.round((100 * current) / liabilities) / 100, "rounded");
+  });
+
+  it("ward dose by weight", () => {
+    const c = challenge("ug.challenge.ward-dose-by-weight");
+    const daily = fact(c, "perKgDay") * fact(c, "weight");
+    expectAnswer(c, "s1", daily);
+    const dose = daily / fact(c, "doses");
+    expectAnswer(c, "s2", dose);
+    expect(dose).toBeLessThan(fact(c, "maxDose"));
+    const drawn = dose / (fact(c, "vialMg") / fact(c, "vialMl"));
+    expectAnswer(c, "s3", drawn);
+    const total = dose / fact(c, "finalStrength");
+    expectAnswer(c, "s4", total - drawn);
+    expectAnswer(c, "s5", total / (fact(c, "minutes") / 60));
+    const older = Math.min((fact(c, "perKgDay") * fact(c, "adultWeight")) / fact(c, "doses"), fact(c, "maxDose"));
+    const s6 = stage(c, "s6");
+    expect(s6.kind === "mcq" && s6.options.find((o) => o.id === s6.correctOptionId)?.text).toBe(`${older} mg`);
   });
 
   it("every choice stage gives full marks to a defensible option with its own reasons", () => {
