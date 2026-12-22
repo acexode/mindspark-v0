@@ -1,6 +1,7 @@
 import type { TutorRequest } from "@/features/tutor/server/request";
 import type { SkillOfflineState } from "@/lib/domain/skills/dialogue";
 import type { LimitKind } from "@/lib/domain/ai-usage/limits";
+import { decodeAsideLinks, type TutorAsideLink } from "@/lib/domain/tutor/aside-links";
 
 export type TutorSource = "ollama" | "cloud" | "ai" | "fallback" | "scope";
 
@@ -10,6 +11,8 @@ export interface StreamResult {
   skillState?: SkillOfflineState;
   /** The reply fell back because today's allowance (or the app's daily ceiling) was used up. */
   limited?: LimitKind;
+  /** Links chosen by code to show under the reply. */
+  links?: TutorAsideLink[];
 }
 
 const OFFLINE_TEXT = "I can't reach the tutor right now. Check your connection and try again.";
@@ -40,6 +43,7 @@ export async function streamReply(
     const limit = response.headers.get("x-tutor-limit");
     const limited = limit && LIMIT_KINDS.includes(limit) ? (limit as LimitKind) : undefined;
     const note = response.headers.get("x-tutor-note");
+    const links = decodeAsideLinks(response.headers.get("x-tutor-links"));
     if (note && onNote) onNote(decodeURIComponent(note));
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     let text = "";
@@ -49,7 +53,7 @@ export async function streamReply(
       text += value;
       onText(text);
     }
-    return { source, skillState, limited };
+    return { source, skillState, limited, links };
   } catch {
     onText(OFFLINE_TEXT);
     return { source: "fallback" };

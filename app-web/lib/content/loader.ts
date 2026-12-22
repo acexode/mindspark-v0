@@ -22,6 +22,8 @@ import { misconceptionFileSchema, type Misconception } from "./misconception-sch
 import { workedExampleFileSchema, type WorkedExample } from "./examples-schema";
 import type { Lab } from "./lab-schema";
 import { loadLabs } from "./labs-load";
+import type { Challenge } from "./challenge-schema";
+import { loadChallenges } from "./challenges-load";
 
 export const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SUBJECTS_DIR = path.join(CONTENT_ROOT, "subjects");
@@ -51,6 +53,8 @@ export interface ContentIndex {
   /** Virtual practical experiments (`content/labs/<subject>/<lab>.json`), by id and by subject id, in file order. */
   labById: Map<string, Lab>;
   labsBySubjectId: Map<string, Lab[]>;
+  /** Real-world challenges (`content/challenges/<level>/<slug>.json`), by id, in file order per level. */
+  challengeById: Map<string, Challenge>;
   errors: ContentError[];
 }
 
@@ -106,6 +110,7 @@ export function buildContentIndex(): ContentIndex {
     programmeBySlug: new Map(),
     labById: new Map(),
     labsBySubjectId: new Map(),
+    challengeById: new Map(),
     errors: [],
   };
 
@@ -197,6 +202,10 @@ export function buildContentIndex(): ContentIndex {
     index.labById.set(lab.id, lab);
     index.labsBySubjectId.set(lab.subjectId, [...(index.labsBySubjectId.get(lab.subjectId) ?? []), lab]);
   }
+
+  const challenges = loadChallenges(CONTENT_ROOT);
+  index.errors.push(...challenges.errors);
+  for (const challenge of challenges.challenges) index.challengeById.set(challenge.id, challenge);
 
   index.subjects.sort((a, b) => a.name.localeCompare(b.name));
   return index;

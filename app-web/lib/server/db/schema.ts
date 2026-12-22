@@ -55,6 +55,19 @@ export const materials = pgTable(
   (t) => [primaryKey({ columns: [t.profileId, t.id] }), index("materials_created_idx").on(t.profileId, t.createdAt)],
 );
 
+/** Viva and interview practice sessions: the student's document outline, the questions asked, the answers and the report. */
+export const vivaSessions = pgTable(
+  "viva_sessions",
+  {
+    profileId: text("profile_id").notNull(),
+    id: text("id").notNull(),
+    data: jsonb("data").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.profileId, t.id] }), index("viva_sessions_created_idx").on(t.profileId, t.createdAt)],
+);
+
 /** A student's own online-tutor key. Plain text, as in the file store; encrypt before hosting (see the design doc). */
 export const tutorKeys = pgTable("tutor_keys", {
   profileId: text("profile_id").primaryKey(),
@@ -129,6 +142,7 @@ export const schema = {
   authLockouts,
   mockSessions,
   materials,
+  vivaSessions,
   tutorKeys,
   evidenceEvents,
   aiUsage,

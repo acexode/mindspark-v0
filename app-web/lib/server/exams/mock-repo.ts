@@ -37,6 +37,8 @@ export interface MockRepo<S extends StoredMock> {
    * Database: a transaction holding the session's row lock (`SELECT … FOR UPDATE`). The session is not moved.
    */
   change<T>(profileId: string, id: string, fn: MockChanger<S, T>): Promise<T>;
+  /** Deletes one session; false when it was not there. */
+  remove(profileId: string, id: string): Promise<boolean>;
   clear(profileId: string): Promise<void>;
 }
 
@@ -82,6 +84,14 @@ export function createFileMockRepo<S extends StoredMock>(dataDir: () => string, 
         const { result, write } = await fn(readAll(profileId).find((s) => s.id === id) ?? null);
         if (write) await update(profileId, write);
         return result;
+      }),
+    remove: (profileId, id) =>
+      withSessionLock(`${folder}:${profileId}:${id}`, async () => {
+        const all = readAll(profileId);
+        const next = all.filter((s) => s.id !== id);
+        if (next.length === all.length) return false;
+        writeFileSync(fileFor(profileId), `${JSON.stringify(next)}\n`);
+        return true;
       }),
     clear: async (profileId) => {
       const file = fileFor(profileId);
@@ -156,6 +166,14 @@ export function createDbMockRepo<S extends StoredMock>(getDb: () => Promise<Db>,
         if (write) await update(profileId, write);
         return result;
       });
+    },
+    remove: async (profileId, id) => {
+      assertProfileId(profileId);
+      const deleted = await (await getDb())
+        .delete(mockSessions)
+        .where(and(scope(profileId), eq(mockSessions.id, id)))
+        .returning({ id: mockSessions.id });
+      return deleted.length > 0;
     },
     clear: async (profileId) => {
       assertProfileId(profileId);

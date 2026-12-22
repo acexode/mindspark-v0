@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { gunzipSync, gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { MAX_PAYLOAD_BYTES } from "@/lib/domain/portable/format";
+import { CURRENT_EXPORT_VERSION, MAX_PAYLOAD_BYTES } from "@/lib/domain/portable/format";
 import { v1Payload } from "@/tests/helpers/portable-fixture";
 import { decodeExport, encodeExport } from "./codec";
 
@@ -18,7 +18,7 @@ describe(".mindspark files", () => {
     const bytes = await encode();
     const decoded = await decodeExport(bytes);
     expect(decoded.ok && decoded.payload).toEqual(v1Payload());
-    expect(decoded.ok && decoded.manifest).toMatchObject({ format: "mindspark-export", formatVersion: 3, appVersion: "0.3.0", encrypted: false });
+    expect(decoded.ok && decoded.manifest).toMatchObject({ format: "mindspark-export", formatVersion: CURRENT_EXPORT_VERSION, appVersion: "0.3.0", encrypted: false });
   });
 
   it("still opens a version 1 file", async () => {
@@ -52,7 +52,7 @@ describe(".mindspark files", () => {
     expect(await decodeExport(gzipSync(Buffer.from('{"hello":"world"}')))).toEqual({ ok: false, problem: "not-mindspark" });
     const good = await encode();
     expect(await decodeExport(good.subarray(0, good.length - 20))).toEqual({ ok: false, problem: "corrupt" });
-    const newer = rewrap(good, (e) => ({ ...e, manifest: { ...(e.manifest as object), formatVersion: 4 } }));
+    const newer = rewrap(good, (e) => ({ ...e, manifest: { ...(e.manifest as object), formatVersion: CURRENT_EXPORT_VERSION + 1 } }));
     expect(await decodeExport(newer)).toEqual({ ok: false, problem: "newer" });
   });
 

@@ -11,9 +11,9 @@ const circuit = loaded.labs.find((l) => l.id === "sec.physics.lab.ohms-law")!;
 const subjectOf = (id: string) => (id.startsWith("sec.physics.") ? "sec.physics" : id.startsWith("sec.chemistry.") ? "sec.chemistry" : null);
 
 describe("lab content", () => {
-  it("loads the three experiments with no errors", () => {
+  it("loads every experiment with no errors, covering all three engines", () => {
     expect(loaded.errors).toEqual([]);
-    expect(loaded.labs.map((l) => l.setup.engine).sort()).toEqual(["dc-circuit", "pendulum", "titration"]);
+    expect([...new Set(loaded.labs.map((l) => l.setup.engine))].sort()).toEqual(["dc-circuit", "pendulum", "titration"]);
   });
 
   it("strips the answer key before an experiment reaches the browser", () => {
@@ -71,19 +71,20 @@ describe("validateLabs", () => {
 });
 
 describe("Try this experiment", () => {
-  const question = (stem: string, board: "WAEC" | "JAMB" = "WAEC", subtopicId = pendulum.subtopicIds[0]) => ({
+  const question = (stem: string, board: "WAEC" | "JAMB" | "internal" = "WAEC", subtopicId = pendulum.subtopicIds[0]) => ({
     stem,
     subtopicId,
     examMeta: { board, style: "exam-pattern" as const },
   });
 
-  it("links a WAEC/NECO question about the apparatus in a linked subtopic", () => {
+  it("links an exam-board question about the apparatus in a linked subtopic", () => {
     expect(labMatchesQuestion(pendulum, question("In a simple pendulum experiment, the student timed 20 oscillations."))).toBe(true);
     expect(labMatchesQuestion(pendulum, question("Pendulums swing."))).toBe(true);
+    expect(labMatchesQuestion(pendulum, question("A pendulum swings.", "JAMB"))).toBe(true);
   });
 
   it("does not link other boards, other subtopics, or words inside other words", () => {
-    expect(labMatchesQuestion(pendulum, question("A pendulum swings.", "JAMB"))).toBe(false);
+    expect(labMatchesQuestion(pendulum, question("A pendulum swings.", "internal"))).toBe(false);
     expect(labMatchesQuestion(pendulum, question("A pendulum swings.", "WAEC", "sec.physics.motion.motion-graphs"))).toBe(false);
     expect(labMatchesQuestion({ ...pendulum, practiceMatch: ["titre"] }, question("A subtitre appears."))).toBe(false);
   });

@@ -2,7 +2,7 @@ import "server-only";
 import { getContentIndex, getLesson, getQuestions, idSlug, type ContentIndex } from "@/lib/content/loader";
 import type { EducationLevel } from "@/lib/content/schema";
 import { buildGraph, taughtByClass, type KnowledgeGraph } from "@/lib/domain/knowledge-graph/graph";
-import { rootCauses, strongestRootCause, type RootCause, type RootCauseInput } from "@/lib/domain/knowledge-graph/root-causes";
+import { isStuck, rootCauses, strongestRootCause, type RootCause, type RootCauseInput } from "@/lib/domain/knowledge-graph/root-causes";
 import { getRecord } from "@/lib/domain/mastery/mastery";
 import { localDate } from "@/lib/domain/student/activity";
 import { daysBetween } from "@/lib/domain/planner/dates";
@@ -122,4 +122,46 @@ export function chainFor(profile: StudentProfile, cause: RootCause): { name: str
     const name = node && node.subjectId !== subjectId ? `${node.name} (${node.subjectName})` : (node?.name ?? id);
     return { name, score: record.evidenceCount > 0 ? record.score : null };
   });
+}
+
+/** Why am I stuck? offered after a session, naming the likely cause. */
+export interface StuckOffer {
+  subtopicId: string;
+  name: string;
+  score: number;
+  href: string;
+  /** The first suggestion's subtopic, and whether it is weak or not yet started. */
+  causeName: string;
+  causeKind: RootCause["kind"];
+  causeScore: number | null;
+}
+
+/** At most this many offers after one session, weakest first. */
+export const MAX_STUCK_OFFERS = 2;
+
+/**
+ * Of the subtopics a session touched, the ones now low enough to offer Why am I stuck? (`isStuck`) for which the
+ * search finds something earlier to go back to. A subtopic with nothing weaker behind it is left out: its page would
+ * only say the gap is in the subtopic itself, which the session already showed.
+ */
+export function stuckOffers(profile: StudentProfile, subtopicIds: readonly string[]): StuckOffer[] {
+  const graph = graphFor(profile.educationLevel);
+  const offers: StuckOffer[] = [];
+  for (const id of new Set(subtopicIds)) {
+    const record = getRecord(profile.mastery, id);
+    if (!graph.nodes.has(id) || !isStuck(record)) continue;
+    const [cause] = whyStuck(profile, id);
+    const links = linksFor(id);
+    if (!cause || !links) continue;
+    offers.push({
+      subtopicId: id,
+      name: graph.nodes.get(id)!.name,
+      score: record.score,
+      href: links.stuckHref,
+      causeName: cause.name,
+      causeKind: cause.kind,
+      causeScore: cause.kind === "untested" ? null : cause.score,
+    });
+  }
+  return offers.sort((a, b) => a.score - b.score || a.subtopicId.localeCompare(b.subtopicId)).slice(0, MAX_STUCK_OFFERS);
 }

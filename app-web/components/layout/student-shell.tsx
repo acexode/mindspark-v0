@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Sidebar, type AcademicSummary } from "./sidebar";
 import { MobileNav } from "./mobile-nav";
-import type { NavItem } from "@/lib/domain/student/experience";
+import type { NavEntry } from "@/lib/domain/student/navigation";
 import { TutorLevelProvider } from "@/features/tutor/components/tutor-tone";
 import { ConfidenceProvider } from "@/features/learning/components/confidence-context";
 import type { EducationLevel } from "@/lib/domain/student/types";
@@ -9,7 +9,7 @@ import type { EducationLevel } from "@/lib/domain/student/types";
 interface StudentShellProps {
   children: ReactNode;
   level: EducationLevel;
-  nav: NavItem[];
+  nav: NavEntry[];
   name: string;
   xp: number;
   streak: number;

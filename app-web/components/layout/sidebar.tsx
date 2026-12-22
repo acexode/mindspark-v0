@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Fire, GraduationCap, Lightning, SidebarSimple, Sparkle } from "@phosphor-icons/react";
-import type { NavItem } from "@/lib/domain/student/experience";
+import { activeGroupId, type NavEntry } from "@/lib/domain/student/navigation";
 import { levelProgress } from "@/lib/domain/student/level";
-import { isActive, navIcon } from "./nav-icons";
+import { NavList } from "./nav-list";
 import { ThemeToggle } from "./theme-toggle";
 
 export interface AcademicSummary {
@@ -18,7 +18,7 @@ export interface AcademicSummary {
 }
 
 interface SidebarProps {
-  nav: NavItem[];
+  nav: NavEntry[];
   xp: number;
   streak: number;
   /** Present only for undergraduates — replaces the XP/streak footer. */
@@ -43,6 +43,8 @@ export function Sidebar({ nav, xp, streak, summary }: SidebarProps) {
   const openTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const asideRef = useRef<HTMLElement>(null);
+  const activeGroup = activeGroupId(nav, pathname);
+  const [openGroup, setOpenGroup] = useState<string | null>(activeGroup);
 
   useEffect(() => {
     try {
@@ -55,6 +57,8 @@ export function Sidebar({ nav, xp, streak, summary }: SidebarProps) {
 
   // Navigating always puts the overlay away.
   useEffect(() => setOverlay(false), [pathname]);
+  // The group holding the current page is the one that opens.
+  useEffect(() => setOpenGroup(activeGroup), [activeGroup]);
 
   const state = forceCollapsed ? "collapsed" : pinned === true ? "expanded" : pinned === false ? "collapsed" : "auto";
   const openInFlow = useCallback(
@@ -98,11 +102,22 @@ export function Sidebar({ nav, xp, streak, summary }: SidebarProps) {
       return;
     }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const links = Array.from(asideRef.current?.querySelectorAll<HTMLAnchorElement>("nav a") ?? []);
-    const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+    const links = Array.from(asideRef.current?.querySelectorAll<HTMLElement>("nav a, nav button") ?? []);
+    const index = links.indexOf(document.activeElement as HTMLElement);
     if (index === -1) return;
     event.preventDefault();
     links[(index + (event.key === "ArrowDown" ? 1 : -1) + links.length) % links.length]?.focus();
+  }
+
+  /** On the slim rail a group has no room for its pages, so choosing one opens the sidebar with that group showing. */
+  function toggleGroup(id: string) {
+    clearTimers();
+    if (!overlay && !openInFlow()) {
+      setOverlay(true);
+      setOpenGroup(id);
+      return;
+    }
+    setOpenGroup((open) => (open === id ? null : id));
   }
 
   function togglePin() {
@@ -144,16 +159,7 @@ export function Sidebar({ nav, xp, streak, summary }: SidebarProps) {
         </Link>
 
         <nav className="nav" aria-label="Main">
-          {nav.map(({ href, label, icon }) => {
-            const active = isActive(pathname, href);
-            const Icon = navIcon(icon);
-            return (
-              <Link key={href} href={href} className="nav__item" aria-current={active ? "page" : undefined} title={label}>
-                <Icon size={24} aria-hidden />
-                <span className="nav__label">{label}</span>
-              </Link>
-            );
-          })}
+          <NavList entries={nav} pathname={pathname} openGroup={openGroup} onToggle={toggleGroup} idPrefix="side" />
         </nav>
 
         <div className="sidebar__footer">

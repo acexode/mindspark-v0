@@ -1,0 +1,149 @@
+/* =====================================================================
+   Viva and interviews — /viva, /viva/new/[kind], /viva/[id]
+   A quiet "panel room": an ink hero with the examiners seated at a table,
+   each examiner marked by their seat (chair, second, third), and one
+   question at a time with the passage it points at. Role tokens only.
+   ===================================================================== */
+
+.viva-page { max-width: 1180px; display: grid; gap: var(--sp-8); align-content: start; }
+.viva-back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; font: 500 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-muted); text-decoration: none; margin-bottom: calc(var(--sp-4) * -1); }
+.viva-back:hover { color: var(--brand); }
+.viva-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2) var(--sp-6); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.viva-section-head h2, .viva-section-head p { margin: 0; }
+
+/* ------------------------------------------------------- examiner marks */
+
+.viva-mark { --seat: var(--brand); --seat-tint: var(--brand-tint); flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--seat-tint); color: var(--seat); border: 1.5px solid color-mix(in srgb, var(--seat) 40%, transparent);
+  font: 650 var(--fs-sm)/1 var(--font-ui); letter-spacing: .02em; transition: box-shadow var(--dur-2) var(--ease-out); }
+.viva-mark[data-seat="1"] { --seat: var(--info); --seat-tint: var(--info-tint); }
+.viva-mark[data-seat="2"] { --seat: var(--success); --seat-tint: var(--success-tint); }
+.viva-mark--sm { width: 28px; height: 28px; font-size: var(--fs-2xs); border-width: 1px; }
+.viva-mark--lg { width: 56px; height: 56px; font-size: var(--fs-md); border-width: 2px; }
+.viva-mark.is-speaking { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--seat); }
+
+/* ------------------------------------------------------------------ hero */
+
+.viva-hero { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-8); align-items: end;
+  padding: 36px 40px; border-radius: var(--r-xl); background: var(--sb-bg); color: var(--sb-text); box-shadow: var(--sh-2); }
+.viva-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(70% 120% at 100% 100%, color-mix(in srgb, var(--sb-indicator) 14%, transparent), transparent 60%),
+    linear-gradient(115deg, transparent 0 58%, color-mix(in srgb, var(--sb-text) 4%, transparent) 58% 100%); }
+.viva-hero__text { display: grid; gap: 10px; max-width: 60ch; }
+.viva-hero__eyebrow { font: 600 var(--fs-xs)/1 var(--font-ui); text-transform: uppercase; letter-spacing: var(--ls-caps); color: var(--sb-indicator); }
+.viva-hero h1 { margin: 0; font: 650 var(--fs-3xl)/1.1 var(--font-ui); letter-spacing: -0.025em; color: var(--sb-active-text); text-wrap: balance; }
+.viva-hero p { margin: 0; font: 400 var(--fs-md)/1.6 var(--font-read); color: var(--sb-muted); }
+.viva-hero__table { position: relative; display: flex; gap: var(--sp-5); padding: 0 var(--sp-4) var(--sp-4); }
+.viva-hero__table::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; border-radius: 6px; background: color-mix(in srgb, var(--sb-text) 16%, transparent); }
+.viva-hero__seat { display: grid; justify-items: center; gap: 8px; width: 92px; text-align: center; }
+.viva-hero__seat small { font: 500 var(--fs-2xs)/1.3 var(--font-ui); color: var(--sb-muted); }
+.viva-hero .viva-mark { box-shadow: 0 0 0 4px var(--sb-bg); }
+
+/* model status line */
+.viva-model { display: flex; gap: var(--sp-3); align-items: flex-start; margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); font: 400 var(--fs-sm)/1.55 var(--font-ui); color: var(--text-2); }
+.viva-model svg { flex: none; margin-top: 1px; color: var(--brand); }
+.viva-model[data-engine="none"] svg { color: var(--warning); }
+.viva-model strong { color: var(--text); font-weight: 600; }
+
+/* ------------------------------------------------------------ kind cards */
+
+.viva-kinds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--sp-4); }
+.viva-kind { height: 100%; display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--sp-2); padding: var(--sp-5) var(--sp-5) var(--sp-4); border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface);
+  color: inherit; text-decoration: none; box-shadow: var(--sh-1); transition: border-color var(--dur-1), box-shadow var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+.viva-kind:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); box-shadow: var(--sh-2); transform: translateY(-2px); }
+.viva-kind:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.viva-kind__icon { width: 46px; height: 46px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--brand-tint); color: var(--brand); margin-bottom: var(--sp-2); }
+.viva-kind__title { font: 600 var(--fs-lg)/1.3 var(--font-ui); color: var(--text); }
+.viva-kind__blurb { font: 400 var(--fs-sm)/1.55 var(--font-read); color: var(--text-2); }
+.viva-kind__foot { display: flex; align-items: center; gap: var(--sp-3); padding-top: var(--sp-4); margin-top: var(--sp-2); border-top: 1px solid var(--line); }
+.viva-kind__panel { display: flex; gap: 4px; }
+.viva-kind__meta { font: 500 var(--fs-xs)/1 var(--font-ui); color: var(--text-muted); }
+.viva-kind__go { margin-left: auto; color: var(--brand); transition: transform var(--dur-2) var(--ease-out); }
+.viva-kind:hover .viva-kind__go { transform: translateX(3px); }
+
+/* -------------------------------------------------------- past sessions */
+
+.viva-past__list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.viva-past__item { display: flex; align-items: center; gap: var(--sp-2); padding-right: var(--sp-3); }
+.viva-past__item + .viva-past__item { border-top: 1px solid var(--line); }
+.viva-past__link { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); color: inherit; text-decoration: none; }
+.viva-past__link:hover { background: var(--surface-2); }
+.viva-past__link:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.viva-past__icon { width: 40px; height: 40px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface-sunk); color: var(--text-2); }
+.viva-past__body { display: grid; gap: 2px; min-width: 0; }
+.viva-past__title { font: 600 var(--fs-md)/1.35 var(--font-ui); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viva-past__meta { font: 400 var(--fs-xs)/1.4 var(--font-ui); color: var(--text-muted); }
+.viva-past__status { padding: 4px 10px; border-radius: var(--r-pill); font: 500 var(--fs-xs)/1.3 var(--font-ui); background: var(--surface-sunk); color: var(--text-2); white-space: nowrap; }
+.viva-past__status[data-tone="done"] { background: var(--success-tint); color: var(--success); }
+.viva-past__status[data-tone="live"] { background: var(--brand-tint); color: var(--brand); }
+.viva-past__go { color: var(--text-muted); }
+.viva-delete { color: var(--text-muted); }
+.viva-delete__confirm { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; justify-content: flex-end; }
+
+/* ----------------------------------------------------------------- setup */
+
+.viva-setup__head { display: flex; gap: var(--sp-5); align-items: flex-start; }
+.viva-setup__head h1 { margin: 4px 0 6px; font: 650 var(--fs-3xl)/1.1 var(--font-ui); letter-spacing: -0.02em; }
+.viva-setup__head p { margin: 0; max-width: 62ch; font: 400 var(--fs-md)/1.6 var(--font-read); color: var(--text-2); }
+.viva-setup__icon { flex: none; width: 60px; height: 60px; border-radius: var(--r-lg); display: grid; place-items: center; background: var(--brand-tint); color: var(--brand); }
+.viva-setup__layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--sp-8); align-items: start; }
+.viva-setup__panel { position: sticky; top: var(--sp-6); display: grid; gap: var(--sp-4); padding: var(--sp-6); border-radius: var(--r-card); background: var(--sb-bg); color: var(--sb-text); }
+.viva-setup__panel-title { margin: 0; font: 600 var(--fs-xs)/1 var(--font-ui); text-transform: uppercase; letter-spacing: var(--ls-caps); color: var(--sb-indicator); }
+.viva-setup__panel .viva-mark { box-shadow: 0 0 0 3px var(--sb-bg); }
+.viva-panel-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+.viva-panel-list__item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
+.viva-panel-list__item strong { display: block; font: 600 var(--fs-sm)/1.35 var(--font-ui); color: var(--sb-active-text); }
+.viva-panel-list__item small { display: block; font: 500 var(--fs-xs)/1.4 var(--font-ui); color: var(--sb-muted); }
+.viva-listens { display: block; margin-top: 4px; font: 400 var(--fs-xs)/1.5 var(--font-ui); color: var(--sb-text); opacity: .85; }
+
+.viva-form { display: grid; gap: var(--sp-6); padding: var(--sp-6); }
+.viva-form__group { margin: 0; padding: 0; border: 0; display: grid; gap: var(--sp-4); min-width: 0; }
+.viva-form__legend { display: flex; align-items: center; gap: var(--sp-3); padding: 0; margin-bottom: var(--sp-4); font: 600 var(--fs-lg)/1.3 var(--font-ui); color: var(--text); }
+.viva-step { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brand-fill); color: var(--text-on-brand); font: 650 var(--fs-xs)/1 var(--font-ui); }
+.viva-form__options { display: flex; flex-wrap: wrap; gap: var(--sp-6); }
+.viva-form__options .segmented { flex-wrap: wrap; }
+.viva-form__text { min-height: 180px; resize: vertical; font: 400 var(--fs-md)/1.6 var(--font-read); }
+.viva-form__file { padding: 10px; }
+.viva-form__doc { display: grid; gap: var(--sp-4); }
+.viva-form__doc > .segmented { justify-self: start; }
+.viva-form__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+.viva-form__wide { grid-column: 1 / -1; margin: 0; }
+.viva-form__privacy { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0; }
+.viva-form__privacy svg { flex: none; margin-top: 2px; color: var(--success); }
+.viva-form__actions { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; }
+.viva-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+.viva-chip { padding: 6px 12px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text-2); font: 500 var(--fs-xs)/1.3 var(--font-ui); cursor: pointer; }
+.viva-chip:hover { border-color: var(--brand); color: var(--brand); }
+.viva-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ------------------------------------------------------------- the intro */
+
+.viva-intro { display: grid; gap: var(--sp-8); }
+.viva-intro__head h1 { margin: 6px 0 4px; font: 650 var(--fs-3xl)/1.1 var(--font-ui); letter-spacing: -0.02em; text-wrap: balance; }
+.viva-intro__sub { margin: 0; font: 500 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-muted); }
+.viva-intro__panel { list-style: none; margin: 0; padding: var(--sp-8) var(--sp-6) var(--sp-6); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--sp-6);
+  border-radius: var(--r-xl); background: var(--sb-bg); color: var(--sb-text); position: relative; box-shadow: var(--sh-2); }
+.viva-person { display: grid; justify-items: center; align-content: start; text-align: center; gap: 6px; }
+.viva-person .viva-mark { margin-bottom: var(--sp-2); box-shadow: 0 0 0 4px var(--sb-bg); }
+.viva-person__name { font: 600 var(--fs-md)/1.3 var(--font-ui); color: var(--sb-active-text); }
+.viva-person__role { font: 500 var(--fs-xs)/1.4 var(--font-ui); color: var(--sb-muted); }
+.viva-person__listens { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.viva-person__listens li { padding: 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--sb-text) 10%, transparent); font: 500 var(--fs-2xs)/1.5 var(--font-ui); color: var(--sb-text); }
+.viva-intro__body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--sp-8); align-items: start; }
+.viva-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+.viva-rules li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--sp-3); font: 400 var(--fs-md)/1.6 var(--font-read); color: var(--text-2); }
+.viva-rules svg { color: var(--brand); margin-top: 3px; }
+.viva-intro__start { display: grid; gap: var(--sp-3); padding: var(--sp-6); }
+.viva-intro__read { display: grid; gap: 2px; margin: 0 0 var(--sp-2); }
+.viva-intro__read strong { font: 600 var(--fs-md)/1.4 var(--font-ui); color: var(--text); overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------ conferring */
+
+.viva-conferring { display: grid; justify-items: center; text-align: center; gap: var(--sp-3); padding: 72px var(--sp-6); border-radius: var(--r-xl); border: 1px solid var(--line); background: var(--surface); }
+.viva-conferring__marks { display: flex; gap: var(--sp-4); margin-bottom: var(--sp-3); }
+.viva-conferring__marks .viva-mark { animation: viva-nod 1.8s var(--ease-in-out) infinite; }
+.viva-conferring__marks .viva-mark:nth-child(2) { animation-delay: .3s; }
+.viva-conferring__marks .viva-mark:nth-child(3) { animation-delay: .6s; }
+.viva-conferring__title { margin: 0; font: 600 var(--fs-xl)/1.3 var(--font-ui); color: var(--text); }
+.viva-conferring__line { margin: 0; font: 400 var(--fs-md)/1.5 var(--font-read); color: var(--text-muted); min-height: 1.5em; }
+@keyframes viva-nod { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } }

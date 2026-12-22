@@ -3,7 +3,7 @@ import { aiMarkingSchema, markingPrompt, markingSystem, mergeMarking } from "@/l
 import { quickCheck } from "@/lib/domain/teach-back/quick-check";
 import { applyErrors } from "@/lib/domain/teach-back/result";
 import type { Marking, TeachBackSpec } from "@/lib/domain/teach-back/types";
-import type { LimitKind } from "@/lib/domain/ai-usage/limits";
+import type { AiFeature, LimitKind } from "@/lib/domain/ai-usage/limits";
 import { limitMessage } from "@/lib/domain/ai-usage/wording";
 import { runStructuredTask, type StructuredTask } from "@/lib/server/ai/structured";
 
@@ -15,6 +15,8 @@ export interface MarkInput {
   audience: string;
   /** Tests pass fake providers; otherwise the student's own. */
   providers?: StructuredTask<unknown>["providers"];
+  /** The usage meter's feature; a challenge's closing explanation is marked the same way under its own name. */
+  task?: AiFeature;
 }
 
 /** `limited`: the model was left out because today's allowance was used up, so the quick check marked it. */
@@ -25,10 +27,10 @@ export type MarkOutcome = { ok: true; marking: Marking; modelFollowUp?: string; 
  * points the quick check is the fallback when no model answers. With points built from objectives there is no
  * quick check, so no model means no marking (the page hides the feature then, but a model can stop mid-session).
  */
-export async function markExplanation({ spec, answer, lesson, audience, providers }: MarkInput): Promise<MarkOutcome> {
+export async function markExplanation({ spec, answer, lesson, audience, providers, task = "teachback-mark" }: MarkInput): Promise<MarkOutcome> {
   const baseline = quickCheck(spec, answer);
   const ai = await runStructuredTask({
-    task: "teachback-mark",
+    task,
     schema: aiMarkingSchema,
     system: markingSystem(audience),
     prompt: markingPrompt(spec, lesson),

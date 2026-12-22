@@ -164,6 +164,13 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 - Marks: readings 40%, graph and working 30%, conclusion 30% (short answers ticked against the guide as in SSCE theory; optional AI suggestion `lab-marking`, online only, pre-ticks). The prediction is never marked. State is `StudentProfile.labs` (active attempt per lab, last 60 attempts), in the export from version 3. A finished attempt is evidence (`src: "lab"`, one per linked subtopic) through `applyCourseEvidence`; 60% or more counts as correct. It does not touch question coverage or the mistakes notebook.
 - A WAEC/NECO practice question whose stem matches a lab's `practiceMatch` words shows "Try this experiment" (`AnswerResult.experiment`). Styles: `src/labs.css`, `labs-bench.css`, `labs-results.css`.
 
+### Real-world challenges
+
+`/challenges` lists the challenges for the student's level (secondary or university; the student's own courses first) and `/challenges/[challenge]` runs one: a scenario with figures, tables and a drawing beside 3 to 8 stages that unlock in order, then an optional "explain your approach" box and a summary. In the sidebar after Quiz/Assessments. Design: plan section 4.5; content contract: authoring guide §8g.
+- Challenges are content: `content/challenges/<sec|ug>/<slug>.json` (schema `lib/content/challenge-schema.ts`, checks `challenge-validate.ts`, loaded into `challengeById`; slugs unique across levels). Every numeric answer is recomputed from the scenario in `lib/content/challenges-content.test.ts`: add a block there for each new challenge.
+- Pure logic in `lib/domain/challenges/`: units and conversion (`units.ts`: length, area, ₦ and ₦ thousands, energy, loads, data…), numeric checking with tolerance, rounding and slip notes (`numeric.ts`), marking per kind (`grade.ts`: numeric two tries with half marks on the second; mcq; order by longest run in order; short by quick check; choice by rubric plus backing reasons), flow (`state.ts`), XP and concepts (`scoring.ts`: accuracy 50, no-hint bonus 15, explanation up to 10, hints −4 each; only the improvement on the best run is added), and `public.ts` (`toPublicChallenge` strips every key; `revealStage` only after a stage is settled).
+- Actions in `features/challenges/server/challenge-actions.ts`; hints are sent one at a time. The explanation is marked like Teach Me Back (`lib/server/challenges/explain.ts`: quick check offline, model through the meter as `challenge-explain`, chat bucket) and never changes marks. The first finish is mastery evidence for each concept (`src: "challenge"`, through `applyCourseEvidence`, 60% of a concept's marks counts as right); replays add XP only. State is `StudentProfile.challenges` (active runs, last 60 attempts), in the export from version 4. Undergraduates see no XP lines (`.chl-xp`). Styles: `src/challenges.css`, `challenges-stages.css`, `challenges-finish.css`.
+
 ### WAEC/NECO prep (SS2 and SS3 with an account)
 
 `/ssce` prepares secondary students for the SSCE: objective papers and theory. Design is in [docs/ssce-design.md](docs/ssce-design.md).
@@ -208,6 +215,17 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 - Only a solved final line is graded, through `submitAnswer` with surface `workspace` (mastery, XP, one evidence event); flagged lines count as extra attempts. Working lines grade nothing.
 - Input is MathLive, imported lazily on the client (`features/maths-workspace/components/math-input.tsx`, KaTeX fonts reused). Styles are in `src/maths-workspace.css`.
 
+### Homework help
+
+`/homework` (secondary and university; "Assignments" in the university sidebar) helps with the student's own homework without giving the answer. Linked from Home and the tutor. Design: plan section 4.6.
+- **Input**: typed or pasted (with "Add maths" through MathLive), a PDF/Word/text file (Study Lab extraction, read by the helper model with a numbering split as fallback), or a photo (online vision model only, shrunk in the browser, never stored; offline or limited, the Photo tab says why and offers typing). `POST /api/v1/homework` starts a session; the student then checks and edits the questions before anything else happens.
+- **Mapping** (`lib/domain/homework/mapping.ts`, `lib/server/homework/map.ts`): word ranking over the student's own subjects (then their level), one batched model call that may only pick among the candidates. Shown as "This looks like: X (SS2)" with the lesson and "Not this?".
+- **Help**: Hint me / Guide me / Teach me (tutor modes hint, check-my-thinking, explain; prompts in `lib/domain/homework/help.ts`). Teach me works a worked example or reviewed bank question from the subtopic, never theirs, and never one with the same answer. A low or untested mastery first offers two bank questions (skippable).
+- **Integrity is code**: the question is solved privately first (`homework-solve`, kept on the session, stripped by `toPublicSession()` from the page and the export). `answerLeak()` (`lib/domain/homework/leak.ts`) checks every Hint, Guide and review reply for the answer's values, MCQ letter, key phrases and "the answer is"; a leak gets one rewrite, then lesson-based offline help. Confirming an answer the student wrote is allowed.
+- **Check my working**: maths the workspace checker can follow (one equation in one unknown, or a value) is checked line by line with no model; anything else goes to the tutor in review mode.
+- **Practise**: reviewed bank MCQs from the subtopic through `submitAnswer` (surface `homework`). Only these touch mastery; nothing else here does.
+- **Data**: the session store `homework` (`lib/server/homework/store.ts`, shared mock-store, newest 20, both modes, erased with the profile), export version 4. AI features `homework-extract`/`homework-map` (study bucket) and `homework-solve`/`homework-help` (chat). Styles `src/homework.css`.
+
 ### Skills
 
 Study tools that work on a lesson, a highlight or the student's own text. Design: [docs/skills-implementation-plan.md](docs/skills-implementation-plan.md).
@@ -232,6 +250,32 @@ Plan 3.2, Mathematics first; it works from whatever `misconceptions.json` a subj
 - The tutor system prompt gets `memoryPrompt()`: at most 120 words, built by code, never by a model. Each tutor turn writes one `tutor` evidence event (subtopic and strategy only, no text), which is how "what helped" is found.
 - Home (and the university dashboard) shows a welcome-back card after 3+ days away, with one published bank question from last time's subtopic. Forget everything sets a cut-off time; marks, mastery and the evidence log are untouched.
 
+### Joined-up follow-ups (round 8)
+
+Small links between features, so the student meets the right one at the right moment. Plan §12.
+- **Why am I stuck?** is offered after whole-subject practice, a quiz and a notebook review (`StuckOffers` → `stuckAfterSession` → `stuckOffers()` in `lib/server/knowledge-graph/service.ts`: at most two, only when `isStuck` and a cause exists), and under a tutor reply when the student says they are stuck.
+- **Tutor aside links** (`lib/domain/tutor/aside-links.ts`, `features/tutor/server/aside-links.ts`): the stuck link and, in explain mode, a worked example (the misconception's fix-it walkthrough first). Chosen by code, sent in the `x-tutor-links` header; the reply text is never changed. Not repeated within a conversation.
+- **Home shows one card about something to fix**: `homeFocus()` in `lib/domain/recommendations/home-focus.ts` (follow-up, finish-check or check, then the root cause, then fix); the other is one line under it.
+- **The subject map** takes the full width; the details panel lies over it only when a node is chosen (above 1024px) and the map never opens below 85% (`MIN_FIT_K`).
+- **Drills and trends**: a finished timed drill is recorded on `utme.drills` / `ssce.drills` and marks that day's suggestion done (`drillDoneOn`); the UTME and WAEC/NECO hubs show the coach's trend from the third comparable coached paper (`hubTrend`, `features/exam-coach/components/hub-trend.tsx`).
+- **Maths workspace**: drafts in the session store under "workspace-drafts" (`lib/server/maths-workspace/drafts.ts`; not exported), a slim keyboard (`keyboard-layout.ts`), and the slips `fraction-cancel` and `log-of-sum`.
+- "Try this experiment" uses `experimentFor()` (WAEC, NECO and JAMB questions); worked examples carry a "Walked through" mark from `end` events. Styles for these pieces are in `src/followups.css`.
+
+### Arena (offline part)
+
+`/arena`, plan section 6.2, for every student with a profile (guests too). Its story: **Blackout** has taken Nigeria; each topic of a subject is a city, and winning there brings the light back for good. The online and classroom parts wait for hosting.
+- **Modes**: a battle against Blackout (`duel`, 8 questions), two players on one laptop (`versus`, 8, keys A S D F and H J K L), a solo run (`best`, 10) and the weekly set (`weekly`, 12).
+- **Questions** are published four-option MCQs that stand alone (`isArenaQuestion` in `lib/server/arena/bank.ts`), class-filtered; a topic needs 8.
+- **Pure logic** is in `lib/domain/arena/`. `light.ts`: a right answer wins blocks of light (questions 4 and 8 are storm rounds, worth 2), most light wins; two right in a row charges gear (`inverter` cancels Blackout's light on the next question, `generator` doubles yours), spent when a turn opens. `grid.ts`: the 20 cities, which topic is which city (`cityFor`: spread along the route, by the topic's place in the whole subject), and `cityGain` (light on the map never goes down). `versus.ts`, `nigeria.ts` (outline), Elo ratings per subject (`rating.ts`), the bot (`bot.ts`: all decided from the match seed before play), the clock (`timing.ts`: reading grace, then 20/30/40 s, 2.5 s network slack), turns (`match.ts`), results (`records.ts`), the Lagos ISO week and set (`week.ts`), wording.
+- **Server**: matches live in the session store `arena-matches` (erased with the other session stores). `play.ts` opens a turn, takes an answer (judged on the server's clock) and finishes. The browser gets the question without its key and only the current turn's opponent time. An answered turn counts as ordinary practice exactly once (`applyCourseEvidence`, `src: "arena"`); a timed-out turn records nothing, and **a versus match records nothing at all** (we cannot know who is at the keys).
+- **State** is `StudentProfile.arena` (ratings, bests, weekly cards, recent, `grid`; export format version 4), changed once per match in `finishArena`. Ratings are private. No names, chat or leaderboards. Leaving with half answered counts; before that the match is set aside.
+- **Scenes** are drawn in code on a 2D canvas, no images and no library: `features/arena/scene/`. `CityScene` paints a city once and then moves only lights, storm, traffic and effects; `cities.ts` has one recipe per city (a test checks none is missing), landmarks in `landmarks*.ts`; `map-painter.ts` is the night map; `sound.ts` synthesises every sound (off until turned on). Canvases are decoration (`aria-hidden`): whatever they show is also in words. With reduced motion they draw one still picture. Colours are the `--bo-*` tokens and must stay six-digit hex.
+- **Battle UI** is `features/arena/battle/` (`use-battle.ts` moves the match on). The match page freezes its setup at first render, because a server action can refresh the page under a running match. The hub is `features/arena/hub/`. Styles: `src/arena-night.css`, `arena-battle.css`, `arena.css` (weekly card, review). The Arena is dark in every theme.
+
+### Sidebar
+
+What the sidebar and phone menu list is `navFor(level, options)` in `lib/domain/student/navigation.ts`: a few pages on their own and the rest in groups (Exams, Practise, Study tools, My progress), one open at a time. Add a page to a group; the test caps the rail at nine rows.
+
 ### Results, GPA and grade targets
 
 `/gpa` (undergraduates) and `/results` (secondary), plan section 5.1. Each page redirects the other level to its own.
@@ -239,6 +283,15 @@ Plan 3.2, Mathematics first; it works from whatever `misconceptions.json` a subj
 - **University**: `StudentProfile.academics` (semesters with course, units, grade or "not out yet", and a what-if `expected` grade; scale; target; programme length). Courses come from the programme so units fill in; free entry is allowed. GPA, CGPA, class, target solver (exact, rounds up, says when out of reach or already secured), what-if and priorities (units × room to improve) are pure in `lib/domain/academic-planning/`. Priorities feed the planner as a weight per course (`gradePriority` on `PlannerSubject`, from `academicPlannerPriorities`).
 - **Secondary**: `StudentProfile.termResults` (term scores out of 100 per subject, blank allowed) with average, trend and per-subject change; SS2/SS3 also get WAEC/NECO grade targets from the exam.json bands, the objective estimate and `objectiveShare` (exam.json, approximate). UTME is a link to `/utme`, not a second prediction.
 - The pages edit the whole state in the browser and autosave it through `saveAcademics` / `saveTermResults` (checked with the zod schemas in `lib/domain/academic-planning/schema.ts`, written through `updateProfile`). Nothing derived is stored. Both are in the export file (format version 2) and erased with the profile. The progress report prints one "School results" line. Styles are in `src/academics.css`.
+
+### Viva and interviews
+
+`/viva` (sidebar "Viva" for university, "Interviews" for secondary) is a practice panel, plan section 5.2. University: project defence, proposal, SIWES, seminar, oral exam on a course module, technical interview. Secondary: scholarship and admission interviews (from a few lines the student writes), project presentation, WAEC oral English (speak on a topic); gentler tone, shorter sessions.
+- The source is a document (Study Lab extraction, then `outlineDocument` in `lib/domain/viva/outline.ts`: headings, a title page and references the panel never asks about), a course module's lessons, the student's brief or a topic. Kinds, personas and prompts are code in `lib/domain/viva/` (`kinds.ts`, `personas.ts`, `prompts.ts`, `VIVA_PROMPT_VERSION`).
+- Every question cites a section; a model's question must quote 5 to 15 words of it, checked like Study Lab quotes (`grounding.ts`), or it is dropped and Mindspark's own heading-based questions (`panel-notes.ts`) fill the plan. Follow-ups quote the student's answer or the section. The opening question is always Mindspark's.
+- The flow is a pure reducer (`flow.ts`); the server (`lib/server/viva/service.ts`) saves an answer before the model writes a follow-up, outside the lock. The browser gets `toSessionView()` only: never the plan.
+- Online model first (`vivaModels()`, feature `viva`, study bucket); local gives a simpler panel (one follow-up); with none the session offers `/viva/[id]/questions`, a printable list built by code. The report (rubric 1 to 4 for clarity, accuracy, depth, handling challenge; questions to prepare; three fixes with the quoted words) is labelled AI feedback; strongest, weakest and averages are worked out by code, and fixes are topped up by `document-checks.ts`.
+- Sessions are a per-profile store (`lib/server/viva/store.ts`, `viva_sessions` table, 40 at most), kept until deleted, in the export from version 4, erased by `vivaEraser`. Nothing goes to mastery. Styles: `src/viva.css`, `viva-room.css`, `viva-report.css`.
 
 ### Your data: export and import (Profile)
 

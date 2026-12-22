@@ -17,8 +17,10 @@ import { WelcomeBackSlot } from "@/features/learning-memory/components/welcome-b
 import { welcomeCardFor } from "@/lib/server/learning-memory/welcome";
 import { PatternStrip } from "@/features/mistakes/components/patterns/pattern-agenda";
 import { agendaFor } from "@/lib/server/misconceptions/service";
-import { chainFor, homeRootCause } from "@/lib/server/knowledge-graph/service";
+import { chainFor, homeRootCause, linksFor } from "@/lib/server/knowledge-graph/service";
+import { homeFocus } from "@/lib/domain/recommendations/home-focus";
 import { RootCauseCard } from "@/features/knowledge-graph/components/root-cause-card";
+import { HomeworkPrompt } from "@/features/homework/components/homework-prompt";
 
 export const metadata = { title: "Today — Mindspark" };
 
@@ -29,15 +31,32 @@ const todayLabel = () =>
 export default async function HomePage() {
   const profile = await readProfileOrDefault();
   const card = profile.onboarded ? await welcomeCardFor(profile) : null;
+  // One card about something to fix, not two: the more urgent of the pattern work and the root cause (home-focus.ts).
+  const agenda = agendaFor(profile);
+  const cause = profile.onboarded ? homeRootCause(profile) : null;
+  const focus = homeFocus(agenda[0]?.kind ?? null, cause !== null);
+  const causeTarget = cause ? linksFor(cause.targetId) : null;
   // Pattern work (a check, a fix, a due follow-up) sits with the welcome card on both dashboards.
   const welcome = (
     <>
-      <PatternStrip items={agendaFor(profile)} />
+      {focus === "pattern" && (
+        <PatternStrip
+          items={agenda}
+          also={cause && causeTarget ? { text: `Something earlier may also be holding up ${cause.targetName}.`, label: "See why", href: causeTarget.stuckHref } : undefined}
+        />
+      )}
       <WelcomeBackSlot card={card} />
     </>
   );
-  const cause = profile.onboarded ? homeRootCause(profile) : null;
-  const rootCard = cause ? <RootCauseCard cause={cause} kicker="Something to fix first" chain={chainFor(profile, cause)} /> : null;
+  const rootCard =
+    focus === "root-cause" && cause ? (
+      <RootCauseCard
+        cause={cause}
+        kicker="Something to fix first"
+        chain={chainFor(profile, cause)}
+        also={agenda.length > 0 ? { text: agenda.length === 1 ? "There is also a pattern to look at." : `There are also ${agenda.length} patterns to look at.`, label: "Patterns tab", href: "/mistakes/patterns" } : undefined}
+      />
+    ) : null;
   if (profile.educationLevel === "undergraduate") {
     return (
       <UndergradDashboard
@@ -46,6 +65,7 @@ export default async function HomePage() {
           <>
             {welcome}
             {rootCard}
+            {profile.onboarded && <HomeworkPrompt level="undergraduate" />}
           </>
         }
       />
@@ -61,7 +81,7 @@ export default async function HomePage() {
   const candidates = buildCandidates(profile.selectedSubjectIds, profile.classLevel).filter((c) =>
     unlockedTopicIds.has(c.topicId),
   );
-  const recommendation = recommendNext(candidates, profile.mastery, { alreadySuggested: new Set(cause ? [cause.subtopicId] : []) });
+  const recommendation = recommendNext(candidates, profile.mastery, { alreadySuggested: new Set(rootCard && cause ? [cause.subtopicId] : []) });
   const answered = subjects.reduce((sum, s) => sum + s.answeredCount, 0);
 
   return (
@@ -118,7 +138,13 @@ export default async function HomePage() {
               <SubjectRows subjects={subjects} />
             </section>
           </div>
-          <TodayAside subjects={subjects} casual lead={<TodayPlanCard plan={weekPlanFor(profile)} />} />
+          <TodayAside subjects={subjects} casual lead={
+              <>
+                <TodayPlanCard plan={weekPlanFor(profile)} />
+                <HomeworkPrompt level="secondary" />
+              </>
+            }
+          />
         </div>
       )}
     </section>

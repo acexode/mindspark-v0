@@ -13,6 +13,11 @@ interface MapCanvasProps {
   onChoose: (id: string | null) => void;
 }
 
+/** Width of the details panel laid over the map on a wide screen, with its gap (see .kg-panel in knowledge-graph.css). */
+const PANEL_COVER = 352;
+const PANEL_OVER_MAP = "(min-width: 1025px)";
+const covered = (open: boolean) => (open && window.matchMedia(PANEL_OVER_MAP).matches ? PANEL_COVER : 0);
+
 /** The map itself: lanes, arrows and nodes in one SVG, panned and zoomed in the browser. */
 export function MapCanvas({ data, chosen, onChoose }: MapCanvasProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -54,7 +59,7 @@ export function MapCanvas({ data, chosen, onChoose }: MapCanvasProps) {
   useEffect(() => {
     if (!chosen) return;
     const node = data.nodes.find((n) => n.id === chosen);
-    if (node) pz.reveal(node.x, node.y, NODE_W, NODE_H);
+    if (node) pz.reveal(node.x, node.y, NODE_W, NODE_H, covered(true));
     // Only when the choice changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chosen]);
@@ -112,7 +117,7 @@ export function MapCanvas({ data, chosen, onChoose }: MapCanvasProps) {
                 chosen={chosen === node.id}
                 dimmed={chosen !== null && chosen !== node.id && !related.has(node.id)}
                 onChoose={() => onChoose(chosen === node.id ? null : node.id)}
-                onFocus={() => pz.reveal(node.x, node.y, NODE_W, NODE_H)}
+                onFocus={() => pz.reveal(node.x, node.y, NODE_W, NODE_H, covered(chosen !== null))}
               />
             </foreignObject>
           ))}

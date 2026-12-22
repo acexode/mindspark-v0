@@ -8,7 +8,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/content/loader", () => ({
   getQuestionById: (id: string) => ({ id, subtopicId: "phy.topic", correctOptionId: "a", options: [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }] }),
 }));
-const { latestPacingDrill, sameSubjects, trendFor } = await import("./insights");
+const { HUB_TREND_MIN, hubTrend, latestPacingDrill, sameSubjects, trendFor } = await import("./insights");
 
 type Session = MockSessionOf<string>;
 
@@ -76,5 +76,22 @@ describe("trendFor", () => {
     const points = trendFor([d, c, b, a], c, sameSubjects);
     expect(points.map((p) => p.sessionId)).toEqual(["a", "c"]);
     expect(points[1].blanks).toBe(0);
+  });
+});
+
+describe("hubTrend", () => {
+  it("waits for the third comparable coached paper, then reads up to the latest", () => {
+    const two = [session("a", 0, slow), session("b", 1, steady)];
+    expect(hubTrend(two, sameSubjects)).toBeNull();
+    const three = [...two, session("other-kind", 2, steady, "subject"), session("c", 3, steady)];
+    const found = hubTrend(three, sameSubjects);
+    expect(found?.latest.id).toBe("c");
+    expect(found?.points.map((p) => p.sessionId)).toEqual(["a", "b", "c"]);
+    expect(found!.points.length).toBeGreaterThanOrEqual(HUB_TREND_MIN);
+  });
+
+  it("is not hidden by a newer paper of another kind", () => {
+    const papers = [session("a", 0, slow), session("b", 1, steady), session("c", 2, steady), session("d", 3, steady, "subject")];
+    expect(hubTrend(papers, sameSubjects)?.latest.id).toBe("c");
   });
 });

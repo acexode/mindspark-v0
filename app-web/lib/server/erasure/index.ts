@@ -5,6 +5,7 @@ import { sessionsEraser } from "@/lib/server/exams/session-erasure";
 import { materialsEraser } from "@/lib/server/materials/store";
 import { profileEraser } from "@/lib/server/profile/store";
 import { tutorKeyEraser } from "@/lib/server/profile/tutor-key-store";
+import { vivaEraser } from "@/lib/server/viva/store";
 import type { ProfileEraser } from "./types";
 
 export type { ProfileEraser } from "./types";
@@ -19,7 +20,7 @@ export type { ProfileEraser } from "./types";
  */
 
 /** Everything a profile has except its sign-in. "Start again" uses these too. */
-export const LEARNING_ERASERS: readonly ProfileEraser[] = [evidenceEraser, materialsEraser, sessionsEraser, tutorKeyEraser, profileEraser];
+export const LEARNING_ERASERS: readonly ProfileEraser[] = [evidenceEraser, materialsEraser, sessionsEraser, vivaEraser, tutorKeyEraser, profileEraser];
 
 /** Erased only when the account goes: "Start again" keeps today's AI usage, so it cannot reset an allowance. */
 const ACCOUNT_ONLY_ERASERS: readonly ProfileEraser[] = [usageEraser];

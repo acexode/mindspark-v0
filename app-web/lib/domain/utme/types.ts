@@ -1,5 +1,6 @@
-/** Shapes shared by the UTME domain functions. Framework-free: plain data in, plain data out. */
+import type { DrillRecord } from "@/lib/domain/exam-analytics/drill";
 
+/** Shapes shared by the UTME domain functions. Framework-free: plain data in, plain data out. */
 /** One attempt, compressed for storage: [correct 1|0, ISO date (yyyy-mm-dd), source]. */
 export type EvidenceSource = "m" | "d" | "p"; // mock, diagnostic, practice
 export type LineEvidence = [0 | 1, string, EvidenceSource];
@@ -60,6 +61,8 @@ export interface UtmeState {
   todaySet?: { date: string; questionIds: string[]; reviewCount: number; focus: FocusLine[] };
   /** Reported after the real exam, to calibrate predictions. */
   actualResult?: { total: number; reportedAt: string };
+  /** Timed drills finished, newest first (the coach's drill; see exam-analytics/drill.ts). */
+  drills?: DrillRecord[];
 }
 
 /** What the domain needs to know about a question. Answer keys never travel in this shape. */

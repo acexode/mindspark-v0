@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { WORKSPACE_LAYOUTS } from "./keyboard-layout";
 
 /**
  * The maths field: MathLive, loaded in the browser only and only when this field mounts, so no other page pays for
@@ -44,7 +45,7 @@ function loadMathLive(): Promise<boolean> {
       // Checking happens on the server; the field never needs its own Compute Engine.
       MathfieldElement.computeEngine = null;
       const keyboard = (window as unknown as { mathVirtualKeyboard?: { layouts: unknown } }).mathVirtualKeyboard;
-      if (keyboard) keyboard.layouts = ["numeric", "symbols", "alphabetic"];
+      if (keyboard) keyboard.layouts = WORKSPACE_LAYOUTS;
       return true;
     })
     .catch(() => false);

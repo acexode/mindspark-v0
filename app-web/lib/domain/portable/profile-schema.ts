@@ -86,6 +86,10 @@ export const profileSchema = z.object({
   misconceptions: block.optional().transform((value) => (value === undefined ? undefined : readMisconceptionMap(value))),
   // Also added in format version 3: the virtual lab's experiments in progress and finished attempts.
   labs: block.optional(),
+  // Added in format version 4: real-world challenges in progress and finished runs.
+  challenges: block.optional(),
+  // Added in format version 4: the Arena's ratings, personal bests, weekly cards and recent matches.
+  arena: block.optional(),
 });
 
 /**

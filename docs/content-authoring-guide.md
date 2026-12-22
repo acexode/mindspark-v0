@@ -508,6 +508,62 @@ A practical the student carries out on a drawn bench: predict, take readings, pl
 
 ---
 
+## 8g. Real-world challenges (`content/challenges/<level>/<slug>.json`)
+
+A real problem worked through in 3 to 8 stages that unlock in order: tiling a room, costing a trip, sizing a beam. Each stage is checked when submitted and then shows its worked solution; the student can open hints (they cost XP, never marks) and, at the end, explain their approach. One file per challenge, in `content/challenges/sec/` or `content/challenges/ug/`, named after the id's slug. Slugs are unique across both levels (the page is `/challenges/<slug>`). Schema: `lib/content/challenge-schema.ts`; units: `lib/domain/challenges/units.ts`. References: `content/challenges/sec/tiling-a-room.json` (numeric stages, rounding, ₦ thousands, a choice), `content/challenges/ug/results-management-system.json` (order, mcq, short, choice).
+
+```jsonc
+{
+  "id": "sec.challenge.tiling-a-room",              // {sec|ug}.challenge.{slug}
+  "level": "sec",
+  "title": "Tiling a sitting room",                 // ≤ 70 characters
+  "summary": "Work out how many cartons …",         // ≤ 170, on the card
+  "classLevel": "SS1",                              // JSS1–SS3 or Year1–Year6: who it suits
+  "minutes": 25,                                    // 10–90
+  "scenario": {
+    "setting": "Mrs Okafor in Enugu wants …",       // the story, 2–4 sentences, second or third person
+    "facts": [
+      { "id": "roomLength", "label": "Length of the room", "value": 5.4, "unit": "m" },
+      { "id": "tilesPerCarton", "label": "Tiles in a carton", "value": 4, "unit": "count", "noun": "tiles" }
+    ],
+    "tables": [ { "title": "…", "columns": ["Appliance", "Power (W)"], "rows": [["Fan", 70]], "note": "…" } ],
+    "image": { "src": "/challenges/tiling-floor-plan.svg", "alt": "…", "caption": "…" }   // optional, file in public/challenges/
+  },
+  "stages": [
+    { "id": "s1", "kind": "numeric", "title": "Floor area", "prompt": "…", "hints": ["…"], "solution": "…",
+      "conceptIds": ["sec.mathematics.mensuration.perimeter-and-area"],
+      "answer": 22.68, "unit": "m2", "units": ["cm2", "m2"], "tolerance": { "percent": 0.5 } },
+    { "id": "s3", "kind": "numeric", "answer": 17.325, "unit": "count", "noun": "cartons",
+      "rounding": { "mode": "up", "step": 1, "why": "the shop sells whole cartons, so any part of a carton means buying one more." }, … },
+    { "id": "s6", "kind": "choice", "prompt": "…", "pickReasons": 2,
+      "options": [ { "id": "a", "text": "…", "score": 3, "feedback": "…" }, … ],
+      "reasons": [ { "id": "r1", "text": "…", "supports": ["a"] }, … ], … }
+  ],
+  "explain": { /* exactly a Teach Me Back block, §8d */ }
+}
+```
+
+**Stage kinds** (every stage has `id` s1, s2… in order, `title` ≤ 40, `prompt` ≤ 700, 1 to 3 `hints` from gentle to nearly-there, a worked `solution`, and 1 to 3 `conceptIds`: subtopics at the challenge's level, which get the evidence and the lesson links on the summary):
+
+| Kind | Fields | Marking |
+|---|---|---|
+| `numeric` | `answer`, `unit`, optional `units` (what the picker offers; default: the unit's whole family), `tolerance` (`percent` or `absolute`, default 0.5%), `rounding`, `noun` (for `count`), `marks` (default 2) | Two tries: full marks first time, half the second. |
+| `mcq` | `options` a–d (3 or 4), `correctOptionId`, `marks` (default 1) | One try. |
+| `order` | `items` a, b, c… **written in the right order** (3 to 7; shuffled for the student), `marks` (default 2) | Marks for the longest run already in order. |
+| `short` | `points` (kp1… each with `text` and 2–6 `accept` phrases, matched as in §8d), `modelAnswer`, `marks` (default: one per point) | Quick check; at least 6 words. |
+| `choice` | `options` a–d each with `score` 0–3 and `feedback`; `reasons` r1… each with `supports` (the options it backs); `pickReasons` (1–3) | Option score + one mark per chosen reason that backs the chosen option. |
+
+- **Units** (ids): length `mm cm m km`; area `mm2 cm2 m2`; volume `cm3 L m3`; money `NGN kNGN mNGN` (naira, ₦ thousand, ₦ million); power and energy `W kW Wh kWh`; `V`, `mA A`, `mAh Ah`; time `s min h day year`; mass `g kg t`; force `N kN`; moment `Nm kNm`; load `N/m kN/m`; stress `Pa kPa MPa`; section modulus `mm3-section cm3-section`; data `B KB MB GB` (decimal); `percent`; `count` (needs a `noun`). Any unit in the family is accepted and converted, so a student who answers in cm² is right; a power-of-ten slip (₦225 for ₦225,000) gets a note asking which unit they meant. Ask for another unit in `units` only when a student would sensibly use it.
+- **Every numeric answer is recomputed** from the facts in `lib/content/challenges-content.test.ts`. Add a block for a new challenge: work each answer from `fact(c, "…")`, not from typed numbers.
+- **Rounding**: `answer` is the exact value; `rounding.mode` is `up`, `down` or `nearest`, `step` what to round to (1, 100, 0.01), `why` finishes the sentence "Round up because …". `up` and `down` are strict (17 cartons is wrong and gets a note); `nearest` accepts anything that rounds to the expected value.
+- **Choice stages are decisions, not quizzes**: at least two options score 3 (defensible either way), each with at least `pickReasons` reasons that back it; a weaker option scores 1–2, a careless one 0. Reasons that back nothing are welcome distractors. Quote numbers the student has worked out (and test them in the content test).
+- **Money** is written ₦12,500. **Never use `$`** for money: it is the maths marker and must render in KaTeX. Prose fields take maths in `$…$`.
+- Nigerian settings, names and prices that are believable today; say where prices are assumed. Never present a challenge as a real exam question.
+- What reaches the browser: `toPublicChallenge()` drops every answer, tolerance, rounding, correct option, item order, short-answer point, option score, reason support and solution; hints arrive one at a time when opened. A settled stage's reveal comes from the server.
+- `content:validate` checks the schema, the folder and file name, unique slugs, that concept subtopics exist at the challenge's level, the image file, units of one family, a sensible rounding step, a noun on counts, and KaTeX.
+
+---
+
 ## 9. Validate
 
 ```bash

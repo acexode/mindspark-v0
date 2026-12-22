@@ -25,6 +25,7 @@ const { saveMock } = await import("@/lib/server/utme/mock-store");
 const { saveSsceMock } = await import("@/lib/server/ssce/mock-store");
 const { saveAttempt } = await import("@/lib/server/teach-back/attempts");
 const { usageRepo } = await import("@/lib/server/ai/usage/store");
+const { createVivaSession } = await import("@/lib/server/viva/store");
 
 const SESSION = "mindspark-session";
 const unique = () => Math.random().toString(36).slice(2, 8);
@@ -38,7 +39,7 @@ function newBrowser(): void {
 
 const MOCK = { kind: "full", sections: [], startedAt: "2026-12-01T08:00:00.000Z", deadline: "2026-12-01T10:00:00.000Z", answers: {}, flagged: [], shortfall: [] };
 
-/** A student with something in every store: an account, a profile, evidence, materials, mocks, Teach Me Back, a key. */
+/** A student with something in every store: an account, a profile, evidence, materials, mocks, Teach Me Back, a viva, a key. */
 async function seedStudent(withAccount: boolean) {
   newBrowser();
   const profileId = newProfileId();
@@ -55,6 +56,13 @@ async function seedStudent(withAccount: boolean) {
   await saveMock(profileId, { id: "utme-1", ...MOCK } as Parameters<typeof saveMock>[1]);
   await saveSsceMock(profileId, { id: "ssce-1", ...MOCK, kind: "objective" } as unknown as Parameters<typeof saveSsceMock>[1]);
   await saveAttempt(profileId, { id: "sec.mathematics.algebra.linear-equations", answer: "Balance both sides", coverage: 50, savedAt: "2026-12-01T08:00:00.000Z", deadline: "2999-12-31T00:00:00.000Z" } as unknown as TeachBackAttempt);
+  await createVivaSession(profileId, {
+    kind: "scholarship",
+    title: "Practice interview",
+    source: { kind: "brief", totalChars: 35, truncated: false },
+    sections: [{ id: "s1", title: "What you told the panel", text: "I want to study medicine at UNILAG.", askable: true }],
+    settings: { length: "short", timerSeconds: null },
+  });
   expect(await setTutorKey("sk-test-delete-me")).toBe(true);
   await usageRepo().add({ day: "2026-12-21", profileId, feature: "tutor", calls: 1, inputTokens: 3000, outputTokens: 300, costMicros: 630 });
   return { profileId, username };

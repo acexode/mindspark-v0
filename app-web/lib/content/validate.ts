@@ -10,6 +10,7 @@ import { validatePrerequisites } from "./prerequisite-validate";
 import { validateTeachBack } from "./teach-back-validate";
 import { validateWorkedExamples } from "./examples-validate";
 import { validateLabs } from "./lab-validate";
+import { validateChallenges } from "./challenge-validate";
 import { validateGradingScales } from "./grading-scales";
 
 export interface ValidationIssue {
@@ -211,6 +212,7 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
     ...validateMisconceptions(index),
     ...validateWorkedExamples(index),
     ...validateLabs(index),
+    ...validateChallenges(index),
   ]) {
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }

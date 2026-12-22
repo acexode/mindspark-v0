@@ -146,7 +146,7 @@ describe.each(STORE_MODES)("profile export and import (%s)", (mode) => {
       profile: { ...DEFAULT_STUDENT_PROFILE, preferredName: "Kemi", xp: BigInt(10) as unknown as number },
       events: [{ k: "answer", at: "2026-12-01T09:05:00.000Z", q: `${SUB}.q001`, sub: SUB, ok: true, src: "practice" }],
       materials: [],
-      sessions: { "utme-mocks": [mock], "ssce-mocks": [], "teach-back": [] } as unknown as RestorePlan["sessions"],
+      sessions: { "utme-mocks": [mock], "ssce-mocks": [], "teach-back": [], homework: [] } as unknown as RestorePlan["sessions"],
     };
     await expect(applyRestore(profileId, plan)).rejects.toThrow();
     expect(await readEvidence(profileId)).toEqual([]);

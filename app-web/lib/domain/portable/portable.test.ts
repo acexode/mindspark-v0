@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
-import { fileNameFor } from "./format";
+import { CURRENT_EXPORT_VERSION, fileNameFor } from "./format";
 import { migratePayload } from "./migrate";
 import { SUB, v1Payload } from "@/tests/helpers/portable-fixture";
 import { hasProgress, planRestore, previewOf } from "./restore-plan";
@@ -14,7 +14,7 @@ describe("migratePayload", () => {
   });
 
   it("refuses a newer version, and a payload that fails the schema", () => {
-    expect(migratePayload(4, v1Payload())).toEqual({ ok: false, problem: "newer" });
+    expect(migratePayload(CURRENT_EXPORT_VERSION + 1, v1Payload())).toEqual({ ok: false, problem: "newer" });
     expect(migratePayload(1, { ...v1Payload(), evidence: [{ k: "answer", at: "nope" }] })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, xp: -5 } })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, "a string")).toEqual({ ok: false, problem: "invalid" });
@@ -25,6 +25,18 @@ describe("migratePayload", () => {
     // A pretend version 3 app reading a version 1 file: both steps run, then the (current) schema checks it.
     expect(migratePayload(1, v1Payload(), steps, 3).ok).toBe(true);
     expect(migratePayload(1, v1Payload(), { 2: (v: unknown) => v }, 3)).toEqual({ ok: false, problem: "invalid" });
+  });
+
+  it("gives a version 3 file an empty homework list (version 4), and carries a version 4 file's homework", () => {
+    const v3 = v1Payload();
+    const olderSessions: Partial<typeof v3.sessions> = { ...v3.sessions };
+    delete olderSessions.homework;
+    const result = migratePayload(3, { ...v3, sessions: olderSessions });
+    expect(result.ok && result.payload.sessions.homework).toEqual([]);
+    const session = { id: "hw-1", deadline: "2999-12-31T00:00:00.000Z", title: "Simultaneous equations", items: [] };
+    const v4 = migratePayload(4, { ...v3, sessions: { ...v3.sessions, homework: [session] } });
+    expect(v4.ok && v4.payload.sessions.homework[0]).toMatchObject({ id: "hw-1", title: "Simultaneous equations" });
+    expect(v4.ok && planRestore(v4.payload, MANIFEST, new Date()).sessions.homework).toHaveLength(1);
   });
 
   it("carries version 2's results, CGPA target and term scores, and checks them", () => {
@@ -59,6 +71,27 @@ describe("migratePayload", () => {
     const labs = { active: {}, attempts: [{ labId: "sec.physics.lab.simple-pendulum", at: "2026-12-21T10:00:00.000Z", seed: 7, percent: 80 }] };
     const result = migratePayload(2, { ...v1Payload(), profile: { ...v1Payload().profile, labs } });
     expect(result.ok && result.payload.profile.labs).toEqual(labs);
+  });
+
+  it("carries version 4's challenges, and a version 3 file has none", () => {
+    const challenges = { active: {}, attempts: [{ challengeId: "sec.challenge.tiling-a-room", at: "2026-12-22T10:00:00.000Z", percent: 90 }] };
+    const result = migratePayload(4, { ...v1Payload(), profile: { ...v1Payload().profile, challenges } });
+    expect(result.ok && result.payload.profile.challenges).toEqual(challenges);
+    const v3 = migratePayload(3, v1Payload());
+    expect(v3.ok && v3.payload.profile.challenges).toBeUndefined();
+  });
+
+  it("carries version 4's Arena record, and a version 3 file migrates without one", () => {
+    const arena = {
+      ratings: { "sec.mathematics": { rating: 1042, games: 3, wins: 2, draws: 0, losses: 1, peak: 1050, lastAt: "2026-12-22T10:00:00.000Z" } },
+      bests: {},
+      weekly: {},
+      recent: [],
+    };
+    const result = migratePayload(4, { ...v1Payload(), profile: { ...v1Payload().profile, arena } });
+    expect(result.ok && result.payload.profile.arena).toEqual(arena);
+    const v3 = migratePayload(3, v1Payload());
+    expect(v3.ok && v3.payload.profile.arena).toBeUndefined();
   });
 
   it("drops fields it does not know rather than storing them", () => {

@@ -7,6 +7,8 @@ import { MisconceptionNote } from "@/components/ui/misconception-note";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import type { QuizReviewItem } from "@/features/quiz/server/actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
+import { ExperimentLink } from "@/features/labs/components/experiment-link";
+import { StuckOffers } from "@/features/knowledge-graph/components/stuck-offers";
 import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 
 export type QuizAnswers = Record<string, { optionId?: string; value?: string }>;
@@ -18,12 +20,15 @@ export function QuizReview({
   answers,
   subjectSlug,
   gamified,
+  subtopicIds = [],
 }: {
   title: string;
   items: QuizReviewItem[];
   answers: QuizAnswers;
   subjectSlug: string;
   gamified: boolean;
+  /** Subtopics the student answered in this paper: Why am I stuck? is offered for the ones it left low. */
+  subtopicIds?: readonly string[];
 }) {
   /** Manual-review questions carry no correctness signal, so the score excludes them. */
   const scored = items.filter((i) => !i.pendingReview);
@@ -42,6 +47,7 @@ export function QuizReview({
       </header>
 
       <PatternCheckCard />
+      <StuckOffers subtopicIds={subtopicIds} />
 
       <ol className="review-list">
         {items.map((item, i) => (
@@ -61,6 +67,7 @@ export function QuizReview({
             <p className="review-explanation">
               <MathText text={item.explanation} />
             </p>
+            <ExperimentLink experiment={item.experiment} />
             <QuestionHelp questionId={item.questionId} surface="quiz-review" answer={answers[item.questionId] ?? {}} />
           </li>
         ))}

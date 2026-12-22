@@ -7,6 +7,7 @@ import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { QuestionView } from "@/features/utme/components/exam/question-view";
 import { PracticeFeedbackPanel } from "@/features/utme/components/practice-feedback";
 import { usePracticeAnswer } from "@/features/utme/components/use-practice-answer";
+import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 import { answerObjective, openObjectiveSet, type ObjectiveFeedback, type ObjectiveSet } from "@/features/ssce/server/practice-actions";
 
 interface Props {
@@ -79,6 +80,7 @@ export function ObjectiveRunner({ subjectId, subjectName, accent, slug, lineId, 
           {right} of {total} right
         </h1>
         <p>Every answer has gone into your objective estimate for {subjectName} and into your course progress.</p>
+        <PatternCheckCard />
         <div className="utme-card__actions">
           <button type="button" className="btn btn--primary btn--lg" onClick={again}>
             Ten more

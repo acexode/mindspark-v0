@@ -22,7 +22,8 @@ function toUsage(usage: ProviderUsage, promptChars: () => number, outputChars: n
 /**
  * The model, unchanged, except that every finished call reports its token use to `onUsage`. Prompt and reply text
  * never leave this function: only counts (or, when a provider sends none, counts estimated from lengths).
- * A call that fails is not reported; one that is stopped part-way is reported with what was streamed.
+ * A call that fails before any text arrives is not reported. One that is stopped part-way (the student presses
+ * Stop, the tutor gives up after a stall, the connection drops) is reported once, with the text streamed so far.
  */
 export function meteredModel(model: LanguageModelV1, onUsage: (usage: CallUsage) => void): LanguageModelV1 {
   return wrapLanguageModel({
@@ -35,27 +36,52 @@ export function meteredModel(model: LanguageModelV1, onUsage: (usage: CallUsage)
       },
       wrapStream: async ({ doStream, params }) => {
         const { stream, ...rest } = await doStream();
-        let chars = 0;
-        let reported = false;
-        const report = (usage: ProviderUsage) => {
-          if (reported) return;
-          reported = true;
-          onUsage(toUsage(usage, () => JSON.stringify(params.prompt).length, chars));
-        };
-        const counted = stream.pipeThrough(
-          new TransformStream<LanguageModelV1StreamPart, LanguageModelV1StreamPart>({
-            transform(part, controller) {
-              if (part.type === "text-delta") chars += part.textDelta.length;
-              if (part.type === "finish") report(part.usage);
-              controller.enqueue(part);
-            },
-            flush() {
-              report(undefined);
-            },
-          }),
-        );
-        return { stream: counted, ...rest };
+        return { stream: countedStream(stream, (usage, chars) => onUsage(toUsage(usage, () => JSON.stringify(params.prompt).length, chars))), ...rest };
       },
+    },
+  });
+}
+
+/**
+ * Passes the parts through, counting reply characters, and reports exactly once: at the provider's finish part, at
+ * the end of the stream, when the reader cancels it (a TransformStream has no cancel hook, hence the wrapper), or
+ * when it errors after some text was streamed. The prompt was paid for even when the reply is cut short.
+ */
+export function countedStream(
+  stream: ReadableStream<LanguageModelV1StreamPart>,
+  report: (usage: ProviderUsage, chars: number) => void,
+): ReadableStream<LanguageModelV1StreamPart> {
+  const reader = stream.getReader();
+  let chars = 0;
+  let reported = false;
+  const once = (usage: ProviderUsage) => {
+    if (reported) return;
+    reported = true;
+    report(usage, chars);
+  };
+  return new ReadableStream<LanguageModelV1StreamPart>({
+    async pull(controller) {
+      let next: ReadableStreamReadResult<LanguageModelV1StreamPart>;
+      try {
+        next = await reader.read();
+      } catch (error) {
+        if (chars > 0) once(undefined);
+        controller.error(error);
+        return;
+      }
+      if (next.done) {
+        once(undefined);
+        controller.close();
+        return;
+      }
+      const part = next.value;
+      if (part.type === "text-delta") chars += part.textDelta.length;
+      if (part.type === "finish") once(part.usage);
+      controller.enqueue(part);
+    },
+    async cancel(reason) {
+      once(undefined);
+      await reader.cancel(reason).catch(() => undefined);
     },
   });
 }

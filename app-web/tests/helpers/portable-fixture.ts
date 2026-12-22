@@ -30,6 +30,8 @@ export function v1Payload(overrides: Partial<ExportPayload> = {}): ExportPayload
       ],
       "ssce-mocks": [],
       "teach-back": [{ id: SUB, deadline: "2999-12-31T00:00:00.000Z", answer: "You move terms across", coverage: 70 }],
+      // Version 4. A real version 1 file has no homework list; the migration adds an empty one (portable.test.ts).
+      homework: [],
     },
     account: null,
     ...overrides,

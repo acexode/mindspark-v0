@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { CheckCircle, Flask, Function as FunctionIcon, XCircle } from "@phosphor-icons/react";
+import { CheckCircle, Function as FunctionIcon, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
@@ -15,6 +15,7 @@ import { useAsksConfidence } from "@/features/learning/components/confidence-con
 import { CONFIDENCE_LEVELS, type Confidence } from "@/lib/domain/confidence/confidence";
 import { describeMasteryChange } from "@/lib/domain/mastery/describe";
 import { MisconceptionNote } from "@/components/ui/misconception-note";
+import { ExperimentLink } from "@/features/labs/components/experiment-link";
 
 interface QuestionCardProps {
   question: PublicQuestion;
@@ -50,7 +51,7 @@ export function QuestionCard({
   const [pending, startTransition] = useTransition();
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   // A quiz collects ratings itself (QuizSession), so a deferred card never asks.
-  const asks = useAsksConfidence(question.id, surface) && !deferFeedback;
+  const asks = useAsksConfidence(question.id, surface === "homework" ? "practice" : surface) && !deferFeedback;
   // Shuffled after mount, not during render: a random order on the server and another on the client breaks hydration.
   const [options, setOptions] = useState(() => question.options ?? []);
   // When the question appeared, so the time spent on it can be recorded with the answer.
@@ -195,12 +196,7 @@ export function QuestionCard({
               {result.xpAwarded > 0 && ` · +${result.xpAwarded} XP`}
             </p>
           )}
-          {result.experiment && (
-            <Link className="feedback-lab" href={result.experiment.href as Route}>
-              <Flask size={18} weight="duotone" aria-hidden />
-              <span>Try this experiment: <strong>{result.experiment.title}</strong></span>
-            </Link>
-          )}
+          <ExperimentLink experiment={result.experiment} />
           {result.notebookNote && (
             <p className={`feedback-notebook is-${result.notebookOutcome ?? "unchanged"}`}>{result.notebookNote}</p>
           )}

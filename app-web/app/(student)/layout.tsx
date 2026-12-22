@@ -3,7 +3,7 @@ import { StudentShell } from "@/components/layout/student-shell";
 import type { AcademicSummary } from "@/components/layout/sidebar";
 import { getProgramme, getSubject } from "@/lib/content/loader";
 import { DRAFTING_COURSE_ID } from "@/lib/domain/drafting/prompt";
-import { experienceFor } from "@/lib/domain/student/experience";
+import { navFor } from "@/lib/domain/student/navigation";
 import { localDate } from "@/lib/domain/student/activity";
 import { asksConfidence } from "@/lib/domain/student/types";
 import { readProfile } from "@/lib/server/profile/store";
@@ -35,18 +35,12 @@ export default async function StudentLayout({ children }: { children: React.Reac
   // An account that hasn't agreed to this version of the privacy notice is asked once; a guest never is.
   if (needsConsent(profile.consent, profile.educationLevel, getPrivacyNotice().version) && (await currentAccount())) redirect("/privacy/agree?next=/home");
 
-  const experience = experienceFor(profile);
-  // The drafting studio belongs to the AutoCAD course, so only students enrolled in it see it.
-  let nav = profile.selectedSubjectIds.includes(DRAFTING_COURSE_ID)
-    ? [...experience.nav.slice(0, -2), { href: "/drafting", label: "Drafting", icon: "PencilRuler" }, ...experience.nav.slice(-2)]
-    : experience.nav;
-  // UTME prep sits right after Today for SS2 and SS3; guests see it too and are asked to sign up there.
-  // The mistakes notebook sits right after Quiz (Assessments), where most mistakes are made.
-  const afterQuiz = nav.findIndex((item) => item.href === "/quiz") + 1;
-  nav = [...nav.slice(0, afterQuiz), { href: "/mistakes", label: "Mistakes", icon: "Notebook" }, ...nav.slice(afterQuiz)];
-  if (utmeEligible(profile)) nav = [nav[0], { href: "/utme", label: "UTME", icon: "Target" }, ...nav.slice(1)];
-  // WAEC/NECO prep follows UTME for the same students.
-  if (ssceEligible(profile)) nav = [...nav.slice(0, 2), { href: "/ssce", label: "WAEC/NECO", icon: "Certificate" }, ...nav.slice(2)];
+  // Guests in SS2 and SS3 see the exam pages too, and are asked to sign up there.
+  const nav = navFor(profile.educationLevel, {
+    utme: utmeEligible(profile),
+    ssce: ssceEligible(profile),
+    drafting: profile.selectedSubjectIds.includes(DRAFTING_COURSE_ID),
+  });
 
   return (
     <StudentShell

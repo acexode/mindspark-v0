@@ -1,0 +1,158 @@
+{
+  "id": "ug.challenge.results-management-system",
+  "level": "ug",
+  "title": "Designing a faculty results system",
+  "summary": "Plan the workflow, size the storage, fix a flawed table, compute a GPA and choose where the system runs.",
+  "classLevel": "Year2",
+  "minutes": 35,
+  "scenario": {
+    "setting": "Your faculty still collects results on spreadsheets passed from lecturer to department to faculty office. Last session two students' grades were changed after publication and nobody could say who did it. The Dean has asked your final-year project group for a proposal for a results management system. You start with the numbers, a first look at the data model, and the choices that matter to the people who will use it.",
+    "facts": [
+      { "id": "students", "label": "Students in the faculty", "value": 4800, "unit": "count", "noun": "students" },
+      { "id": "coursesPerSemester", "label": "Courses a student takes each semester, on average", "value": 10, "unit": "count", "noun": "courses" },
+      { "id": "semestersPerYear", "label": "Semesters in a session", "value": 2, "unit": "count", "noun": "semesters" },
+      { "id": "rowBytes", "label": "Storage for one result row, with its share of the indexes", "value": 64, "unit": "B" },
+      { "id": "yearsKept", "label": "Years the results must be kept online", "value": 5, "unit": "year" }
+    ],
+    "tables": [
+      {
+        "title": "One student's first semester at 200 level",
+        "columns": ["Course", "Units", "Grade"],
+        "rows": [
+          ["CSC 201", 3, "A"],
+          ["CSC 203", 3, "B"],
+          ["MTH 201", 3, "C"],
+          ["GST 201", 2, "A"],
+          ["CSC 205", 3, "F"],
+          ["STA 201", 3, "B"]
+        ],
+        "note": "Five-point scale: A = 5, B = 4, C = 3, D = 2, E = 1, F = 0. Storage is in decimal units: 1 MB is 1,000,000 bytes."
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "kind": "order",
+      "title": "How results move",
+      "prompt": "Put the steps a semester's results go through in the order the system should enforce.",
+      "hints": ["Nothing can be checked before it has been entered.", "Approval comes after the grades exist, and students see nothing until it is given."],
+      "solution": "Scores are entered, then validated (a registered student, a number from 0 to 100), then grades and GPAs are computed, then the departmental board reviews and approves, and only then are results published. Each step guards the next: a board cannot approve grades that do not exist yet, and students must never see unapproved results.",
+      "conceptIds": ["ug.cs-software-engineering.requirements.specifying-requirements"],
+      "items": [
+        { "id": "a", "text": "The lecturer enters each student's score for the course." },
+        { "id": "b", "text": "The system checks every score: a registered student, and a number from 0 to 100." },
+        { "id": "c", "text": "Grades and GPAs are computed from the scores." },
+        { "id": "d", "text": "The departmental board reviews and approves the results." },
+        { "id": "e", "text": "Results are published, and each student can see their own." }
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "numeric",
+      "title": "Result rows a year",
+      "prompt": "One row is stored for each student in each course each semester. How many result rows does the faculty add in a year?",
+      "hints": ["Students times courses per semester gives one semester's rows."],
+      "solution": "$4800 \\times 10 \\times 2 = 96000$ rows a year.",
+      "conceptIds": ["ug.cs-databases.storage-and-indexing.files-and-pages"],
+      "answer": 96000,
+      "unit": "count",
+      "noun": "rows",
+      "tolerance": { "absolute": 0.5 }
+    },
+    {
+      "id": "s3",
+      "kind": "numeric",
+      "title": "Storage for five years",
+      "prompt": "How much storage do five years of result rows need?",
+      "hints": ["Rows a year, times years, times bytes per row.", "Then choose a sensible unit: 1 MB is 1,000,000 bytes."],
+      "solution": "$96000 \\times 5 \\times 64 = 30720000$ bytes, which is 30.72 MB. Small: the whole faculty's results for five years fit comfortably on any server, so storage will not decide the design.",
+      "conceptIds": ["ug.cs-databases.storage-and-indexing.files-and-pages"],
+      "answer": 30.72,
+      "unit": "MB",
+      "units": ["B", "KB", "MB", "GB"],
+      "tolerance": { "percent": 1 }
+    },
+    {
+      "id": "s4",
+      "kind": "mcq",
+      "title": "A flawed first table",
+      "prompt": "A first draft stores Results(matric_no, student_name, course_code, course_title, units, score), with the key (matric_no, course_code). What is the main problem with it?",
+      "hints": ["Ask of each column: does it depend on the whole key, or only on part of it?"],
+      "solution": "student_name depends only on matric_no, and course_title and units only on course_code: each depends on part of the composite key. That is a partial dependency, so the table is not in second normal form. A course's title is repeated in every result row, and changing it means updating thousands of rows. Split it into Students, Courses and Results.",
+      "conceptIds": ["ug.cs-databases.normalisation.normal-forms"],
+      "options": [
+        { "id": "a", "text": "It is not in first normal form: it has repeating groups." },
+        { "id": "b", "text": "It is not in second normal form: some columns depend on only part of the key." },
+        { "id": "c", "text": "It is not in third normal form: score depends on units." },
+        { "id": "d", "text": "Nothing: every column depends on the key." }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "s5",
+      "kind": "numeric",
+      "title": "This student's GPA",
+      "prompt": "The system computes a GPA as an aggregate: total quality points (units times grade point) over total units. What is this student's GPA for the semester?",
+      "hints": ["For each course, units times the grade point. The F still counts its units.", "Add the quality points, add the units, then divide."],
+      "solution": "Quality points: $3 \\times 5 + 3 \\times 4 + 3 \\times 3 + 2 \\times 5 + 3 \\times 0 + 3 \\times 4 = 58$. Units: $3 + 3 + 3 + 2 + 3 + 3 = 17$. GPA $= 58 \\div 17 \\approx 3.41$. Leaving out the failed course's units would give $58 \\div 14 \\approx 4.14$, a common slip.",
+      "conceptIds": ["ug.cs-databases.sql.aggregation"],
+      "answer": 3.411765,
+      "unit": "count",
+      "noun": "out of 5",
+      "rounding": { "mode": "nearest", "step": 0.01, "why": "GPAs are reported to two decimal places." }
+    },
+    {
+      "id": "s6",
+      "kind": "choice",
+      "title": "Where should it run?",
+      "prompt": "The faculty can host the system on a server on campus or on a managed cloud database. Which would you propose? Choose an option, then the two reasons that best back it.",
+      "hints": ["Think about who needs to reach it, from where, and what happens when the internet link or the power fails.", "Is size an issue at all? Look back at the storage stage."],
+      "solution": "Both can be defended; the right answer depends on the campus. A campus server stays reachable to staff on the local network when the internet link is down. A managed cloud database brings off-site backups and needs fewer staff to run it, and students can check results from anywhere. Per-department spreadsheets are what failed last session: several copies of a student's results that can disagree, with no record of who changed what.",
+      "conceptIds": ["ug.cs-software-engineering.architecture.quality-attributes"],
+      "options": [
+        { "id": "a", "text": "A server on campus, with nightly backups to a second building.", "score": 3, "feedback": "Defensible. It keeps working on the local network through internet outages. The faculty must staff it, power it and test its backups." },
+        { "id": "b", "text": "A managed cloud database, reached over the internet.", "score": 3, "feedback": "Defensible. Backups, patching and uptime are handled for you and students can reach it from home. It depends on the campus internet link." },
+        { "id": "c", "text": "Keep one spreadsheet per department, emailed to the faculty officer.", "score": 0, "feedback": "This is the system that failed: many copies that can disagree, and no record of who changed a grade." }
+      ],
+      "reasons": [
+        { "id": "r1", "text": "Staff can still reach it over the campus network when the internet link is down.", "supports": ["a"] },
+        { "id": "r2", "text": "A managed service keeps off-site backups and needs fewer staff to run it.", "supports": ["b"] },
+        { "id": "r3", "text": "Students can check results from home without going through the campus network.", "supports": ["b"] },
+        { "id": "r4", "text": "One database avoids several copies of a student's results that can disagree.", "supports": ["a", "b"] },
+        { "id": "r5", "text": "At about 31 MB, the data is too big for a single server.", "supports": [] }
+      ],
+      "pickReasons": 2
+    },
+    {
+      "id": "s7",
+      "kind": "short",
+      "title": "Protecting published results",
+      "prompt": "Last session, grades were changed after publication. Name two controls the system should have so that this cannot happen unnoticed, and say what each does.",
+      "hints": ["Think about who may change a score, and when.", "Think about what the system remembers when anything changes."],
+      "solution": "Any two of: an audit trail, role-based access, locking published results behind a formal amendment, and two people signing off a change. The model answer shows how they fit together.",
+      "conceptIds": ["ug.cs-software-engineering.requirements.specifying-requirements", "ug.cs-databases.transactions.acid"],
+      "points": [
+        { "id": "kp1", "text": "An audit trail: every change is logged with who made it, when, and the old and new values.", "accept": ["audit", "log", "trail", "history of changes", "who changed", "who made the change"] },
+        { "id": "kp2", "text": "Role-based access: only named roles can edit scores, and only before approval.", "accept": ["role", "permission", "access control", "authoris", "authoriz", "privilege", "only the lecturer"] },
+        { "id": "kp3", "text": "Published results are locked; a change needs a formal amendment approved by the board.", "accept": ["lock", "read only", "read-only", "freeze", "frozen", "amendment", "cannot be edited"] },
+        { "id": "kp4", "text": "Two people must sign off any change (separation of duties).", "accept": ["two people", "second person", "sign off", "separation of duties", "four eyes", "dual approval", "two signatures"] }
+      ],
+      "marks": 2,
+      "modelAnswer": "First, an audit trail: every insert or update to a score is written to a log the editors cannot change, with the user, the time, and the old and new values, so any change can be traced. Second, once the board approves, the results are locked: a lecturer's edit rights end at approval, and a later correction goes through an amendment that the board must approve and that the audit log records. Role-based access and a second sign-off strengthen both."
+    }
+  ],
+  "explain": {
+    "prompt": "Explain the key decisions in your proposal, as if presenting it to the Dean and the faculty officer.",
+    "keyPoints": [
+      { "id": "kp1", "text": "Results move through a fixed order: enter, validate, compute, approve, publish.", "ask": "In what order do results move, and why does it matter?", "accept": ["validate", "approve", "approval", "publish", "workflow", "in order"] },
+      { "id": "kp2", "text": "Rows are students times courses times semesters, and storage is rows times bytes per row times years.", "ask": "How big will the database get?", "accept": ["bytes per row", "64 bytes", "30.72", "31 mb", "96000", "storage"] },
+      { "id": "kp3", "text": "The data is split so each fact is stored once (normalisation).", "ask": "What was wrong with the first table, and how do you fix it?", "accept": ["normal form", "normalis", "normaliz", "2nf", "partial dependency", "split the table", "separate table"] },
+      { "id": "kp4", "text": "A GPA is total quality points divided by total units, failed courses included.", "ask": "How does the system compute a GPA?", "accept": ["quality points", "total units", "divided by the units", "divide by 17", "3.41"] },
+      { "id": "kp5", "text": "Published results are protected by an audit trail and controlled access.", "ask": "How do you stop grades being changed unnoticed?", "accept": ["audit", "lock", "role", "permission", "access control", "log"] }
+    ],
+    "commonErrors": [
+      { "text": "Leaving failed courses out of the GPA.", "detect": ["leave out the f", "ignore the f", "divide by 14", "divided by 14"], "correction": "A failed course still counts its units in the GPA; it simply earns no quality points.", "keyPoint": "kp4" }
+    ]
+  }
+}

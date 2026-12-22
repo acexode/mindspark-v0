@@ -39,6 +39,8 @@ const COVERED: Record<string, string> = {
   "lib/server/exams/mock-repo.ts": "sessions",
   "lib/server/exams/mock-store.ts": "sessions",
   "lib/server/exams/session-erasure.ts": "sessions",
+  "lib/server/maths-workspace/drafts.ts": "sessions",
+  "lib/server/homework/store.ts": "sessions",
   "lib/server/materials/material-repo.ts": "materials",
   "lib/server/materials/store.ts": "materials",
   "lib/server/profile/profile-repo.ts": "profile",
@@ -48,6 +50,9 @@ const COVERED: Record<string, string> = {
   "lib/server/ssce/mock-store.ts": "sessions",
   "lib/server/teach-back/attempts.ts": "sessions",
   "lib/server/utme/mock-store.ts": "sessions",
+  "lib/server/arena/store.ts": "sessions",
+  "lib/server/viva/store.ts": "viva",
+  "lib/server/viva/viva-repo.ts": "viva",
 };
 const NO_STUDENT_DATA: Record<string, string> = {
   "lib/server/ai/usage/reply-cache-repo.ts": "model replies shared by every student, keyed by a prompt that holds nothing of a student's",

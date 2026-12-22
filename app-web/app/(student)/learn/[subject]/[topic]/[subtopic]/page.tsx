@@ -25,6 +25,7 @@ import { audienceFor, teachBackOffered } from "@/lib/domain/teach-back/spec";
 import { teachBackModelAvailable } from "@/lib/server/teach-back/model";
 import { TeachBackInvite } from "@/features/teach-back/components/teach-back-invite";
 import { ExamplesSection, exampleCard } from "@/features/worked-examples/components/examples-section";
+import { walkedExampleIds } from "@/lib/server/worked-examples/walked";
 
 export default async function LessonPage({
   params,
@@ -104,7 +105,9 @@ export default async function LessonPage({
 
   const offersTeachBack = teachBackOffered(lesson, lesson.teachBack ? true : await teachBackModelAvailable());
   const teachBackRecord = profile.teachBack?.[subtopic.id];
-  const exampleCards = getWorkedExamples(subtopic.id).map((example) => exampleCard(example, `${unitHref(subtopic)}/examples/${idSlug(example.id)}`));
+  const examples = getWorkedExamples(subtopic.id);
+  const walked = examples.length > 0 ? await walkedExampleIds(subject.id) : new Set<string>();
+  const exampleCards = examples.map((example) => exampleCard(example, `${unitHref(subtopic)}/examples/${idSlug(example.id)}`, walked.has(example.id)));
 
   return (
     <div className="lesson-page" style={{ ["--accent" as string]: subject.accentColor }}>

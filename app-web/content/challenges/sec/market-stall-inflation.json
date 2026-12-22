@@ -1,0 +1,138 @@
+{
+  "id": "sec.challenge.market-stall-inflation",
+  "level": "sec",
+  "title": "A rice stall in a year of inflation",
+  "summary": "The price of a bag of rice has jumped. Help a trader set a new price, and see what inflation does to her profit.",
+  "classLevel": "SS2",
+  "minutes": 30,
+  "scenario": {
+    "setting": "Mama Ngozi sells rice by the kilogram from a stall at Oyingbo market in Lagos. She buys 50 kg bags from a wholesaler and sells six bags a month. Last year a bag cost her ₦72,000 and she sold at ₦1,800 a kilogram. This year the wholesaler charges ₦93,600 a bag, and prices in general have risen by about the same share. She is deciding on a new price. From talking to her customers she expects to keep selling six bags a month at ₦2,232 a kilogram, but only five at ₦2,340.",
+    "facts": [
+      { "id": "bagMass", "label": "Rice in one bag", "value": 50, "unit": "kg" },
+      { "id": "oldBagPrice", "label": "What a bag cost her last year", "value": 72000, "unit": "NGN" },
+      { "id": "oldPricePerKg", "label": "Her selling price last year, per kilogram", "value": 1800, "unit": "NGN" },
+      { "id": "newBagPrice", "label": "What a bag costs her this year", "value": 93600, "unit": "NGN" },
+      { "id": "bagsPerMonth", "label": "Bags she sold each month last year", "value": 6, "unit": "count", "noun": "bags" },
+      { "id": "bagsAtHigherPrice", "label": "Bags she expects to sell each month at ₦2,340 a kilogram", "value": 5, "unit": "count", "noun": "bags" },
+      { "id": "generalInflation", "label": "Rise in prices in general over the year", "value": 30, "unit": "percent" }
+    ]
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "kind": "numeric",
+      "title": "Last year's profit",
+      "prompt": "Last year, what profit did she make on each bag?",
+      "hints": ["Work out what she took for the 50 kg in a bag.", "Profit is what she took for the bag minus what the bag cost her."],
+      "solution": "Takings from a bag: $50 \\times 1800 = 90000$. Profit: ₦90,000 − ₦72,000 = ₦18,000 a bag.",
+      "conceptIds": ["sec.economics.theory-of-production.cost-and-revenue", "sec.mathematics.commercial-arithmetic.percentages-and-profit"],
+      "answer": 18000,
+      "unit": "NGN",
+      "units": ["NGN", "kNGN"],
+      "tolerance": { "absolute": 1 }
+    },
+    {
+      "id": "s2",
+      "kind": "numeric",
+      "title": "How much the bag went up",
+      "prompt": "By what percentage did the price of a bag rise?",
+      "hints": ["Find the increase in naira first.", "Percentage increase is the increase divided by the old price, times 100."],
+      "solution": "Increase: ₦93,600 − ₦72,000 = ₦21,600. As a percentage of the old price: $\\frac{21600}{72000} \\times 100 = 30\\%$.",
+      "conceptIds": ["sec.economics.money-and-banking.inflation", "sec.mathematics.commercial-arithmetic.percentages-and-profit"],
+      "answer": 30,
+      "unit": "percent",
+      "units": ["percent"],
+      "tolerance": { "absolute": 0.05 }
+    },
+    {
+      "id": "s3",
+      "kind": "numeric",
+      "title": "Same profit per bag",
+      "prompt": "What should she charge per kilogram this year to make the same ₦18,000 profit on each bag?",
+      "hints": ["What must a whole bag bring in to cover the new cost and still leave ₦18,000?", "Then share that over the 50 kg."],
+      "solution": "A bag must bring in ₦93,600 + ₦18,000 = ₦111,600. Per kilogram: $111600 \\div 50 = 2232$, so ₦2,232.",
+      "conceptIds": ["sec.economics.theory-of-production.cost-and-revenue"],
+      "answer": 2232,
+      "unit": "NGN",
+      "units": ["NGN", "kNGN"],
+      "tolerance": { "absolute": 0.5 }
+    },
+    {
+      "id": "s4",
+      "kind": "numeric",
+      "title": "Same markup",
+      "prompt": "Last year her profit was a fixed percentage of what the bag cost her: her markup. What price per kilogram keeps the same markup this year?",
+      "hints": ["Her markup was ₦18,000 on a cost of ₦72,000. What percentage is that?", "Add that percentage to the new bag price, then share over 50 kg."],
+      "solution": "Markup: $\\frac{18000}{72000} \\times 100 = 25\\%$. This year a bag must bring in $93600 \\times 1.25 = 117000$. Per kilogram: $117000 \\div 50 = 2340$, so ₦2,340.",
+      "conceptIds": ["sec.mathematics.commercial-arithmetic.percentages-and-profit", "sec.economics.theory-of-production.cost-and-revenue"],
+      "answer": 2340,
+      "unit": "NGN",
+      "units": ["NGN", "kNGN"],
+      "tolerance": { "absolute": 0.5 }
+    },
+    {
+      "id": "s5",
+      "kind": "mcq",
+      "title": "What profit is really worth",
+      "prompt": "Suppose she keeps her profit at ₦18,000 a bag. Prices in general have risen by 30%. What has happened to what that ₦18,000 can buy?",
+      "hints": ["Something that cost ₦100 last year now costs ₦130. How much of it does ₦100 buy now?"],
+      "solution": "In last year's prices, ₦18,000 now buys what $18000 \\div 1.3 \\approx 13846$ naira bought then. That is a fall of $1 - \\frac{1}{1.3} \\approx 0.23$, about 23%. It is not 30%: when prices rise by 30%, the same money buys $\\frac{1}{1.3}$ as much, not 0.7 as much.",
+      "conceptIds": ["sec.economics.money-and-banking.inflation"],
+      "options": [
+        { "id": "a", "text": "Nothing has changed: ₦18,000 is still ₦18,000." },
+        { "id": "b", "text": "It buys 30% less." },
+        { "id": "c", "text": "It buys about 23% less." },
+        { "id": "d", "text": "It buys more, because she now sells at a higher price." }
+      ],
+      "correctOptionId": "c"
+    },
+    {
+      "id": "s6",
+      "kind": "numeric",
+      "title": "A month at the higher price",
+      "prompt": "At ₦2,340 a kilogram she expects to sell five bags a month. What profit would she make in a month?",
+      "hints": ["Find the profit on one bag at the new price and the new cost.", "Then multiply by the bags she expects to sell."],
+      "solution": "Takings from a bag: $50 \\times 2340 = 117000$. Profit on a bag: ₦117,000 − ₦93,600 = ₦23,400. For five bags: $5 \\times 23400 = 117000$, so ₦117,000 a month. (At ₦2,232 and six bags it would be $6 \\times 18000 = 108000$.)",
+      "conceptIds": ["sec.economics.theory-of-production.cost-and-revenue", "sec.economics.demand-and-supply.demand"],
+      "answer": 117000,
+      "unit": "NGN",
+      "units": ["NGN", "kNGN"],
+      "tolerance": { "absolute": 1 }
+    },
+    {
+      "id": "s7",
+      "kind": "choice",
+      "title": "Setting the price",
+      "prompt": "Which price would you advise her to set? Choose an option, then the two reasons that best back it.",
+      "hints": ["Compare the monthly profit at each price, not just the profit per bag.", "Think about what happens to her customers, and to her, at each price."],
+      "solution": "Both new prices can be defended. ₦2,340 earns ₦117,000 a month against ₦108,000, and keeps her margin as prices rise. ₦2,232 keeps all six bags' worth of customers, which matters in a hard year when a lost customer may not come back. Keeping ₦1,800 cannot work: she would take ₦90,000 for a bag that cost ₦93,600, a loss of ₦3,600 on every bag.",
+      "conceptIds": ["sec.economics.demand-and-supply.demand", "sec.economics.money-and-banking.inflation"],
+      "options": [
+        { "id": "a", "text": "₦2,232 a kilogram: the same profit per bag, and all six bags' worth of customers kept.", "score": 3, "feedback": "Defensible. She keeps her customers in a hard year, though her ₦18,000 a bag now buys less than it did." },
+        { "id": "b", "text": "₦2,340 a kilogram: the same 25% markup, selling five bags.", "score": 3, "feedback": "Defensible. More profit a month, and her margin keeps pace with rising prices. The risk is that lost customers do not come back." },
+        { "id": "c", "text": "Keep ₦1,800 a kilogram: her customers are struggling too.", "score": 0, "feedback": "Kind, but it cannot last. She takes ₦90,000 for a bag that cost ₦93,600: a loss on every bag, and soon no money to restock." }
+      ],
+      "reasons": [
+        { "id": "r1", "text": "At ₦2,340 she makes ₦117,000 a month, against ₦108,000 at ₦2,232.", "supports": ["b"] },
+        { "id": "r2", "text": "Selling six bags keeps her regular customers coming back in a hard year.", "supports": ["a"] },
+        { "id": "r3", "text": "At ₦1,800 a kilogram she loses ₦3,600 on every bag.", "supports": ["a", "b"] },
+        { "id": "r4", "text": "With prices up 30%, the same ₦18,000 a bag buys less, so her profit needs to grow.", "supports": ["b"] },
+        { "id": "r5", "text": "Raising the price always makes a seller richer.", "supports": [] }
+      ],
+      "pickReasons": 2
+    }
+  ],
+  "explain": {
+    "prompt": "Explain how you would set the new price and what inflation does to Mama Ngozi's profit, as if to a friend who runs a small shop.",
+    "keyPoints": [
+      { "id": "kp1", "text": "Profit on a bag is what the bag sells for minus what it cost.", "ask": "How do you find the profit on one bag?", "accept": ["minus what", "minus the cost", "take away the cost", "subtract the cost", "profit per bag", "profit on a bag", "profit on each bag", "selling price minus"] },
+      { "id": "kp2", "text": "A percentage rise is the increase divided by the old price, times 100.", "ask": "How do you turn a rise in naira into a percentage?", "accept": ["divided by the old", "divide by the old", "over the old price", "percentage increase", "percentage rise", "rose by 30", "went up by 30", "30 percent", "30%"] },
+      { "id": "kp3", "text": "Keeping the same naira profit and keeping the same percentage markup give different prices.", "ask": "Why are there two possible new prices?", "accept": ["markup", "mark up", "25 percent", "25%", "same percentage", "same profit"] },
+      { "id": "kp4", "text": "When prices in general rise, the same naira profit buys less.", "ask": "Is ₦18,000 this year worth the same as last year?", "accept": ["buys less", "worth less", "buying power", "purchasing power", "real value", "real profit", "value of money"] },
+      { "id": "kp5", "text": "A higher price sells fewer bags, so compare the profit over a month.", "ask": "Why look at a whole month, not just one bag?", "accept": ["fewer bags", "five bags", "5 bags", "per month", "a month", "monthly", "demand", "lose customers"] }
+    ],
+    "commonErrors": [
+      { "text": "Thinking a 30% rise in prices cuts what money buys by 30%.", "detect": ["buys 30% less", "buys 30 percent less", "lost 30%", "lost 30 percent"], "correction": "When prices rise by 30%, money buys 1 ÷ 1.3 of what it did, about 23% less, not 30% less.", "keyPoint": "kp4" }
+    ]
+  }
+}

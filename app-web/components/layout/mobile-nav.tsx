@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { List, WifiHigh, WifiSlash, X } from "@phosphor-icons/react";
-import type { NavItem } from "@/lib/domain/student/experience";
+import { activeGroupId, flatNav, isActivePath, type NavEntry, type NavItem } from "@/lib/domain/student/navigation";
 import { LogoMark } from "./sidebar";
-import { isActive, navIcon } from "./nav-icons";
+import { navIcon } from "./nav-icons";
+import { NavList } from "./nav-list";
 import { ThemeToggle } from "./theme-toggle";
 
 /** The five destinations that fit a thumb-reachable tab bar; everything else is in the menu sheet. */
@@ -38,14 +39,19 @@ function useOnline(): boolean {
 }
 
 /** Phone layout (< 760px): sticky top bar, a menu sheet for the full nav, and a fixed bottom tab bar. */
-export function MobileNav({ nav, name }: { nav: NavItem[]; name: string }) {
+export function MobileNav({ nav, name }: { nav: NavEntry[]; name: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const online = useOnline();
 
-  useEffect(() => setOpen(false), [pathname]);
+  const activeGroup = activeGroupId(nav, pathname);
+  const [openGroup, setOpenGroup] = useState<string | null>(activeGroup);
 
-  const tabs = TAB_HREFS.map((href) => nav.find((item) => item.href === href)).filter((item): item is NavItem => Boolean(item));
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => setOpenGroup(activeGroup), [activeGroup]);
+
+  const pages = flatNav(nav);
+  const tabs = TAB_HREFS.map((href) => pages.find((item) => item.href === href)).filter((item): item is NavItem => Boolean(item));
 
   return (
     <>
@@ -74,15 +80,7 @@ export function MobileNav({ nav, name }: { nav: NavItem[]; name: string }) {
           <button type="button" className="btn btn--ghost btn--icon btn--sm" onClick={() => setOpen(false)} aria-label="Close menu" style={{ alignSelf: "flex-end", color: "var(--sb-muted)" }}>
             <X size={20} aria-hidden />
           </button>
-          {nav.map(({ href, label, icon }) => {
-            const Icon = navIcon(icon);
-            return (
-              <Link key={href} href={href} className="nav__item" aria-current={isActive(pathname, href) ? "page" : undefined}>
-                <Icon size={24} aria-hidden />
-                {label}
-              </Link>
-            );
-          })}
+          <NavList entries={nav} pathname={pathname} openGroup={openGroup} onToggle={(id) => setOpenGroup((now) => (now === id ? null : id))} idPrefix="menu" />
         </nav>
       </div>
 
@@ -90,7 +88,7 @@ export function MobileNav({ nav, name }: { nav: NavItem[]; name: string }) {
         {tabs.map(({ href, label, icon }) => {
           const Icon = navIcon(icon);
           return (
-            <Link key={href} href={href} aria-current={isActive(pathname, href) ? "page" : undefined}>
+            <Link key={href} href={href} aria-current={isActivePath(pathname, href) ? "page" : undefined}>
               <span className="tab-bar__pill">
                 <Icon size={22} aria-hidden />
               </span>

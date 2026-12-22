@@ -22,10 +22,16 @@ export const AI_FEATURES = [
   "drafting",
   "workspace-hint",
   "lab-marking",
+  "challenge-explain",
+  "viva",
+  "homework-extract",
+  "homework-map",
+  "homework-solve",
+  "homework-help",
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
-/** chat: the tutor and lesson help. exam: optional help on WAEC/NECO and mock reviews. study: Study lab and drafting (heavy). */
+/** chat: the tutor and lesson help. exam: optional help on WAEC/NECO and mock reviews. study: Study lab, drafting and the viva panel (heavy). */
 export type AiBucket = "chat" | "exam" | "study";
 
 export const FEATURE_BUCKET: Readonly<Record<AiFeature, AiBucket>> = {
@@ -42,6 +48,13 @@ export const FEATURE_BUCKET: Readonly<Record<AiFeature, AiBucket>> = {
   drafting: "study",
   "workspace-hint": "chat",
   "lab-marking": "exam",
+  "challenge-explain": "chat",
+  viva: "study",
+  // Homework: reading the sheet and placing it in the curriculum are study work; the help itself is tutor time.
+  "homework-extract": "study",
+  "homework-map": "study",
+  "homework-solve": "chat",
+  "homework-help": "chat",
 };
 
 /** A task name used in logs ("teachback-mark") may be a feature; anything else counts as tutor time. */

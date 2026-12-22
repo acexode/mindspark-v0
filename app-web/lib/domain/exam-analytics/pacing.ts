@@ -25,6 +25,8 @@ export interface PacingDrill {
   reason: string;
   /** The paper the suggestion came from. */
   sessionId: string;
+  /** A drill in this subject was already finished today: the plan shows it as done, not as a task. */
+  doneToday?: boolean;
 }
 
 export interface PacingOptions {

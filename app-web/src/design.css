@@ -139,6 +139,18 @@ a { color: inherit; text-underline-offset: 3px; }
   border-radius: var(--r-md); color: var(--sb-text); text-decoration: none; font: 500 var(--fs-sm)/1 var(--font-ui); white-space: nowrap;
   transition: background var(--dur-1) var(--ease-out), transform var(--dur-1);
 }
+/* At most nine rows plus one open group of five: everything fits a 768px laptop without scrolling. */
+@media (max-height: 860px) { .sidebar .nav__item { height: 38px; } .sidebar .nav__sub .nav__item { height: 32px; } }
+.nav__group { display: grid; flex: none; }
+.nav__toggle { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; }
+.nav__caret { margin-left: auto; transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-2); opacity: .8; }
+.nav__toggle[aria-expanded="true"] .nav__caret { transform: rotate(90deg); }
+.nav__sub { list-style: none; margin: 2px 0 4px 23px; padding: 0 0 0 11px; border-left: 1px solid var(--sb-divider); display: grid; gap: 1px; }
+.nav__sub .nav__item, .menu-sheet .nav__sub .nav__item { height: 36px; font-size: var(--fs-sm); }
+.nav__sub[hidden] { display: none; }
+/* A closed group still says that the current page is inside it. */
+.nav__toggle[data-current="true"] { color: #fff; }
+.nav__toggle[data-current="true"] > svg:first-child { color: var(--sb-indicator); }
 .sidebar .nav__item > svg, .menu-sheet .nav__item > svg { flex: none; color: var(--sb-icon); }
 .sidebar .nav__label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sidebar .nav__item:hover { background: var(--sb-hover); color: #fff; }
@@ -181,6 +193,8 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 @container sidebar (max-width: 199px) {
   .sidebar .nav__item { padding-left: 12px; }
+  .sidebar .nav__sub, .sidebar .nav__caret { display: none; }
+  .sidebar .nav__toggle[data-current="true"] { background: var(--sb-active); }
   .sidebar__tools { flex-direction: column; }
 }
 
@@ -197,7 +211,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .tab-bar a[aria-current="page"] { color: var(--brand-strong); font-weight: 600; }
 .tab-bar a[aria-current="page"] .tab-bar__pill { background: var(--brand-tint-2); }
 .menu-sheet { position: fixed; inset: 0; z-index: var(--z-overlay); background: var(--overlay); }
-.menu-sheet__panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(300px, 86vw); background: var(--sb-bg); color: var(--sb-text); padding: var(--sp-4) var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); }
+.menu-sheet__panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(300px, 86vw); background: var(--sb-bg); color: var(--sb-text); padding: var(--sp-4) var(--sp-3); display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
 .menu-sheet .nav__item { display: flex; align-items: center; gap: var(--sp-3); height: 48px; padding: 0 12px; border-radius: var(--r-md); color: var(--sb-text); text-decoration: none; font: 500 var(--fs-md)/1 var(--font-ui); }
 .menu-sheet .nav__item[aria-current="page"] { background: var(--sb-active); color: var(--sb-active-text); font-weight: 600; }
 
