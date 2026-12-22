@@ -5,6 +5,7 @@
  * the cursor, `#0` the selection, `#?` a placeholder to fill.
  */
 const gap = { class: "separator w5" };
+// Backspace and return are a key and a half wide, so the last key of the other two rows is too: the columns line up.
 
 export const WORKSPACE_KEYBOARD = {
   id: "mindspark-workspace",
@@ -13,8 +14,8 @@ export const WORKSPACE_KEYBOARD = {
   displayEditToolbar: false,
   rows: [
     ["x", "y", gap, "[7]", "[8]", "[9]", "[/]", gap, { latex: "#@^{2}", label: "x²", tooltip: "Square" }, { latex: "#@^{#?}", label: "xⁿ", tooltip: "Power" }, "[backspace]"],
-    ["[(]", "[)]", gap, "[4]", "[5]", "[6]", "[*]", gap, { latex: "\\sqrt{#0}", tooltip: "Square root" }, { latex: "\\sqrt[#?]{#0}", tooltip: "Root" }, { latex: "\\pi", tooltip: "Pi" }],
-    ["a", "b", gap, "[1]", "[2]", "[3]", "[-]", gap, { latex: "\\frac{#@}{#?}", tooltip: "Fraction" }, { latex: "\\pm", tooltip: "Plus or minus" }, { latex: "\\log", insert: "\\log(#0)", tooltip: "Logarithm" }],
+    ["[(]", "[)]", gap, "[4]", "[5]", "[6]", "[*]", gap, { latex: "\\sqrt{#0}", tooltip: "Square root" }, { latex: "\\sqrt[#?]{#0}", tooltip: "Root" }, { latex: "\\pi", tooltip: "Pi", width: 1.5 }],
+    ["a", "b", gap, "[1]", "[2]", "[3]", "[-]", gap, { latex: "\\frac{#@}{#?}", tooltip: "Fraction" }, { latex: "\\pm", tooltip: "Plus or minus" }, { latex: "\\log", insert: "\\log(#0)", tooltip: "Logarithm", width: 1.5 }],
     ["[left]", "[right]", gap, "[0]", "[.]", "[=]", "[+]", gap, { insert: "\\text{ or }", label: "or", class: "small", tooltip: "Or, between two answers" }, "[,]", "[return]"],
   ],
 };

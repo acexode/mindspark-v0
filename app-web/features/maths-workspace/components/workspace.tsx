@@ -154,6 +154,15 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
           </p>
         </section>
 
+        {resumed && lines.length > 0 && !locked && (
+          <p className="mw-resumed">
+            <ClockCounterClockwise size={16} aria-hidden />
+            <span>Your working from last time is back, checked again.</span>
+            <button type="button" className="mw-resumed__reset" onClick={startAgain}>
+              Start again
+            </button>
+          </p>
+        )}
         <section className="mw-sheet" aria-label="Working">
           <WorkLines start={problem.start} lines={lines} checks={checks} editing={editing} locked={locked} onEdit={edit} onRemove={remove} />
 
@@ -171,15 +180,6 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
                 input.current?.setValue("");
               }}
             />
-          )}
-          {resumed && lines.length > 0 && !locked && (
-            <p className="mw-resumed">
-              <ClockCounterClockwise size={16} aria-hidden />
-              <span>Your working from last time is back, checked again.</span>
-              <button type="button" className="mw-resumed__reset" onClick={startAgain}>
-                Start again
-              </button>
-            </p>
           )}
           <p className="mw-status" role="status">
             {status}
