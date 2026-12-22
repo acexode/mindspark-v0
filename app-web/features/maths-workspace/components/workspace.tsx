@@ -8,6 +8,7 @@ import type { WorkspaceHint } from "@/lib/domain/maths-workspace/hints";
 import type { WorkspaceProblem } from "@/lib/domain/maths-workspace/problems";
 import type { AnswerResult } from "@/features/learning/server/answer-actions";
 import { askWorkspaceHint, checkWorkspace, submitWorkspaceAnswer } from "../server/actions";
+import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 import { FinishCard } from "./finish-card";
 import { HintCard } from "./hint-card";
 import { MathInput, type MathInputHandle } from "./math-input";
@@ -208,6 +209,7 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref }: Wo
               backLabel={backLabel}
               onSubmit={submit}
             />
+            {result && <PatternCheckCard />}
           </div>
         )}
       </div>
