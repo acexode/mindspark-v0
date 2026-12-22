@@ -107,6 +107,8 @@ export interface RestorePlan {
   materials: ExportPayload["materials"];
   /** Oldest first, so saving them in order leaves the newest as the newest. */
   sessions: Record<SessionStoreName, ExportedSession[]>;
+  // Version 4 (viva sessions).
+  viva?: ExportPayload["viva"];
 }
 
 /** Unsubmitted exam sessions are left behind: their clock ran on the other device, and a deadline is the server's. */
@@ -135,5 +137,7 @@ export function planRestore(payload: ExportPayload, manifest: Pick<ExportManifes
       "ssce-mocks": keptSessions(payload.sessions["ssce-mocks"], true),
       "teach-back": keptSessions(payload.sessions["teach-back"], false),
     },
+    // Version 4 (viva sessions): kept whatever their state; a session simply carries on here.
+    viva: payload.viva ?? [],
   };
 }

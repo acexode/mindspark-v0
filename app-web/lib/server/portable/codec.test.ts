@@ -18,7 +18,7 @@ describe(".mindspark files", () => {
     const bytes = await encode();
     const decoded = await decodeExport(bytes);
     expect(decoded.ok && decoded.payload).toEqual(v1Payload());
-    expect(decoded.ok && decoded.manifest).toMatchObject({ format: "mindspark-export", formatVersion: 3, appVersion: "0.3.0", encrypted: false });
+    expect(decoded.ok && decoded.manifest).toMatchObject({ format: "mindspark-export", formatVersion: 4, appVersion: "0.3.0", encrypted: false });
   });
 
   it("still opens a version 1 file", async () => {

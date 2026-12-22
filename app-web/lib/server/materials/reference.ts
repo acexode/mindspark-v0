@@ -6,7 +6,7 @@ import { bestMatch, type Candidate } from "@/lib/domain/materials/reference";
 const MAX_REFERENCE_CHARS = 6_000;
 
 /** Flattens the readable parts of a lesson into plain text for a model. Tables, images and interactives are left out. */
-function lessonText(lesson: Lesson): string {
+export function lessonText(lesson: Lesson): string {
   const lines: string[] = [];
   for (const block of lesson.blocks) {
     if (block.type === "hook") lines.push(block.text);
