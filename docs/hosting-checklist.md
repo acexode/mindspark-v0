@@ -16,7 +16,7 @@ Set these on every server instance. Values marked *secret* go in the host's secr
 | `MINDSPARK_PUBLIC_URL` | yes | The site's public origin, e.g. `https://app.mindspark.ng`. Used as the trusted origin for the CSRF check, and an `https://` value turns on Secure (`__Secure-`) cookies. |
 | `MINDSPARK_TRUSTED_PROXY_HOPS` | if more than one proxy | How many proxies sit in front of the app (default 1). See §2. |
 | `CLOUD_AI_BASE_URL`, `CLOUD_AI_API_KEY`, `CLOUD_AI_MODEL` | optional, key *secret* | The school's own online model for the tutor and marking, set together. `CLOUD_AI_TIMEOUT_MS` optional (default 25 s). |
-| `OPENAI_API_KEY` | optional, *secret* | Alternative online model (OpenAI); `OPENAI_TUTOR_MODEL` sets the model for tutor replies (default `gpt-4o`) and `OPENAI_HELPER_MODEL` the model for everything else: suggestions, scope check, marking, study lab, drafting (default `gpt-4o-mini`). |
+| `OPENAI_API_KEY` | optional, *secret* | Alternative online model (OpenAI); `OPENAI_TUTOR_MODEL` sets the model for tutor replies (default `gpt-4o`) and `OPENAI_HELPER_MODEL` the model for everything else: suggestions, scope check, marking, study lab, drafting (default `gpt-4o-mini`). `OPENAI_DRAWING_MODEL` is the model that looks at a drawing on the Board (default `gpt-5.6-luna`). |
 | `AI_GLOBAL_DAILY_USD` | strongly advised | The whole app's online model spend per Lagos day, in US dollars (default 100; `0` turns the ceiling off). See §8. |
 | `AI_LIMIT_SECONDARY_CHAT_USD`, `AI_LIMIT_UNIVERSITY_CHAT_USD`, `…_EXAM_USD`, `…_STUDY_USD` | no | One student's daily allowances on the operator's key. Defaults in §8. |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | no | A local model. Usually absent on a hosted server; students with their own key use that instead. |
