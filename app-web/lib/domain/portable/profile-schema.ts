@@ -88,6 +88,8 @@ export const profileSchema = z.object({
   labs: block.optional(),
   // Added in format version 4: real-world challenges in progress and finished runs.
   challenges: block.optional(),
+  // Added in format version 4: the Arena's ratings, personal bests, weekly cards and recent matches.
+  arena: block.optional(),
 });
 
 /**

@@ -17,8 +17,9 @@ export interface AnswerTrail {
   /**
    * "lab": a finished virtual practical, once per linked subtopic (the "question" is the experiment).
    * "challenge": a finished real-world challenge, once per concept it uses (the "question" is the challenge).
+   * "arena": a duel or weekly-set answer (once per question).
    */
-  src: "utme" | "ssce" | "lab" | "challenge";
+  src: "utme" | "ssce" | "lab" | "challenge" | "arena";
   /** The chosen option id; absent for a blank or a written (theory) answer. */
   opt?: string;
   /**

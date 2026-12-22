@@ -250,6 +250,15 @@ Small links between features, so the student meets the right one at the right mo
 - **Maths workspace**: drafts in the session store under "workspace-drafts" (`lib/server/maths-workspace/drafts.ts`; not exported), a slim keyboard (`keyboard-layout.ts`), and the slips `fraction-cancel` and `log-of-sum`.
 - "Try this experiment" uses `experimentFor()` (WAEC, NECO and JAMB questions); worked examples carry a "Walked through" mark from `end` events. Styles for these pieces are in `src/followups.css`.
 
+### Arena (offline part)
+
+`/arena`, plan section 6.2, for every student with a profile (guests too): duels against a computer opponent ("Spark"), personal-best runs on a topic, and the weekly tournament. The online and classroom parts wait for hosting.
+- **Questions** are published four-option MCQs that stand alone (`isArenaQuestion` in `lib/server/arena/bank.ts`), class-filtered; a topic needs 8. Duels are 8 questions, best runs 10, the weekly set 12.
+- **Pure logic** is in `lib/domain/arena/`: Elo ratings per subject (`rating.ts`: start from mastery, topic pitch, K 40 then 24), the bot (`bot.ts`: accuracy and speed from its rating and the question's difficulty, all decided from the match seed before play), the clock (`timing.ts`: reading grace by length, then 20/30/40 s by difficulty, 2.5 s network slack), turns (`match.ts`), results (`records.ts`), the Lagos ISO week and weekly set (`week.ts`: seeded by week, subject and class only, so every laptop gets the same set and option order; a set code to compare cards), and result wording (`wording.ts`).
+- **Server**: matches live in the session store `arena-matches` (`lib/server/arena/store.ts`; erased with the other session stores). `play.ts` opens a turn (stamps `shownAt`), takes an answer (judged on the server's clock) and finishes. The browser gets the question without its key and only the current turn's opponent time; right/wrong, the right option and the explanation come back only after it answers. An answered turn counts as ordinary practice exactly once (`applyCourseEvidence`, `src: "arena"`); a turn left to time out records nothing.
+- **State** is `StudentProfile.arena` (ratings, bests, weekly cards, recent; export format version 4), changed once per match in `finishArena`. Ratings are private: shown only to the student, printed on the weekly card only if they ask. No names, chat or leaderboards; the card has a blank line for a handwritten name. Leaving with half answered counts (the rest blank); before that the match is set aside, unrated.
+- UI is `features/arena/`, styles `src/arena.css` (the scoreboard and heroes use the sidebar ink).
+
 ### Results, GPA and grade targets
 
 `/gpa` (undergraduates) and `/results` (secondary), plan section 5.1. Each page redirects the other level to its own.

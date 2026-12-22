@@ -15,12 +15,14 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  *
  * Version 4 added the profile's `challenges` (real-world challenges in progress and finished runs). Optional: a
  * version 3 file has none yet, so the step changes nothing.
+ * It also added the profile's `arena` (ratings, personal bests, weekly cards). Optional: a version 3 file has no
+ * Arena history and the student starts unrated.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {
   1: (v1) => v1,
   2: (v2) => v2,
-  // Version 4: challenges (round 8). Optional, nothing to change.
+  // Version 4: challenges and arena (round 8). Optional, nothing to change.
   3: (v3) => v3,
 };
 

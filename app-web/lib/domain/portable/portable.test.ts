@@ -69,6 +69,19 @@ describe("migratePayload", () => {
     expect(v3.ok && v3.payload.profile.challenges).toBeUndefined();
   });
 
+  it("carries version 4's Arena record, and a version 3 file migrates without one", () => {
+    const arena = {
+      ratings: { "sec.mathematics": { rating: 1042, games: 3, wins: 2, draws: 0, losses: 1, peak: 1050, lastAt: "2026-12-22T10:00:00.000Z" } },
+      bests: {},
+      weekly: {},
+      recent: [],
+    };
+    const result = migratePayload(4, { ...v1Payload(), profile: { ...v1Payload().profile, arena } });
+    expect(result.ok && result.payload.profile.arena).toEqual(arena);
+    const v3 = migratePayload(3, v1Payload());
+    expect(v3.ok && v3.payload.profile.arena).toBeUndefined();
+  });
+
   it("drops fields it does not know rather than storing them", () => {
     const result = migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, isTeacher: true } });
     expect(result.ok && "isTeacher" in result.payload.profile).toBe(false);

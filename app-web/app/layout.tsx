@@ -40,6 +40,7 @@ import "@/src/followups.css";
 import "@/src/challenges.css";
 import "@/src/challenges-stages.css";
 import "@/src/challenges-finish.css";
+import "@/src/arena.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";
