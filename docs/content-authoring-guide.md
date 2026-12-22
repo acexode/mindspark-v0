@@ -496,7 +496,13 @@ A practical the student carries out on a drawn bench: predict, take readings, pl
 |---|---|---|---|
 | `pendulum` | `length`, `time`, `period`*, `periodSquared`* | `gradient`, `intercept`, **`gravity`** | `periodSquared` against `length` |
 | `dc-circuit` | `current`, `pd` | `gradient`, **`resistance`** | `pd` against `current` |
+| `pendulum` with `bobs` | `mass`, `time`, `period`* | `meanPeriod`, **`gravity`** | `period` against `mass` |
 | `titration` | `final`, `initial`, `titre`* | `meanTitre`, **`concentration`** | none (rows need `labels`: Rough, 1st, …) |
+| `osmosis` | `concentration`, `initial`, `final`, `change`*, `percent`* | `percentRead`, **`isotonic`** | `percent` against `concentration` (a curve) |
+| `optics` | `u`, `v`, `inverseU`*, `inverseV`*, `magnification`* | `intercept`, **`focalLength`** | `inverseV` against `inverseU` |
+| `spring` | `mass`, `load`*, `reading`, `extension`* | `gradient`, **`springConstant`**, `elasticLimit` | `load` against `extension` |
+
+The setup of each engine is in `lib/content/lab-setups.ts`. Notes: `dc-circuit` draws `arrangement` and the supply from `emf` (cells of 1.5 V up to four, otherwise a battery), so any supply whose readings stay on the meters may be used. `pendulum.bobs` (grams) keeps the thread at `length.start` and lets the student change the bob. `osmosis` needs one table row per solution, distilled water first, and a `readAt` between two solutions. `optics` takes `element: "lens" | "mirror"`; there is no added noise, because judging the sharp position is the measuring error. `spring` with a `limit` must ask for `elasticLimit`, and without one must not.
 
 - The table must list exactly the engine's columns, each once; `label` is maths in `$…$`, `decimals` is how many places a reading is written to.
 - `setup` holds the bench. Values the student must find (the resistor, the acid's concentration) are given as a choice or a range, and one is drawn per attempt from a seed, so two students, or two attempts, get different benches. `content:validate` checks the bench works: meters stay on scale at every rheostat setting, titres fit the burette with room to spare and are at least 10 cm³.
@@ -507,6 +513,26 @@ A practical the student carries out on a drawn bench: predict, take readings, pl
 - Prose fields take maths in `$…$` and must render in KaTeX.
 - What reaches the browser: `toPublicLab()` drops the prediction answer and explanation, the analysis tolerances, the guides, model answers, mcq keys and `practiceMatch`. The engine's model runs in the browser from the attempt's seed (as a real bench shows its behaviour), but every check and mark is made on the server.
 - `content:validate` checks the schema, that the subject and subtopics exist and the subtopics are in the lab's subject, the engine's columns, analysis ids and graph, the bench (above), the file's folder and name, and KaTeX.
+
+### Observation practicals (`"kind": "observation"`: salt analysis)
+
+An observation practical has no table, graph or values: the student does tests on an unknown, writes a Test / Observation / Inference notebook, and names what is there. It keeps every common field above (brief, prediction, conclusion, `practiceMatch`) and leaves out `table`, `graph` and `analysis`. References: `content/labs/chemistry/salt-analysis.json`, `white-precipitates.json`, `carbonates-and-sulphites.json`.
+
+```jsonc
+"kind": "observation",
+"setup": {
+  "engine": "salt-analysis",
+  "bottle": "X",                                         // the letter on the jar
+  "salts": ["copper-sulphate", "zinc-nitrate", …],       // 4 to 12 ids from ions.ts; the seed picks one
+  "tests": ["water", "naoh", "ammonia", "acid", "barium", "silver", "ring", "flame", "heat"],  // water first
+  "barium": "chloride"                                   // "nitrate" when a lead salt is listed
+}
+```
+
+- The chemistry is code, in `lib/domain/simulations/salt-analysis/`: `ions.ts` (ions, salts, solubility, heating), `reactions.ts` (what is seen at each step), `words.ts` (the phrases offered) and `key.ts` (what each observation proves; server only). A new salt or test goes there, with its row in the tests.
+- Marks: observations and inferences 40% (a cell right first time earns 1, put right after a check ½), naming the positive ion, the negative ion and the formula 30% (two tries each, the second worth ½), conclusion 30%.
+- The notebook is complete when every row is right and only one positive and one negative ion fit it, each shown by a test of its own.
+- `content:validate` checks that the tests laid out can name every salt listed, that a lead salt is not used with barium chloride (lead chloride is a white precipitate too), a sulphite not with nitric acid, and that every salt has a heating result if `heat` is laid out.
 
 ---
 

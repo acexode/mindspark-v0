@@ -8,6 +8,7 @@ import type { LabFinish } from "../server/lab-actions";
 
 interface Props {
   finish: LabFinish;
+  observation?: boolean;
   subtopicNames: string[];
   practiceHref: string | null;
   backHref: string;
@@ -16,10 +17,10 @@ interface Props {
 }
 
 /** The marked experiment: the whole mark, how each part earned it, and what it did for mastery. */
-export function LabSummary({ finish, subtopicNames, practiceHref, backHref, backLabel, onAgain }: Props) {
+export function LabSummary({ finish, observation, subtopicNames, practiceHref, backHref, backLabel, onAgain }: Props) {
   const parts = [
-    { name: "Readings", weight: PART_WEIGHTS.readings, got: finish.readings.ok, of: finish.readings.total, unit: "cells right" },
-    { name: "Graph and working", weight: PART_WEIGHTS.analysis, got: finish.analysis.earned, of: finish.analysis.outOf, unit: "values" },
+    { name: observation ? "Tests, observations and inferences" : "Readings", weight: PART_WEIGHTS.readings, got: finish.readings.ok, of: finish.readings.total, unit: observation ? "marks" : "cells right" },
+    { name: observation ? "Naming the salt" : "Graph and working", weight: PART_WEIGHTS.analysis, got: finish.analysis.earned, of: finish.analysis.outOf, unit: observation ? "marks" : "values" },
     { name: "Conclusion", weight: PART_WEIGHTS.conclusion, got: finish.conclusion.marks, of: finish.conclusion.outOf, unit: "marks" },
   ];
   return (

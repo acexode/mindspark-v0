@@ -11,12 +11,14 @@ interface Props {
   made: PredictionReveal | null;
   /** The readings are in: show whether the prediction held, and why. */
   showOutcome: boolean;
+  /** An observation practical: its tests, not readings, bear the prediction out. */
+  observation?: boolean;
   pending: boolean;
   onPredict: (optionId: string) => void;
 }
 
 /** Predict before measuring. The pick is locked in; whether it held is shown only once the readings are in. */
-export function PredictionCard({ prediction, made, showOutcome, pending, onPredict }: Props) {
+export function PredictionCard({ prediction, made, showOutcome, observation, pending, onPredict }: Props) {
   const [choice, setChoice] = useState<string | null>(null);
   const chosen = made?.optionId ?? choice;
 
@@ -28,7 +30,7 @@ export function PredictionCard({ prediction, made, showOutcome, pending, onPredi
         <p>
           <span className="lab-predicted__label">Your prediction</span>
           <MathText text={text} />
-          <span className="lab-predicted__note">Keep it in mind. You will see whether it held once your readings are in.</span>
+          <span className="lab-predicted__note">Keep it in mind. You will see whether it held once your {observation ? "notebook is" : "readings are"} in.</span>
         </p>
       </div>
     );
@@ -57,7 +59,7 @@ export function PredictionCard({ prediction, made, showOutcome, pending, onPredi
         <p className={`lab-verdict ${made.correct ? "is-ok" : "is-missed"}`}>
           {made.correct ? <CheckCircle size={18} weight="fill" aria-hidden /> : <XCircle size={18} weight="fill" aria-hidden />}
           <span>
-            <strong>{made.correct ? "Your prediction held. " : "Your readings tell a different story. "}</strong>
+            <strong>{made.correct ? "Your prediction held. " : observation ? "It works another way. " : "Your readings tell a different story. "}</strong>
             <MathText text={made.explanation} />
           </span>
         </p>

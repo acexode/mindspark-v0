@@ -1033,7 +1033,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 ### From round 7: lab (`round7/lab`)
 
 - [x] **More experiments on the three engines** (round 8, `round8/lab-experiments`: series, parallel, two pendulum experiments, three titrations).  One each so far: simple pendulum, Ohm's law, acid–base titration. Next with no new code: resistors in series and in parallel (`arrangement` is already in the dc-circuit setup), a pendulum against a different `oscillations` count, titrations with other ratios (Na₂CO₃ against HCl, 1 : 2).
-- [ ] **More engines** from plan 4.4: lens and mirror (focal length from $1/u + 1/v$), metre bridge, moments, Hooke's law, heat capacity, rates of reaction, qualitative analysis. Each is a model in `lib/domain/simulations/<engine>/`, an `ENGINE_SPECS` entry and a bench component.
+- [ ] **More engines** from plan 4.4. *Done in `round10/labs`: qualitative analysis, osmosis, lens and mirror, Hooke's law.* Still to do: metre bridge, moments, heat capacity, rates of reaction. Each is a model in `lib/domain/simulations/<engine>/`, an `ENGINE_SPECS` entry and a bench component.
 - [ ] **University labs.** The schema takes `ug.` ids, but no undergraduate experiment is written and the Practicals section shows only on secondary subject pages that have labs.
 - [ ] **The bench's unknowns are in the browser.** The client gets the attempt's seed and runs the model, so the resistor's value and the acid's concentration can be found in the page's code by a determined student. Marks are still made on the server; if this matters, move the readings (meters, burette, stopwatch) behind a server action per reading.
 - [x] **Export version 3.** `StudentProfile.labs` is in the export (version 3, identity step from 2). The misconceptions work in round 7 may also bump to 3: at merge keep one version 3 step that carries both, or make labs version 4. *Already done, ticked in round 10: one version 3 step carries misconceptions and labs (commit bb7cf7c, `lib/domain/portable/migrate.ts`).*
@@ -1051,8 +1051,8 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 ### From round 8: lab-experiments (`round8/lab-experiments`)
 
-- [ ] **The circuit bench draws one resistor and "Cells, 3.0 V".** The series and parallel experiments rely on text ("the box marked R is the pair") because `circuit-diagram.tsx` always draws a single R and a fixed 3.0 V, so every dc-circuit experiment must use `emf: 3.0`. Draw `arrangement` (two boxes, in line or side by side) and read the emf from the setup, then the experiments can use other supplies.
-- [ ] **The pendulum bench has no bob mass.** "Does the mass of the bob matter?" can only be answered by the student's value of g and by the conclusion questions; the table has no mass column. A `mass` setting and a second column would let the student really change it.
+- [x] *(Done in `round10/labs`: `CircuitLoad` draws the arrangement, the supply is read from `emf`, and the series experiment runs on 4.5 V.)* **The circuit bench draws one resistor and "Cells, 3.0 V".** The series and parallel experiments rely on text ("the box marked R is the pair") because `circuit-diagram.tsx` always draws a single R and a fixed 3.0 V, so every dc-circuit experiment must use `emf: 3.0`. Draw `arrangement` (two boxes, in line or side by side) and read the emf from the setup, then the experiments can use other supplies.
+- [x] *(Done in `round10/labs`: `bobs` in the setup, a mass column and T against m.)* **The pendulum bench has no bob mass.** "Does the mass of the bob matter?" can only be answered by the student's value of g and by the conclusion questions; the table has no mass column. A `mass` setting and a second column would let the student really change it.
 - [ ] **Titration end-point colours** are fixed per indicator (methyl orange, phenolphthalein); an experiment on another indicator (bromothymol blue, litmus) needs a new `Indicator`.
 
 ### From round 8: examples-science (`round8/examples-science`)
@@ -1119,7 +1119,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 - [ ] **Teach Me Back key points for Biology, Economics, English and Government need a read.** About 25 thin lessons (JSS English, `economic-planning`, `citizenship`, `tools-of-analysis`) have literal points, and some `accept` phrases are too loose for the quick check (a lone "thin" covers the leaf-structure point in photosynthesis). A teacher should read them and tighten the phrases, as the guide (§8d) asks.
 - [ ] **New Chemistry and Physics probe questions need a teacher's review.** 85 Chemistry and 202 Physics questions are `verified: false`. Two Physics mappings are judgement calls (a charged-rod option mapped to `like-poles-attract`; the 19° refraction option). Hess's law and Kc are tested but not taught in the remedy lessons.
-- [ ] **The pendulum bob-mass experiment lists a lighter bob the bench never uses** (the comparison is in the conclusion questions only). Reword the apparatus line, or add the mass setting (see lab-experiments above).
+- [x] *(Done in `round10/labs`: four brass bobs on the bench.)* **The pendulum bob-mass experiment lists a lighter bob the bench never uses** (the comparison is in the conclusion questions only). Reword the apparatus line, or add the mass setting (see lab-experiments above).
 - [x] **The sidebar has grown** to 17 entries for SS2/SS3. Grouped after the user's review: nine rows at most (Exams, Practise, Study tools and My progress open in place).
 
 ### From round 9: live Arena worlds
@@ -1153,3 +1153,14 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 - [ ] **A QR code beside the room code** would save typing on phones; it needs a small encoder written in-house or a new dependency.
 - [ ] **A teacher's read of the six cancelling questions** (`sec.mathematics.mc.cancelling-terms-not-factors`), written in round 10.
 - [ ] **Drill results in the history.** The record holds the day, subject and pace. To show "8 of 10 right", the server would have to count the answers it marked during the drill.
+
+### From round 10: labs (`round10/labs`)
+
+- [ ] **A chemistry teacher should read the salt-analysis tables** (`lib/domain/simulations/salt-analysis/ions.ts`, `reactions.ts`, `words.ts`, `key.ts`) against the WAEC marking scheme: the phrases, and the points where schemes differ (lead(II) hydroxide "chalky" or "gelatinous", calcium with ammonia, the pale lead flame).
+- [ ] **A biology teacher should check the osmosis figures.** The curve is a fit to typical class results (+18% in water, about −30% in 1.0 mol dm⁻³ sucrose, isotonic near 0.3), and yam's values are taken as potato's.
+- [ ] **More for the salt bench:** sodium and potassium salts (flame yellow and lilac), potassium iodide for lead, bromide and iodide, a mixture of two salts and filtering, as WAEC often sets.
+- [ ] **Osmosis with lengths.** WAEC also measures the length of the strip with a rule; the bench only weighs.
+- [ ] **Lens magnification by graph** ($m$ against $v$, gradient $1/f$) and the displacement method. `optics` would need a second table, as the pendulum has.
+- [ ] **Unloading the spring.** WAEC tables average a loading and an unloading reading; the bench records loading only.
+- [ ] **The unknown is in the browser.** As with the older benches, the seed and the model run in the page, so a determined student can find the salt, focal length or constant. The marking key for inferences is not in the page. See the same item under round 7.
+- [ ] **Practicals are listed in file-name order** on a subject page. Physics now has ten; group them by topic or put the unfinished ones first.

@@ -144,3 +144,10 @@ describe("seeded content is valid and usable", () => {
     }
   });
 });
+
+describe("salt analysis marking key", () => {
+  it("is imported only by server and domain code, never by a component", () => {
+    const offenders = sourceFiles().filter((file) => file.startsWith("features/") && !file.includes("/server/") && /salt-analysis\/(key|check|setup-check)"/.test(readFileSync(path.join(ROOT, file), "utf-8")));
+    expect(offenders).toEqual([]);
+  });
+});

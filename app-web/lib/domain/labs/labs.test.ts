@@ -1,7 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadLabs } from "@/lib/content/labs-load";
-import type { Lab } from "@/lib/content/lab-schema";
+import { isObservation, type MeasurementLab } from "@/lib/content/lab-schema";
 import { carefulRows } from "@/tests/helpers/lab-student";
 import { analysisMarks, analysisReferences, checkAnalysisItem, MAX_ANALYSIS_TRIES } from "./analysis";
 import { markConclusions } from "./conclusion";
@@ -11,11 +11,11 @@ import { checkReadings, cleanRows } from "./readings";
 import { emptyLabState, finishLab, labPercent, startLab, withAnalysis, withPrediction, withReadings } from "./state";
 
 const labs = loadLabs(path.join(process.cwd(), "content")).labs;
-const lab = (slug: string): Lab => labs.find((l) => l.id.endsWith(`.lab.${slug}`))!;
+const lab = (slug: string): MeasurementLab => labs.find((l) => l.id.endsWith(`.lab.${slug}`)) as MeasurementLab;
 const SEEDS = [1, 7, 1234, 98765, 2_000_000_001];
 
 describe("a careful student's readings pass, for any seed", () => {
-  for (const slug of ["simple-pendulum", "ohms-law", "acid-base-titration"]) {
+  for (const slug of labs.filter((l) => !isObservation(l)).map((l) => l.id.split(".").pop()!)) {
     it(slug, () => {
       for (const seed of SEEDS) {
         const check = checkReadings(lab(slug), seed, carefulRows(lab(slug), seed));

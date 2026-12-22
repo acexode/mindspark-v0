@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
-import type { PublicLab } from "@/lib/content/lab-schema";
+import type { PublicMeasurementLab } from "@/lib/content/lab-schema";
 import { MAX_ANALYSIS_TRIES } from "@/lib/domain/labs/analysis";
 import type { AnalysisCheck } from "@/lib/domain/labs/types";
 import { formatValue, parseCell } from "../use-lab-motion";
 
 interface Props {
-  items: PublicLab["analysis"];
+  items: PublicMeasurementLab["analysis"];
   results: Record<string, AnalysisCheck>;
   pendingId: string | null;
   onCheck: (id: string, value: number) => void;

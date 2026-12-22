@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowDown, Power } from "@phosphor-icons/react";
 import type { RangeSetting } from "@/lib/domain/labs/engines";
 import { readMeters, type CircuitBench as Bench } from "@/lib/domain/simulations/dc-circuit/model";
-import { roundToStep } from "@/lib/domain/simulations/random";
+import { decimalsOf, roundToStep } from "@/lib/domain/simulations/random";
 import { formatValue, useReducedMotion } from "../use-lab-motion";
 import { AnalogMeter } from "./analog-meter";
 import { CircuitDiagram, RHEOSTAT } from "./circuit-diagram";
@@ -15,6 +15,12 @@ interface Props {
   seed: number;
   onRecord: (values: Record<string, number>) => void;
 }
+
+const LOAD_WORDS = {
+  single: "the resistor R, with a voltmeter across R.",
+  series: "two resistors, R₁ then R₂, end to end, with a voltmeter across both.",
+  parallel: "two resistors, R₁ and R₂, side by side, with a voltmeter across the pair.",
+} as const;
 
 /** Close the key, slide the rheostat, read the two meters. */
 export function CircuitBench({ bench, rheostat: range, seed, onRecord }: Props) {
@@ -44,6 +50,9 @@ export function CircuitBench({ bench, rheostat: range, seed, onRecord }: Props) 
         <CircuitDiagram
           ref={svg}
           closed={closed}
+          emf={bench.emf}
+          arrangement={bench.arrangement}
+          resistors={[...bench.resistors].sort((a, b) => a - b)}
           fraction={fraction}
           flowSeconds={flowSeconds}
           onPointerDown={(e) => {
@@ -55,7 +64,7 @@ export function CircuitBench({ bench, rheostat: range, seed, onRecord }: Props) 
           onPointerUp={() => (dragging.current = false)}
         />
         <figcaption className="sr-only">
-          Circuit diagram: two cells, a key ({closed ? "closed" : "open"}), a rheostat, an ammeter and the resistor R in series, with a voltmeter across R.
+          Circuit diagram: a {formatValue(bench.emf, 1)} V supply, a key ({closed ? "closed" : "open"}), a rheostat and an ammeter in series with {LOAD_WORDS[bench.arrangement]}
         </figcaption>
       </figure>
 
@@ -83,10 +92,10 @@ export function CircuitBench({ bench, rheostat: range, seed, onRecord }: Props) 
         <p className="lab-reading" aria-live="polite">
           {closed ? (
             <>
-              The ammeter reads <strong className="num">{formatValue(meters.current, 2)} A</strong> and the voltmeter <strong className="num">{formatValue(meters.pd, 2)} V</strong>.
+              The ammeter reads <strong className="num">{formatValue(meters.current, decimalsOf(bench.ammeter.step))} A</strong> and the voltmeter <strong className="num">{formatValue(meters.pd, decimalsOf(bench.voltmeter.step))} V</strong>.
             </>
           ) : (
-            "Close the key to let a current flow. Open it again between readings so R does not warm up."
+            "Close the key to let a current flow. Open it again between readings so the resistors do not warm up."
           )}
         </p>
 

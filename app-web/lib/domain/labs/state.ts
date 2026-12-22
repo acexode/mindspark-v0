@@ -1,4 +1,4 @@
-import type { ActiveLab, LabAttempt, LabRow, LabState } from "./types";
+import type { ActiveLab, LabAttempt, LabRow, LabState, NamingPart, NamingResult, TestRecord } from "./types";
 
 /**
  * The student's lab record (`StudentProfile.labs`): experiments in progress, keyed by lab id, and finished attempts,
@@ -45,6 +45,16 @@ export function withReadings(state: LabState, labId: string, rows: LabRow[], sum
 
 export function withAnalysis(state: LabState, labId: string, id: string, result: { value: number; ok: boolean; tries: number }): LabState {
   return patch(state, labId, (a) => ({ ...a, analysis: { ...(a.analysis ?? {}), [id]: result } }));
+}
+
+/** The notebook as checked. Naming the salt rests on it, so an incomplete notebook clears any naming. */
+export function withNotebook(state: LabState, labId: string, notebook: TestRecord[], check: { ok: number; total: number; complete: boolean; missed: string[] }): LabState {
+  const { missed, ok, total, complete } = check;
+  return patch(state, labId, (a) => ({ ...a, notebook, missed, readings: { ok, total, complete }, naming: complete ? a.naming : undefined }));
+}
+
+export function withNaming(state: LabState, labId: string, part: NamingPart, result: NamingResult): LabState {
+  return patch(state, labId, (a) => ({ ...a, naming: { ...(a.naming ?? {}), [part]: result } }));
 }
 
 export function finishLab(state: LabState, attempt: LabAttempt): LabState {

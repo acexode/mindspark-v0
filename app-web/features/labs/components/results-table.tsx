@@ -2,13 +2,15 @@
 
 import { CheckCircle, Plus, WarningCircle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
-import type { PublicLab } from "@/lib/content/lab-schema";
+import type { PublicMeasurementLab } from "@/lib/content/lab-schema";
 import type { ReadingsCheck } from "@/lib/domain/labs/types";
 
 interface Props {
-  columns: PublicLab["table"]["columns"];
+  columns: PublicMeasurementLab["table"]["columns"];
   /** Which columns the student works out (shown with a small "work out" note). */
   derived: ReadonlySet<string>;
+  /** Columns whose values may be below zero: phones then show a keyboard with a minus sign. */
+  signed: ReadonlySet<string>;
   rowLabels?: string[];
   maxRows: number;
   cells: string[][];
@@ -22,7 +24,7 @@ interface Props {
 }
 
 /** The results table as a practical notebook has it: one row per reading, a column per quantity with its unit. */
-export function ResultsTable({ columns, derived, rowLabels, maxRows, cells, check, stale, pending, onChange, onAddRow, onCheck }: Props) {
+export function ResultsTable({ columns, derived, signed, rowLabels, maxRows, cells, check, stale, pending, onChange, onAddRow, onCheck }: Props) {
   const reasons: Array<{ key: string; text: string }> = [];
   cells.forEach((_, r) => {
     for (const col of columns) {
@@ -62,7 +64,7 @@ export function ResultsTable({ columns, derived, rowLabels, maxRows, cells, chec
                       <input
                         id={id}
                         className="lab-table__input num"
-                        inputMode="decimal"
+                        inputMode={signed.has(col.id) ? "text" : "decimal"}
                         autoComplete="off"
                         value={row[c] ?? ""}
                         placeholder={(0).toFixed(col.decimals)}
