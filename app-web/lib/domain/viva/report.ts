@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkCitation } from "./grounding";
+import { checkCitation, sectionIdOf } from "./grounding";
 import { documentChecks } from "./document-checks";
 import type { AnswerFeedback, FixItem, PrepareItem, RubricScore, RubricScores, VivaKind, VivaReport, VivaSession, VivaTurn } from "./types";
 
@@ -83,7 +83,7 @@ export function buildReport(
   const sectionIds = new Set(session.sections.map((s) => s.id));
   const prepare: PrepareItem[] = reply.prepare.slice(0, 5).map((p) => ({
     question: clip(p.question, 300),
-    ...(p.sectionId && sectionIds.has(p.sectionId) ? { sectionId: p.sectionId } : {}),
+    ...(sectionIds.has(sectionIdOf(p.sectionId)) ? { sectionId: sectionIdOf(p.sectionId) } : {}),
     why: clip(p.why, 300),
   }));
 
@@ -95,8 +95,8 @@ export function buildReport(
       fixes.push({ text: clip(f.fix, 400), by: "model" });
       continue;
     }
-    const cite = f.sectionId && f.quote ? checkCitation({ from: "section", sectionId: f.sectionId, quote: f.quote }, session.sections) : null;
-    if (cite && cite.from === "section") fixes.push({ text: clip(f.fix, 400), sectionId: cite.sectionId, by: "model" });
+    const cite = f.sectionId && f.quote ? checkCitation({ from: "section", sectionId: sectionIdOf(f.sectionId), quote: f.quote }, session.sections) : null;
+    if (cite && cite.from === "section") fixes.push({ text: clip(f.fix, 400), sectionId: cite.sectionId, quote: clip(cite.quote, 200), by: "model" });
   }
   if (aboutDocument && fixes.length < 3) {
     for (const check of documentChecks(kind, session.sections)) {
@@ -111,4 +111,11 @@ export function buildReport(
 export function secondsTaken(turn: Pick<VivaTurn, "askedAt" | "answeredAt">): number | null {
   if (!turn.answeredAt) return null;
   return Math.max(0, Math.round((Date.parse(turn.answeredAt) - Date.parse(turn.askedAt)) / 1000));
+}
+
+/** The average of each rubric criterion over the scored answers, to one decimal place. */
+export function criteriaAverages(feedback: readonly AnswerFeedback[]): Record<keyof RubricScores, number> | null {
+  if (feedback.length === 0) return null;
+  const avg = (key: keyof RubricScores) => Math.round((feedback.reduce((n, f) => n + f.scores[key], 0) / feedback.length) * 10) / 10;
+  return { clarity: avg("clarity"), accuracy: avg("accuracy"), depth: avg("depth"), challenge: avg("challenge") };
 }

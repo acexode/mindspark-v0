@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { checkCitation, questionKey } from "./grounding";
+import { checkCitation, questionKey, sectionIdOf } from "./grounding";
+import { persona } from "./personas";
 import { likelyQuestions, openingQuestion } from "./panel-notes";
 import type { PersonaId, PlannedQuestion, VivaKind, VivaSection } from "./types";
 
@@ -30,6 +31,20 @@ export interface PlanResult {
   dropped: number;
 }
 
+/** The examiner a model named: by id, or by the name or role it was shown ("Dr Funmi Adebayo", "External examiner"). */
+export function examinerOf(raw: string | undefined, kind: Pick<VivaKind, "panel">): PersonaId | null {
+  const said = (raw ?? "").trim().toLowerCase().replace(/^"|"$/g, "");
+  if (!said) return null;
+  return (
+    kind.panel.find((id) => id === said) ??
+    kind.panel.find((id) => {
+      const p = persona(id);
+      return said.includes(p.name.toLowerCase()) || said.includes(p.role.toLowerCase()) || p.name.toLowerCase().includes(said);
+    }) ??
+    null
+  );
+}
+
 const tidy = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, MAX_QUESTION_CHARS);
 
 /** The model's questions that hold up: an examiner on the panel, a real section, a quote found in it, not a repeat. */
@@ -38,10 +53,10 @@ export function acceptPlan(reply: PlanReply | null, kind: VivaKind, sections: re
   const seen = new Set<string>();
   let dropped = 0;
   for (const item of reply?.questions ?? []) {
-    const personaId = item.examiner.trim() as PersonaId;
-    const cite = checkCitation({ from: "section", sectionId: item.sectionId.trim(), quote: item.quote }, sections);
+    const personaId = examinerOf(item.examiner, kind);
+    const cite = checkCitation({ from: "section", sectionId: sectionIdOf(item.sectionId), quote: item.quote }, sections);
     const key = questionKey(item.question);
-    if (!kind.panel.includes(personaId) || !cite || !key || seen.has(key)) {
+    if (!personaId || !cite || !key || seen.has(key)) {
       dropped++;
       continue;
     }

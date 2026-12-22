@@ -132,3 +132,12 @@ describe("Mindspark's check of the document's headings", () => {
     expect(documentChecks(defence, parts)[0].text).toMatch(/Add clear headings/);
   });
 });
+
+describe("criteria averages", () => {
+  it("averages each criterion to one decimal place, and is empty with no scored answers", async () => {
+    const { criteriaAverages } = await import("./report");
+    const f = (clarity: 1 | 2 | 3 | 4, depth: 1 | 2 | 3 | 4) => ({ turnId: "t", scores: { clarity, accuracy: 3 as const, depth, challenge: 2 as const }, comment: "", better: "" });
+    expect(criteriaAverages([f(4, 1), f(3, 2), f(3, 2)])).toEqual({ clarity: 3.3, accuracy: 3, depth: 1.7, challenge: 2 });
+    expect(criteriaAverages([])).toBeNull();
+  });
+});

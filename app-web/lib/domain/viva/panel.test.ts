@@ -153,3 +153,28 @@ describe("persona prompts", () => {
     expect(digest(long, "local").length).toBeLessThan(digest(long, "online").length);
   });
 });
+
+describe("reading a model's reply leniently", () => {
+  it("finds an examiner by id, name or role, and nobody off the panel", async () => {
+    const { examinerOf } = await import("./plan");
+    expect(examinerOf("external", defence)).toBe("external");
+    expect(examinerOf(persona("external").name, defence)).toBe("external");
+    expect(examinerOf("industry assessor", defence)).toBe("industry");
+    expect(examinerOf("principal", defence)).toBeNull();
+    expect(examinerOf(undefined, defence)).toBeNull();
+  });
+
+  it("reads section ids written as S2 or [s2]", async () => {
+    const { sectionIdOf } = await import("./grounding");
+    expect(sectionIdOf("S2")).toBe("s2");
+    expect(sectionIdOf("[s2]")).toBe("s2");
+    expect(sectionIdOf(undefined)).toBe("");
+  });
+
+  it("accepts a quote shortened with an ellipsis when each piece is in the source, and tidies its quote marks", async () => {
+    const { cleanQuote } = await import("./grounding");
+    expect(isQuoted("Twenty farms were chosen … from the cooperative list", SECTIONS[1].text)).toBe(true);
+    expect(isQuoted("Twenty farms were chosen ... from the state ministry list", SECTIONS[1].text)).toBe(false);
+    expect(cleanQuote("“Twenty farms were chosen at random”")).toBe("Twenty farms were chosen at random");
+  });
+});

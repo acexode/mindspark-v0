@@ -48,7 +48,7 @@ export async function followUpFor(session: VivaSession, kind: VivaKind, turn: Vi
     task: "viva",
     schema: followUpReplySchema,
     system: followUpSystem(kind),
-    prompt: followUpPrompt(turn, `${askedBy.name} (${askedBy.role}, id "${askedBy.id}")`, section?.text ?? null),
+    prompt: followUpPrompt(turn, `${askedBy.name} (${askedBy.role}, id "${askedBy.id}")`, section?.text ?? null, session.plan.map((q) => q.question)),
     data: [...(section ? [{ label: "source", text: section.text.slice(0, models.engine === "local" ? 1_500 : 3_000) }] : []), { label: "answer", text: turn.answer }],
     providers: models.providers,
     maxTokens: 400,
@@ -63,18 +63,14 @@ export type ReportOutcome = { ok: true; report: VivaReport } | { ok: false; mess
 export async function writeReport(session: VivaSession, kind: VivaKind, models: PanelModels, now = new Date()): Promise<ReportOutcome> {
   if (!session.turns.some(answered)) return { ok: false, message: "There were no answers to give feedback on." };
   const aboutDocument = kind.source === "document";
-  const sources = session.sections
-    .filter((s) => s.askable && session.turns.some((t) => t.cite.from !== "answer" && t.cite.sectionId === s.id))
-    .map((s) => `[${s.id}] ${s.title}\n${s.text.slice(0, models.engine === "local" ? 600 : 1_500)}`)
-    .join("\n\n");
   const outline = session.sections.filter((s) => s.askable).map((s) => `[${s.id}] ${s.title}`).join("\n");
   const result = await runStructuredTask({
     task: "viva",
     schema: reportReplySchema,
     system: reportSystem(kind, aboutDocument),
-    prompt: `The source's sections:\n${outline}\n\nThe sections the questions were about are inside <document>; the questions and the student's answers are inside <transcript>.`,
+    prompt: `The source's sections:\n${outline}\n\nThe source itself is inside <document>, each section under its id; the questions and the student's answers are inside <transcript>.`,
     data: [
-      { label: "document", text: sources || outline },
+      { label: "document", text: digest(session.sections, models.engine) },
       { label: "transcript", text: transcriptText(session.turns) },
     ],
     providers: models.providers,

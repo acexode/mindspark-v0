@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { checkCitation } from "./grounding";
+import { examinerOf } from "./plan";
 import type { PersonaId, PlannedQuestion, VivaEngine, VivaKind, VivaSession, VivaTurn } from "./types";
 
 /**
@@ -37,7 +38,7 @@ export function acceptFollowUp(reply: FollowUpReply | null, kind: VivaKind, sess
   if (!reply?.followUp || !reply.question || !reply.quote) return null;
   const question = reply.question.replace(/\s+/g, " ").trim().slice(0, 400);
   if (question.length < 8) return null;
-  const personaId = (kind.panel.includes(reply.examiner as PersonaId) ? reply.examiner : turn.personaId) as PersonaId;
+  const personaId: PersonaId = examinerOf(reply.examiner, kind) ?? turn.personaId;
   const sectionId = turn.cite.from === "answer" ? undefined : turn.cite.sectionId;
   const cite =
     reply.quoteFrom === "source" && sectionId

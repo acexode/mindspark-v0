@@ -83,3 +83,12 @@ describe("outlineDocument", () => {
     expect(parts.every((p) => p.askable)).toBe(true);
   });
 });
+
+describe("the title page", () => {
+  it("folds the lines before the first heading into a title page the panel does not question", () => {
+    const sections = outlineDocument(REPORT);
+    expect(sections[0].title).toBe("Title page");
+    expect(sections[0].askable).toBe(false);
+    expect(sections.some((s) => s.askable && /submitted to the Department/.test(s.title))).toBe(false);
+  });
+});

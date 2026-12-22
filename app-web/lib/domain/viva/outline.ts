@@ -40,14 +40,17 @@ const KNOWN = new Set(
 );
 
 /** Parts of a document a panel does not question. */
-const NOT_ASKED = /^(references|bibliography|appendix|appendices|acknowledge?ments?|dedication|certification|approval page|declaration|(table of )?contents|list of (tables|figures)|abbreviations)\b/i;
+const NOT_ASKED = /^(title page|references|bibliography|appendix|appendices|acknowledge?ments?|dedication|certification|approval page|declaration|(table of )?contents|list of (tables|figures)|abbreviations)\b/i;
 
 const normal = (line: string) => line.toLowerCase().replace(/[:.]+$/, "").replace(/\s+/g, " ").trim();
 const words = (line: string) => line.split(/\s+/).filter(Boolean).length;
 
 function titleCase(text: string): string {
   if (text !== text.toUpperCase()) return text;
-  return text.toLowerCase().replace(/(^|[\s(/-])([a-z])/g, (_, pre: string, c: string) => pre + c.toUpperCase()).replace(/\b(Of|And|The|In|On|To|For|A|An)\b(?!$)/g, (w, _p, at: number) => (at === 0 ? w : w.toLowerCase()));
+  return text
+    .toLowerCase()
+    .replace(/(^|[\s(/-])([a-z])/g, (_, pre: string, c: string) => pre + c.toUpperCase())
+    .replace(/(?<=\s)(Of|And|The|In|On|To|For|A|An)\b(?!$)/g, (w: string) => w.toLowerCase());
 }
 
 /** Every word of four or more letters starts with a capital: "Design Of The System". */
@@ -133,7 +136,14 @@ export function outlineDocument(raw: string): VivaSection[] {
   }
   drafts.push(current);
 
-  const headed = drafts.filter((d) => d.title !== "Opening pages");
+  // Everything before the first real heading (the title, the institution, "a project submitted to…") is the title page.
+  const firstReal = drafts.findIndex((d) => KNOWN.has(normal(d.title)) || CHAPTER.test(d.title) || /^\d/.test(d.title));
+  if (firstReal > 0) {
+    const front = drafts.splice(0, firstReal);
+    drafts.unshift({ title: "Title page", lines: front.flatMap((d) => (d.title === "Opening pages" ? d.lines : [d.title, ...d.lines])) });
+  }
+
+  const headed = drafts.filter((d) => d.title !== "Opening pages" && d.title !== "Title page");
   if (headed.length >= 2) {
     const sections = finish(withoutDeepNumbers(drafts));
     if (sections.filter((s) => s.askable).length >= 2) return sections;

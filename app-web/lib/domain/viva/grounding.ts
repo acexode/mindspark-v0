@@ -21,10 +21,31 @@ const squash = (text: string) =>
  * words, as Study lab allows (a small model paraphrases a little). Very short quotes must be exact.
  */
 export function isQuoted(quote: string, source: string): boolean {
-  const q = squash(quote).replace(/^["']+|["'.]+$/g, "").trim();
-  if (q.length < 8) return false;
-  if (squash(source).includes(q)) return true;
-  return isGrounded(quote, source);
+  // "…the computer decides … not a person…": every part between the ellipses must be there.
+  const parts = quote.split(/\.{3}|…/).map(cleanQuote).filter((p) => p.length > 0);
+  if (parts.length === 0) return false;
+  const whole = squash(source);
+  return parts.every((part) => {
+    const q = squash(part).replace(/^["']+|["'.]+$/g, "").trim();
+    if (q.length < 8) return parts.length > 1 && q.length > 0 && whole.includes(q);
+    return whole.includes(q) || isGrounded(part, source);
+  });
+}
+
+/** A quote as shown: no wrapping quotation marks or leading and trailing ellipses. */
+export function cleanQuote(quote: string): string {
+  return quote
+    .trim()
+    .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
+    .replace(/^(\.{3}|…)\s*|\s*(\.{3}|…)$/g, "")
+    .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
+    .trim();
+}
+
+/** "S3", "[s3]" or "section s3" from a model all mean "s3". */
+export function sectionIdOf(raw: string | null | undefined): string {
+  const match = /s\s*(\d{1,3})/i.exec(raw ?? "");
+  return match ? `s${match[1]}` : "";
 }
 
 /** The citation as checked against this session's sections and turns, or null when it does not hold. */
@@ -33,11 +54,11 @@ export function checkCitation(cite: Citation, sections: readonly VivaSection[], 
   if (cite.from === "section") {
     const section = sections.find((s) => s.id === cite.sectionId);
     if (!section || !section.askable) return null;
-    return isQuoted(cite.quote, section.text) ? { ...cite, quote: cite.quote.trim().replace(/^["“]|["”]$/g, "") } : null;
+    return isQuoted(cite.quote, section.text) ? { ...cite, quote: cleanQuote(cite.quote) } : null;
   }
   const turn = turns.find((t) => t.id === cite.turnId);
   if (!turn?.answer) return null;
-  return isQuoted(cite.quote, turn.answer) ? { ...cite, quote: cite.quote.trim().replace(/^["“]|["”]$/g, "") } : null;
+  return isQuoted(cite.quote, turn.answer) ? { ...cite, quote: cleanQuote(cite.quote) } : null;
 }
 
 /** Normalised question text, to drop near-duplicates the model wrote twice. */

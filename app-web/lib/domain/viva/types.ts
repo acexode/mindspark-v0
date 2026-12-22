@@ -146,6 +146,8 @@ export interface PrepareItem {
 export interface FixItem {
   text: string;
   sectionId?: string;
+  /** The words of the document the fix is about. */
+  quote?: string;
   /** "model": the panel's AI feedback, grounded in a quoted passage. "check": Mindspark's own check of the headings. */
   by: "model" | "check";
 }

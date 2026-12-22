@@ -5,15 +5,15 @@ import type { PersonaId, VivaEngine, VivaKind, VivaSection, VivaTurn } from "./t
  * The panel's prompts, built by code from the session kind, its examiners and the level. The student's document and
  * answers always travel as fenced data (runStructuredTask), never inside these instructions.
  */
-export const VIVA_PROMPT_VERSION = "viva-1";
+export const VIVA_PROMPT_VERSION = "viva-2";
 
 /** How much of the source the panel reads, by engine: the local model reads a few pages at most. */
 export const DIGEST_CHARS: Record<VivaEngine, number> = { online: 16_000, local: 4_500 };
 
 function tone(kind: VivaKind): string {
   return kind.level === "secondary"
-    ? "The student is a Nigerian secondary school pupil. Be warm and encouraging, like a kind teacher. Use short, simple words and one idea per question (25 words at most). Never trick or embarrass them."
-    : "The student is a Nigerian university student. Be firm but fair, like a good examiner: polite, curious and specific, pressing for reasons and evidence. One idea per question (35 words at most).";
+    ? "The student is a Nigerian secondary school pupil. Be warm and encouraging, like a kind teacher. Use short, simple words and one idea per question (25 words at most). Never trick or embarrass them. Calm, plain sentences: no exclamation marks, no emoji."
+    : "The student is a Nigerian university student. Be firm but fair, like a good examiner: polite, curious and specific, pressing for reasons and evidence. One idea per question (35 words at most). No exclamation marks, no emoji.";
 }
 
 export function panelLine(id: PersonaId): string {
@@ -31,7 +31,8 @@ export function digest(sections: readonly VivaSection[], engine: VivaEngine): st
 const QUESTION_RULES =
   "Every question must be about one section and must quote a short phrase (5 to 15 words) copied word for word from that section, in `quote`, " +
   "so the student can see what it refers to. Do not ask about anything the source does not contain. No yes/no questions, no questions that " +
-  "contain their own answer, and never more than one question at a time.";
+  "contain their own answer, and never more than one question at a time. Word the question naturally, as an examiner would say it aloud: " +
+  "the quote is shown to the student beside the question, so do not copy it into the question.";
 
 export function planSystem(kind: VivaKind): string {
   return [
@@ -56,18 +57,21 @@ export function followUpSystem(kind: VivaKind): string {
     ...kind.panel.map(panelLine),
     "Ask a follow-up when the answer is vague, does not answer what was asked, makes a claim without a reason or evidence, or does not match the source. " +
       "Do not ask one when the answer is clear and complete; then set followUp to false.",
-    "A follow-up must pick up something the student actually wrote: quote 4 to 12 of their own words, copied exactly, in `quote` with quoteFrom \"answer\". " +
+    "A follow-up must pick up something the student actually wrote: quote 4 to 12 of their own words, copied exactly, in `quote` with quoteFrom \"answer\" " +
+      "(the quote is shown beside the question, so word the question naturally without repeating it). " +
       "If it is about the source instead, quote the source and set quoteFrom \"source\". Never reveal the right answer in the question.",
     tone(kind),
     'Reply in this shape: {"followUp":true,"examiner":"<examiner id>","quoteFrom":"answer","quote":"...","question":"..."} or {"followUp":false}.',
   ].join("\n");
 }
 
-export function followUpPrompt(turn: VivaTurn, askedBy: string, passage: string | null): string {
+export function followUpPrompt(turn: VivaTurn, askedBy: string, passage: string | null, upcoming: readonly string[] = []): string {
   return [
     `${askedBy} asked: "${turn.question}"`,
     passage ? `The question was about this part of the source (inside <source>).` : "",
     "The student's answer is inside <answer>.",
+    "A follow-up stays on this question and on the words it quotes; it does not change the subject.",
+    upcoming.length > 0 ? `The panel will ask these later, so do not ask them now:\n${upcoming.map((q) => `- ${q}`).join("\n")}` : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -82,9 +86,12 @@ export function reportSystem(kind: VivaKind, aboutDocument: boolean): string {
       "Add a one-sentence comment and one concrete way to make that answer stronger (better).",
     "Then list 3 to 5 questions the student should prepare for before the real thing (prepare), each with the section id it is about when it is about one, and why.",
     aboutDocument
-      ? "Then give up to 5 specific things to fix in the document itself (fixes): each names a section id, quotes 5 to 15 words copied exactly from it, and says what to change."
+      ? "Then give up to 5 specific things to fix in the document itself (fixes), the most important first: each names a section id, quotes 5 to 15 words copied exactly from it, " +
+        "and says what to change about those very words (a claim without evidence, a vague method, a missing number, a weak objective). Base each fix on what the section actually says; " +
+        "use the student's weak answers as clues to what the document leaves unclear."
       : "Then give 3 specific things to work on in how the student answers (fixes), each in one sentence.",
-    "Finally an overall comment of two or three sentences (overall). Be honest and kind; praise what was good. Judge only what the student wrote.",
+    "Finally an overall comment of two or three sentences (overall). Write every comment to the student as \"you\", never by name or as \"the student\". " +
+      "Be honest and kind; praise what was good. Judge only what the student wrote.",
     tone(kind),
     'Reply in this shape: {"overall":"...","answers":[{"q":1,"clarity":3,"accuracy":2,"depth":2,"challenge":3,"comment":"...","better":"..."}],' +
       '"prepare":[{"question":"...","sectionId":"s2","why":"..."}],"fixes":[{"sectionId":"s4","quote":"...","fix":"..."}]}.',
