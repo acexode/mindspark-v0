@@ -1,0 +1,158 @@
+{
+  "id": "sec.challenge.household-solar",
+  "level": "sec",
+  "title": "A solar setup for the Bello family",
+  "summary": "Size the inverter, panels and batteries for a family home in Kano, then weigh lead-acid against lithium.",
+  "classLevel": "SS2",
+  "minutes": 35,
+  "scenario": {
+    "setting": "The Bello family in Kano are tired of running a petrol generator through every power cut. They want a solar system that keeps the essentials going: lights, fans, the television, phones and a small fridge. An installer has given them the figures below and asked them to check his sizing. You are helping. Treat the inverter as perfect (no losses) unless a stage says otherwise.",
+    "facts": [
+      { "id": "headroom", "label": "Headroom on the inverter, for motors starting", "value": 25, "unit": "percent" },
+      { "id": "sunHours", "label": "Peak sun hours a day in Kano (a yearly average)", "value": 5.5, "unit": "h" },
+      { "id": "panelRating", "label": "Rating of one panel", "value": 300, "unit": "W" },
+      { "id": "panelYield", "label": "Share of a panel's rating that reaches the battery, after heat, dust and wiring losses", "value": 75, "unit": "percent" },
+      { "id": "nightUse", "label": "Energy the family uses after dark", "value": 1500, "unit": "Wh" },
+      { "id": "batteryVoltage", "label": "Battery bank voltage", "value": 12, "unit": "V" },
+      { "id": "leadAcidDepth", "label": "Share of a lead-acid battery's capacity that can be used each night", "value": 50, "unit": "percent" },
+      { "id": "leadAcidPrice", "label": "One 12 V 100 Ah lead-acid battery", "value": 180000, "unit": "NGN" },
+      { "id": "leadAcidLife", "label": "Life of a lead-acid battery used every night", "value": 3, "unit": "year" },
+      { "id": "lithiumDepth", "label": "Share of a lithium battery's capacity that can be used each night", "value": 80, "unit": "percent" },
+      { "id": "lithiumPrice", "label": "One 12 V 200 Ah lithium battery", "value": 1150000, "unit": "NGN" },
+      { "id": "lithiumLife", "label": "Life of a lithium battery used every night", "value": 8, "unit": "year" }
+    ],
+    "tables": [
+      {
+        "title": "What the family wants to run",
+        "columns": ["Appliance", "How many", "Power each (W)", "Hours a day"],
+        "rows": [
+          ["LED bulb", 6, 10, 6],
+          ["Ceiling fan", 2, 60, 8],
+          ["Television", 1, 80, 5],
+          ["Phone charger", 4, 5, 2],
+          ["Small fridge (average draw)", 1, 100, 10]
+        ],
+        "note": "A fridge's compressor switches on and off; 100 W is its average over the day."
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "kind": "numeric",
+      "title": "Load at one time",
+      "prompt": "If everything in the table were switched on at once, what power would the inverter have to supply?",
+      "hints": ["For each row, multiply how many by the power of each.", "Then add the rows."],
+      "solution": "Bulbs $6 \\times 10 = 60$ W, fans $2 \\times 60 = 120$ W, television 80 W, chargers $4 \\times 5 = 20$ W, fridge 100 W. Together $60 + 120 + 80 + 20 + 100 = 380$ W.",
+      "conceptIds": ["sec.physics.electricity.electrical-energy-and-power"],
+      "answer": 380,
+      "unit": "W",
+      "units": ["W", "kW"],
+      "tolerance": { "absolute": 0.5 }
+    },
+    {
+      "id": "s2",
+      "kind": "numeric",
+      "title": "Energy each day",
+      "prompt": "How much electrical energy does the family use in a day?",
+      "hints": ["Energy is power times time. For each row: how many times power times hours.", "Add the rows. Watt-hours or kilowatt-hours are both fine."],
+      "solution": "Bulbs $6 \\times 10 \\times 6 = 360$ Wh, fans $2 \\times 60 \\times 8 = 960$ Wh, television $80 \\times 5 = 400$ Wh, chargers $4 \\times 5 \\times 2 = 40$ Wh, fridge $100 \\times 10 = 1000$ Wh. Total 2,760 Wh, which is 2.76 kWh.",
+      "conceptIds": ["sec.physics.electricity.electrical-energy-and-power"],
+      "answer": 2760,
+      "unit": "Wh",
+      "units": ["Wh", "kWh"],
+      "tolerance": { "absolute": 1 }
+    },
+    {
+      "id": "s3",
+      "kind": "mcq",
+      "title": "Choosing the inverter",
+      "prompt": "The inverter must handle the load at one time plus 25% headroom, because fans and the fridge draw extra for a moment as they start. Inverters are sold in these sizes. Which is the smallest that will do?",
+      "hints": ["Increase 380 W by 25%: multiply by 1.25."],
+      "solution": "$380 \\times 1.25 = 475$ W. The smallest size at or above 475 W is 500 W. A 300 W inverter would trip as soon as everything ran; 1,000 W would work but costs more than needed.",
+      "conceptIds": ["sec.physics.electricity.electrical-energy-and-power", "sec.mathematics.commercial-arithmetic.percentages-and-profit"],
+      "options": [
+        { "id": "a", "text": "300 W" },
+        { "id": "b", "text": "500 W" },
+        { "id": "c", "text": "1,000 W" },
+        { "id": "d", "text": "1,500 W" }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "s4",
+      "kind": "numeric",
+      "title": "Solar panels",
+      "prompt": "How many 300 W panels are needed to replace the day's energy, on an average day?",
+      "hints": ["One panel gives its rating times the sun hours, times the share that reaches the battery.", "Divide the day's energy by what one panel gives, then think about part panels."],
+      "solution": "One panel gives $300 \\times 5.5 \\times 0.75 = 1237.5$ Wh a day. Panels needed: $2760 \\div 1237.5 \\approx 2.23$. Panels come whole, so 3 panels.",
+      "conceptIds": ["sec.physics.energy-and-society.dams-nuclear-and-solar-energy", "sec.physics.electricity.electrical-energy-and-power"],
+      "answer": 2.230303,
+      "unit": "count",
+      "noun": "panels",
+      "tolerance": { "absolute": 0.01 },
+      "rounding": { "mode": "up", "step": 1, "why": "two panels fall short of the day's energy, and a part panel cannot be bought." }
+    },
+    {
+      "id": "s5",
+      "kind": "numeric",
+      "title": "Battery capacity",
+      "prompt": "The batteries must hold the 1,500 Wh used after dark. With lead-acid batteries, of which only half the capacity should be used each night, what capacity does the 12 V bank need, in amp-hours?",
+      "hints": ["If only half can be used, the bank must store twice what the night needs.", "Amp-hours are watt-hours divided by the voltage."],
+      "solution": "Energy to store: $1500 \\div 0.5 = 3000$ Wh. Capacity: $3000 \\div 12 = 250$ Ah.",
+      "conceptIds": ["sec.physics.electricity.electric-cells", "sec.physics.electricity.electrical-energy-and-power"],
+      "answer": 250,
+      "unit": "Ah",
+      "units": ["mAh", "Ah"],
+      "tolerance": { "absolute": 0.5 }
+    },
+    {
+      "id": "s6",
+      "kind": "numeric",
+      "title": "Current from the battery",
+      "prompt": "With everything running at once, what current does the inverter draw from the 12 V battery bank?",
+      "hints": ["Power is current times voltage, so current is power divided by voltage."],
+      "solution": "$I = \\frac{P}{V} = \\frac{380}{12} \\approx 31.7$ A. That is a large current, which is why battery cables are thick.",
+      "conceptIds": ["sec.physics.electricity.electrical-energy-and-power", "sec.physics.electricity.current-and-ohms-law"],
+      "answer": 31.667,
+      "unit": "A",
+      "units": ["mA", "A"],
+      "tolerance": { "percent": 1 }
+    },
+    {
+      "id": "s7",
+      "kind": "choice",
+      "title": "Lead-acid or lithium?",
+      "prompt": "The bank could be three 12 V 100 Ah lead-acid batteries (250 Ah needs three, used to half), or one 12 V 200 Ah lithium battery, which can be used to 80%. Which would you advise? Choose an option, then the two reasons that best back it.",
+      "hints": ["Work out the cost of each choice for every year it lasts.", "Check that one lithium battery holds the night's 1,500 Wh at 80%."],
+      "solution": "Both batteries are sound choices. Lead-acid costs $3 \\times 180000 = 540000$ naira and lasts about 3 years: ₦180,000 a year. Lithium costs ₦1,150,000 and lasts about 8 years: about ₦143,750 a year, and at 80% one battery gives $200 \\times 12 \\times 0.8 = 1920$ Wh, enough for the night. Lead-acid needs ₦610,000 less today. Two 70 Ah car batteries are the weak choice: at half depth they hold $2 \\times 70 \\times 12 \\times 0.5 = 840$ Wh, and car batteries are built for short bursts, not deep daily use.",
+      "conceptIds": ["sec.physics.electricity.electric-cells"],
+      "options": [
+        { "id": "a", "text": "Three 12 V 100 Ah lead-acid batteries, ₦540,000.", "score": 3, "feedback": "Defensible. Far less money today, and replacements are easy to find. It costs more over the years." },
+        { "id": "b", "text": "One 12 V 200 Ah lithium battery, ₦1,150,000.", "score": 3, "feedback": "Defensible. More money today, but cheaper for each year of life, and one battery covers the night." },
+        { "id": "c", "text": "Two second-hand 70 Ah car batteries from a neighbour.", "score": 0, "feedback": "Weak. Car batteries are built to start an engine, not to be emptied every night, and two of them at half depth hold only 840 Wh." }
+      ],
+      "reasons": [
+        { "id": "r1", "text": "For each year of life, lithium costs about ₦143,750 against ₦180,000 for lead-acid.", "supports": ["b"] },
+        { "id": "r2", "text": "Lead-acid costs ₦610,000 less today, money the family may not have.", "supports": ["a"] },
+        { "id": "r3", "text": "Lithium can be used to 80%, so a single battery covers the night.", "supports": ["b"] },
+        { "id": "r4", "text": "Lead-acid batteries are sold in most Nigerian towns, so a replacement is easy to find.", "supports": ["a"] },
+        { "id": "r5", "text": "A bigger battery makes the panels produce more energy.", "supports": [] }
+      ],
+      "pickReasons": 2
+    }
+  ],
+  "explain": {
+    "prompt": "Explain how you sized the Bello family's system, from the appliance list to the batteries, as if to a neighbour thinking of going solar.",
+    "keyPoints": [
+      { "id": "kp1", "text": "The energy for a day is each appliance's power times its hours, added up.", "ask": "How did you get from the appliance list to the energy for a day?", "accept": ["power times", "times the hours", "times hours", "watt hours", "watt-hours", "2760", "2.76", "energy per day"] },
+      { "id": "kp2", "text": "The inverter must handle everything running at once, with headroom.", "ask": "What decides the size of the inverter?", "accept": ["at once", "same time", "headroom", "475", "500 w", "inverter"] },
+      { "id": "kp3", "text": "Panels are sized from the day's energy, the sun hours and the losses, rounded up to whole panels.", "ask": "How many panels, and how did you decide?", "accept": ["sun hours", "5.5", "losses", "75%", "75 percent", "3 panels", "three panels"] },
+      { "id": "kp4", "text": "The battery stores the night's energy, allowing for how deeply it can be used.", "ask": "Why does the battery need to be bigger than the night's 1,500 Wh?", "accept": ["depth", "half", "50%", "50 percent", "3000", "twice", "night"] },
+      { "id": "kp5", "text": "Amp-hours are watt-hours divided by the battery voltage.", "ask": "How do you turn watt-hours into amp-hours?", "accept": ["divide by 12", "divided by 12", "by the voltage", "amp hour", "amp-hour", "250 ah", "250"] }
+    ],
+    "commonErrors": [
+      { "text": "Sizing the inverter from the day's energy.", "detect": ["2760 w", "inverter of 2760", "3000 w inverter"], "correction": "The inverter is sized from power at one moment (watts), not energy over the day (watt-hours).", "keyPoint": "kp2" }
+    ]
+  }
+}
