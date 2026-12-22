@@ -17,6 +17,7 @@ import {
   Target,
   Toolbox,
   User,
+  UsersThree,
   type Icon,
 } from "@phosphor-icons/react";
 
@@ -40,6 +41,7 @@ export const NAV_ICONS: Record<string, Icon> = {
   Target,
   Certificate,
   Toolbox,
+  UsersThree,
 };
 
 export function navIcon(name: string): Icon {

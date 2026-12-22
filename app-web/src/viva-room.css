@@ -1,0 +1,131 @@
+/* =====================================================================
+   Viva room — the live session (/viva/[id]) and the wait screens.
+   One question at a time, who is asking and what it points at; the
+   panel and the outline beside it on a wide screen. Role tokens only.
+   ===================================================================== */
+
+.viva-live { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--sp-8); align-items: start; }
+.viva-live__main { display: grid; gap: var(--sp-5); min-width: 0; }
+
+/* -------------------------------------------------------- the question */
+
+.viva-stage { --seat: var(--brand); display: grid; gap: var(--sp-4); padding: var(--sp-6) var(--sp-6) var(--sp-5); border-radius: var(--r-xl); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--sh-2);
+  border-top: 4px solid var(--seat); animation: viva-rise var(--dur-3) var(--ease-out) both; }
+.viva-stage[data-seat="1"] { --seat: var(--info); }
+.viva-stage[data-seat="2"] { --seat: var(--success); }
+.viva-stage__who { display: flex; align-items: center; gap: var(--sp-3); }
+.viva-stage__who strong { display: block; font: 600 var(--fs-md)/1.3 var(--font-ui); color: var(--text); }
+.viva-stage__who small { display: block; font: 500 var(--fs-xs)/1.4 var(--font-ui); color: var(--text-muted); }
+.viva-stage__tag { margin-left: auto; padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); font: 600 var(--fs-2xs)/1.5 var(--font-ui); letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
+.viva-stage__question { margin: 0; font: 500 var(--fs-xl)/1.45 var(--font-read); color: var(--text); text-wrap: pretty; }
+
+.viva-cite { margin: 0; display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-2); border-left: 3px solid var(--line-strong); }
+.viva-cite[data-from="answer"] { border-left-color: var(--brand); }
+.viva-cite__label { display: flex; gap: 6px; align-items: baseline; font: 500 var(--fs-xs)/1.45 var(--font-ui); color: var(--text-muted); }
+.viva-cite__label svg { flex: none; transform: translateY(2px); }
+.viva-cite__label strong { color: var(--text-2); font-weight: 600; }
+.viva-cite__quote { margin: 0; font: italic 400 var(--fs-sm)/1.6 var(--font-read); color: var(--text-2); quotes: "\201C" "\201D"; }
+.viva-cite__quote::before { content: open-quote; } .viva-cite__quote::after { content: close-quote; }
+.viva-cite--compact { padding: 0; background: none; border: 0; }
+
+/* the answer */
+.viva-answer { border: 1px solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); transition: border-color var(--dur-1), box-shadow var(--dur-1); overflow: hidden; }
+.viva-answer:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-tint-2); }
+.viva-answer.is-busy { opacity: .75; }
+.viva-answer__area { display: block; width: 100%; min-height: 200px; padding: var(--sp-4) var(--sp-5); resize: vertical; border: 0; outline: none; background: transparent; color: var(--text); font: 400 var(--fs-read)/var(--lh-read) var(--font-read); }
+.viva-answer__area:focus, .viva-answer__area:focus-visible { outline: none; box-shadow: none; }
+.viva-answer__area::placeholder { color: var(--text-muted); }
+.viva-answer__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); background: var(--surface-2); }
+.viva-answer__count { font: 500 var(--fs-xs)/1.3 var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.viva-answer__actions { display: flex; gap: var(--sp-2); margin-left: auto; }
+.viva-answer__error { margin: 0; padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); color: var(--error); font: 500 var(--fs-sm)/1.5 var(--font-ui); }
+
+.viva-timer { position: relative; display: flex; align-items: center; gap: 6px; padding: var(--sp-2) var(--sp-5); border-bottom: 1px solid var(--line); font: 600 var(--fs-xs)/1.3 var(--font-ui); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.viva-timer__bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--line); }
+.viva-timer__bar span { display: block; height: 100%; background: var(--brand); transform-origin: left; transition: transform 500ms linear; }
+.viva-timer.is-low { color: var(--warning); } .viva-timer.is-low .viva-timer__bar span { background: var(--warning); }
+.viva-timer.is-over { color: var(--error); }
+
+/* -------------------------------------------------------- the transcript */
+
+.viva-transcript { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.viva-transcript > summary { cursor: pointer; padding: var(--sp-3) var(--sp-5); font: 600 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-2); list-style-position: inside; }
+.viva-transcript > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-card); }
+.viva-transcript__list { list-style: none; margin: 0; padding: 0 var(--sp-5) var(--sp-4); display: grid; gap: var(--sp-4); }
+.viva-exchange { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.viva-exchange__body { display: grid; gap: 6px; min-width: 0; }
+.viva-exchange__who { margin: 0; font: 600 var(--fs-2xs)/1.4 var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--text-muted); }
+.viva-exchange__q { margin: 0; font: 500 var(--fs-sm)/1.55 var(--font-read); color: var(--text); }
+.viva-exchange__a { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: 12px 12px 12px 4px; background: var(--brand-tint); color: var(--text); font: 400 var(--fs-sm)/1.55 var(--font-read); white-space: pre-wrap; overflow-wrap: anywhere; }
+.viva-exchange__passed { margin: 0; font: italic 400 var(--fs-sm)/1.5 var(--font-read); color: var(--text-muted); }
+
+/* ------------------------------------------------------------ the side */
+
+.viva-side { position: sticky; top: var(--sp-6); display: grid; gap: var(--sp-4); }
+.viva-side__card { padding: var(--sp-5); border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface); display: grid; gap: var(--sp-3); }
+.viva-side__label { margin: 0; font: 600 var(--fs-2xs)/1.4 var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--text-muted); }
+.viva-progress { display: block; height: 6px; border-radius: var(--r-pill); background: var(--ring-track); overflow: hidden; }
+.viva-progress span { display: block; height: 100%; background: var(--brand); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); border-radius: inherit; }
+.viva-side__panel { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-3); }
+.viva-side__panel li { display: flex; gap: var(--sp-3); align-items: center; padding: 6px; margin: -6px; border-radius: var(--r-md); transition: background var(--dur-2); }
+.viva-side__panel li.is-speaking { background: var(--surface-2); }
+.viva-side__panel strong { display: block; font: 600 var(--fs-sm)/1.3 var(--font-ui); color: var(--text); }
+.viva-side__panel small { display: block; font: 500 var(--fs-xs)/1.4 var(--font-ui); color: var(--text-muted); }
+.viva-side__panel li.is-speaking small { color: var(--brand); }
+.viva-side__outline ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 300px; overflow: auto; }
+.viva-side__outline li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: var(--sp-2); align-items: baseline; font: 400 var(--fs-xs)/1.45 var(--font-ui); color: var(--text-muted); }
+.viva-side__outline li.is-cited { color: var(--text); }
+.viva-side__outline li.is-cited svg { color: var(--success); transform: translateY(2px); }
+.viva-dot { width: 6px; height: 6px; margin: 0 4px; border-radius: 50%; background: var(--line-strong); }
+.viva-side__end { display: grid; justify-items: start; }
+.viva-side__end > span { display: grid; gap: var(--sp-2); }
+.viva-side__end-actions { display: flex; gap: var(--sp-2); }
+
+/* ---------------------------------------------------------- wait screen */
+
+.viva-wait__card { display: grid; gap: var(--sp-4); padding: var(--sp-8); max-width: 640px; }
+.viva-wait__card h1, .viva-wait__card p { margin: 0; }
+.viva-wait__actions { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+
+@keyframes viva-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* --------------------------------------------------------------- motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .viva-stage, .viva-conferring__marks .viva-mark { animation: none; }
+  .viva-kind, .viva-kind__go, .viva-progress span, .viva-timer__bar span { transition: none; }
+  .viva-kind:hover { transform: none; }
+}
+[data-motion="reduce"] .viva-stage, [data-motion="reduce"] .viva-conferring__marks .viva-mark { animation: none; }
+[data-motion="reduce"] .viva-kind, [data-motion="reduce"] .viva-progress span, [data-motion="reduce"] .viva-timer__bar span { transition: none; }
+[data-motion="reduce"] .viva-kind:hover { transform: none; }
+
+/* ------------------------------------------------------------ narrower */
+
+@media (max-width: 1024px) {
+  .viva-live, .viva-setup__layout, .viva-intro__body { grid-template-columns: minmax(0, 1fr); }
+  .viva-side, .viva-setup__panel { position: static; }
+  .viva-side { order: -1; grid-template-columns: 1fr; }
+  .viva-side__outline { display: none; }
+}
+@media (max-width: 760px) {
+  .viva-page { gap: var(--sp-6); }
+  .viva-hero { grid-template-columns: 1fr; padding: 24px 20px; gap: var(--sp-6); }
+  .viva-hero h1, .viva-setup__head h1, .viva-intro__head h1 { font-size: var(--fs-2xl); }
+  .viva-hero__table { justify-content: center; gap: var(--sp-3); padding-inline: 0; }
+  .viva-hero__seat { width: 84px; }
+  .viva-setup__head { gap: var(--sp-4); }
+  .viva-setup__icon { width: 48px; height: 48px; }
+  .viva-form { padding: var(--sp-5) var(--sp-4); }
+  .viva-form__pair { grid-template-columns: 1fr; }
+  .viva-past__link { grid-template-columns: auto minmax(0, 1fr); padding: var(--sp-4); }
+  .viva-past__status { grid-column: 2; justify-self: start; }
+  .viva-past__go { display: none; }
+  .viva-intro__panel { padding: var(--sp-6) var(--sp-4); gap: var(--sp-5); }
+  .viva-stage { padding: var(--sp-5) var(--sp-4) var(--sp-4); }
+  .viva-stage__question { font-size: var(--fs-lg); }
+  .viva-answer__area { min-height: 160px; padding: var(--sp-4); }
+  .viva-answer__bar { padding-left: var(--sp-4); }
+  .viva-side { display: none; }
+  .viva-conferring { padding: 48px var(--sp-4); }
+}
