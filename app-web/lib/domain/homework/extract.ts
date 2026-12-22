@@ -44,6 +44,7 @@ const clean = (text: string) =>
   text
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t]+/g, " ")
+    .replace(/^ | $/gm, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 

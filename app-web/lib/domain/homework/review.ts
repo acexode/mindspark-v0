@@ -13,7 +13,8 @@ import { mathSegments } from "@/lib/domain/maths-workspace/problems";
  */
 const SOLVE_WORDS = /\b(solve|find|roots?|satisf|value of|determine)\b/i;
 const EVALUATE_WORDS = /\b(evaluate|simplify|calculate|work out|find the value|what is)\b/i;
-const PLAIN_EQUATION = /([0-9a-z()+\-−*/^². ]+=[0-9a-z()+\-−*/^². ]+)/i;
+/** Maths typed as plain text: "Solve 5x - 7 = 3x + 9", "Find x if 3(x - 2) = 12". */
+const PLAIN_EQUATION = /^(?:solve|find\s+[a-z]\s+(?:if|when|given that|in))(?:\s+the(?:\s+following)?\s+equation)?\s*:?\s*([^?]*?=[^?]*?)(?:\s*,?\s*for\s+[a-z])?\.?\s*$/i;
 
 function asProblem(latex: string, statement: string): CheckableProblem | null {
   const line = readLine(latex);
@@ -37,7 +38,7 @@ export function checkableFor(question: string): CheckableProblem | null {
   const segments = mathSegments(question).filter((s) => !/^[a-z]$/i.test(s));
   if (segments.length === 1) return asProblem(segments[0]!, question);
   if (segments.length > 1) return null;
-  const plain = PLAIN_EQUATION.exec(question.replace(/\s+/g, " "));
+  const plain = PLAIN_EQUATION.exec(question.replace(/\s+/g, " ").trim());
   if (!plain || (question.match(/=/g) ?? []).length !== 1) return null;
   return asProblem(unicodeToLatex(plain[1]!.trim().replace(/[−–]/g, "-")), question);
 }

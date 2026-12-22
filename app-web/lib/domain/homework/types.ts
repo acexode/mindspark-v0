@@ -43,6 +43,8 @@ export interface HelpTurn {
   text: string;
   /** Tutor turns: "ai" from a model, "offline" built by code (no model, a limit, or a reply that gave the answer away). */
   source?: "ai" | "offline";
+  /** Teach me: the similar example the turn was taught from (content, shown beside the reply). */
+  example?: { kind: "worked" | "bank"; id: string };
   at: string;
 }
 
