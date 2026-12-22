@@ -9,6 +9,27 @@ import type { Room } from "./use-room";
 
 const LETTERS = "ABCD";
 
+/**
+ * A long question or explanation grows up over the scene. This tells the scene's own layer how far (`--lv-over`), so
+ * the messages and the cheers ride on the panel's edge instead of being covered by it.
+ */
+function followEdge(dock: HTMLElement | null) {
+  const stage = dock?.parentElement?.querySelector<HTMLElement>(".lv-stage");
+  if (!dock || !stage) return;
+  const measure = () => {
+    const [d, s] = [dock.getBoundingClientRect(), stage.getBoundingClientRect()];
+    const beside = d.left >= s.right - 1;
+    stage.style.setProperty("--lv-over", `${beside ? 0 : Math.max(0, Math.round(s.bottom - d.top))}px`);
+  };
+  const watch = new ResizeObserver(measure);
+  watch.observe(dock);
+  watch.observe(stage);
+  return () => {
+    watch.disconnect();
+    stage.style.removeProperty("--lv-over");
+  };
+}
+
 /** The question, the player's choice and what came of the last answer. The same in every world; its place is the world's. */
 export function Question({ room, world }: { room: Room; world: WorldUi }) {
   const { view, now, act } = room;
@@ -72,7 +93,7 @@ export function Question({ room, world }: { room: Room; world: WorldUi }) {
   const ready = view.players.find((p) => p.id === view.me);
 
   return (
-    <section className="lv-dock" aria-label="Question">
+    <section className="lv-dock" aria-label="Question" ref={followEdge}>
       {round && <RoundClock room={room} />}
       {Choice && <Choice view={view} choose={choose} open={between} />}
       <article className="lv-question" key={card.n} data-between={between || undefined}>

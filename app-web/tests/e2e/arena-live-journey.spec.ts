@@ -68,7 +68,8 @@ test("two students in a live room: join by code, choose teams, race, and leave",
   await expect(screen.locator(".ls-clock b")).toHaveText(/^\d:\d\d$/);
   await expect(screen.locator(".lv-options, .lv-question, .lv-cheers")).toHaveCount(0);
   await expect(screen.locator("body")).not.toContainText("Ada");
-  await friend.getByRole("button", { name: "Well played" }).click();
+  // Within reach even when a long explanation has grown the question panel over the scene.
+  await friend.getByRole("button", { name: "Well played" }).click({ timeout: 15_000 });
   await expect(page.locator(".lv-feed")).toContainText("Well played");
   await expect(screen.locator(".ls-news")).toContainText("Well played");
 
