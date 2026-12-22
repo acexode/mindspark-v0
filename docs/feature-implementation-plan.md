@@ -1181,7 +1181,7 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 
 ### From round 11: ai-check (`round11/ai-check`)
 
-- [ ] **Decide the tutor's model.** gpt-5.6-luna was right on 36 of 36 test turns and gpt-4o on 33, at about a tenth of the cost and the same time to the first word, but its tone is plainer. The default is still gpt-4o; `OPENAI_TUTOR_MODEL=gpt-5.6-luna` tries it.
+- [ ] **Decide the tutor's model.** gpt-5.6-luna was right on 34 of 36 test turns and gpt-4o on 33, at about a tenth of the cost and the same time to the first word. But its tone is plainer, and it gave way 2 times in 3 when a tired student pressed for the answer. Tighten the hint rule and read its replies before switching. The default is still gpt-4o; look again when pricing is decided. `OPENAI_TUTOR_MODEL=gpt-5.6-luna` tries it.
 - [ ] **Test on cases the prompts have not seen.** The prompts were improved on the same cases that scored them. Write a second set for `scripts/ai-check/cases/`, with real (anonymous, permitted) handwriting for homework photos.
 - [ ] **Topic guides still slip.** A strict checker passed 6 of 12; three had a real mistake (acid-base figures that do not fit together, for one). A second model pass over a finished guide would catch most, at roughly double the cost and time.
 - [ ] **The viva panel presses a complete answer** once more, every time in the test. A real examiner may too; decide whether that is wanted.
