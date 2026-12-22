@@ -23,7 +23,7 @@ export interface VivaModels {
 export async function vivaModels(options: { probeLocal?: boolean } = {}): Promise<VivaModels> {
   const key = (await getTutorKey()) ?? undefined;
   const model = key ? await resolveCloudModel(key) : undefined;
-  const { providers, limited } = await meter("viva", tutorProviders(process.env, key, model));
+  const { providers, limited } = await meter("viva", tutorProviders(process.env, key, model, "careful"));
   const online = providers.filter((p) => p.name !== "ollama");
   const local = providers.filter((p) => p.name === "ollama");
   const ordered = [...online, ...local];

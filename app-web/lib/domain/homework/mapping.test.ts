@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideMapping, mapPrompt, mapSchema, mathsFeatures, rankSubtopics, type SubtopicEntry } from "./mapping";
+import { decideMapping, mapPrompt, mapSchema, mathsFeatures, rankSubtopics, settlePick, type RankedSubtopic, type SubtopicEntry } from "./mapping";
 
 const entry = (id: string, name: string, topicName: string, objectives: string[] = [], subjectName = "Mathematics"): SubtopicEntry => ({ id, name, topicName, subjectName, objectives });
 
@@ -64,5 +64,19 @@ describe("decideMapping", () => {
     expect(prompt).toContain("<question-1>");
     expect(prompt).toContain("sec.mathematics.algebra.simultaneous-equations: Simultaneous Equations (Mathematics, Algebra)");
     expect(mapSchema.safeParse({ picks: [{ question: 1, subtopic: null }] }).success).toBe(true);
+  });
+});
+
+describe("settlePick", () => {
+  const named = (...rows: Array<[string, number]>) => rows.map(([id, score]) => ({ id, score }) as RankedSubtopic);
+  it("lets a clearly better topic name overrule a candidate found by misleading words", () => {
+    expect(settlePick("walls", named(["trigonometric-ratios", 22], ["walls", 3]))).toBe("trigonometric-ratios");
+    expect(settlePick(null, named(["trigonometric-ratios", 22]))).toBe("trigonometric-ratios");
+  });
+  it("keeps the pick when the name is close to it, weak, or missing", () => {
+    expect(settlePick("respiration", named(["breathing", 14], ["respiration", 12]))).toBe("respiration");
+    expect(settlePick("respiration", named(["breathing", 5]))).toBe("respiration");
+    expect(settlePick("respiration", [])).toBe("respiration");
+    expect(settlePick(null, [])).toBeNull();
   });
 });

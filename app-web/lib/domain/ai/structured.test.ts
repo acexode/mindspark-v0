@@ -54,3 +54,16 @@ describe("describeIssues", () => {
     expect(text).toContain("and 1 more");
   });
 });
+
+describe("LaTeX with one backslash in JSON", () => {
+  it("reads it as the LaTeX it was meant to be", () => {
+    const reply = String.raw`{"a": "\frac{1}{2} \times \sqrt{3}", "b": "\(x \neq 2\)", "c": "\text{cm}^2 \theta \rightarrow \beta"}`;
+    expect(extractJson(reply)).toEqual({ ok: true, value: { a: String.raw`\frac{1}{2} \times \sqrt{3}`, b: String.raw`\(x \neq 2\)`, c: String.raw`\text{cm}^2 \theta \rightarrow \beta` } });
+  });
+
+  it("leaves correct JSON alone: escaped LaTeX, quotes, new lines, tabs and unicode", () => {
+    const value = { a: "\\frac12 and \\times", b: 'She said "x"\nu = 5 m/s\n\tnext\rend', c: "caf\u00e9 \u20a6", d: "a\\\\b", e: "\nto be\nbeta" };
+    expect(extractJson(JSON.stringify(value))).toEqual({ ok: true, value });
+    expect(extractJson(String.raw`{"c": "\u20a65 \/ 2"}`)).toEqual({ ok: true, value: { c: "₦5 / 2" } });
+  });
+});

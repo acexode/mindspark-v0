@@ -8,7 +8,7 @@ import type { FindingKind } from "./types";
  */
 
 /** Stored with each summary; a summary written by an older prompt is written again. */
-export const COACH_SUMMARY_VERSION = "coach-summary-v1";
+export const COACH_SUMMARY_VERSION = "coach-summary-v2";
 
 /** What each kind of finding is about, in words the model can reuse, so it does not call a slow habit "rushing". */
 const HABIT: Record<FindingKind, string> = {
@@ -85,6 +85,8 @@ export function summarySchema(facts: SummaryFacts) {
     .superRefine((value, ctx) => {
       const extra = unsupportedNumbers(value.summary, facts);
       if (extra.length > 0) ctx.addIssue({ code: "custom", path: ["summary"], message: `It mentions ${extra.join(", ")}, which is not in the findings. Use only numbers from the findings, or none.` });
+      if (facts.trend.length === 0 && /\b(?:show(?:s|ed|ing)?|made|making|some|overall)\b[^.]*\b(?:progress|improvement)\b/i.test(value.summary)) ctx.addIssue({ code: "custom", path: ["summary"], message: "There is no earlier paper to compare with: do not mention progress or improvement." });
+      if (/\(/.test(value.summary)) ctx.addIssue({ code: "custom", path: ["summary"], message: "Do not use brackets. Write the habit into the sentence." });
       if (/!/.test(value.summary)) ctx.addIssue({ code: "custom", path: ["summary"], message: "Do not use exclamation marks." });
     });
 }
@@ -94,7 +96,7 @@ export function summarySystem(): string {
     "You are an exam coach for a Nigerian secondary school student preparing for the UTME or WAEC/NECO.",
     "Write one short paragraph (3 to 4 sentences, under 90 words) that tells the student, in plain warm English, what this paper says about how they sat it and what to do differently in the next one.",
     "The score and target are already shown beside your paragraph: do not repeat them. Open with the habit that cost the most, in the student's terms (not 'Your last paper shows'). Then, if it matters, the second one. If there is a habit to keep or the comparison with earlier papers shows progress, say so in one short clause. End with one concrete thing to do in the next paper.",
-    "Use only the findings given, and name each habit as its label in brackets says. Do not add advice, topics or causes that are not in them. Never say one finding caused or led to another, or to the score: words like 'leading to', 'causing' and 'which caused' are not allowed. Do not mention questions, subjects or topics that are not named in them.",
+    "Use only the findings given, and name each habit as its label in brackets says, without copying the brackets. A habit to keep never cost anything. Do not add advice, topics or causes that are not in them. Never say one finding caused or led to another, or to the score: words like 'leading to', 'causing' and 'which caused' are not allowed. Do not mention questions, subjects or topics that are not named in them.",
     "Every number you write must appear in the findings exactly as given. Do not add, subtract, round or combine numbers. If in doubt, leave the number out.",
     "Speak to the student as 'you'. No exclamation marks, no emoji, no hype words like 'amazing' or 'great job', no headings or lists.",
     'Reply as JSON: {"summary": "<the paragraph>"}.',

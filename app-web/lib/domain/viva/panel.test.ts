@@ -121,6 +121,8 @@ describe("follow-ups", () => {
     expect(good).toMatchObject({ personaId: "external", cite: { from: "answer", turnId: "t2" }, by: "model" });
     expect(acceptFollowUp({ followUp: true, quoteFrom: "answer", quote: "we asked the state ministry", question: "Why the ministry?" }, defence, session, turn)).toBeNull();
     expect(acceptFollowUp({ followUp: false }, defence, session, turn)).toBeNull();
+    // It called the answer complete, so it has no reason to press.
+    expect(acceptFollowUp({ answerIs: "complete", followUp: true, quoteFrom: "answer", quote: "what our budget allowed", question: "Why?" }, defence, session, turn)).toBeNull();
   });
 
   it("may quote the section the question was about instead", () => {

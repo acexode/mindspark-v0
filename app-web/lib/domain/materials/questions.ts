@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mendBackslashes } from "@/lib/domain/ai/structured";
 
 /**
  * Questions a model wrote from a student's own material. They are unreviewed, so two rules apply:
@@ -47,7 +48,7 @@ export function extractJson(raw: string): unknown {
   const end = unfenced.lastIndexOf(open === "{" ? "}" : "]");
   if (end <= start) return null;
   try {
-    return JSON.parse(unfenced.slice(start, end + 1));
+    return JSON.parse(mendBackslashes(unfenced.slice(start, end + 1)));
   } catch {
     return null;
   }

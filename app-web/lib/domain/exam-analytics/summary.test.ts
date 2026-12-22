@@ -38,6 +38,9 @@ describe("summarySchema", () => {
     expect(bad.success).toBe(false);
     expect(JSON.stringify(bad.error?.issues)).toMatch(/25/);
     expect(schema.safeParse({ summary: long("Well done!") }).success).toBe(false);
+    // With no earlier paper there is no progress to report, and labels are not copied with their brackets.
+    expect(schema.safeParse({ summary: long("You are making steady progress in this subject.") }).success).toBe(false);
+    expect(schema.safeParse({ summary: long("Nine questions held you up (a habit to change).") }).success).toBe(false);
   });
 });
 
