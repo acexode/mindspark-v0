@@ -42,7 +42,11 @@ export function StageCard({ challengeId, stage, index, view, state, onSettled }:
       const result = await submitStage(challengeId, stage.id, draft);
       if (!result.ok) return setError(result.message);
       setError(null);
-      if (result.view.record.settled) onSettled(result.view);
+      if (result.view.record.settled) {
+        onSettled(result.view);
+        // The answer controls are gone: keep a keyboard user's place on the verdict, which reads out the result.
+        requestAnimationFrame(() => document.getElementById(`chl-verdict-${stage.id}`)?.focus({ preventScroll: true }));
+      }
       else setRetry(result.view.record.message ?? "Not quite. You have one more try.");
     });
 

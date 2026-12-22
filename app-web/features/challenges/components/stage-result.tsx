@@ -12,7 +12,7 @@ export function StageResult({ stage, record, reveal }: { stage: PublicStage; rec
   const Icon = tone === "ok" ? CheckCircle : tone === "part" ? MinusCircle : WarningCircle;
   return (
     <div className="chl-result" data-tone={tone}>
-      <p className="chl-verdict" role="status">
+      <p className="chl-verdict" role="status" id={`chl-verdict-${stage.id}`} tabIndex={-1}>
         <Icon size={20} weight="fill" aria-hidden />
         <span>{record.message ?? (record.ok ? "Right." : "Not this time.")}</span>
         <span className="chl-verdict__marks num">

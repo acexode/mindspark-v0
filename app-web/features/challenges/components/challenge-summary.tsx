@@ -67,7 +67,9 @@ export function ChallengeSummary({ finish, onAgain }: Props) {
             <tfoot>
               <tr>
                 <th scope="row">This run</th>
-                <td className="num">{xp.total} XP</td>
+                <td className="num">
+                  <span>{xp.total} XP</span>
+                </td>
               </tr>
             </tfoot>
           </table>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
-import { fileNameFor } from "./format";
+import { CURRENT_EXPORT_VERSION, fileNameFor } from "./format";
 import { migratePayload } from "./migrate";
 import { SUB, v1Payload } from "@/tests/helpers/portable-fixture";
 import { hasProgress, planRestore, previewOf } from "./restore-plan";
@@ -14,7 +14,7 @@ describe("migratePayload", () => {
   });
 
   it("refuses a newer version, and a payload that fails the schema", () => {
-    expect(migratePayload(4, v1Payload())).toEqual({ ok: false, problem: "newer" });
+    expect(migratePayload(CURRENT_EXPORT_VERSION + 1, v1Payload())).toEqual({ ok: false, problem: "newer" });
     expect(migratePayload(1, { ...v1Payload(), evidence: [{ k: "answer", at: "nope" }] })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, xp: -5 } })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, "a string")).toEqual({ ok: false, problem: "invalid" });
