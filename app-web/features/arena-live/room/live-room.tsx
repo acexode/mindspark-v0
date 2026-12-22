@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SignOut, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
-import { setSound, soundOn, tone } from "@/features/arena/scene/sound";
+import { SignOut } from "@phosphor-icons/react";
+import { SoundButton } from "@/features/arena-sound/sound-button";
 import { CHEERS } from "@/lib/domain/arena-live/names";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
 import { Stage } from "../stage/stage";
@@ -15,6 +15,7 @@ import { Lobby } from "./lobby";
 import { Countdown } from "./countdown";
 import { Question } from "./question";
 import { useRoom } from "./use-room";
+import { useSoundtrack } from "./use-soundtrack";
 
 /** One live room, full screen: the world behind, and in front of it the lobby, the game or the ending. */
 export function LiveRoom({ first: given, links }: { first: LiveView; links: string[] }) {
@@ -26,26 +27,12 @@ export function LiveRoom({ first: given, links }: { first: LiveView; links: stri
   const world = uiOf(view.world);
   const meta = WORLDS[view.world];
   const focus = useRef<HTMLDivElement>(null);
-  const [sound, setSoundOn] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
-  useEffect(() => setSoundOn(soundOn()), []);
+  useSoundtrack(view, now, world);
   useEffect(() => {
     if (room.gone) router.replace("/arena");
   }, [room.gone, router]);
-
-  const heard = useRef(first.eventCount);
-  useEffect(() => {
-    const fresh = view.feed.filter((e) => e.n > heard.current);
-    heard.current = view.eventCount;
-    if (soundOn()) fresh.slice(-4).forEach((e) => world.sound?.(e, view));
-  }, [view, world]);
-
-  function toggleSound() {
-    setSound(!sound);
-    setSoundOn(!sound);
-    if (!sound) [392, 523].forEach((f, i) => tone(f, i * 0.1, 0.3, 0.2, "triangle"));
-  }
 
   async function leave() {
     await act({ do: "leave" });
@@ -80,10 +67,7 @@ export function LiveRoom({ first: given, links }: { first: LiveView; links: stri
         </span>
         <span className="lv-bar__end">
           {stage !== "lobby" && <span className="lv-bar__code num">{view.code}</span>}
-          <button type="button" className="lv-btn lv-btn--sm lv-btn--quiet" aria-pressed={sound} onClick={toggleSound}>
-            {sound ? <SpeakerHigh size={17} weight="bold" aria-hidden="true" /> : <SpeakerSlash size={17} weight="bold" aria-hidden="true" />}
-            <span>Sound {sound ? "on" : "off"}</span>
-          </button>
+          <SoundButton className="lv-btn lv-btn--sm lv-btn--quiet" />
         </span>
       </header>
 

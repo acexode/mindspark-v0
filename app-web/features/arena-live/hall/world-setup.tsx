@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Desktop, UsersThree } from "@phosphor-icons/react";
+import { SoundButton } from "@/features/arena-sound/sound-button";
+import { useWorldSound } from "@/features/arena-sound/use-world-sound";
 import type { WorldId } from "@/lib/domain/arena-live/types";
 import { WORLDS } from "../worlds/meta";
 import { Poster } from "./poster";
@@ -18,6 +20,7 @@ export interface LiveSubject {
 /** One world: its story, how it is played, what the questions will be about, and the two ways in. */
 export function WorldSetup({ world, subjects, record }: { world: WorldId; subjects: LiveSubject[]; record?: string }) {
   const meta = WORLDS[world];
+  useWorldSound(world);
   const router = useRouter();
   const mine = subjects.filter((s) => s.mine);
   const [showAll, setShowAll] = useState(mine.length === 0);
@@ -48,6 +51,7 @@ export function WorldSetup({ world, subjects, record }: { world: WorldId; subjec
         <Link className="lv-btn lv-btn--quiet lv-btn--sm" href="/arena">
           <ArrowLeft size={16} weight="bold" aria-hidden="true" /> All worlds
         </Link>
+        <SoundButton className="lv-btn lv-btn--quiet lv-btn--sm aw-sound" />
         <h1>{meta.name}</h1>
       </div>
       <div className="aw-body">

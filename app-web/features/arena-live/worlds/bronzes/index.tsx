@@ -1,6 +1,6 @@
 "use client";
 
-import { noise, tone } from "@/features/arena/scene/sound";
+import { cue } from "@/features/arena-sound/player";
 import { canVote, isLastDive, type BronzesGame } from "@/lib/domain/arena-live/worlds/bronzes";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
 import { WORLDS } from "../meta";
@@ -34,23 +34,18 @@ export const bronzesUi: WorldUi = {
   Choice: CrewVote,
   keys: voteKey,
   ending,
+  tension: (view) => {
+    const mine = (view.game as BronzesGame | null)?.dives[view.myTeam];
+    return mine ? Math.min(0.2, mine.net.length * 0.05) : 0;
+  },
   sound: (e, view) => {
     const mine = e.team === view.myTeam;
-    const v = mine ? 1 : 0.35;
-    if (e.kind === "lift") {
-      // Bronze, struck softly under water.
-      [330, 495, 831].forEach((f, i) => tone(f, 0.5 + i * 0.04, 1.5 - i * 0.3, 0.2 * v, "sine"));
-      noise(0.9, 0.5, 0.14 * v, "bandpass", 500, 1_400);
-    } else if (e.kind === "taken") {
-      tone(62, 0, 2.6, 0.6 * v, "sawtooth", 34);
-      tone(93, 0.15, 2.2, 0.3 * v, "sine", 41);
-      noise(0.5, 1.9, 0.5 * v, "lowpass", 320, 60, 0.5);
-    } else if (e.kind === "stirs") tone(70, 0, 1.6, 0.35 * v, "sine", 48);
-    else if (e.kind === "home") {
-      for (let i = 0; i < 9; i++) tone(300 + i * 70, i * 0.23, 0.12, 0.09 * v, "sine", 420 + i * 90);
-      [392, 494, 587, 784].forEach((f, i) => tone(f, 2.5 + i * 0.09, 1.2, 0.2 * v, "triangle"));
-    } else if (e.kind === "deeper" && mine) tone(880, 0, 1.3, 0.16, "sine", 860);
-    else if (e.kind === "last") [196, 196, 262].forEach((f, i) => tone(f, i * 0.28, 0.5, 0.24, "triangle"));
-    else if (e.kind === "over") [262, 330, 392, 523, 659].forEach((f, i) => tone(f, i * 0.12, 1.6, 0.2, "triangle"));
+    const gain = mine ? 1 : 0.28;
+    if (e.kind === "lift") cue("lift", { after: 0.5, gain });
+    else if (e.kind === "taken") cue("wake", { gain: mine ? 1 : 0.6, big: true });
+    else if (e.kind === "stirs") cue("stirs", { gain: mine ? 1 : 0.4 });
+    else if (e.kind === "home") cue("home", { gain, after: 0.6, big: mine });
+    else if (e.kind === "deeper") cue("deeper", { gain });
+    else if (e.kind === "last") cue("last", { big: true });
   },
 };

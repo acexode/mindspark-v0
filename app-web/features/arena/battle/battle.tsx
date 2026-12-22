@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
 import { lightFront } from "@/lib/domain/arena/light";
 import type { StartRequest } from "@/lib/domain/arena/types";
 import { LeaveMatch } from "../components/leave-match";
 import { useTurnClock } from "../components/use-turn-clock";
 import { CityStage } from "../scene/city-stage";
-import { play, setSound, soundOn, startHum } from "../scene/sound";
+import { SoundButton } from "@/features/arena-sound/sound-button";
+import { useWorldSound } from "@/features/arena-sound/use-world-sound";
+import { play } from "./sounds";
 import { Briefing } from "./briefing";
 import { Finale } from "./finale";
 import { ClockBar, Hud } from "./hud";
@@ -27,11 +28,9 @@ export function Battle({ setup: given, rematch, finished }: { setup: BattleSetup
   const router = useRouter();
   const battle = useBattle(setup);
   const { scene, phase, turn, reveal, state, mine, theirs, result, pending, error, notice, announce } = battle;
-  const [sound, setSoundOn] = useState(false);
   const expire = useRef<() => void>(() => undefined);
   const { mode } = setup;
 
-  useEffect(() => setSoundOn(soundOn()), []);
   useEffect(() => {
     if (wasFinished) router.replace(`/arena/match/${setup.matchId}/result`);
   }, [wasFinished, router, setup.matchId]);
@@ -54,18 +53,12 @@ export function Battle({ setup: given, rematch, finished }: { setup: BattleSetup
     if (lastSeconds) play.tick();
   }, [lastSeconds]);
 
-  function toggleSound() {
-    const on = !sound;
-    setSound(on);
-    setSoundOn(on);
-    if (on) {
-      startHum();
-      play.lightsOn(2);
-    }
-  }
-
   const index = turn?.index ?? Math.max(0, setup.mine.findIndex((s) => s === "waiting"));
   const live = phase === "question" || phase === "reveal";
+  // The score follows the match: louder as it runs out, louder still when it is close or a storm round is on.
+  const close = Math.abs(state.light.you - state.light.them) <= 1 ? 0.12 : 0;
+  const storm = (turn?.worth ?? 1) > 1 ? 0.22 : 0;
+  useWorldSound("blackout", live ? Math.min(1, Math.round((0.34 + 0.45 * (index / setup.total) + close + storm + (phase === "reveal" ? 0.1 : 0)) * 12) / 12) : 0.1);
   const pips = mine.map((s, i) => (phase === "question" && i === index && s === "waiting" ? "now" : s));
   const [front] = useState(() => {
     if (!setup.underWay && mode === "duel") return 1.08;
@@ -87,10 +80,7 @@ export function Battle({ setup: given, rematch, finished }: { setup: BattleSetup
           {setup.city.name}
           <span> · {setup.topicName ?? setup.subjectName}</span>
         </span>
-        <button type="button" className="btn btn--ghost btn--sm" aria-pressed={sound} onClick={toggleSound}>
-          {sound ? <SpeakerHigh size={18} weight="bold" aria-hidden="true" /> : <SpeakerSlash size={18} weight="bold" aria-hidden="true" />}
-          Sound {sound ? "on" : "off"}
-        </button>
+        <SoundButton className="btn btn--ghost btn--sm" />
       </div>
       <p className="sr-only" aria-live="polite">
         {announce}

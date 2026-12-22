@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { LockSimple } from "@phosphor-icons/react";
 import type { SubjectMap } from "@/lib/server/arena/maps";
+import { SoundButton } from "@/features/arena-sound/sound-button";
+import { useWorldSound } from "@/features/arena-sound/use-world-sound";
 import { CityCard } from "./city-card";
 import { NightMap } from "./night-map";
 
@@ -22,6 +24,7 @@ function pick(map: SubjectMap, wanted?: string): string {
 
 export function BlackoutHub({ maps, mine, initialSubject, initialTopic }: Props) {
   const first = Math.max(0, maps.findIndex((m) => m.slug === initialSubject || m.id === initialSubject));
+  useWorldSound("blackout");
   const [at, setAt] = useState(first);
   const map = maps[at]!;
   const [topicId, setTopicId] = useState(() => pick(map, initialTopic));
@@ -64,6 +67,7 @@ export function BlackoutHub({ maps, mine, initialSubject, initialTopic }: Props)
             <dd className="num">{map.rating ? map.rating.rating : <small>First battle sets it</small>}</dd>
           </div>
         </dl>
+        <SoundButton className="btn btn--ghost btn--sm" />
       </header>
 
       <div className="bo-subjects" role="group" aria-label="Subject">

@@ -1,6 +1,6 @@
 "use client";
 
-import { noise, tone } from "@/features/arena/scene/sound";
+import { cue } from "@/features/arena-sound/player";
 import { WORLDS } from "../meta";
 import type { WorldUi } from "../ui";
 import { Aim } from "./choice";
@@ -29,16 +29,11 @@ export const greenWallUi: WorldUi = {
   },
   sound: (e, view) => {
     const mine = e.team === view.myTeam;
-    if (e.kind === "plant" || e.kind === "take" || e.kind === "mend") {
-      // Soil, then a few soft notes going up.
-      noise(0, 0.12, mine ? 0.35 : 0.08, "lowpass", 700, 200);
-      if (mine) [392, 494, 587, 784].slice(0, e.value === 2 ? 2 : 4).forEach((f, i) => tone(f, 0.05 + i * 0.07, 0.4, 0.15, "triangle"));
-    } else if (e.kind === "trample") [0, 0.11, 0.22].forEach((at) => noise(at, 0.09, mine || e.target === view.myTeam ? 0.4 : 0.1, "lowpass", 380, 110));
-    else if (e.kind === "wind") noise(0, 2.2, 0.3, "bandpass", 300, 900, 1.2);
-    else if (e.kind === "storm") {
-      noise(0, 5, 0.75, "bandpass", 260, 700, 1.4);
-      noise(0.4, 4, 0.5, "lowpass", 300, 90, 1);
-    } else if (e.kind === "lead" && mine) [440, 554, 659].forEach((f, i) => tone(f, i * 0.09, 0.4, 0.17, "triangle"));
-    else if (e.kind === "over") [294, 370, 440, 587, 740, 880].forEach((f, i) => tone(f, i * 0.12, 1.4, 0.18, "triangle"));
+    const gain = mine ? 1 : 0.16;
+    if (e.kind === "plant" || e.kind === "mend") cue("plant", { gain });
+    else if (e.kind === "take") cue("take", { gain: mine ? 1 : e.target === view.myTeam ? 0.7 : 0.16 });
+    else if (e.kind === "trample") cue("trample", { gain: mine || e.target === view.myTeam ? 1 : 0.16 });
+    else if (e.kind === "wind") cue("wind");
+    else if (e.kind === "storm") cue("storm", { big: true });
   },
 };
