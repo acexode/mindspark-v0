@@ -301,12 +301,30 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 @media (max-width: 1000px) {
   .exam__bar { grid-template-columns: 1fr auto; height: auto; padding: 10px 16px; row-gap: 6px; }
   .exam__tabs { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; overflow-x: auto; height: 44px; }
-  .exam__body { grid-template-columns: 1fr; }
+  .exam { grid-template-columns: minmax(0, 1fr); }
+  .exam__body { grid-template-columns: minmax(0, 1fr); }
   .exam__aside { border-left: 0; border-top: 1px solid var(--line); }
   .qv-split { grid-template-columns: 1fr; }
   .qv-passage { position: static; max-height: none; }
   .calc { right: 16px; }
 }
+/* On a phone the paper is one scroll: the question, then the navigator, with Previous and Next always in reach. */
+@media (max-width: 640px) {
+  .exam__id div { min-width: 0; }
+  .exam__id div > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .exam__bar { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+  .exam__right { gap: 8px; }
+  .exam__clock { min-width: 84px; padding: 9px 8px; font-size: var(--fs-md); }
+  .exam__body { display: flex; flex-direction: column; overflow: auto; }
+  .exam__main { display: contents; }
+  .exam__question { overflow: visible; padding: 22px 16px 24px; }
+  .exam__aside { order: 1; flex: 1 0 auto; padding: 20px 16px; overflow: visible; }
+  .exam__nav { order: 2; position: sticky; bottom: 0; z-index: 1; gap: 8px; padding: 10px 16px; }
+  .exam__nav .btn { padding-inline: 12px; font-size: var(--fs-sm); white-space: nowrap; }
+  .exam__nav .btn svg, .exam__keys { display: none; }
+  .exam__save[data-state="offline"] { position: fixed; left: 16px; bottom: 74px; z-index: 2; padding: 8px 12px; border: 1px solid var(--error-line); border-radius: var(--r-md); background: var(--error-tint); }
+}
+
 @media (prefers-reduced-motion: reduce) { .exam__question { animation: none; } }
 [data-motion="reduce"] .exam__question { animation: none; }
 

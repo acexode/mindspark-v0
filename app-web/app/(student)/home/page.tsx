@@ -20,6 +20,11 @@ import { agendaFor } from "@/lib/server/misconceptions/service";
 import { chainFor, homeRootCause, linksFor } from "@/lib/server/knowledge-graph/service";
 import { homeFocus } from "@/lib/domain/recommendations/home-focus";
 import { RootCauseCard } from "@/features/knowledge-graph/components/root-cause-card";
+import { ClassNotice } from "@/features/classes/components/student/class-notice";
+import { noticeOf } from "@/lib/domain/classes/notice";
+import { classStudentAccess } from "@/lib/server/classes/access";
+import { countClosedTests } from "@/lib/server/classes/settle";
+import { myClasses } from "@/lib/server/classes/sitting";
 import { HomeworkPrompt } from "@/features/homework/components/homework-prompt";
 
 export const metadata = { title: "Today — Mindspark" };
@@ -29,6 +34,10 @@ const todayLabel = () =>
   new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Lagos" }).format(new Date());
 
 export default async function HomePage() {
+  // A class test that has closed since goes into the student's practice first, so everything below already knows about it.
+  const classes = await classStudentAccess();
+  if (classes.ok) await countClosedTests(classes.profileId);
+  const classNotice = classes.ok ? noticeOf(await myClasses(classes.profileId), Date.now()) : null;
   const profile = await readProfileOrDefault();
   const card = profile.onboarded ? await welcomeCardFor(profile) : null;
   // One card about something to fix, not two: the more urgent of the pattern work and the root cause (home-focus.ts).
@@ -37,6 +46,7 @@ export default async function HomePage() {
   const focus = homeFocus(agenda[0]?.kind ?? null, cause !== null);
   const causeTarget = cause ? linksFor(cause.targetId) : null;
   // Pattern work (a check, a fix, a due follow-up) sits with the welcome card on both dashboards.
+  const classTest = classNotice && <ClassNotice notice={classNotice} now={Date.now()} />;
   const welcome = (
     <>
       {focus === "pattern" && (
@@ -63,6 +73,7 @@ export default async function HomePage() {
         profile={profile}
         welcome={
           <>
+            {classTest}
             {welcome}
             {rootCard}
             {profile.onboarded && <HomeworkPrompt level="undergraduate" />}
@@ -113,6 +124,7 @@ export default async function HomePage() {
         </dl>
       </header>
 
+      {classTest}
       <MistakesDueStrip due={dueMistakeCount(profile)} />
       {welcome}
 

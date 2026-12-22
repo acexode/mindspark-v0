@@ -9,7 +9,13 @@ const CODE = new RegExp(`^[${ALPHABET}]{${CODE_LENGTH}}$`);
 
 /** `pick(n)` returns a whole number from 0 to n - 1; the server passes a cryptographic one. */
 export function newClassCode(pick: (n: number) => number): string {
-  return Array.from({ length: CODE_LENGTH }, () => ALPHABET[pick(ALPHABET.length)]).join("");
+  let code = "";
+  while (code.length < CODE_LENGTH) {
+    const next = ALPHABET[pick(ALPHABET.length)]!;
+    // "Double C" is where a code read out loud goes wrong.
+    if (!code.endsWith(next)) code += next;
+  }
+  return code;
 }
 
 /** What someone typed, tidied ("khm-4r7" is KHM4R7), or null when it cannot be a class code. */

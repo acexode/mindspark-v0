@@ -3,7 +3,8 @@ import { getSubject } from "@/lib/content/loader";
 import type { InlineMedia } from "@/lib/content/schema";
 import { readClassCode } from "@/lib/domain/classes/code";
 import { letterAt, markPaper, paperFor, placeId, readAnswers, scoreOf, showAnswers } from "@/lib/domain/classes/paper";
-import { acceptsAnswers, attemptEnd, deadlineFor, testState, type TestState } from "@/lib/domain/classes/schedule";
+import type { TestCard } from "@/lib/domain/classes/notice";
+import { acceptsAnswers, attemptEnd, deadlineFor, testState } from "@/lib/domain/classes/schedule";
 import type { ClassRoom, ClassTest, TestAttempt } from "@/lib/domain/classes/types";
 import { LIMITS, textProblem, tidy } from "@/lib/domain/classes/words";
 import { signInAttemptKey } from "@/lib/domain/auth/rate-limit";
@@ -85,21 +86,6 @@ export async function leaveClass(profileId: string, classId: string): Promise<vo
 
 /* ------------------------------------------------ what a student sees */
 
-export interface TestCard {
-  id: string;
-  classId: string;
-  title: string;
-  subject: string;
-  questions: number;
-  minutes: number;
-  opensAt: string;
-  closesAt: string;
-  state: Exclude<TestState, "draft">;
-  mine: "not-started" | "working" | "handed-in" | "missed";
-  /** Only once the test has closed. */
-  score: { right: number; total: number; percent: number } | null;
-}
-
 function cardOf(test: ClassTest, attempt: TestAttempt | null, now: number): TestCard {
   const state = testState(test, now) as TestCard["state"];
   const over = attempt ? Boolean(attempt.submittedAt) || now >= attemptEnd(attempt, test) : false;
@@ -160,6 +146,7 @@ export interface ReviewQuestion {
   number: number;
   stem: string;
   media?: InlineMedia;
+  /** The option with its letter on this student's paper: some explanations name one. */
   yours: string | null;
   right: string;
   correct: boolean;
@@ -184,10 +171,13 @@ export async function testPage(profileId: string, testId: string, now = Date.now
 
 function reviewOf(attempt: TestAttempt): ReviewQuestion[] {
   const byId = new Map(questionsFor(attempt.paper.map((p) => p.questionId)).map((q) => [q.id, q]));
-  return attempt.paper.flatMap(({ questionId }, i) => {
+  return attempt.paper.flatMap(({ questionId, options }, i) => {
     const q = byId.get(questionId);
     if (!q || attempt.marks?.[questionId] === undefined) return [];
-    const words = (id: string | undefined) => q.options?.find((o) => o.id === id)?.text ?? null;
+    const words = (id: string | undefined) => {
+      const option = q.options?.find((o) => o.id === id);
+      return option ? `${letterAt(options.indexOf(option.id)).toUpperCase()}. ${option.text}` : null;
+    };
     return [{ number: i + 1, stem: q.stem, media: q.media, yours: words(attempt.answers[questionId]), right: words(q.correctOptionId) ?? "", correct: attempt.marks[questionId], explanation: q.explanation }];
   });
 }

@@ -2,15 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { fromLagosField } from "@/lib/domain/classes/schedule";
+import { fromLagosField, testState, type TestState } from "@/lib/domain/classes/schedule";
 import { teacherAccess } from "@/lib/server/classes/access";
-import { subjectChoices, type SubjectChoice } from "@/lib/server/classes/bank";
-import { classFor } from "@/lib/server/classes/teacher";
 import * as teacher from "@/lib/server/classes/teacher";
 import { testProgress, type LiveRow } from "@/lib/server/classes/results";
 import { classRepo } from "@/lib/server/classes/store";
-import { testState, type TestState } from "@/lib/domain/classes/schedule";
-import { classesFor } from "@/lib/domain/student/types";
 
 /**
  * Everything a teacher's screens can ask for. Each checks the role first and passes on only the teacher's own id, so a
@@ -18,6 +14,7 @@ import { classesFor } from "@/lib/domain/student/types";
  */
 export interface FormState {
   error?: string;
+  saved?: boolean;
 }
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
@@ -30,10 +27,14 @@ function refresh<T extends teacher.Outcome>(result: T): T {
   return result;
 }
 
-/** The subjects with enough reviewed questions for a class at this level. */
-export async function subjectsForLevel(level: unknown, classLevel: unknown): Promise<SubjectChoice[]> {
-  if (!(await teacherAccess()).ok || (level !== "secondary" && level !== "undergraduate")) return [];
-  return (classesFor(level) as readonly string[]).includes(str(classLevel)) ? subjectChoices(level, str(classLevel)) : [];
+/** The name and school students see. */
+export async function saveTeacher(_previous: FormState, form: FormData): Promise<FormState> {
+  const access = await teacherAccess();
+  if (!access.ok) return { error: access.message };
+  const saved = await teacher.saveTeacher(access.teacher, str(form.get("name")), str(form.get("school")));
+  if (!saved.ok) return { error: saved.message };
+  revalidatePath("/teach", "layout");
+  return { saved: true };
 }
 
 export async function createClass(_previous: FormState, form: FormData): Promise<FormState> {
@@ -83,7 +84,7 @@ export async function deleteClass(classId: string): Promise<ActionResult> {
 /** How many are in, for the projector screen. A number only: names stay off the board. */
 export async function memberCount(classId: string): Promise<number | null> {
   const access = await teacherAccess();
-  if (!access.ok || !(await classFor(access.teacher.id, str(classId)))) return null;
+  if (!access.ok || !(await teacher.classFor(access.teacher.id, str(classId)))) return null;
   return (await classRepo().membersOf([classId])).length;
 }
 

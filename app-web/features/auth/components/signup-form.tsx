@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { At, CheckCircle, EnvelopeSimple, GraduationCap, Notebook, User, Warning } from "@phosphor-icons/react";
+import { At, Buildings, ChalkboardTeacher, CheckCircle, EnvelopeSimple, GraduationCap, Notebook, User, Warning } from "@phosphor-icons/react";
 import { signUp, type AuthState } from "@/features/auth/server/actions";
 import { PasswordField } from "./password-field";
 import { TextField } from "./text-field";
@@ -11,6 +11,7 @@ import { ConsentChecks } from "@/features/privacy/components/consent-checks";
 const LEVELS = [
   { value: "secondary", title: "Secondary school student", hint: "JSS1 to SS3, WAEC, NECO and JAMB", Icon: Notebook },
   { value: "undergraduate", title: "University student", hint: "Your programme and courses", Icon: GraduationCap },
+  { value: "teacher", title: "Teacher", hint: "Classes, timed tests and results", Icon: ChalkboardTeacher },
 ] as const;
 
 const INITIAL: AuthState = {};
@@ -24,7 +25,7 @@ export function SignUpForm() {
     <form action={action} className="auth-form" noValidate>
       <header className="auth-form__head">
         <h1>Create your account</h1>
-        <p>It takes a minute. We&apos;ll ask about your courses next.</p>
+        <p>{level === "teacher" ? "It takes a minute. You'll make your first class next." : "It takes a minute. We'll ask about your courses next."}</p>
       </header>
 
       {errors.form && (
@@ -71,11 +72,40 @@ export function SignUpForm() {
         name="name"
         label="Your name"
         Icon={User}
-        autoComplete="given-name"
+        autoComplete={level === "teacher" ? "name" : "given-name"}
+        hint={level === "teacher" ? "Your students see this, so write it as they know you: Mrs Adeyemi, Mr Bello." : undefined}
         defaultValue={state.values?.name}
         error={errors.name}
       />
 
+      {level === "teacher" && (
+        <>
+          <TextField
+            id="su-school"
+            name="school"
+            label="School (optional)"
+            Icon={Buildings}
+            required={false}
+            autoComplete="organization"
+            defaultValue={state.values?.school}
+            hint="Helps students see they've found the right class."
+            error={errors.school}
+          />
+          <TextField
+            id="su-identifier"
+            name="identifier"
+            label="Username or email"
+            Icon={At}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            defaultValue={state.values?.identifier}
+            hint="You log in with this. Students never see it."
+            error={errors.identifier}
+            errorLink={errors.identifier?.includes("Log in") ? { href: "/login", label: "Log in" } : undefined}
+          />
+        </>
+      )}
       {level === "secondary" && (
         <TextField
           key="username"
@@ -109,7 +139,7 @@ export function SignUpForm() {
 
       <PasswordField autoComplete="new-password" error={errors.password} meter />
 
-      <ConsentChecks level={level === "secondary" || level === "undergraduate" ? level : ""} errors={errors} noticeName="terms" />
+      <ConsentChecks level={level === "secondary" || level === "undergraduate" || level === "teacher" ? level : ""} errors={errors} noticeName="terms" />
 
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}

@@ -1178,3 +1178,21 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 - [ ] **Export version 5** (boards and `constructions`). If another round 10 branch also bumps to 5, keep one step at merge. The table is migration `0007_boards`; regenerate if another branch adds a 0007.
 - [ ] **`db:import-dev` does not copy boards** (nor viva sessions) from `.dev-data` into the database.
 - [ ] **The privacy notice does not mention boards**, or that "Ask about my drawing" sends a picture (homework photos and viva sessions are missing too). Left alone because changing its `version` asks every account to agree again: add all three at the legal review.
+
+### From round 11: classes (`round11/classes`)
+
+Built: teacher accounts, classes joined by code, timed class tests, results and a mark book (plan §6.3, first slice).
+
+- [ ] **Anyone can sign up as a teacher.** Nothing checks that they are one. A student sees the name and school the teacher typed, and agrees before joining. Decide on checking (a school account, or an invitation) before the public launch.
+- [ ] **More time after a power cut.** A test that has opened can only be closed early. Extending the closing time, or giving one student a second try, needs a rule that is fair to those who have finished.
+- [ ] **Teachers can't open lessons.** They see questions and explanations, but not the lesson behind "Teach again". A read-only lesson view would help.
+- [ ] **A teacher's own questions, and theory questions,** in a class test. Only reviewed multiple choice today; passage questions are left out.
+- [ ] **Results of labs, challenges and homework per class** (asked for under rounds 6 to 8). Each needs its own agreement from the student, because joining promises the teacher sees tests only.
+- [ ] **Teachers in the Arena**: open a room without a seat, lock it, see who is who (rounds 9 and 10). Teacher accounts now exist; the Arena does not use them yet.
+- [ ] **A QR code** beside the class code (same need as the Arena's).
+- [ ] **A school account and parents.** Classes belong to one teacher; there are no shared classes, deputies or handing over a class.
+- [ ] **"Start again" takes a student out of their classes** and deletes their attempts, like everything else it clears.
+- [ ] **`db:import-dev` does not copy teachers, classes and tests** from `.dev-data` into the database.
+- [ ] **The privacy notice has two new sections, not yet read by a lawyer.** Its version was kept because agreement is given on the join screen (hosting checklist §7).
+- [ ] **A real class on real phones.** Tried with 40 simulated students and two real browser sessions on one laptop, not with 40 phones on school wifi.
+- [ ] **A teacher should read the wording** of the results ("Who needs help", "Worth a word", "Teach again") and try setting a test without help.

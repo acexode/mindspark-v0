@@ -161,6 +161,11 @@ parent or guardian knows; existing accounts are asked once), and Profile → You
    lawyer familiar with the NDPA 2023 read `content/legal/privacy-notice.json` (and the sign-up wording in
    `features/privacy/components/consent-checks.tsx`), then set `"legalReview": "done"`. If the wording changes in
    substance, change `"version"` to the new date: every signed-in student is then asked to agree again.
+   **Round 11 added classes** (sections "If you join a teacher's class" and "What a teacher never sees") without changing
+   the version, because students agree on the join screen itself (`/classes/join`), which lists the same things. Ask the
+   reviewer three things: whether that agreement is enough for an under-18, whether an unverified adult may open a class
+   (anyone can sign up as a teacher; a student sees only the name and school they typed), and how long class results may
+   be kept (today: until the teacher deletes them, or the student leaves or deletes their account).
 2. **Is a checkbox enough consent for under-18s?** Today the student ticks "a parent or guardian knows"; no parent
    details are collected (data minimisation). Ask the reviewer whether the Act needs verified parental consent for
    this kind of service, and whether school enrolment covers it (a school agreement may be the better basis).

@@ -50,7 +50,7 @@ async function countAttempt(test: ClassTest, profileId: string, now: number): Pr
   });
   if (!saved) return;
   await logEvidence(profileId, events);
-  await recordMisconceptions(profileId, events);
+  await recordMisconceptions(profileId, events, (updater) => updateProfileById(profileId, updater));
 }
 
 /** Called by the pages a student meets after a test (Home, Classes), before their profile is read. Cheap when nothing is due. */

@@ -83,3 +83,19 @@ export function dayWords(iso: string): string {
   const d = new Date(Date.parse(iso) + LAGOS_MS);
   return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
+
+export interface CloseChoice {
+  label: string;
+  at: number;
+}
+
+/** Closing times worth one tap, leaving out any that would cut a student's time short. */
+export function closeChoices(opensAt: number, minutes: number): CloseChoice[] {
+  const evening = (days: number) => fromLagosField(`${toLagosField(opensAt + days * 24 * 60 * MINUTE).slice(0, 10)}T20:00`);
+  return [
+    { label: "An hour after it opens", at: opensAt + 60 * MINUTE },
+    { label: "8 pm that day", at: evening(0) },
+    { label: "8 pm the next day", at: evening(1) },
+    { label: "A week later", at: opensAt + 7 * 24 * 60 * MINUTE },
+  ].filter((c) => c.at - opensAt >= minutes * MINUTE);
+}

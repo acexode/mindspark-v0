@@ -201,3 +201,16 @@ export function analyseTest(sittings: Sitting[], questions: TestQuestion[], name
     wholeClass: students.length >= MIN_FOR_CLASS && low * 2 > students.length,
   };
 }
+
+const joined = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/** What the results say, in two or three plain sentences at the top of the sheet. */
+export function leadWords(a: TestAnalysis, nameOf: (subtopicId: string) => string): string {
+  if (a.students.length === 0) return "Nobody took this test before it closed.";
+  const again = a.reteach.slice(0, 2).map((t) => nameOf(t.subtopicId));
+  if (a.wholeClass) return `More than half the class got below ${LOW_PERCENT}%, so this is about the topic rather than any one student. Go over ${again.length ? joined(again) : "it"} together before moving on.`;
+  const level = a.average >= 70 ? "The class has this well." : a.average >= 50 ? "Most of the class is getting there." : "The class found this hard.";
+  if (again.length > 0) return `${level} Teach ${joined(again)} again before moving on.`;
+  const touch = a.shaky.slice(0, 2).map((t) => nameOf(t.subtopicId));
+  return touch.length > 0 ? `${level} A few minutes on ${joined(touch)} would help.` : `${level} You can move on.`;
+}

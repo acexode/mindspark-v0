@@ -16,6 +16,7 @@ import type { VivaSession } from "@/lib/domain/viva/types";
 import { clearVivaFor, listVivaSessions, restoreVivaSessions } from "@/lib/server/viva/store";
 import { clearBoardsFor, listBoards, restoreBoards } from "@/lib/server/board/store";
 import { toPublicSession, type HomeworkSession } from "@/lib/domain/homework/types";
+import { myClasses } from "@/lib/server/classes/sitting";
 import { clearHomeworkFor, listHomework, saveNewHomework } from "@/lib/server/homework/store";
 
 /**
@@ -26,7 +27,7 @@ import { clearHomeworkFor, listHomework, saveNewHomework } from "@/lib/server/ho
  */
 // Unchecked: the export is validated against the file schema before it is written, like an import.
 export async function collectExport(profileId: string): Promise<Record<keyof ExportPayload, unknown>> {
-  const [profile, evidence, materials, utme, ssce, teachBack, homework, account, viva, boards] = await Promise.all([
+  const [profile, evidence, materials, utme, ssce, teachBack, homework, account, viva, boards, classes] = await Promise.all([
     readProfileById(profileId),
     readEvidence(profileId),
     listMaterials(profileId),
@@ -37,6 +38,7 @@ export async function collectExport(profileId: string): Promise<Record<keyof Exp
     accountForProfile(profileId),
     listVivaSessions(profileId),
     listBoards(profileId),
+    myClasses(profileId),
   ]);
   return {
     profile,
@@ -47,6 +49,13 @@ export async function collectExport(profileId: string): Promise<Record<keyof Exp
     account: account ? { kind: account.kind, signInName: account.signInName, createdAt: account.createdAt } : null,
     viva,
     boards,
+    classes: classes.map(({ face, joinedAs, tests }) => ({
+      name: face.name,
+      teacher: face.teacher,
+      school: face.school,
+      joinedAs,
+      tests: tests.flatMap((t) => (t.score ? [{ title: t.title, subject: t.subject, closedAt: t.closesAt, right: t.score.right, total: t.score.total }] : [])),
+    })),
   };
 }
 

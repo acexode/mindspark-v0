@@ -1,0 +1,58 @@
+import Link from "next/link";
+import { PresentationChart } from "@phosphor-icons/react/dist/ssr";
+import { showClassCode } from "@/lib/domain/classes/code";
+import { classLevelName, plural } from "@/lib/domain/classes/labels";
+import type { ClassRoom } from "@/lib/domain/classes/types";
+import { CopyButton } from "./copy-button";
+
+interface Props {
+  room: ClassRoom;
+  subjects: string[];
+  students: number;
+}
+
+/** The top of a class page: its name and the code, on the board. */
+export function ClassBoard({ room, subjects, students }: Props) {
+  return (
+    <header className="tch-board">
+      <div className="tch-board__id">
+        <p>
+          {classLevelName(room.classLevel)} · {subjects.join(", ")}
+        </p>
+        <h1>{room.name}</h1>
+        <p>{students === 0 ? "No students yet" : plural(students, "student")}</p>
+      </div>
+      <div className="tch-board__code" data-closed={!room.joining || undefined}>
+        <span>{room.joining ? "Class code" : "Joining is closed"}</span>
+        <b aria-label={`Class code ${room.code.split("").join(" ")}`}>{showClassCode(room.code)}</b>
+        <div className="tch-board__tools">
+          <Link className="tch-board__tool" href={`/teach/classes/${room.id}/code`}>
+            <PresentationChart size={18} aria-hidden /> Show on the board
+          </Link>
+          <CopyButton text={showClassCode(room.code)} label="Copy" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+const TABS = [
+  { id: "tests", label: "Tests" },
+  { id: "students", label: "Students" },
+  { id: "overview", label: "Overview" },
+  { id: "settings", label: "Settings" },
+] as const;
+export type ClassTab = (typeof TABS)[number]["id"];
+export const readTab = (value: string | undefined): ClassTab => TABS.find((t) => t.id === value)?.id ?? "tests";
+
+export function ClassTabs({ classId, tab }: { classId: string; tab: ClassTab }) {
+  return (
+    <nav className="tch-tabs" aria-label="This class">
+      {TABS.map((t) => (
+        <Link key={t.id} href={t.id === "tests" ? `/teach/classes/${classId}` : `/teach/classes/${classId}?tab=${t.id}`} aria-current={t.id === tab ? "page" : undefined} scroll={false}>
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

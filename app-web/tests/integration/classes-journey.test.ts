@@ -36,6 +36,7 @@ const { countClosedTests } = await import("@/lib/server/classes/settle");
 const { classOverview, testProgress, testResults } = await import("@/lib/server/classes/results");
 const { myClasses, runningPaper, testPage } = await import("@/lib/server/classes/sitting");
 const { getQuestionById } = await import("@/lib/content/loader");
+const { collectExport } = await import("@/lib/server/portable/transfer");
 const { previewImport } = await import("@/lib/server/portable/service");
 
 const MATHS = "sec.mathematics";
@@ -184,7 +185,6 @@ describe.each(STORE_MODES)("classes (%s)", (mode) => {
     }
     for (const who of [student.who, []]) await as(who, async () => {
       expect(await teach.createClass({}, form({ name: "Mine", classLevel: "SS2", subject: MATHS }))).toHaveProperty("error");
-      expect(await teach.subjectsForLevel("secondary", "SS2")).toEqual([]);
     });
     expect(JSON.stringify([await classRepo().getClass(room.id), await classRepo().getTest(testId)])).toBe(before);
     expect(await classRepo().membersOf([room.id])).toHaveLength(1);
@@ -330,6 +330,11 @@ describe.each(STORE_MODES)("classes (%s)", (mode) => {
     expect(page.card.score).toEqual({ right: 8, total: 10, percent: 80 });
     expect(page.review).toHaveLength(10);
     expect(page.review!.filter((q) => q.correct)).toHaveLength(8);
+    // The student's own file has a record of it: their mark, and nobody else in the class.
+    const file = JSON.stringify((await collectExport(ada.id)).classes);
+    expect(file).toContain('"title":"Equations"');
+    expect(file).toContain('"right":8,"total":10');
+    expect(file).not.toContain("profileId");
     expect(JSON.stringify(page)).not.toMatch(/Bola|Chidi|Dayo/);
 
     // Counted as practice once, however often it is asked.

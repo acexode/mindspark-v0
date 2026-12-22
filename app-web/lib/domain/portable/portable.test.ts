@@ -39,6 +39,14 @@ describe("migratePayload", () => {
     expect(v4.ok && planRestore(v4.payload, MANIFEST, new Date()).sessions.homework).toHaveLength(1);
   });
 
+  it("reads a version 5 file with no classes, and never restores version 6's record of them", () => {
+    expect(migratePayload(5, v1Payload()).ok).toBe(true);
+    const classes = [{ name: "SS2 Gold", teacher: "Mrs Adeyemi", joinedAs: "Ada Obi", tests: [{ title: "Quadratics", subject: "Mathematics", closedAt: "2026-12-20T08:00:00.000Z", right: 7, total: 10 }] }];
+    const result = migratePayload(6, { ...v1Payload(), classes });
+    expect(result.ok && result.payload.classes).toEqual(classes);
+    expect(result.ok && Object.keys(planRestore(result.payload, MANIFEST, new Date()))).not.toContain("classes");
+  });
+
   it("carries version 2's results, CGPA target and term scores, and checks them", () => {
     const academics = {
       scaleId: "nigerian-university-5-point",

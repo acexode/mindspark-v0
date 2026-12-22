@@ -4,7 +4,7 @@ import { getSubtopic } from "@/lib/content/loader";
 import { MAX_QUESTIONS, MIN_QUESTIONS, pickQuestions, suggestedMinutes, swapQuestion } from "@/lib/domain/classes/build";
 import { newClassCode } from "@/lib/domain/classes/code";
 import { scheduleProblem, testState } from "@/lib/domain/classes/schedule";
-import type { ClassRoom, ClassTest } from "@/lib/domain/classes/types";
+import type { ClassRoom, ClassTest, Teacher } from "@/lib/domain/classes/types";
 import { LIMITS, textProblem, tidy } from "@/lib/domain/classes/words";
 import { classesFor, type EducationLevel } from "@/lib/domain/student/types";
 import { seededRng } from "@/lib/domain/utme/random";
@@ -33,6 +33,15 @@ export async function testFor(teacherId: string, testId: string): Promise<{ room
   const test = await classRepo().getTest(testId);
   const room = test ? await classFor(teacherId, test.classId) : null;
   return test && room ? { room, test } : null;
+}
+
+export async function saveTeacher(teacher: Teacher, rawName: string, rawSchool: string): Promise<Outcome> {
+  const name = tidy(rawName);
+  const school = tidy(rawSchool);
+  const problem = textProblem(name, "Your name", LIMITS.teacherName) ?? (school ? textProblem(school, "The school name", LIMITS.school) : null);
+  if (problem) return no(problem);
+  await classRepo().putTeacher({ ...teacher, name, school: school || undefined });
+  return { ok: true };
 }
 
 /* ------------------------------------------------ classes */

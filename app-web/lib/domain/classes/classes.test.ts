@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { seededRng } from "@/lib/domain/utme/random";
-import { analyseTest, type Sitting, type TestQuestion } from "./analysis";
+import { analyseTest, leadWords, type TestAnalysis, type Sitting, type TestQuestion } from "./analysis";
 import { pickQuestions, swapQuestion, type PoolQuestion } from "./build";
 import { newClassCode, readClassCode, showClassCode } from "./code";
+import { noticeOf, type TestCard } from "./notice";
 import { overviewOf } from "./overview";
 import { keepsOptionOrder, markPaper, paperFor, readAnswers, scoreOf, showAnswers } from "./paper";
-import { acceptsAnswers, deadlineFor, fromLagosField, GRACE_MS, scheduleProblem, testState, toLagosField, whenWords } from "./schedule";
+import { acceptsAnswers, closeChoices, deadlineFor, fromLagosField, GRACE_MS, scheduleProblem, testState, toLagosField, whenWords } from "./schedule";
 import { textProblem, tidy } from "./words";
 
 const NOW = Date.parse("2026-12-22T09:00:00.000Z");
@@ -18,6 +19,7 @@ describe("class codes", () => {
       const code = newClassCode((n) => Math.floor(rng() * n));
       expect(code).toMatch(/^[CFHKMRWXY234679]{6}$/);
       expect(readClassCode(code)).toBe(code);
+      expect(code).not.toMatch(/(.)\1/); // never "double C"
     }
   });
   it("reads a code however it was typed, and refuses what can't be one", () => {
@@ -68,6 +70,12 @@ describe("when a test runs", () => {
     expect(scheduleProblem({ minutes: 40, opensAt: NOW + 5e6, closesAt: NOW + 1e6 }, NOW)).toContain("after the test opens");
     expect(scheduleProblem({ minutes: 2, opensAt: NOW, closesAt: NOW + 1e7 }, NOW)).toContain("time limit");
     expect(scheduleProblem({ minutes: 40, opensAt: NOW, closesAt: Number.NaN }, NOW)).toContain("Choose when");
+  });
+  it("offers only closing times that leave room for the whole test", () => {
+    const evening = Date.parse("2026-12-22T18:30:00.000Z"); // 7:30 pm in Lagos
+    expect(closeChoices(evening, 40).map((c) => c.label)).toEqual(["An hour after it opens", "8 pm the next day", "A week later"]);
+    expect(closeChoices(NOW, 90).map((c) => c.label)).toEqual(["8 pm that day", "8 pm the next day", "A week later"]);
+    expect(toLagosField(closeChoices(NOW, 40)[1]!.at)).toBe("2026-12-22T20:00");
   });
   it("speaks and reads Nigerian time", () => {
     expect(toLagosField(NOW)).toBe("2026-12-22T10:00");
@@ -206,5 +214,33 @@ describe("a class across its tests", () => {
   });
   it("finds the topics that stay weak", () => {
     expect(view.weakTopics.map((t) => t.subtopicId)).toEqual(["forces"]);
+  });
+});
+
+describe("the sentence at the top of the results", () => {
+  const base = { students: [{}], reteach: [], shaky: [], wholeClass: false, average: 72 } as unknown as TestAnalysis;
+  const say = (over: object) => leadWords({ ...base, ...over } as TestAnalysis, (id) => id.toUpperCase());
+  it("says what to do next, and never blames one student for a whole class's topic", () => {
+    expect(say({ students: [] })).toContain("Nobody took");
+    expect(say({})).toBe("The class has this well. You can move on.");
+    expect(say({ average: 55, reteach: [{ subtopicId: "surds" }] })).toBe("Most of the class is getting there. Teach SURDS again before moving on.");
+    expect(say({ average: 30, wholeClass: true, reteach: [{ subtopicId: "surds" }] })).toContain("rather than any one student");
+  });
+});
+
+describe("Home's one line about a class test", () => {
+  const card = (id: string, over: Partial<TestCard>): TestCard => ({ id, classId: "c", title: id, subject: "Mathematics", questions: 5, minutes: 10, opensAt: iso(-60), closesAt: iso(60), state: "open", mine: "not-started", score: null, ...over });
+  const pick = (...tests: TestCard[]) => noticeOf([{ tests }], NOW)?.id ?? null;
+  const marked = card("marked", { state: "closed", mine: "handed-in", closesAt: iso(-60), score: { right: 3, total: 5, percent: 60 } });
+  it("puts a running test first, then the open one that closes soonest, then a new result, then one coming", () => {
+    const soon = card("soon", { closesAt: iso(20) });
+    const coming = card("coming", { state: "scheduled", opensAt: iso(120), closesAt: iso(180) });
+    expect(pick(coming, marked, card("later", {}), soon, card("running", { mine: "working" }))).toBe("running");
+    expect(pick(coming, marked, card("later", {}), soon)).toBe("soon");
+    expect(pick(coming, marked)).toBe("marked");
+    expect(pick(coming)).toBe("coming");
+  });
+  it("says nothing about a test handed in, missed, long past or far off", () => {
+    expect(pick(card("in", { mine: "handed-in" }), card("missed", { state: "closed", mine: "missed" }), { ...marked, closesAt: iso(-5 * 24 * 60) }, card("far", { state: "scheduled", opensAt: iso(3 * 24 * 60) }))).toBeNull();
   });
 });

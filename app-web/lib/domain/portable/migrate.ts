@@ -24,6 +24,9 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  * Version 5 added `boards` (drawing boards, in their own store) and the profile's `constructions` (which
  * ruler-and-compasses tasks are done). Both optional: an older file has none. It is a new version, not just a new
  * field, so that an older app says "made by a newer Mindspark" instead of quietly leaving the drawings out.
+ *
+ * Version 6 added `classes`: the classes the student is in and their marks in closed class tests, as a record to keep.
+ * It is never restored: a class belongs to a teacher, and is joined with its code. Optional: an older file has none.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {
@@ -32,6 +35,7 @@ const STEPS: Record<number, Step> = {
   // Version 4: challenges, arena, viva and homework sessions (round 8). Only homework needs a default.
   3: (v3) => addHomework(v3),
   4: (v4) => v4,
+  5: (v5) => v5,
 };
 
 /** Version 3 to 4: an empty homework list (homework did not exist before). */

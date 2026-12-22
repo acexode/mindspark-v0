@@ -316,6 +316,17 @@ What the sidebar and phone menu list is `navFor(level, options)` in `lib/domain/
 - **Secondary**: `StudentProfile.termResults` (term scores out of 100 per subject, blank allowed) with average, trend and per-subject change; SS2/SS3 also get WAEC/NECO grade targets from the exam.json bands, the objective estimate and `objectiveShare` (exam.json, approximate). UTME is a link to `/utme`, not a second prediction.
 - The pages edit the whole state in the browser and autosave it through `saveAcademics` / `saveTermResults` (checked with the zod schemas in `lib/domain/academic-planning/schema.ts`, written through `updateProfile`). Nothing derived is stored. Both are in the export file (format version 2) and erased with the profile. The progress report prints one "School results" line. Styles are in `src/academics.css`.
 
+### Classes (teachers)
+
+A teacher account (`role: "teacher"` on the sign-in account) has its own shell at `/teach` and no student profile; students join a class with a code at `/classes`.
+- **Roles.** `currentProfileId()` is null for a teacher, so every student page, route and action refuses them by default. Teacher pages call `requireTeacher()`, actions go through `teacherAccess()`, students' through `classStudentAccess()` (an account is needed; guests see a gate). A class or test that isn't the teacher's own is "not found".
+- **Pure logic** is in `lib/domain/classes/`: `code.ts` (six characters that can't be misread), `words.ts` (`textProblem`: titles and names can't hold links, handles or phone numbers), `schedule.ts` (`testState`, 30 s grace, Lagos times), `build.ts` (picking and swapping questions), `paper.ts` (each student's order from a seed, marking), `analysis.ts` and `overview.ts` (results, each finding with a reason), `notice.ts` (Home's one line).
+- **Server** `lib/server/classes/`: `store.ts` (one contract, `file-repo.ts` and `db-repo.ts`), `teacher.ts`, `sitting.ts`, `results.ts`, `settle.ts`, `erasers.ts`.
+- **A test**: published four-option MCQs without a passage. Fixed once set. The browser gets place ids (`q1`, `a` to `d`), never bank ids. Marks, answers and explanations leave the server only once the test has closed for everyone. One attempt; it survives leaving and rejoining. The exam screen is the UTME one (`MockExam`).
+- **Evidence**: after closing, answers count once as practice (`src: "class-test"`, `countedAt`), when the student next opens Home, Classes or the test, dated to the day they sat it. Deleting a test, class or teacher counts them first.
+- **Privacy**: a teacher sees the name a student joined with and that class's test results, nothing else. Leaving hides both. Students never see each other. The export (version 6) carries `classes` as a record that is never restored; teachers have no file, they print.
+- Styles: `src/teach.css`, `teach-test.css`, `classes.css`; colours are `data-level="teacher"` in the tokens. The printed sheets use the progress report's `.rpt-*`.
+
 ### Viva and interviews
 
 `/viva` (sidebar "Viva" for university, "Interviews" for secondary) is a practice panel, plan section 5.2. University: project defence, proposal, SIWES, seminar, oral exam on a course module, technical interview. Secondary: scholarship and admission interviews (from a few lines the student writes), project presentation, WAEC oral English (speak on a topic); gentler tone, shorter sessions.

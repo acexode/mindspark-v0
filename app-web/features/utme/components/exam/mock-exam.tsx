@@ -22,7 +22,9 @@ interface Props {
   save: SaveAction;
   submit: SaveAction;
   /** Tells the server which question is on screen, for the exam coach. Sends no time: the server stamps it. */
-  view: ViewAction;
+  view?: ViewAction;
+  /** On the button in the submit dialog. A class test shows no score until everyone has finished. */
+  submitLabel?: string;
   /** Where the student lands after submitting. */
   reviewHref: string;
   candidate: string;
@@ -35,13 +37,14 @@ interface Props {
 
 const KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
 
-export function MockExam({ id, title, examName, save: saveAction, submit, view, reviewHref, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
+export function MockExam({ id, title, examName, save: saveAction, submit, view, submitLabel = "Submit and see my score", reviewHref, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
   const router = useRouter();
   const [cursor, setCursor] = useState<Cursor>({ section: 0, index: 0 });
   const [answers, setAnswers] = useState(initialAnswers);
   const [flagged, setFlagged] = useState(() => new Set(initialFlagged));
   const [calc, setCalc] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [unsent, setUnsent] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const latest = useRef({ answers, flagged });
   latest.current = { answers, flagged };
@@ -53,13 +56,21 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
 
   const finish = useCallback(async () => {
     setSubmitting(true);
+    setUnsent(false);
     const { answers: a, flagged: f } = latest.current;
-    await submit(id, a, [...f]);
-    router.replace(reviewHref);
+    try {
+      await submit(id, a, [...f]);
+      router.replace(reviewHref);
+    } catch {
+      // No connection. Nothing is lost: the answers are still here, and the server has the last autosave.
+      setSubmitting(false);
+      setUnsent(true);
+      dialog.current?.showModal();
+    }
   }, [id, reviewHref, router, submit]);
 
   const seconds = useExamClock(deadline, serverNow, finish);
-  const { saveState, dirty } = useExamRecording({ id, questionId: question.id, answers, flagged, save: saveAction, view });
+  const { saveState, dirty } = useExamRecording({ id, questionId: question.id, answers, flagged, save: saveAction, view, onEnded: () => router.replace(reviewHref) });
 
   const choose = useCallback(
     (optionId: string) => {
@@ -218,12 +229,17 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
             );
           })}
         </ul>
+        {unsent && (
+          <p className="banner banner--error" role="alert">
+            {seconds > 0 ? "That didn't reach us. Check your connection, then try again." : "Time is up, and that didn't reach us. Check your connection, then try again. The answers already saved are safe."}
+          </p>
+        )}
         <div className="exam-dialog__actions">
           <button type="button" className="btn btn--secondary" onClick={() => dialog.current?.close()}>
             Keep working
           </button>
           <button type="button" className="btn btn--primary" disabled={submitting} onClick={finish}>
-            {submitting ? "Marking…" : "Submit and see my score"}
+            {submitting ? "Handing in…" : submitLabel}
           </button>
         </div>
       </dialog>
