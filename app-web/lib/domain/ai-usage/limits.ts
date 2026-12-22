@@ -28,6 +28,7 @@ export const AI_FEATURES = [
   "homework-map",
   "homework-solve",
   "homework-help",
+  "board-notes",
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
@@ -55,6 +56,8 @@ export const FEATURE_BUCKET: Readonly<Record<AiFeature, AiBucket>> = {
   "homework-map": "study",
   "homework-solve": "chat",
   "homework-help": "chat",
+  // Notes on a drawing send a picture, which costs like reading a photo of homework.
+  "board-notes": "study",
 };
 
 /** A task name used in logs ("teachback-mark") may be a feature; anything else counts as tutor time. */

@@ -109,6 +109,8 @@ export interface RestorePlan {
   sessions: Record<SessionStoreName, ExportedSession[]>;
   // Version 4 (viva sessions).
   viva?: ExportPayload["viva"];
+  // Version 5 (drawing boards).
+  boards?: ExportPayload["boards"];
 }
 
 /** Unsubmitted exam sessions are left behind: their clock ran on the other device, and a deadline is the server's. */
@@ -140,5 +142,6 @@ export function planRestore(payload: ExportPayload, manifest: Pick<ExportManifes
     },
     // Version 4 (viva sessions): kept whatever their state; a session simply carries on here.
     viva: payload.viva ?? [],
+    boards: payload.boards ?? [],
   };
 }

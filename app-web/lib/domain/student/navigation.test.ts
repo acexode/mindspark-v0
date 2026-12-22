@@ -13,10 +13,10 @@ describe("navigation", () => {
     const hrefs = flatNav(navFor("secondary", FULL)).map((i) => i.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
     expect([...hrefs].sort()).toEqual(
-      ["/home", "/utme", "/ssce", "/planner", "/library", "/practice", "/quiz", "/mistakes", "/challenges", "/arena", "/tutor", "/homework", "/skills", "/viva", "/results", "/progress", "/profile"].sort(),
+      ["/home", "/utme", "/ssce", "/planner", "/library", "/practice", "/quiz", "/mistakes", "/challenges", "/arena", "/tutor", "/homework", "/board", "/skills", "/viva", "/results", "/progress", "/profile"].sort(),
     );
     const ug = flatNav(navFor("undergraduate", FULL)).map((i) => i.href);
-    for (const href of ["/study-lab", "/gpa", "/drafting", "/planner", "/viva", "/mistakes"]) expect(ug).toContain(href);
+    for (const href of ["/study-lab", "/gpa", "/drafting", "/planner", "/viva", "/mistakes", "/board"]) expect(ug).toContain(href);
   });
 
   it("leaves out a group with nothing in it, and drafting unless enrolled", () => {

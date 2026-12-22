@@ -453,7 +453,7 @@ interface MockEvent { t: string; q: string; e: "view" | "answer" | "change" | "f
 - Grades nothing into mastery unless the problem is a bank question, in which case the final answer is graded like any other answer.
 - **Why not SymPy:** it needs Python, which is installed only for drafting students. Compute Engine runs in the same Node process. SymPy stays an option for university maths later through the existing sandbox.
 
-**B. Free-form board (second).**
+**B. Free-form board (second).** *Built in round 10 (`round10/board`) with our own canvas and geometry model instead of Excalidraw and JSXGraph: lighter, offline, no dependency. See CLAUDE.md, "The Board".*
 - A drawing canvas (**Excalidraw**, MIT; tldraw needs a commercial licence key for production use, which we should avoid unless we decide to pay) with a maths text tool and a graph tool (**JSXGraph**, LGPL/MIT dual licence) for plotting functions and geometry constructions with exact points.
 - Geometry constructions are checked deterministically: the task defines required objects and relations (for example "perpendicular bisector of AB passes through the midpoint and is at 90°"), and JSXGraph's object model is checked against them.
 - Free drawings (diagrams, circuits) are reviewed by AI only with an **online vision model**; offline, the student can label the diagram and ask the tutor in text. The board says which is available.
@@ -1164,3 +1164,16 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 - [ ] **Unloading the spring.** WAEC tables average a loading and an unloading reading; the bench records loading only.
 - [ ] **The unknown is in the browser.** As with the older benches, the seed and the model run in the page, so a determined student can find the salt, focal length or constant. The marking key for inferences is not in the page. See the same item under round 7.
 - [ ] **Practicals are listed in file-name order** on a subject page. Physics now has ten; group them by topic or put the unfinished ones first.
+
+### From round 10: board (`round10/board`)
+
+- [ ] **Notes on a drawing against a real model.** The prompt, the grid and the clean-up are tested with fake models and a stand-in reply on screen; no real vision model has been asked. Try ten real drawings, check the squares it names, and its cost against the study allowance.
+- [ ] **A person to try the pen on a real tablet and a weak laptop.** Pressure, palm rejection (a stylus turns fingers into the hand) and pinch were written to the browser's rules but tried only with a simulated mouse.
+- [ ] **A teacher to read the eleven constructions**: the step wording, the "what is missing" messages and the exam tips.
+- [ ] **More constructions**: 120° and 15°, copying an angle, dividing a line in a ratio, a quadrilateral from given measures, tangents from a point, loci (shading a region needs a new fact).
+- [ ] **Inequalities on graphs** (shading a region) and curves where y cannot be made the subject (a circle). Both are refused today with a plain message.
+- [ ] **Sketch it** is on practice questions and the maths workspace. Not yet on quizzes, UTME and WAEC/NECO practice, the mistakes notebook, homework or the tutor.
+- [ ] **A construction as an answer.** WAEC/NECO theory questions on construction could open the matching task (as `experimentFor` does for labs).
+- [ ] **Export version 5** (boards and `constructions`). If another round 10 branch also bumps to 5, keep one step at merge. The table is migration `0007_boards`; regenerate if another branch adds a 0007.
+- [ ] **`db:import-dev` does not copy boards** (nor viva sessions) from `.dev-data` into the database.
+- [ ] **The privacy notice does not mention boards**, or that "Ask about my drawing" sends a picture (homework photos and viva sessions are missing too). Left alone because changing its `version` asks every account to agree again: add all three at the legal review.
