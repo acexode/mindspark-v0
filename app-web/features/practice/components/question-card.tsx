@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { CheckCircle, Function as FunctionIcon, XCircle } from "@phosphor-icons/react";
+import { CheckCircle, Flask, Function as FunctionIcon, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
@@ -27,6 +27,11 @@ interface QuestionCardProps {
   surface?: Exclude<AnswerSurface, "workspace">;
   /** Where to work this question line by line, when it can be. Offered only before answering. */
   workspaceHref?: string;
+  /**
+   * A server action to grade with instead of `submitAnswer`, with the same shape (the misconception check binds its
+   * id to one). It still grades on the server; the card never sees a key.
+   */
+  submit?: typeof submitAnswer;
 }
 
 export function QuestionCard({
@@ -37,6 +42,7 @@ export function QuestionCard({
   onSelectionChange,
   surface = "practice",
   workspaceHref,
+  submit = submitAnswer,
 }: QuestionCardProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [value, setValue] = useState("");
@@ -80,7 +86,7 @@ export function QuestionCard({
 
     startTransition(async () => {
       const ms = shownAt.current === null ? undefined : Date.now() - shownAt.current;
-      const response = await submitAnswer(question.id, answer, { surface, ms, confidence: level });
+      const response = await submit(question.id, answer, { surface, ms, confidence: level });
       if ("error" in response) return;
       setResult(response);
       onAnswered?.(response);
@@ -90,6 +96,7 @@ export function QuestionCard({
   return (
     <div
       data-conf-scope
+      data-question-id={question.id}
       className={`question-card ${compact ? "is-compact" : ""} ${
         answered ? (result.pendingReview ? "is-pending" : result.correct ? "is-correct" : "is-incorrect") : ""
       }`}
@@ -187,6 +194,12 @@ export function QuestionCard({
               {describeMasteryChange(result.masteryDelta, result.masteryScore)}
               {result.xpAwarded > 0 && ` · +${result.xpAwarded} XP`}
             </p>
+          )}
+          {result.experiment && (
+            <Link className="feedback-lab" href={result.experiment.href as Route}>
+              <Flask size={18} weight="duotone" aria-hidden />
+              <span>Try this experiment: <strong>{result.experiment.title}</strong></span>
+            </Link>
           )}
           {result.notebookNote && (
             <p className={`feedback-notebook is-${result.notebookOutcome ?? "unchanged"}`}>{result.notebookNote}</p>

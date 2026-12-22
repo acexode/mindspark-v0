@@ -14,9 +14,23 @@ import { subjectStateLabel } from "@/features/study/labels";
 import { shortSummary } from "@/features/library/components/library-subjects";
 import { TopicOutline, type OutlineTopic } from "@/features/library/components/topic-outline";
 import { problemsForSubject } from "@/lib/server/maths-workspace/problems";
+import { subjectMapData } from "@/lib/server/knowledge-graph/subject-map";
+import { SubjectMap } from "@/features/knowledge-graph/components/subject-map";
+import { SubjectViewTabs } from "@/features/knowledge-graph/components/subject-view-tabs";
+import { getLabsForSubject } from "@/lib/content/labs";
+import { labStateOf } from "@/lib/domain/labs/state";
+import { LabsSection } from "@/features/labs/components/labs-section";
 
-export default async function SubjectPage({ params }: { params: Promise<{ subject: string }> }) {
+export default async function SubjectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ subject: string }>;
+  searchParams: Promise<{ view?: string; topic?: string; as?: string }>;
+}) {
   const { subject: subjectSlug } = await params;
+  const { view, topic: focusTopic, as: shownAs } = await searchParams;
+  const showMap = view === "map";
   const profile = await readProfileOrDefault();
   const raw = resolveSubjectSlug(subjectSlug, profile.educationLevel);
   if (!raw) notFound();
@@ -119,7 +133,14 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
         </dl>
       </section>
 
-      <TopicOutline subjectSlug={subjectSlug} topics={topics} mastery={profile.mastery} isUndergraduate={isUndergraduate} />
+      <LabsSection labs={getLabsForSubject(raw.id)} state={labStateOf(profile)} place="subject" />
+
+      <SubjectViewTabs subjectSlug={subjectSlug} current={showMap ? "map" : "outline"} />
+      {showMap ? (
+        <SubjectMap key={focusTopic ?? "all"} data={subjectMapData(profile, progression, focusTopic)} subjectName={subject.name} asked={shownAs === "list" || shownAs === "map" ? shownAs : undefined} />
+      ) : (
+        <TopicOutline subjectSlug={subjectSlug} topics={topics} mastery={profile.mastery} isUndergraduate={isUndergraduate} />
+      )}
     </section>
   );
 }

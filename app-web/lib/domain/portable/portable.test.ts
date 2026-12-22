@@ -14,7 +14,7 @@ describe("migratePayload", () => {
   });
 
   it("refuses a newer version, and a payload that fails the schema", () => {
-    expect(migratePayload(3, v1Payload())).toEqual({ ok: false, problem: "newer" });
+    expect(migratePayload(4, v1Payload())).toEqual({ ok: false, problem: "newer" });
     expect(migratePayload(1, { ...v1Payload(), evidence: [{ k: "answer", at: "nope" }] })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, xp: -5 } })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, "a string")).toEqual({ ok: false, problem: "invalid" });
@@ -40,6 +40,25 @@ describe("migratePayload", () => {
     expect(result.ok && result.payload.profile.termResults?.terms[0].results[0].score).toBe(64);
     const forged = { ...academics, semesters: [{ ...academics.semesters[0], results: [{ id: "r1", title: "x", units: 500, grade: "A" }] }] };
     expect(migratePayload(2, { ...v1Payload(), profile: { ...v1Payload().profile, academics: forged } })).toEqual({ ok: false, problem: "invalid" });
+  });
+
+  it("carries version 3's misconception statuses, dropping an entry that does not parse", () => {
+    const misconceptions = {
+      "sec.mathematics.mc.negative-sign-dropped": { status: "confirmed", hits: [{ q: "sec.mathematics.algebra.expressions.q001", on: "2026-12-10" }], since: "2026-12-11", reason: "2 of the 3 check questions went wrong in exactly this way.", nextCheckOn: "2026-12-14", rightInARow: 0 },
+      "sec.mathematics.mc.forged": { status: "mastered", hits: [], since: "2026-12-11", reason: "x" },
+      "not an id": { status: "confirmed", hits: [], since: "2026-12-11", reason: "x" },
+    };
+    const result = migratePayload(3, { ...v1Payload(), profile: { ...v1Payload().profile, misconceptions } });
+    expect(result.ok && Object.keys(result.payload.profile.misconceptions ?? {})).toEqual(["sec.mathematics.mc.negative-sign-dropped"]);
+    // A version 2 file has none, and migrates as it is.
+    const v2 = migratePayload(2, v1Payload());
+    expect(v2.ok && v2.payload.profile.misconceptions).toBeUndefined();
+  });
+
+  it("carries version 3's virtual lab record", () => {
+    const labs = { active: {}, attempts: [{ labId: "sec.physics.lab.simple-pendulum", at: "2026-12-21T10:00:00.000Z", seed: 7, percent: 80 }] };
+    const result = migratePayload(2, { ...v1Payload(), profile: { ...v1Payload().profile, labs } });
+    expect(result.ok && result.payload.profile.labs).toEqual(labs);
   });
 
   it("drops fields it does not know rather than storing them", () => {

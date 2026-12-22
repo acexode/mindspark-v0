@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { academicsSchema, termResultsSchema } from "@/lib/domain/academic-planning/schema";
+import { readMisconceptionMap } from "@/lib/domain/misconceptions/summary";
 import type { StudentProfile } from "@/lib/domain/student/types";
 
 /**
@@ -81,6 +82,10 @@ export const profileSchema = z.object({
   // Added in format version 2. Checked strictly: the GPA and results pages read them as they are.
   academics: academicsSchema.optional(),
   termResults: termResultsSchema.optional(),
+  // Added in format version 3. Each entry is checked, and one that does not parse is dropped, not stored.
+  misconceptions: block.optional().transform((value) => (value === undefined ? undefined : readMisconceptionMap(value))),
+  // Also added in format version 3: the virtual lab's experiments in progress and finished attempts.
+  labs: block.optional(),
 });
 
 /**

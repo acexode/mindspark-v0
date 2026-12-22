@@ -8,7 +8,7 @@ import { formatDay } from "./format";
 /** About a minute each: answer, then read the explanation properly. */
 const minutesFor = (count: number) => Math.max(2, Math.round(Math.min(count, REVIEW_SESSION_SIZE) * 1.1));
 
-export function NotebookOverview({ view }: { view: NotebookView }) {
+export function NotebookOverview({ view, tabs }: { view: NotebookView; tabs?: React.ReactNode }) {
   return (
     <section className="page mistakes">
       <header className="page-header">
@@ -21,6 +21,7 @@ export function NotebookOverview({ view }: { view: NotebookView }) {
           </p>
         </div>
       </header>
+      {tabs}
 
       <NotebookHero view={view} />
 

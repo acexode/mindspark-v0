@@ -1,6 +1,7 @@
 "use server";
 
 import { getQuestionById } from "@/lib/content/loader";
+import { labForQuestion, labHref } from "@/lib/content/labs";
 import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
@@ -10,6 +11,7 @@ import { localDate, recordActivity } from "@/lib/domain/student/activity";
 import { answerEvent } from "@/lib/domain/evidence/log";
 import { confidenceFeedback, parseConfidence } from "@/lib/domain/confidence/confidence";
 import { logEvidence } from "@/lib/server/evidence/store";
+import { recordMisconceptions } from "@/lib/server/misconceptions/record";
 import { currentSessionId, readProfileOrDefault, updateProfile } from "@/lib/server/profile/store";
 
 export interface AnswerResult {
@@ -31,6 +33,8 @@ export interface AnswerResult {
   confidenceNote?: { tone: "guess" | "surprise"; text: string };
   /** The mistake behind the chosen wrong option, when the question maps it. Only ever sent after grading. */
   misconception?: MisconceptionNote;
+  /** A virtual practical about this question's experiment (WAEC/NECO only): "Try this experiment". */
+  experiment?: { title: string; href: string };
 }
 
 /** Where a single answer was given. Only a label for the evidence log: it changes nothing about grading. */
@@ -62,6 +66,8 @@ export async function submitAnswer(
   if (!question) return { error: "Question not found" };
 
   const grade = gradeAnswer(question, answer);
+  const lab = labForQuestion(question);
+  const experiment = lab ? { title: lab.title, href: labHref(lab) } : undefined;
 
   if (grade.requiresManualReview) {
     const currentRecord = getRecord((await readProfileOrDefault()).mastery, question.subtopicId);
@@ -76,6 +82,7 @@ export async function submitAnswer(
       masteryState: currentRecord.state,
       xpAwarded: 0,
       reason: "This question needs manual review — compare your answer with the explanation. Mastery is not affected.",
+      experiment,
     };
   }
 
@@ -103,7 +110,8 @@ export async function submitAnswer(
       lastActiveDate: new Date().toISOString().slice(0, 10),
     };
   });
-  await logEvidence(await currentSessionId(), [
+  const profileId = await currentSessionId();
+  const events = [
     answerEvent({
       questionId: question.id,
       subtopicId: question.subtopicId,
@@ -115,7 +123,9 @@ export async function submitAnswer(
       tries: context.attempts,
       conf: confidence.value,
     }),
-  ]);
+  ];
+  await logEvidence(profileId, events);
+  await recordMisconceptions(profileId, events);
 
   return {
     correct: grade.correct,
@@ -132,5 +142,6 @@ export async function submitAnswer(
     notebookOutcome: notebook.outcome,
     confidenceNote: confidenceFeedback(grade.correct, confidence.value) ?? undefined,
     misconception: misconceptionNote(question, answer.optionId, grade.correct) ?? undefined,
+    experiment,
   };
 }

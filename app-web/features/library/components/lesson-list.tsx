@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import type { MasteryRecord } from "@/lib/domain/mastery/mastery";
-import { Footprints, SealCheck } from "@phosphor-icons/react/dist/ssr";
+import { Footprints, Lifebuoy, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import { MasteryBadge } from "@/components/ui/mastery-badge";
 
 export interface LessonListItem {
@@ -21,6 +21,8 @@ export interface LessonListItem {
   teachBack?: { href: string; best?: number; badge: boolean } | null;
   /** Worked examples for this subtopic: how many, and the first one's walkthrough. */
   examples?: { count: number; href: string } | null;
+  /** Why am I stuck? for a low-mastery subtopic. */
+  stuckHref?: string | null;
 }
 
 /** A topic's units in order, numbered like a syllabus, ticked once the student has reached them. */
@@ -67,6 +69,12 @@ export function LessonList({ items }: { items: LessonListItem[] }) {
                 </Link>
               )}
             </div>
+            {item.stuckHref && (
+              <Link className="lesson-row-stuck" href={item.stuckHref as Route}>
+                <Lifebuoy size={16} weight="duotone" aria-hidden />
+                Why am I stuck?
+              </Link>
+            )}
             {item.teachBack && (
               <Link className="lesson-row-teach" href={item.teachBack.href as Route}>
                 {item.teachBack.badge && <SealCheck size={16} weight="fill" aria-label="Teaching Mastery earned" />}

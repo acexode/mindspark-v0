@@ -88,6 +88,24 @@ describe("deriveMemory", () => {
     expect(deriveMemory(profile(), events, TODAY, catalogue).misconceptions).toEqual([]);
   });
 
+  it("reads the misconception check's status where there is one, instead of inferring", () => {
+    const twice = [answer("2026-12-18", false, { opt: "b" }), answer("2026-12-19", false, { opt: "b" })];
+    const state = (status: "noticed" | "suspected" | "confirmed" | "dismissed" | "resolved", since = "2026-12-19") => ({
+      [MC]: { status, hits: [{ q: "x", on: "2026-12-19" }], since, reason: "r" },
+    });
+    // Dismissed or resolved by the check: not remembered, whatever the answers say. A single slip is not a pattern.
+    for (const status of ["dismissed", "resolved", "noticed"] as const) {
+      expect(deriveMemory(profile({ misconceptions: state(status) }), twice, TODAY, catalogue).misconceptions).toEqual([]);
+    }
+    // Confirmed: remembered even with no answers in the window, dated by its latest news.
+    expect(deriveMemory(profile({ misconceptions: state("confirmed", "2026-12-20") }), [], TODAY, catalogue).misconceptions).toEqual([
+      { id: MC, name: "Not changing the sign when moving a term across =", on: "2026-12-20" },
+    ]);
+    // Dismissed by an event in the log (no stored state): forgotten like a resolved one.
+    const events: EvidenceEvent[] = [...twice, { k: "misconception", at: at("2026-12-20"), id: MC, status: "dismissed" }];
+    expect(deriveMemory(profile(), events, TODAY, catalogue).misconceptions).toEqual([]);
+  });
+
   it("credits a tutor strategy only when a right answer follows soon on the same subtopic", () => {
     const events: EvidenceEvent[] = [
       { k: "tutor", at: at("2026-12-19", 9), sub: SUB, mode: "analogy" },

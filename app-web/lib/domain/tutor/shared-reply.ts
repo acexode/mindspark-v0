@@ -10,6 +10,8 @@ export interface SharedReplyRequest {
   alternateExplanation?: boolean;
   questionId?: string;
   subtopicId?: string;
+  /** A misconception the student is working on is about this student: never shared. */
+  misconceptionId?: string;
   studentAnswer?: { optionId?: string; optionIds?: readonly string[]; value?: string };
 }
 
@@ -25,7 +27,7 @@ export interface SharedReplyRequest {
  * prompt, so the level, age band, lesson text and prompt version are all part of it.
  */
 export function isSharedReplyTurn(request: SharedReplyRequest, level: EducationLevel): boolean {
-  if ((request.history?.length ?? 0) > 0 || request.skill || request.selection || request.alternateExplanation) return false;
+  if ((request.history?.length ?? 0) > 0 || request.skill || request.selection || request.alternateExplanation || request.misconceptionId) return false;
   const message = request.userMessage?.trim();
   if (!message) return false;
 

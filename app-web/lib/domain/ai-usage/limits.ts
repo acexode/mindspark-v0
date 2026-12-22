@@ -21,6 +21,7 @@ export const AI_FEATURES = [
   "material-chat",
   "drafting",
   "workspace-hint",
+  "lab-marking",
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
@@ -40,6 +41,7 @@ export const FEATURE_BUCKET: Readonly<Record<AiFeature, AiBucket>> = {
   "material-chat": "study",
   drafting: "study",
   "workspace-hint": "chat",
+  "lab-marking": "exam",
 };
 
 /** A task name used in logs ("teachback-mark") may be a feature; anything else counts as tutor time. */

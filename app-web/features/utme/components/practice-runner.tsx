@@ -9,6 +9,7 @@ import type { UtmeSubjectMeta } from "@/lib/server/utme/service";
 import { QuestionView } from "./exam/question-view";
 import { PracticeFeedbackPanel } from "./practice-feedback";
 import { usePracticeAnswer } from "./use-practice-answer";
+import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 
 const PACE = 40;
 
@@ -73,6 +74,7 @@ export function PracticeRunner({ subjects }: { subjects: UtmeSubjectMeta[] }) {
           <span className="eyebrow">Today’s set complete</span>
           <h1>{answeredNow > 0 ? `${right} of ${answeredNow} right` : "All done for today"}</h1>
           <p>Mistakes come back tomorrow, then after 3 and 7 days. Your predicted score has been updated.</p>
+          {answeredNow > 0 && <PatternCheckCard />}
           <div className="utme-card__actions">
             <Link className="btn btn--primary btn--lg" href="/utme">
               See my updated score

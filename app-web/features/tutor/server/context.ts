@@ -1,5 +1,5 @@
 import "server-only";
-import { getLesson, getQuestionById, getSubtopic, getTopic } from "@/lib/content/loader";
+import { getLesson, getMisconception, getQuestionById, getSubtopic, getTopic } from "@/lib/content/loader";
 import type { Question } from "@/lib/content/schema";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import type { TutorContext, TutorQuestionContext } from "@/lib/domain/tutor/fallback";
@@ -12,6 +12,7 @@ import { resolveCloudModel } from "@/lib/server/ai/cloud-models";
 import { dialogueSkill, toTutorSkill } from "@/lib/domain/skills/dialogue";
 import { resolveSelection } from "@/lib/domain/skills/selection";
 import { isSharedReplyTurn } from "@/lib/domain/tutor/shared-reply";
+import { readMisconceptionMap } from "@/lib/domain/misconceptions/summary";
 import type { TutorRequest } from "./request";
 
 /** Resolves a validated request into everything the model may see. Ids are looked up here, never trusted. */
@@ -33,6 +34,11 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
   // Built by code from the student's own work, after removed facts are dropped; capped at about 120 words.
   const memory = sharedReply ? "" : memoryPrompt(await readLearningMemory(profile, await currentSessionId()));
 
+  // Only a misconception this student has a visible status for: the id alone is not trusted.
+  const stored = request.misconceptionId ? readMisconceptionMap(profile.misconceptions)[request.misconceptionId] : undefined;
+  const found = stored && stored.status !== "noticed" ? getMisconception(request.misconceptionId!) : null;
+  const misconception = found ? { name: found.name, description: found.description, studentWording: found.studentWording } : undefined;
+
   return {
     ageBand: profile.ageBand,
     educationLevel: profile.educationLevel,
@@ -52,6 +58,7 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
     history: request.history,
     subtopicId: entry?.subtopic.id,
     memory: memory || undefined,
+    misconception,
     sharedReply: sharedReply || undefined,
     question: question ? questionContext(question, request.studentAnswer ?? {}) : undefined,
     studentCloudKey,

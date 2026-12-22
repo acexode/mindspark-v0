@@ -25,6 +25,8 @@ export interface AskTutorScope {
   surface: Exclude<TutorSurface, "general">;
   /** Present on question surfaces; the server grades it, the client never sees the key. */
   question?: { id: string; answer: { optionId?: string; optionIds?: string[]; value?: string } };
+  /** The fix-it pathway: the misconception the student is working on, so the tutor can address it directly. */
+  misconceptionId?: string;
 }
 
 /** Something to do as the panel opens: send a message, start a skill, or attach a highlighted passage. */
@@ -53,11 +55,13 @@ interface AskTutorPanelProps {
   suggestions?: string[];
   /** Turns on the "/" skills palette: the student's skill level, and lesson skills ready for this unit. */
   skills?: { level: SkillLevel; open?: Array<{ id: string; href: string }> };
+  /** Compact variant: the line shown before the first message, when the default does not fit the place. */
+  emptyText?: string;
 }
 
 const STUCK = "I'm stuck. Can you ask me an easier question?";
 
-export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoSend, renderEmpty, suggestions, skills }: AskTutorPanelProps) {
+export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoSend, renderEmpty, suggestions, skills, emptyText }: AskTutorPanelProps) {
   const router = useRouter();
   const level = useTutorLevel();
   const casual = level !== "undergraduate";
@@ -164,13 +168,14 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
       renderEmpty(ask)
     ) : (
       <p className="ask-tutor-empty">
-        {casual
+        {emptyText ??
+          (casual
           ? isQuestion
             ? "Stuck on this one? Tell me what confused you — I've got you. 🙌"
             : "Ask me anything about this topic. No such thing as a silly question. ✨"
           : isQuestion
             ? "Ask about this question and your answer."
-            : "Ask a question about this unit."}
+            : "Ask a question about this unit.")}
         {hasPalette && <span className="ask-tutor-empty__slash"> Type / for skills like Socrates.</span>}
       </p>
     );

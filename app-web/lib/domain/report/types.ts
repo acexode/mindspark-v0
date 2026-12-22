@@ -1,5 +1,6 @@
 import type { Calibration } from "@/lib/domain/confidence/calibration";
 import type { MasteryState } from "@/lib/domain/mastery/mastery";
+import type { PatternsReport } from "./patterns";
 import type { TeachBackReport } from "./teach-back";
 
 /** Who the page is written for. The numbers are identical; only the wording and a few labels change. */
@@ -79,6 +80,8 @@ export interface ReportData {
   importedAt?: string | null;
   /** Lessons explained in Teach Me Back and badges earned. Absent or null when none were. */
   teachBack?: TeachBackReport | null;
+  /** Confirmed mistake patterns by name and how many are put right (plan 3.2). Absent or null when there are none. */
+  patterns?: PatternsReport | null;
   /** One line from the GPA or term results page (entered by the student), or null when nothing is entered. */
   schoolResults?: string | null;
 }

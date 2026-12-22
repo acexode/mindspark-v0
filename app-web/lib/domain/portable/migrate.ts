@@ -8,10 +8,15 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  *
  * Version 2 added the profile's `academics` (university results and CGPA target), `termResults` (school terms and
  * WAEC/NECO targets) and `memory`. All are optional, so a version 1 payload is already a valid version 2 one.
+ *
+ * Version 3 added the profile's `misconceptions` (the misconception check's statuses, plan 3.2). Optional too: a
+ * version 2 file simply has no patterns yet, and the student starts with none.
+ * It also added `labs` (virtual lab attempts), likewise optional, so the step changes nothing.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {
   1: (v1) => v1,
+  2: (v2) => v2,
 };
 
 export type MigrateResult = { ok: true; payload: ExportPayload } | { ok: false; problem: "newer" | "invalid" };

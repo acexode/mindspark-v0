@@ -15,6 +15,10 @@ import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
 import { weekPlanFor } from "@/lib/server/planner/service";
 import { WelcomeBackSlot } from "@/features/learning-memory/components/welcome-back-card";
 import { welcomeCardFor } from "@/lib/server/learning-memory/welcome";
+import { PatternStrip } from "@/features/mistakes/components/patterns/pattern-agenda";
+import { agendaFor } from "@/lib/server/misconceptions/service";
+import { chainFor, homeRootCause } from "@/lib/server/knowledge-graph/service";
+import { RootCauseCard } from "@/features/knowledge-graph/components/root-cause-card";
 
 export const metadata = { title: "Today — Mindspark" };
 
@@ -25,9 +29,27 @@ const todayLabel = () =>
 export default async function HomePage() {
   const profile = await readProfileOrDefault();
   const card = profile.onboarded ? await welcomeCardFor(profile) : null;
-  const welcome = <WelcomeBackSlot card={card} />;
+  // Pattern work (a check, a fix, a due follow-up) sits with the welcome card on both dashboards.
+  const welcome = (
+    <>
+      <PatternStrip items={agendaFor(profile)} />
+      <WelcomeBackSlot card={card} />
+    </>
+  );
+  const cause = profile.onboarded ? homeRootCause(profile) : null;
+  const rootCard = cause ? <RootCauseCard cause={cause} kicker="Something to fix first" chain={chainFor(profile, cause)} /> : null;
   if (profile.educationLevel === "undergraduate") {
-    return <UndergradDashboard profile={profile} welcome={welcome} />;
+    return (
+      <UndergradDashboard
+        profile={profile}
+        welcome={
+          <>
+            {welcome}
+            {rootCard}
+          </>
+        }
+      />
+    );
   }
 
   const subjects = profile.selectedSubjectIds
@@ -39,7 +61,7 @@ export default async function HomePage() {
   const candidates = buildCandidates(profile.selectedSubjectIds, profile.classLevel).filter((c) =>
     unlockedTopicIds.has(c.topicId),
   );
-  const recommendation = recommendNext(candidates, profile.mastery);
+  const recommendation = recommendNext(candidates, profile.mastery, { alreadySuggested: new Set(cause ? [cause.subtopicId] : []) });
   const answered = subjects.reduce((sum, s) => sum + s.answeredCount, 0);
 
   return (
@@ -84,6 +106,7 @@ export default async function HomePage() {
       ) : (
         <div className="today-grid">
           <div className="today-main">
+            {rootCard}
             {recommendation && (
               <NextUp
                 recommendation={recommendation}

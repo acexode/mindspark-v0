@@ -16,6 +16,8 @@ export const tutorRequestSchema = z.object({
   surface: z.enum(["general", "lesson", "practice", "quiz-review"]).optional(),
   mode: z.enum(["explain", "hint", "check-my-thinking"]).optional(),
   questionId: id.optional(),
+  /** A misconception the student is working on (the fix-it pathway). The server looks up its words and checks the student has it. */
+  misconceptionId: z.string().regex(/^(sec|ug)\.[a-z0-9-]+\.mc\.[a-z0-9-]+$/).max(200).optional(),
   studentAnswer: z
     .object({
       optionId: id.optional(),

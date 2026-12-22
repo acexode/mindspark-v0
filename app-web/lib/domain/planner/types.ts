@@ -51,6 +51,11 @@ export interface PlannerSubject {
    * as a weight multiplier around 1 and a short note for the reason line. Absent when there is nothing to go on.
    */
   gradePriority?: { factor: number; note: string };
+  /**
+   * From the knowledge graph: for a stuck subtopic, the earlier one most likely holding it back and why
+   * (`rootCauses` in lib/domain/knowledge-graph). Repair then starts with the cause.
+   */
+  rootCauses?: Record<string, { subtopicId: string; reason: string }>;
 }
 
 export interface PlanSlot {

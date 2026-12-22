@@ -143,9 +143,26 @@ The review pages of UTME mocks and WAEC/NECO objective papers have a *Coach* tab
 - **Timed drill**: `/utme/drill?subject=<slug>&pace=<s>` and `/ssce/<slug>/drill?pace=<s>`, linked from findings. Ten questions graded as ordinary practice; the pace only drives the on-screen clock.
 - UI is `features/exam-coach/`, styles `src/coach.css`.
 
+### Knowledge graph
+
+The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
+- Pure logic is in `lib/domain/knowledge-graph/`: `buildGraph` (one level, prerequisites across subjects included), `rootCauses` (breadth-first, 3 steps back, at most 2, each with a `reason`; untested ancestors count only if never seen), the in-house `layout` (a lane per topic, topological columns inside a lane, barycentre order; deterministic), `buildMapView` and `buildListView`. The server side (`lib/server/knowledge-graph/`) caches the graph per content index and adds links.
+- **Class rule**: `taughtByClass` (JSS counts as earlier than SS). A subtopic the student's class has not been taught is never suggested; on the map it is drawn quietly as "Taught from SS2".
+- **University courses** list no prerequisites, so `buildGraph` infers `course-order` edges (each unit after the one before it). They are marked as inferred in code; the UI only ever says "in course order".
+- **Map** is `/library/[subject]?view=map` (`&topic=<slug>`): whole subject up to 40 subtopics, otherwise one topic at a time with a mini-map. Layout is computed on the server; the client (`features/knowledge-graph/`) only pans, zooms and opens the node panel. It opens fitted to the focused topic's lane; arrows with one end outside the topic stay faint until a node is chosen. The list view is the same graph in words, what screen readers get, and the default under 600px; the Map/List choice is kept in the URL (`as=map|list`).
+- **Why am I stuck?** is `/learn/[subject]/[topic]/[subtopic]/stuck`, linked from low-mastery subtopics on the topic page (`isStuck`: under 40% after 2+ answers), the node panel and the practice summary. Home shows the strongest root cause (`strongestRootCause`: weak on 3+ answers) and the Up next card skips that subtopic; the planner plans a stuck subtopic's cause just before it (`PlannerSubject.rootCauses`). Nothing here is stored. Styles are in `src/knowledge-graph.css`.
+
 ### Revision cards
 
 `/revise/[subject]/[topic]` is a one-screen, printable summary of a topic, reached from the topic page and its lessons. Cards are content: `topics/<topic>/<topic>.revision.json` (schema `lib/content/revision-schema.ts`, contract in the authoring guide §8a). A card summarises our lessons only; every item cites the subtopic it came from, and `content:validate` checks those, the 48-point cap, diagram files and KaTeX. Print styles are in `src/revision.css`; the two columns are split in `lib/domain/revision/columns.ts` because browsers don't balance CSS columns across printed pages. Cards exist for the six UTME secondary subjects so far.
+
+### Virtual practicals (labs)
+
+`/labs/[subject]/[lab]` is a WAEC/NECO-style practical on a drawn bench: predict, take readings, plot, work out the result, answer conclusion questions. Listed as Practicals on the subject page (`#labs`) and on linked topic pages. Design: plan section 4.4; content contract: authoring guide §8f.
+- Experiments are content: `content/labs/<subject>/<slug>.json` (schema `lib/content/lab-schema.ts`, checks `lib/content/lab-validate.ts`, loaded into `labById`/`labsBySubjectId`). Engines are code: a pure model per engine in `lib/domain/simulations/<engine>/` (pendulum, dc-circuit, titration) with seeded noise (`random.ts`), registered in `lib/domain/labs/engines.ts`, drawn by `features/labs/engines/`.
+- Each attempt has a server-chosen seed; `benchFor(setup, seed)` gives the same bench in the browser and on the server. Readings are checked on the server against the noiseless model with a realistic tolerance, worked-out columns against the student's own values, gradient/intercept/mean titre against the student's own data, the result against the accepted value (two tries, the second earns half). `toPublicLab()` strips the prediction key, tolerances, guides and model answers.
+- Marks: readings 40%, graph and working 30%, conclusion 30% (short answers ticked against the guide as in SSCE theory; optional AI suggestion `lab-marking`, online only, pre-ticks). The prediction is never marked. State is `StudentProfile.labs` (active attempt per lab, last 60 attempts), in the export from version 3. A finished attempt is evidence (`src: "lab"`, one per linked subtopic) through `applyCourseEvidence`; 60% or more counts as correct. It does not touch question coverage or the mistakes notebook.
+- A WAEC/NECO practice question whose stem matches a lab's `practiceMatch` words shows "Try this experiment" (`AnswerResult.experiment`). Styles: `src/labs.css`, `labs-bench.css`, `labs-results.css`.
 
 ### WAEC/NECO prep (SS2 and SS3 with an account)
 
@@ -197,6 +214,16 @@ Study tools that work on a lesson, a highlight or the student's own text. Design
 - The registry is code, one file per skill in `lib/domain/skills/catalogue/` (command, aliases, engine, renderer, offline behaviour, `promptVersion`); `tests/guards/skills-registry.test.ts` checks it. Prepared outputs (sticky notes, handwritten notes) are content; live ones go through `runStructuredTask` and must quote their source or are dropped.
 - Dialogue skills (`/socrates`, `/analogy`, `/hint`, `/checkwork`) carry a `dialogue` spec beside their definition; the tutor request sends only the skill id and `lib/domain/tutor/prompt.ts` swaps in the skill's rule. Typing `/` in the tutor opens the palette (`lib/domain/skills/palette.ts`, `features/skills/palette/`).
 - Highlighting lesson text opens the selection menu; the server re-reads the selected blocks by their index (`lib/domain/skills/selection.ts`) rather than trusting the copied text. Skills never change mastery.
+
+### Misconception detection (patterns)
+
+Plan 3.2, Mathematics first; it works from whatever `misconceptions.json` a subject has, so a new catalogue needs no code.
+- **State machine** is pure in `lib/domain/misconceptions/` (`detect.ts`, `check.ts`, `followup.ts`, `explain.ts`; thresholds are named constants). A wrong option that maps to a misconception is a hit. Two different questions in 14 days, or one "Very sure" hit, makes it *suspected*; a worked-example prediction is a weaker hit that only counts beside a bank question. Three probe questions (catalogue probes first, unanswered first, never the triggers): 2 or more wrong the pattern's way is *confirmed*, otherwise *dismissed* (three new hits to raise it again). Follow-ups 3 and then 7 days later; two right on separate days *resolves* it, a wrong one keeps it confirmed. Every status carries a plain-words `reason`.
+- **State** is `StudentProfile.misconceptions`, read through `readMisconceptionMap` (drops entries that do not parse). Status changes go to the evidence log (`misconception` events, including `dismissed`). Export format version 3 carries it.
+- **Recording**: `recordMisconceptions(profileId, events)` (`lib/server/misconceptions/record.ts`) runs after the evidence write at every answer choke point: `submitAnswer` (practice, lessons, notebook, workspace), quizzes, UTME/SSCE practice, submitted mocks (never mid-paper) and worked-example predictions. It never throws and does no I/O when nothing maps.
+- **Screens**: the end-of-session card (`PatternCheckCard`, on practice, quiz, notebook and UTME practice summaries only), the Patterns tab `/mistakes/patterns`, a pattern's page `/mistakes/patterns/[id]` (the fix-it pathway: remedy lesson blocks chosen by `pickRemedyBlocks`, a worked example, the tutor with `misconceptionId`, three questions) and `/mistakes/patterns/[id]/check` (the check or a follow-up; answers graded as ordinary practice through `pattern-actions.ts`). Home and the planner show `agendaFor()` above other work. Styles in `src/patterns.css`.
+- **Tutor**: a request may name `misconceptionId`; the server sends the catalogue's words only if the student has a visible status for it, and such a turn is never a shared reply.
+- Learning memory reads these statuses where they exist and still infers from answers where none do; the report shows confirmed patterns by name and a count put right (never a suspicion).
 
 ### Learning memory
 

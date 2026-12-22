@@ -2,6 +2,7 @@ import "server-only";
 import { getQuestions } from "@/lib/content/loader";
 import { toPublicQuestion, type PublicQuestion } from "@/lib/content/schema";
 import { deriveMemory } from "@/lib/domain/learning-memory/derive";
+import { readMisconceptionMap } from "@/lib/domain/misconceptions/summary";
 import type { LearningMemory } from "@/lib/domain/learning-memory/types";
 import { addDays } from "@/lib/domain/planner/dates";
 import { localDate } from "@/lib/domain/student/activity";
@@ -27,7 +28,7 @@ export async function readLearningMemory(profile: StudentProfile, profileId: str
       console.warn(`[memory] could not read the evidence log: ${(error as Error)?.name ?? "error"}`);
     }
   }
-  return deriveMemory(profile, events, today, contentCatalogue);
+  return deriveMemory({ ...profile, misconceptions: readMisconceptionMap(profile.misconceptions) }, events, today, contentCatalogue);
 }
 
 /** Small, stable number from a string, so the same day shows the same question on every visit. */

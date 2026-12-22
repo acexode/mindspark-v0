@@ -94,7 +94,7 @@ export function hasProgress({ profile, learningEvents, materials, sessions }: Ac
     Object.keys(profile.mastery ?? {}).length > 0 ||
     Object.keys(profile.answeredQuestionIds ?? {}).length > 0 ||
     Object.keys(profile.visitedSubtopicIds ?? {}).length > 0 ||
-    Boolean(profile.utme || profile.ssce || profile.teachBack || profile.mistakes || profile.planner || profile.academics || profile.termResults) ||
+    Boolean(profile.utme || profile.ssce || profile.teachBack || profile.mistakes || profile.planner || profile.academics || profile.termResults || Object.keys(profile.misconceptions ?? {}).length > 0) ||
     (profile.imports?.length ?? 0) > 0
   );
 }

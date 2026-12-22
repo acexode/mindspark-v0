@@ -1,7 +1,9 @@
 import type { AcademicsState, TermResultsState } from "@/lib/domain/academic-planning/types";
 import type { StoredMemory } from "@/lib/domain/learning-memory/types";
 import type { ConsentRecord } from "@/lib/domain/privacy/consent";
+import type { LabState } from "@/lib/domain/labs/types";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
+import type { MisconceptionMap } from "@/lib/domain/misconceptions/types";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlannerState } from "@/lib/domain/planner/types";
 import type { SchoolBranding } from "@/lib/domain/report/types";
@@ -107,6 +109,14 @@ export interface StudentProfile {
   academics?: AcademicsState;
   /** Secondary school term scores and WAEC/NECO grade targets. Absent until the first entry. */
   termResults?: TermResultsState;
+  /**
+   * Misconception detection (plan 3.2): one entry per misconception the student has chosen an answer from, with its
+   * status (suspected, confirmed, resolved…), recent hits and follow-up dates. Written only by
+   * lib/server/misconceptions; read through `readMisconceptionMap`, which drops entries that do not parse.
+   */
+  misconceptions?: MisconceptionMap;
+  /** Virtual lab: experiments in progress (their seeds) and finished attempts. Absent until the first experiment. */
+  labs?: LabState;
 }
 
 /** One import: when it happened, when the file was made, and how many answers it brought. */

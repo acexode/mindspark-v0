@@ -10,6 +10,8 @@ import { TodaySessions } from "@/features/planner/components/today-sessions";
 import { WeekGrid } from "@/features/planner/components/week-grid";
 import { longDate, minutesLabel } from "@/features/planner/components/slot-kind";
 import { addDays, mondayOf } from "@/lib/domain/planner/dates";
+import { PatternPlanItems } from "@/features/mistakes/components/patterns/pattern-agenda";
+import { agendaFor } from "@/lib/server/misconceptions/service";
 
 export const metadata = { title: "Study planner — Mindspark" };
 export const dynamic = "force-dynamic";
@@ -99,6 +101,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
               {todayPlan.slots.length === 0 ? todayPlan.note ?? "Nothing planned" : `${doneToday} of ${todayPlan.slots.length} done · ${minutesLabel(todayPlan.minutes)}`}
             </span>
           </div>
+          <PatternPlanItems items={agendaFor(profile)} />
           {todayPlan.slots.length > 0 ? (
             <TodaySessions day={todayPlan} />
           ) : (
