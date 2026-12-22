@@ -1,4 +1,5 @@
 import {
+  Backpack,
   Calculator,
   CalendarBlank,
   CalendarCheck,
@@ -22,6 +23,7 @@ import {
 
 /** Nav items name a Phosphor icon as a string (lib/domain stays framework-free); this resolves it. */
 export const NAV_ICONS: Record<string, Icon> = {
+  Backpack,
   Calculator,
   ChartLineUp,
   CalendarBlank,

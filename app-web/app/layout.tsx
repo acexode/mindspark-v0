@@ -36,6 +36,7 @@ import "@/src/knowledge-graph.css";
 import "@/src/labs.css";
 import "@/src/labs-bench.css";
 import "@/src/labs-results.css";
+import "@/src/homework.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";
