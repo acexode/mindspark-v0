@@ -1139,3 +1139,12 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **No university accounting or finance subject.** The year-end accounts challenge is tagged with Mechanical Engineering economics and costing subtopics; retag it if an accounting course is added.
 - [ ] **Person check of the six new challenges:** late-2026 prices, the dose exercise (a made-up drug; a pharmacist or doctor should read it) and the accounting treatment.
 
+### From round 10: answer-key audit
+
+About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all subjects but Mathematics, which was audited before) were answered blind by independent solvers and compared with our keys. 656 were repaired: 226 Physics and Chemistry (about 1 in 10 had a wrong key or no right option), 180 English, 250 others (wrong keys, two right answers, missing passages or data). Every repaired question was answered blind again and all matched.
+
+- [ ] **A teacher should read a sample per subject**, first the ones named here: Government citizenship q002 and human rights q002 (1999 Constitution, sections 26 and 45), Biology kidney q011 and blood q012, English Pidgin translations (`formal-and-informal-usage` q010, q013, q021, q030), weak forms q012, q016, q030, and the Nigerian economy questions rewritten around settled history.
+- [ ] **True/false, theory, passage and picture questions in the same pack were not audited**, nor the unreviewed JAMB past papers (`reviewStatus: "review"`). University question banks were not either.
+- [ ] **A wrong answer key recorded earlier stays in a student's history.** Mastery from answers given before the fix is not recomputed. Only test profiles exist today.
+- [ ] **Near-duplicate questions**: optical-instruments q014 and q028 are the same; aquatic-habitats q017/q030, mixtures-jss q019/q029, transformers q009/q031 are close.
+
