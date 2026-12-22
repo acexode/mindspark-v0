@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { seededUniform } from "@/lib/domain/simulations/random";
 import type { TubeLook } from "./look";
 
 /** The drawing's own size; place and scale it with a transform on the group around it. */
@@ -15,11 +16,11 @@ const across = (t: number, edge = 8) => edge + t * (TUBE.w - 2 * edge);
 const OUTER = `M0 0 V${TUBE.h - R} A${R} ${R} 0 0 0 ${TUBE.w} ${TUBE.h - R} V0`;
 const INNER = `M${WALL} -2 V${TUBE.h - R} A${R - WALL} ${R - WALL} 0 0 0 ${TUBE.w - WALL} ${TUBE.h - R} V-2 Z`;
 
-/** Fixed scatter for grains, blobs, bubbles and drops, so the drawing never jumps between frames. */
-const spread = (i: number, k: number) => {
-  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
+/**
+ * Fixed scatter for grains, blobs, bubbles and drops, 0 to 1, so the drawing never jumps between frames. Whole-number
+ * hashing, not Math.sin: the server and the browser must agree to the last digit.
+ */
+const spread = (i: number, k: number) => Math.round(seededUniform(i * 97 + k, "salt-tube") * 1000) / 1000;
 
 export const chem = (name: string) => `var(--chem-${name})`;
 

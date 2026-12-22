@@ -2,6 +2,7 @@
 
 import type { PointerEventHandler, Ref } from "react";
 import type { RangeSetting } from "@/lib/domain/labs/engines";
+import { roundTo } from "@/lib/domain/simulations/random";
 import { formatValue } from "../use-lab-motion";
 
 /** Where the thread leaves the split cork, and the drawing scale: 300 px to the metre. */
@@ -121,7 +122,8 @@ export function PendulumApparatus({ ref, length, mass, angle, range, draggable, 
 /** A point at `deg` degrees from straight down. */
 function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
   const rad = (deg * Math.PI) / 180;
-  return [cx + r * Math.sin(rad), cy + r * Math.cos(rad)];
+  // Two decimals: sines can differ in the last digit between the server and the browser.
+  return [roundTo(cx + r * Math.sin(rad), 2), roundTo(cy + r * Math.cos(rad), 2)];
 }
 
 function arc(cx: number, cy: number, r: number, from: number, to: number): string {

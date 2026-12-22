@@ -74,6 +74,10 @@ export interface ActiveLab {
   rows?: LabRow[];
   readings?: { ok: number; total: number; complete: boolean };
   analysis?: Record<string, { value: number; ok: boolean; tries: number }>;
+  /** Observation practicals only: the notebook, the cells ever wrong at a check, and the salt as named so far. */
+  notebook?: TestRecord[];
+  missed?: string[];
+  naming?: Partial<Record<NamingPart, NamingResult>>;
 }
 
 /** A finished experiment, kept for the Labs list and the student's own record. */
@@ -90,6 +94,8 @@ export interface LabAttempt {
   /** Who ticked the conclusion guide points. */
   method: "self" | "ai";
   rows: LabRow[];
+  /** Observation practicals only. */
+  notebook?: TestRecord[];
 }
 
 export interface LabState {

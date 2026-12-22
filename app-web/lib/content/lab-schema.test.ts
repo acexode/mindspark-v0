@@ -60,7 +60,7 @@ describe("validateLabs", () => {
       ...circuit,
       subtopicIds: ["sec.physics.nowhere.nothing", "sec.chemistry.stoichiometry.mole-concept"],
       objective: "Find $\\frac{V}{I$.",
-      setup: { ...circuit.setup, engine: "dc-circuit", resistorChoices: [1] } as Lab["setup"],
+      setup: { ...circuit.setup, engine: "dc-circuit", resistorChoices: [1] } as MeasurementLab["setup"],
     };
     const issues = labIssues(broken, (id) => (id.includes("nowhere") ? null : subjectOf(id)), true).join("\n");
     expect(issues).toMatch(/Unknown subtopic sec.physics.nowhere.nothing/);
