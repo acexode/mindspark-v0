@@ -6,7 +6,8 @@ import { SubjectCard } from "@/features/ssce/components/subject-card";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { gradeBands, hubView } from "@/lib/server/ssce/service";
 import { DrillPlanItem } from "@/features/exam-coach/components/drill-plan-item";
-import { sscePacingDrills } from "@/lib/server/ssce/coach";
+import { ssceHubTrends, sscePacingDrills } from "@/lib/server/ssce/coach";
+import { HubTrend } from "@/features/exam-coach/components/hub-trend";
 import { todayIso } from "@/lib/server/utme/service";
 
 export const metadata = { title: "WAEC / NECO — Mindspark" };
@@ -24,7 +25,8 @@ export default async function SsceHubPage() {
   const credits = measured.filter((v) => v.credit).length;
   const theoryDone = views.reduce((n, v) => n + v.theory.attempted, 0);
   const note = getSsceContent().exam?.note;
-  const drills = await sscePacingDrills(access.profileId, access.profile, todayIso());
+  const [drills, trends] = await Promise.all([sscePacingDrills(access.profileId, access.profile, todayIso()), ssceHubTrends(access.profileId)]);
+  const trendViews = views.filter((v) => trends.has(v.subjectId));
   const drillViews = views.filter((v) => drills.has(v.subjectId));
 
   return (
@@ -86,6 +88,21 @@ export default async function SsceHubPage() {
             {drillViews.map((v) => {
               const drill = drills.get(v.subjectId)!;
               return <DrillPlanItem key={v.subjectId} drill={drill} subjectName={v.shortName} accent={v.accent} href={`/ssce/${v.slug}/drill?pace=${drill.seconds}`} reviewHref={`/ssce/mock/${drill.sessionId}/review`} />;
+            })}
+          </div>
+        </section>
+      )}
+
+      {trendViews.length > 0 && (
+        <section className="utme-section" aria-labelledby="ssce-trends">
+          <div className="utme-section__head">
+            <h2 id="ssce-trends">How your timed papers are going</h2>
+            <p>From the third paper in a subject</p>
+          </div>
+          <div className="hub-trends">
+            {trendViews.map((v) => {
+              const t = trends.get(v.subjectId)!;
+              return <HubTrend key={v.subjectId} points={t.points} reading={t.reading} href={`/ssce/mock/${t.sessionId}/review?tab=coach`} kicker={`${v.shortName} · last ${t.points.length} papers`} accent={v.accent} />;
             })}
           </div>
         </section>

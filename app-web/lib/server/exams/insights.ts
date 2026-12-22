@@ -46,3 +46,19 @@ export function latestPacingDrill<S extends Session>(sessions: readonly S[], src
   const view = src.view(latest);
   return view ? pacingDrill(view.analysis, { sessionId: latest.id, paperLabel: src.label(latest), examPace: src.examPace(latest) }) : null;
 }
+
+/** A trend goes on the UTME and WAEC/NECO hubs once this many comparable timed papers exist (plan 3.5). */
+export const HUB_TREND_MIN = 3;
+
+/**
+ * The trend for a hub: the newest coached paper that has at least HUB_TREND_MIN comparable papers up to it, with
+ * those papers; null before then (the Coach tab still shows one or two). A newer paper of another kind (a subject
+ * mock between full mocks) does not hide the full mocks' trend.
+ */
+export function hubTrend<S extends Session>(sessions: readonly S[], comparable: (a: S, b: S) => boolean): { latest: S; points: TrendPoint[] } | null {
+  for (const latest of sessions.filter((s) => marked(s) && (s.events?.length ?? 0) > 0).sort(newestFirst)) {
+    const points = trendFor(sessions, latest, comparable);
+    if (points.length >= HUB_TREND_MIN) return { latest, points };
+  }
+  return null;
+}

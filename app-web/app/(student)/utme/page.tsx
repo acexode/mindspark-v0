@@ -9,7 +9,8 @@ import { TargetTable } from "@/features/utme/components/target-table";
 import { UtmeGate } from "@/features/utme/components/utme-gate";
 import { utmeAccess } from "@/lib/server/utme/access";
 import { activeMock } from "@/lib/server/utme/mock-store";
-import { utmePacingDrill } from "@/lib/server/utme/coach";
+import { utmeHubTrend, utmePacingDrill } from "@/lib/server/utme/coach";
+import { HubTrend } from "@/features/exam-coach/components/hub-trend";
 import { buildToday, minutesOn, overview, subjectMeta, todayIso } from "@/lib/server/utme/service";
 
 export const metadata = { title: "UTME — Mindspark" };
@@ -30,7 +31,11 @@ export default async function UtmeHubPage() {
   const novel = content.novel;
   const hasEvidence = view.prediction.subjects.some((s) => s.evidence > 0);
   const frozen = view.state.todaySet?.date === today ? view.state.todaySet : null;
-  const [running, drill] = await Promise.all([activeMock(access.profileId), view.targets ? utmePacingDrill(access.profileId, access.profile, today) : null]);
+  const [running, drill, trend] = await Promise.all([
+    activeMock(access.profileId),
+    view.targets ? utmePacingDrill(access.profileId, access.profile, today) : null,
+    utmeHubTrend(access.profileId),
+  ]);
   const preview = frozen ?? (view.targets ? buildToday(access.profile, today, drill) : null);
   const minutes = minutesOn(view.state, today);
   const drillMeta = drill ? subjectMeta(drill.subjectId) : null;
@@ -105,6 +110,16 @@ export default async function UtmeHubPage() {
         )}
         <MockCard mocks={view.state.mocks} targetTotal={view.targetTotal} hasActive={running?.id ?? null} />
       </div>
+
+      {trend && (
+        <section className="utme-section" aria-labelledby="trend-title">
+          <div className="utme-section__head">
+            <h2 id="trend-title">Since your last {trend.points.length} mocks</h2>
+            <p>Pace, slips and blanks, worked out by the coach</p>
+          </div>
+          <HubTrend points={trend.points} reading={trend.reading} href={`/utme/mock/${trend.sessionId}/review?tab=coach`} kicker={trend.paperName} />
+        </section>
+      )}
 
       {novel && (
         <article className="card utme-novel-card">

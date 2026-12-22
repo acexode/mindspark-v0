@@ -6,7 +6,7 @@ import { buildCoachView, type CoachOptions, type CoachView } from "@/lib/server/
 import { readTrend, type TrendPoint, type TrendReading } from "@/lib/domain/exam-analytics/trend";
 import type { PacingDrill } from "@/lib/domain/exam-analytics/pacing";
 import { drillDoneOn } from "@/lib/domain/exam-analytics/drill";
-import { latestPacingDrill, sameSubjects, trendFor } from "@/lib/server/exams/insights";
+import { hubTrend, latestPacingDrill, sameSubjects, trendFor } from "@/lib/server/exams/insights";
 import { listSsceMocks, type SsceMockSession } from "./mock-store";
 import { gradeBands, ssceSubjectMeta, type SsceSubjectMeta } from "./service";
 
@@ -85,6 +85,17 @@ export async function sscePacingDrills(profileId: string, profile: StudentProfil
       { today, view: (s) => buildCoachView(s, ssceCoachOptions(s, profile, meta)), label: () => `Your last ${meta.shortName} paper`, examPace: () => sscePace(meta) },
     );
     if (drill) out.set(subjectId, drillDoneOn(profile.ssce?.drills, subjectId, today) ? { ...drill, doneToday: true } : drill);
+  }
+  return out;
+}
+
+/** Each subject's trend for the WAEC/NECO hub, once it has three coached objective papers. Keyed by subject id. */
+export async function ssceHubTrends(profileId: string): Promise<Map<string, { sessionId: string; points: TrendPoint[]; reading: TrendReading }>> {
+  const sessions = await listSsceMocks(profileId);
+  const out = new Map<string, { sessionId: string; points: TrendPoint[]; reading: TrendReading }>();
+  for (const subjectId of new Set(sessions.map((s) => s.sections[0]?.subjectId).filter((id): id is string => Boolean(id)))) {
+    const found = hubTrend(sessions.filter((s) => s.sections[0]?.subjectId === subjectId), sameSubjects);
+    if (found) out.set(subjectId, { sessionId: found.latest.id, points: found.points, reading: readTrend(found.points, SSCE_TREND_NOUN) });
   }
   return out;
 }
