@@ -51,7 +51,7 @@ export function QuestionCard({
   const [pending, startTransition] = useTransition();
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   // A quiz collects ratings itself (QuizSession), so a deferred card never asks.
-  const asks = useAsksConfidence(question.id, surface) && !deferFeedback;
+  const asks = useAsksConfidence(question.id, surface === "homework" ? "practice" : surface) && !deferFeedback;
   // Shuffled after mount, not during render: a random order on the server and another on the client breaks hydration.
   const [options, setOptions] = useState(() => question.options ?? []);
   // When the question appeared, so the time spent on it can be recorded with the answer.

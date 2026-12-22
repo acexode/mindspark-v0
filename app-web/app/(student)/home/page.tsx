@@ -20,6 +20,7 @@ import { agendaFor } from "@/lib/server/misconceptions/service";
 import { chainFor, homeRootCause, linksFor } from "@/lib/server/knowledge-graph/service";
 import { homeFocus } from "@/lib/domain/recommendations/home-focus";
 import { RootCauseCard } from "@/features/knowledge-graph/components/root-cause-card";
+import { HomeworkPrompt } from "@/features/homework/components/homework-prompt";
 
 export const metadata = { title: "Today — Mindspark" };
 
@@ -64,6 +65,7 @@ export default async function HomePage() {
           <>
             {welcome}
             {rootCard}
+            {profile.onboarded && <HomeworkPrompt level="undergraduate" />}
           </>
         }
       />
@@ -136,7 +138,13 @@ export default async function HomePage() {
               <SubjectRows subjects={subjects} />
             </section>
           </div>
-          <TodayAside subjects={subjects} casual lead={<TodayPlanCard plan={weekPlanFor(profile)} />} />
+          <TodayAside subjects={subjects} casual lead={
+              <>
+                <TodayPlanCard plan={weekPlanFor(profile)} />
+                <HomeworkPrompt level="secondary" />
+              </>
+            }
+          />
         </div>
       )}
     </section>

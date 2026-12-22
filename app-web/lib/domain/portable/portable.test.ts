@@ -27,6 +27,18 @@ describe("migratePayload", () => {
     expect(migratePayload(1, v1Payload(), { 2: (v: unknown) => v }, 3)).toEqual({ ok: false, problem: "invalid" });
   });
 
+  it("gives a version 3 file an empty homework list (version 4), and carries a version 4 file's homework", () => {
+    const v3 = v1Payload();
+    const olderSessions: Partial<typeof v3.sessions> = { ...v3.sessions };
+    delete olderSessions.homework;
+    const result = migratePayload(3, { ...v3, sessions: olderSessions });
+    expect(result.ok && result.payload.sessions.homework).toEqual([]);
+    const session = { id: "hw-1", deadline: "2999-12-31T00:00:00.000Z", title: "Simultaneous equations", items: [] };
+    const v4 = migratePayload(4, { ...v3, sessions: { ...v3.sessions, homework: [session] } });
+    expect(v4.ok && v4.payload.sessions.homework[0]).toMatchObject({ id: "hw-1", title: "Simultaneous equations" });
+    expect(v4.ok && planRestore(v4.payload, MANIFEST, new Date()).sessions.homework).toHaveLength(1);
+  });
+
   it("carries version 2's results, CGPA target and term scores, and checks them", () => {
     const academics = {
       scaleId: "nigerian-university-5-point",

@@ -13,7 +13,7 @@ import type { Db } from "./client";
  * (so running it twice, or after students have used the database, changes nothing), unless `overwrite` is set,
  * which replaces profiles and tutor keys with the files' versions. It only reads the JSON files, never deletes them.
  */
-export const MOCK_FOLDERS = ["utme-mocks", "ssce-mocks"] as const;
+export const MOCK_FOLDERS = ["utme-mocks", "ssce-mocks", "homework"] as const;
 
 export interface ImportCount {
   found: number;

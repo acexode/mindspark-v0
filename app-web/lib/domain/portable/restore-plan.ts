@@ -136,6 +136,7 @@ export function planRestore(payload: ExportPayload, manifest: Pick<ExportManifes
       "utme-mocks": keptSessions(payload.sessions["utme-mocks"], true),
       "ssce-mocks": keptSessions(payload.sessions["ssce-mocks"], true),
       "teach-back": keptSessions(payload.sessions["teach-back"], false),
+      homework: keptSessions(payload.sessions.homework, false),
     },
     // Version 4 (viva sessions): kept whatever their state; a session simply carries on here.
     viva: payload.viva ?? [],

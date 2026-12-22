@@ -14,6 +14,8 @@ import { clearMocksFor, listMocks, saveMock, type MockSession } from "@/lib/serv
 import type { TeachBackAttempt } from "@/lib/domain/teach-back/types";
 import type { VivaSession } from "@/lib/domain/viva/types";
 import { clearVivaFor, listVivaSessions, restoreVivaSessions } from "@/lib/server/viva/store";
+import { toPublicSession, type HomeworkSession } from "@/lib/domain/homework/types";
+import { clearHomeworkFor, listHomework, saveNewHomework } from "@/lib/server/homework/store";
 
 /**
  * Reads everything one profile has in every store, and writes an import back into them. Profile ids are always
@@ -23,13 +25,14 @@ import { clearVivaFor, listVivaSessions, restoreVivaSessions } from "@/lib/serve
  */
 // Unchecked: the export is validated against the file schema before it is written, like an import.
 export async function collectExport(profileId: string): Promise<Record<keyof ExportPayload, unknown>> {
-  const [profile, evidence, materials, utme, ssce, teachBack, account, viva] = await Promise.all([
+  const [profile, evidence, materials, utme, ssce, teachBack, homework, account, viva] = await Promise.all([
     readProfileById(profileId),
     readEvidence(profileId),
     listMaterials(profileId),
     listMocks(profileId),
     listSsceMocks(profileId),
     listAttempts(profileId),
+    listHomework(profileId),
     accountForProfile(profileId),
     listVivaSessions(profileId),
   ]);
@@ -37,23 +40,25 @@ export async function collectExport(profileId: string): Promise<Record<keyof Exp
     profile,
     evidence,
     materials,
-    sessions: { "utme-mocks": utme, "ssce-mocks": ssce, "teach-back": teachBack },
+    // Homework goes without the private answers: the file is readable, and they are worked out again when needed.
+    sessions: { "utme-mocks": utme, "ssce-mocks": ssce, "teach-back": teachBack, homework: homework.map(toPublicSession) },
     account: account ? { kind: account.kind, signInName: account.signInName, createdAt: account.createdAt } : null,
     viva,
   };
 }
 
 export async function holdingsOf(profileId: string): Promise<AccountHoldings> {
-  const [profile, events, materials, utme, ssce, teachBack, viva] = await Promise.all([
+  const [profile, events, materials, utme, ssce, teachBack, homework, viva] = await Promise.all([
     readProfileById(profileId),
     readEvidence(profileId, { kinds: LEARNING_KINDS }),
     listMaterials(profileId),
     listMocks(profileId),
     listSsceMocks(profileId),
     listAttempts(profileId),
+    listHomework(profileId),
     listVivaSessions(profileId),
   ]);
-  return { profile, learningEvents: events.length, materials: materials.length, sessions: utme.length + ssce.length + teachBack.length + viva.length };
+  return { profile, learningEvents: events.length, materials: materials.length, sessions: utme.length + ssce.length + teachBack.length + homework.length + viva.length };
 }
 
 /** Rows per insert: Postgres allows 65,535 parameters in one statement and an event takes 5. */
@@ -74,6 +79,7 @@ async function writeAll(profileId: string, plan: RestorePlan): Promise<void> {
   for (const session of plan.sessions["ssce-mocks"]) await saveSsceMock(profileId, session as unknown as SsceMockSession);
   for (const attempt of plan.sessions["teach-back"]) await saveAttempt(profileId, attempt as unknown as TeachBackAttempt);
   await restoreVivaSessions(profileId, (plan.viva ?? []) as unknown as VivaSession[]);
+  for (const session of plan.sessions.homework) await saveNewHomework(profileId, session as unknown as HomeworkSession);
   // The account's own agreement to the privacy notice stays with the account, never taken from a file.
   const consent = (await readProfileById(profileId))?.consent;
   await writeProfileById(profileId, consent ? { ...plan.profile, consent } : plan.profile);
@@ -111,6 +117,7 @@ export async function applyRestore(profileId: string, plan: RestorePlan): Promis
         clearSsceMocksFor(profileId),
         clearAttemptsFor(profileId),
         clearVivaFor(profileId),
+        clearHomeworkFor(profileId),
       ]);
       throw error;
     }

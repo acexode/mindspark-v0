@@ -31,6 +31,8 @@ export interface StructuredTask<T> {
   order?: "local-first" | "online-first";
   /** Images need an online model: the local one is left out. */
   needsVision?: boolean;
+  /** Images sent with the prompt (a photo of homework). Setting any implies `needsVision`. Never logged or stored. */
+  images?: ReadonlyArray<{ data: Uint8Array; mimeType: string }>;
   /** Per attempt; defaults to each provider's own timeout. */
   timeoutMs?: number;
   maxTokens?: number;
@@ -76,17 +78,21 @@ function check<T>(schema: StructuredTask<T>["schema"], reply: string): Attempt<T
 export async function runStructuredTask<T>(spec: StructuredTask<T>): Promise<StructuredResult<T>> {
   const { providers: all, limited } = spec.providers ? { providers: [...spec.providers], limited: null } : await studentProviders(asFeature(spec.task));
   const failed = spec.failed ?? new Set<ProviderName>();
-  const candidates = orderProviders(all, spec.order, spec.needsVision).filter((p) => !failed.has(p.name));
+  const vision = Boolean(spec.needsVision || spec.images?.length);
+  const candidates = orderProviders(all, spec.order, vision).filter((p) => !failed.has(p.name));
   if (candidates.length === 0) {
     if (limited) return { ok: false, reason: LIMITED, limited };
-    return { ok: false, reason: spec.needsVision ? NO_VISION : NO_MODEL };
+    return { ok: false, reason: vision ? NO_VISION : NO_MODEL };
   }
 
   const { system, prompt } = buildStructuredPrompt(spec.system, spec.prompt, spec.data);
   const log = (text: string) => console.warn(`[structured:${spec.task}] ${text}`);
 
   for (const provider of candidates) {
-    const messages: CoreMessage[] = [{ role: "user", content: prompt }];
+    const content = spec.images?.length
+      ? [{ type: "text" as const, text: prompt }, ...spec.images.map((image) => ({ type: "image" as const, image: image.data, mimeType: image.mimeType }))]
+      : prompt;
+    const messages: CoreMessage[] = [{ role: "user", content }];
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
         if (spec.signal?.aborted) return { ok: false, reason: "Stopped." };

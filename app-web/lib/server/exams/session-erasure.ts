@@ -11,7 +11,7 @@ import { createFileMockRepo } from "./mock-repo";
  * rows of `mock_sessions` with `store = name` in database mode. A new session store name must be added here;
  * `tests/guards/erasure-coverage.test.ts` checks the source for any that are not.
  */
-export const SESSION_STORES = ["utme-mocks", "ssce-mocks", "teach-back", "workspace-drafts", "arena-matches"] as const;
+export const SESSION_STORES = ["utme-mocks", "ssce-mocks", "teach-back", "workspace-drafts", "arena-matches", "homework"] as const;
 
 interface SessionCleaner {
   erase(profileId: string): Promise<void>;
@@ -49,7 +49,7 @@ const cleaner = byMode<SessionCleaner>({ file: fileCleaner, db: dbCleaner });
 /** Exam mocks (UTME, WAEC/NECO), Teach Me Back answers and workspace drafts: their part in deleting a student. */
 export const sessionsEraser: ProfileEraser = {
   name: "sessions",
-  holdsWhat: "UTME and WAEC/NECO mock papers (answers, timings, coach notes), the text of Teach Me Back answers unfinished maths workspace lines and Arena matches (questions, answers, times)",
+  holdsWhat: "UTME and WAEC/NECO mock papers (answers, timings, coach notes), the text of Teach Me Back answers, unfinished maths workspace lines and Arena matches (questions, answers, times) and homework sessions (the questions, help and working)",
   tables: ["mock_sessions"],
   erase: (profileId) => cleaner().erase(profileId),
   holds: (profileId) => cleaner().holds(profileId),

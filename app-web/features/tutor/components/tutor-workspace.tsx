@@ -172,6 +172,10 @@ function TutorStarters({ unit, casual, onAsk }: { unit: TutorUnit; casual: boole
           </li>
         ))}
       </ul>
+      <p className="tutor-starters-homework">
+        {casual ? "Stuck on a homework question?" : "Working on an assignment?"}{" "}
+        <Link href="/homework">Bring it to homework help</Link>, where you get hints and steps, not the answer.
+      </p>
     </div>
   );
 }
