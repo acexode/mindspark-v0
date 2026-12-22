@@ -48,7 +48,7 @@ export interface BoardState {
 
 const HISTORY = 120;
 /** What lies over the sheet, in pixels: the hint at its head, and the tray at its foot (taller on a narrow screen). */
-export const covered = (size: Size) => ({ head: size.w < 760 ? 56 : 30, foot: size.w < 760 ? 132 : 84 });
+export const covered = (size: Size) => ({ head: size.w < 760 ? 72 : 30, foot: size.w < 760 ? 132 : 84 });
 const NONE: ReadonlySet<string> = new Set();
 
 /** px widths on the screen when drawn; kept in paper units, so they grow and shrink with the paper afterwards. */

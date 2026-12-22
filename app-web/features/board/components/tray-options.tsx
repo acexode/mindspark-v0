@@ -22,7 +22,7 @@ export function TrayOptions({ board, kinds }: { board: BoardStore; kinds: readon
   const picked = useBoard(board, (s) => s.picked);
   const inks = tool === "marker" ? HIGHLIGHTS : INKED.includes(tool) && (tool !== "pick" || picked.size > 0) ? INKS : [];
   const weights = WEIGHED.includes(tool);
-  if (!kinds.length && !inks.length && !weights) return null;
+  if (!kinds.length && !inks.length && !weights && tool !== "compass") return null;
 
   return (
     <div className="bd-options">

@@ -85,11 +85,16 @@ export function GeometryForm({ board, allowed }: { board: BoardStore; allowed: r
       <span>{label}</span>
       <select value={value} onChange={(e) => set(e.target.value)}>
         <option value="">Choose</option>
-        {from.map((o) => (
-          <option key={o.id} value={o.id}>
-            {nameOf(geo, o.id)}
-          </option>
-        ))}
+        {from.map((o, i) => {
+          // Two arcs from A are told apart by the order they were drawn.
+          const name = nameOf(geo, o.id);
+          const before = from.slice(0, i).filter((other) => nameOf(geo, other.id) === name).length;
+          return (
+            <option key={o.id} value={o.id}>
+              {before ? `${name}, number ${before + 1}` : name}
+            </option>
+          );
+        })}
       </select>
     </label>
   );

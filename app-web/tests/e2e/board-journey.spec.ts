@@ -5,22 +5,24 @@ import { onboardGuest } from "./helpers/guest";
  * The Board end to end, with no model. A construction is made with the keyboard and lists alone, checked by moving its
  * points and recorded once; and a drawing, once made, is still there after a reload.
  */
+/** First visits compile each page in development. */
+const TIME = Number(process.env.E2E_TEST_MS ?? 600_000);
 const TASK = "/board/construct/mathematics/perpendicular-bisector";
 
 async function add(page: Page, what: string, choices: Record<string, string>) {
   const form = page.locator(".bd-form form");
-  await form.getByLabel("What to add").selectOption({ label: what });
+  await form.getByRole("combobox", { name: "What to add" }).selectOption({ label: what });
   for (const [label, value] of Object.entries(choices)) {
-    const field = form.getByLabel(label, { exact: true });
-    if ((await field.evaluate((el) => el.tagName)) === "SELECT") await field.selectOption({ label: value });
-    else await field.fill(value);
+    const list = form.getByRole("combobox", { name: label, exact: true });
+    if ((await list.count()) > 0) await list.selectOption({ label: value });
+    else await form.getByRole("textbox", { name: label, exact: true }).fill(value);
   }
   await form.getByRole("button", { name: "Add it" }).focus();
   await page.keyboard.press("Enter");
 }
 
 test("a construction can be made, checked and recorded without a pointer", async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(TIME);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await onboardGuest(page);
   await page.goto(TASK);
@@ -48,7 +50,7 @@ test("a construction can be made, checked and recorded without a pointer", async
 });
 
 test("a drawing saves by itself and comes back", async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(TIME);
   await onboardGuest(page);
   await page.goto("/board");
   await page.getByRole("button", { name: /^Plain/ }).click();

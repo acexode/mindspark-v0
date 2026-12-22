@@ -1141,3 +1141,4 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **A construction as an answer.** WAEC/NECO theory questions on construction could open the matching task (as `experimentFor` does for labs).
 - [ ] **Export version 5** (boards and `constructions`). If another round 10 branch also bumps to 5, keep one step at merge. The table is migration `0007_boards`; regenerate if another branch adds a 0007.
 - [ ] **`db:import-dev` does not copy boards** (nor viva sessions) from `.dev-data` into the database.
+- [ ] **The privacy notice does not mention boards**, or that "Ask about my drawing" sends a picture (homework photos and viva sessions are missing too). Left alone because changing its `version` asks every account to agree again: add all three at the legal review.
