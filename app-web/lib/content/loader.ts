@@ -22,6 +22,8 @@ import { misconceptionFileSchema, type Misconception } from "./misconception-sch
 import { workedExampleFileSchema, type WorkedExample } from "./examples-schema";
 import type { Lab } from "./lab-schema";
 import { loadLabs } from "./labs-load";
+import type { Construction } from "./construction-schema";
+import { loadConstructions } from "./constructions-load";
 import type { Challenge } from "./challenge-schema";
 import { loadChallenges } from "./challenges-load";
 
@@ -53,6 +55,8 @@ export interface ContentIndex {
   /** Virtual practical experiments (`content/labs/<subject>/<lab>.json`), by id and by subject id, in file order. */
   labById: Map<string, Lab>;
   labsBySubjectId: Map<string, Lab[]>;
+  /** Ruler-and-compasses tasks (`content/constructions/<subject>/<slug>.json`), by id, in teaching order. */
+  constructionById: Map<string, Construction>;
   /** Real-world challenges (`content/challenges/<level>/<slug>.json`), by id, in file order per level. */
   challengeById: Map<string, Challenge>;
   errors: ContentError[];
@@ -110,6 +114,7 @@ export function buildContentIndex(): ContentIndex {
     programmeBySlug: new Map(),
     labById: new Map(),
     labsBySubjectId: new Map(),
+    constructionById: new Map(),
     challengeById: new Map(),
     errors: [],
   };
@@ -202,6 +207,10 @@ export function buildContentIndex(): ContentIndex {
     index.labById.set(lab.id, lab);
     index.labsBySubjectId.set(lab.subjectId, [...(index.labsBySubjectId.get(lab.subjectId) ?? []), lab]);
   }
+
+  const constructions = loadConstructions(CONTENT_ROOT);
+  index.errors.push(...constructions.errors);
+  for (const task of constructions.constructions) index.constructionById.set(task.id, task);
 
   const challenges = loadChallenges(CONTENT_ROOT);
   index.errors.push(...challenges.errors);
