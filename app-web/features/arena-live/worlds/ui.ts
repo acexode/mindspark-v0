@@ -23,6 +23,8 @@ export interface WorldUi {
   keys?: (key: string, view: LiveView) => string | null;
   /** The ending in this world's words. `won` includes a shared win. */
   ending: (view: LiveView, won: boolean) => { shout: string; line: string };
-  /** Sounds for what happens; only called while sound is on. */
+  /** Extra tension for the music, 0 to 1, for a reason only this world knows (a full net, an eclipse). */
+  tension?: (view: LiveView) => number;
+  /** Sounds for what happens in this world, played with `cue` from features/arena-sound. */
   sound?: (e: LiveEvent, view: LiveView) => void;
 }

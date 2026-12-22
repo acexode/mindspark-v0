@@ -4,6 +4,9 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRef, useState } from "react";
 import { ArrowRight, Users } from "@phosphor-icons/react";
+import { SoundButton } from "@/features/arena-sound/sound-button";
+import { useWorldSound } from "@/features/arena-sound/use-world-sound";
+import { cue } from "@/features/arena-sound/player";
 import { CityStage } from "@/features/arena/scene/city-stage";
 import { WORLD_IDS, type WorldId } from "@/lib/domain/arena-live/types";
 import { WORLDS } from "../worlds/meta";
@@ -38,6 +41,7 @@ const ENTRIES: Entry[] = [
 /** The Arena's front page: one world fills the screen with a game going on in it, and the rest wait along the bottom. */
 export function Hall({ records, start }: { records: Partial<Record<HallId, string>>; start: HallId }) {
   const [at, setAt] = useState<HallId>(start);
+  useWorldSound("hall");
   const row = useRef<HTMLDivElement>(null);
   const entry = ENTRIES.find((e) => e.id === at)!;
 
@@ -47,6 +51,7 @@ export function Hall({ records, start }: { records: Partial<Record<HallId, strin
     e.preventDefault();
     const next = ENTRIES[(ENTRIES.indexOf(entry) + step + ENTRIES.length) % ENTRIES.length]!;
     setAt(next.id);
+    cue("reveal");
     row.current?.querySelector<HTMLButtonElement>(`[data-id="${next.id}"]`)?.focus();
   }
 
@@ -57,6 +62,7 @@ export function Hall({ records, start }: { records: Partial<Record<HallId, strin
       </div>
       <div className="ah-top">
         <h1>The Arena</h1>
+        <SoundButton className="lv-btn lv-btn--quiet lv-btn--sm ah-sound" />
         <JoinRoom />
       </div>
       <div className="ah-about" aria-live="polite">
@@ -77,7 +83,10 @@ export function Hall({ records, start }: { records: Partial<Record<HallId, strin
       </div>
       <div className="ah-worlds" role="radiogroup" aria-label="Choose a world" ref={row} onKeyDown={move}>
         {ENTRIES.map((e) => (
-          <button key={e.id} type="button" role="radio" aria-checked={e.id === at} tabIndex={e.id === at ? 0 : -1} data-id={e.id} data-world={e.id} onClick={() => setAt(e.id)}>
+          <button key={e.id} type="button" role="radio" aria-checked={e.id === at} tabIndex={e.id === at ? 0 : -1} data-id={e.id} data-world={e.id} onClick={() => {
+              setAt(e.id);
+              cue("reveal");
+            }}>
             {e.id === "blackout" ? <CityStage cityId="lagos" still front={0.6} storm={1} moon={false} horizon={0.78} className="ah-thumb" /> : <Poster world={e.id} still className="ah-thumb" />}
             <span>{e.name}</span>
           </button>

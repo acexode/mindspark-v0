@@ -7,7 +7,7 @@ import type { AnswerView, ArenaError } from "@/lib/server/arena/play";
 import { finishMatch, openTurn } from "../server/actions";
 import type { PipState } from "../components/pips";
 import type { CityScene } from "../scene/scene";
-import { play, startHum, stopHum } from "../scene/sound";
+import { play } from "./sounds";
 import type { BattleSetup, LiveTurn } from "./types";
 
 export type Phase = "brief" | "question" | "reveal" | "finale";
@@ -52,10 +52,7 @@ export function useBattle(setup: BattleSetup) {
     return () => clearTimeout(id);
   }, [setup.underWay, solo, mode]);
 
-  useEffect(() => () => {
-    clearTimeout(reply.current);
-    stopHum();
-  }, []);
+  useEffect(() => () => clearTimeout(reply.current), []);
 
   const finish = useCallback(async () => {
     clearTimeout(reply.current);
@@ -76,8 +73,7 @@ export function useBattle(setup: BattleSetup) {
       }
     } else if (won) city?.celebrate();
     else if (done.outcome === "loss") city?.setFront(0.12, true);
-    if (won) play.upNepa();
-    else if (done.outcome === "loss") play.powerCut();
+    play.ending(won);
   }, [matchId, mode]);
 
   const next = useCallback(
@@ -102,7 +98,6 @@ export function useBattle(setup: BattleSetup) {
   );
 
   const start = useCallback(() => {
-    startHum();
     if (mode === "duel") play.powerCut();
     void next();
   }, [mode, next]);
@@ -150,7 +145,10 @@ export function useBattle(setup: BattleSetup) {
         play.lightsOn(won.you);
         owed.current = answerBack;
         reply.current = setTimeout(answerBack, REPLY_MS);
-      } else answerBack();
+      } else {
+        if (!versus) play.wrong();
+        answerBack();
+      }
 
       const light = view.state.light;
       const verdict = versus

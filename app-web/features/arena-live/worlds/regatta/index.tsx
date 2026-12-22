@@ -1,7 +1,7 @@
 "use client";
 
 import { Lightning, Waves } from "@phosphor-icons/react";
-import { noise, tone } from "@/features/arena/scene/sound";
+import { cue } from "@/features/arena-sound/player";
 import { RIVER_M, SUNSET_MS, type RegattaGame } from "@/lib/domain/arena-live/worlds/regatta";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
 import { WORLDS } from "../meta";
@@ -65,11 +65,6 @@ function Stroke({ view, choose }: ChoiceProps) {
   );
 }
 
-const drum = (at: number, volume = 0.5) => {
-  tone(150, at, 0.22, volume, "sine", 58);
-  noise(at, 0.05, volume * 0.5, "bandpass", 900, 500);
-};
-
 export const regattaUi: WorldUi = {
   scene: (setup) => new RegattaScene(setup),
   tokens: {
@@ -90,14 +85,12 @@ export const regattaUi: WorldUi = {
   },
   sound: (e, view) => {
     const mine = e.team === view.myTeam;
+    // Other canoes are heard further off, each from its own side.
+    const far = { gain: mine ? 1 : 0.3, pan: mine ? 0 : (e.team ?? 0) % 2 ? 0.6 : -0.6 };
     if (e.kind === "stroke") {
-      noise(0, 0.35, mine ? 0.4 : 0.12, "bandpass", 1_400, 380);
-      if (e.spot?.includes("drum")) [0, 0.16, 0.32].forEach((at, i) => drum(at, (mine ? 0.6 : 0.2) - i * 0.08));
-      else if (mine) drum(0, 0.45);
-    } else if (e.kind === "lead" && mine) [392, 523, 659].forEach((f, i) => tone(f, i * 0.08, 0.35, 0.18, "triangle"));
-    else if (e.kind === "over") {
-      [0, 0.18, 0.36, 0.54, 0.63, 0.72, 0.9].forEach((at) => drum(at, 0.6));
-      [262, 330, 392, 523, 659].forEach((f, i) => tone(f, 0.9 + i * 0.1, 1.3, 0.2, "triangle"));
-    }
+      if (e.spot?.includes("power")) cue("power", { ...far, big: mine });
+      else cue(e.n % 2 ? "stroke1" : "stroke2", far);
+      if (e.spot?.includes("drum")) cue("drum", { ...far, after: 0.12 });
+    } else if (e.kind === "mark") cue("mark", { gain: mine ? 1 : 0.45 });
   },
 };

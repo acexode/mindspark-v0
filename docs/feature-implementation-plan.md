@@ -1125,7 +1125,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 ### From round 9: live Arena worlds
 
 - [ ] **Try a room with a real class.** Tested with computer players and a few browsers on one laptop. Try 20 or more phones on one school Wi-Fi, and a weak laptop as the host.
-- [ ] **Sounds need a listener.** Every world's sounds are made in code and nobody has heard them yet.
+- [ ] **A musician's ear on the score.** The music and effects were composed in code and balanced by measurement (`scripts/arena-score/check.py`). Recorded players on the main melodies would lift them further.
 - [ ] **Rooms are open to anyone with the code.** Fine for friends and a class; there is no public list. When teacher accounts exist, let a teacher lock a room and see who is who.
 - [ ] **A classroom screen.** A view of the room for a projector: the scene and standings with no question panel.
 - [ ] **Someone from each culture should look at the drawings and stories**: the bronzes, the four cities, the masquerade and canoe details.

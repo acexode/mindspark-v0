@@ -109,7 +109,9 @@ window.setInterval(() => {
 }, 200);
 
 const reply = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }));
-window.fetch = (_url, init) => {
+const realFetch = window.fetch.bind(window);
+window.fetch = (url, init) => {
+  if (String(url).startsWith("/sounds/")) return realFetch(url);
   const action = JSON.parse(String((init as RequestInit).body)) as LiveAction | { do: "collect" };
   if (action.do === "collect") return reply({ ok: true });
   const error = say(action);

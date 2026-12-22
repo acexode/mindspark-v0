@@ -1,35 +1,40 @@
 "use client";
 
-import { noise, tone } from "@/features/arena/scene/sound";
+import { cue } from "@/features/arena-sound/player";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
-import { CITIES, targetOf, type SkyGame } from "@/lib/domain/arena-live/worlds/sky-cities";
+import { CITIES, isEclipse, targetOf, type SkyGame } from "@/lib/domain/arena-live/worlds/sky-cities";
 import type { WorldUi } from "../ui";
 import { SkyHud } from "./hud";
 import { KEYS, Posts } from "./posts";
 import { SkyScene } from "./scene";
-import { actsOf, FIRE } from "./timeline";
+import { actsOf, endOf, FIRE } from "./timeline";
+
+/** In a beam's recording, the moment it is let go: lined up with the picture. */
+const BEAM_LEAVES = 0.6;
 
 /** The round as sound, on the same clock as the picture. */
 function playRound(view: LiveView): void {
   const last = (view.game as SkyGame | null)?.last;
   if (!last) return;
-  const acts = actsOf(last);
-  if (last.shields.some((s) => s > 0)) {
-    tone(180, 0, 0.9, 0.22, "sine", 540);
-    noise(0, 0.8, 0.12, "bandpass", 500, 2_600, 0.4);
-  }
-  for (const act of acts) {
+  if (last.shields.some((s) => s > 0)) cue("raise");
+  for (const act of actsOf(last)) {
     const at = act.from / 1000;
     if (act.kind === "beams") {
-      const [long, near] = [(act.until - act.from) / 1000, act.team === view.myTeam || last.beams.some((b) => b.from === act.team && b.to === view.myTeam)];
-      const loud = near ? 0.3 : 0.16;
-      tone(110, at, long * FIRE.leave + 0.05, loud * 0.8, "sawtooth", 440);
-      tone(880, at + long * FIRE.leave, 0.5, loud, "sawtooth", 170);
-      noise(at + long * FIRE.land, 0.5, loud * 1.3, "lowpass", 1_600, 90);
-      if (last.beams.some((b) => b.from === act.team && b.held > 0)) [1_320, 1_760].forEach((f, i) => tone(f, at + long * FIRE.land + i * 0.05, 0.6, 0.12, "sine"));
-    } else if (act.kind === "mend" && (last.mends[view.myTeam] ?? 0) + (last.kept[view.myTeam] ?? 0) > 0) [392, 494, 587, 784].forEach((f, i) => tone(f, at + 0.15 + i * 0.11, 0.5, 0.14, "triangle"));
+      const long = (act.until - act.from) / 1000;
+      const near = act.team === view.myTeam || last.beams.some((b) => b.from === act.team && b.to === view.myTeam);
+      const pan = act.team % 2 ? 0.45 : -0.45;
+      const leaves = at + long * FIRE.leave;
+      cue("beam", { after: Math.max(0, leaves - BEAM_LEAVES), from: Math.max(0, BEAM_LEAVES - leaves), gain: near ? 1 : 0.5, pan, big: near });
+      if (last.beams.some((b) => b.from === act.team && b.held > 0)) cue("shield", { after: at + long * FIRE.land, gain: near ? 0.9 : 0.45, pan: -pan });
+    } else if (act.kind === "mend" && (last.mends[view.myTeam] ?? 0) + (last.kept[view.myTeam] ?? 0) > 0) cue("mend", { after: at });
   }
 }
+
+/** When a round's film has been played: a city's fate is heard then, not before. */
+const filmEnds = (view: LiveView) => {
+  const last = (view.game as SkyGame | null)?.last;
+  return last ? Math.max(0, endOf(actsOf(last)) / 1000 - 0.7) : 0;
+};
 
 export const skyCitiesUi: WorldUi = {
   scene: (setup) => new SkyScene(setup),
@@ -61,10 +66,11 @@ export const skyCitiesUi: WorldUi = {
     if (winners.length > 1) return { shout: `${level} share the new sun`, line: "They finished level, and brighter than anyone. Your windows are still lit. Ask for another night." };
     return { shout: `The new sun goes to ${names[0]}`, line: `They were shining brightest when the old one went out, on ${best}. Your city is still up here, and there will be another night.` };
   },
+  tension: (view) => (view.round && isEclipse(view.round.index) ? 0.25 : 0),
   sound: (e, view) => {
+    const mine = e.team === view.myTeam;
     if (e.kind === "settled") playRound(view);
-    else if (e.kind === "dark") tone(220, 4, 1.4, e.team === view.myTeam ? 0.4 : 0.2, "sawtooth", 32);
-    else if (e.kind === "relit") [523, 659, 988].forEach((f, i) => tone(f, 4 + i * 0.09, 0.6, 0.16, "triangle"));
-    else if (e.kind === "over") [196, 294, 392, 494, 587, 784].forEach((f, i) => tone(f, i * 0.16, 2.2 - i * 0.1, 0.17, "triangle"));
+    else if (e.kind === "dark") cue("dark", { after: filmEnds(view), gain: mine ? 1 : 0.55, big: mine });
+    else if (e.kind === "relit") cue("relit", { after: filmEnds(view), gain: mine ? 1 : 0.5 });
   },
 };
