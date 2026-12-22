@@ -20,13 +20,15 @@ interface Props {
 export function ConstructionsSection({ tasks, state, more, title = "Ruler and compasses" }: Props) {
   if (tasks.length === 0) return null;
   const records = readConstructions(state);
+  // On its own page this is the title of the page; elsewhere it is one section of many.
+  const Heading = more ? "h2" : "h1";
   const done = tasks.filter((t) => records[t.id]?.doneOn).length;
   const shown = more ? [...tasks].sort((a, b) => Number(Boolean(records[a.id]?.doneOn)) - Number(Boolean(records[b.id]?.doneOn)) || a.order - b.order).slice(0, more.count) : tasks;
   return (
     <section id="constructions" className="bd-tasks" aria-labelledby="constructions-title">
       <div className="bd-tasks__head">
         <div>
-          <h2 id="constructions-title">{title}</h2>
+          <Heading id="constructions-title">{title}</Heading>
           <p>The constructions WAEC and NECO set, done with real tools. Your drawing is checked by moving its points, so it has to be built, not guessed.</p>
         </div>
         {more && tasks.length > more.count && (
