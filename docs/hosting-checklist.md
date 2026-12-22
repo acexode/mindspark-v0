@@ -16,7 +16,7 @@ Set these on every server instance. Values marked *secret* go in the host's secr
 | `MINDSPARK_PUBLIC_URL` | yes | The site's public origin, e.g. `https://app.mindspark.ng`. Used as the trusted origin for the CSRF check, and an `https://` value turns on Secure (`__Secure-`) cookies. |
 | `MINDSPARK_TRUSTED_PROXY_HOPS` | if more than one proxy | How many proxies sit in front of the app (default 1). See §2. |
 | `CLOUD_AI_BASE_URL`, `CLOUD_AI_API_KEY`, `CLOUD_AI_MODEL` | optional, key *secret* | The school's own online model for the tutor and marking, set together. `CLOUD_AI_TIMEOUT_MS` optional (default 25 s). |
-| `OPENAI_API_KEY` | optional, *secret* | Alternative online model (OpenAI); `OPENAI_TUTOR_MODEL` sets the model for tutor replies (default `gpt-4o`) and `OPENAI_HELPER_MODEL` the model for everything else: suggestions, scope check, marking, study lab, drafting (default `gpt-4o-mini`). `OPENAI_DRAWING_MODEL` is the model that looks at a drawing on the Board (default `gpt-5.6-luna`). |
+| `OPENAI_API_KEY` | optional, *secret* | Alternative online model (OpenAI); `OPENAI_TUTOR_MODEL` sets the model for tutor replies (default `gpt-4o`), `OPENAI_CAREFUL_MODEL` the model for anything with a right answer: homework (photo, placing, solving), all marking, the coach's summary, study lab, viva and notes on a drawing (default `gpt-5.6-luna`; its first name, `OPENAI_DRAWING_MODEL`, still works), and `OPENAI_HELPER_MODEL` the model for small jobs: follow-up chips, scope check, drafting (default `gpt-4o-mini`). |
 | `AI_GLOBAL_DAILY_USD` | strongly advised | The whole app's online model spend per Lagos day, in US dollars (default 100; `0` turns the ceiling off). See §8. |
 | `AI_LIMIT_SECONDARY_CHAT_USD`, `AI_LIMIT_UNIVERSITY_CHAT_USD`, `…_EXAM_USD`, `…_STUDY_USD` | no | One student's daily allowances on the operator's key. Defaults in §8. |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | no | A local model. Usually absent on a hosted server; students with their own key use that instead. |
@@ -191,11 +191,18 @@ so a used-up tutor does not block marking, and a long study guide does not eat t
 | exam | WAEC/NECO theory pre-marking, the coach's written summary | $0.01 | $0.01 | `AI_LIMIT_SECONDARY_EXAM_USD`, `AI_LIMIT_UNIVERSITY_EXAM_USD` |
 | study | Study lab (explain, questions, topic guides, ask), drafting | $0.02 | $0.06 | `AI_LIMIT_SECONDARY_STUDY_USD`, `AI_LIMIT_UNIVERSITY_STUDY_USD` |
 
-What they buy. Tutor replies run on gpt-4o and everything else on gpt-4o-mini (chosen 21 December 2026 after a
-side-by-side test, `reports/Tutor model comparison.html`). Measured through the app that day, a tutor turn costs about
+What they buy. Tutor replies run on gpt-4o (chosen 21 December 2026 after a side-by-side test,
+`reports/Tutor model comparison.html`); work with a right answer runs on gpt-5.6-luna and small jobs on gpt-4o-mini
+(22 December 2026, tested on cases with known answers: `reports/AI answers check.html`). Measured through the app that day, a tutor turn costs about
 $0.006: about 1,500 prompt tokens and 170 reply tokens on gpt-4o ($0.0057), plus the follow-up chips and the scope
 check on gpt-4o-mini ($0.0003). So $0.12 is about 20 turns a day and $0.15 about 25. A theory pre-marking is about
-$0.0005, so $0.01 is about 20; a full topic guide with questions is about $0.01 to $0.015, so $0.06 is four or five.
+$0.0003, so $0.01 is about 30. A homework photo is about $0.0007 (it was $0.005 on gpt-4o-mini, which counts a picture
+as many more tokens), a Teach Me Back marking $0.001, and a topic guide with questions about $0.005, so $0.06 is about
+twelve. The limits were left as they were.
+
+To test the answers again after a model or price change: `npm run ai:check -- --env-file <file with the key>` (add
+`--feature homework-solve --model <name> --repeat 3`). It makes real, paid calls (under $1 for everything), stops at
+`--budget` dollars and is never part of the normal tests.
 
 At 5,000 secondary students the most they could spend if every one used every allowance every day is about $650 a day
 ($0.13 each). Expected use is far lower: a typical student asks about 10 questions on about 15 days a month, about
