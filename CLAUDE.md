@@ -159,6 +159,10 @@ A subject is offered only once its syllabus file exists. Schemas are in `lib/con
 - The school name and logo are `StudentProfile.school`, saved by `features/report/server/school-actions.ts` (the logo is shrunk to a small png in the browser and re-validated on the server). Move it to a school account when those exist.
 - Print styles are in `src/report.css`, scoped with `:has(.rpt-sheet)`; the sheet fits one A4 page for a typical student.
 
+### Study planner
+
+`/planner` and Home's "Today's plan". `buildWeekPlan` (`lib/domain/planner/schedule.ts`) works the week out from mastery on every read, **except today**: the first page to show a day saves its sessions (`planner.today`, `keptSessions`), so studying one never swaps it for another before it is marked done. Pages call `showWeekPlan()` (which saves), not `weekPlanFor()`. Changing the settings plans today afresh; days after today keep adapting.
+
 ### Auth and persistence — intentionally deferred
 
 Authentication, PostgreSQL (Drizzle + Neon), and deployment wiring are **not yet active**. Decided 20 December 2026: sign-in will be app-owned (Auth.js or Better Auth, sessions in our own database), not Clerk, so the same sign-in runs hosted, on a school hub and on a desktop install; secondary students sign in with a username, university students with email. Clerk is still in `package.json` but will be removed. See `docs/feature-implementation-plan.md`, section 11. [middleware.ts](app-web/middleware.ts) is a no-op placeholder. The profile store ([lib/server/profile/store.ts](app-web/lib/server/profile/store.ts)) sits behind a narrow read/write interface (`readProfile`/`writeProfile`/`updateProfile`) specifically so swapping the dev file store for a database touches no page or feature code — preserve that boundary when working here. Don't wire up authentication or a DB unless explicitly asked.

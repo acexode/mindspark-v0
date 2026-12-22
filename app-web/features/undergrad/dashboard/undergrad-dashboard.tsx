@@ -12,13 +12,13 @@ import { CourseList, type CourseRow } from "./course-list";
 import { MistakesDueStrip } from "@/features/mistakes/components/mistakes-due-strip";
 import { dueMistakeCount } from "@/lib/server/mistakes/view";
 import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
-import { weekPlanFor } from "@/lib/server/planner/service";
+import { showWeekPlan } from "@/lib/server/planner/service";
 
 function programmeLine(profile: StudentProfile): string {
   return [profile.programme, profile.classLevel.replace("Year", "Year "), `Semester ${profile.currentSemester ?? 1}`].filter(Boolean).join(" · ");
 }
 
-export function UndergradDashboard({ profile }: { profile: StudentProfile }) {
+export async function UndergradDashboard({ profile }: { profile: StudentProfile }) {
   const courses = profile.selectedSubjectIds.map((id) => getSubject(id)).filter((s) => s !== null);
   const name = profile.preferredName;
   const title = name ? `${greeting(localHour())}, ${name}` : greeting(localHour());
@@ -160,7 +160,7 @@ export function UndergradDashboard({ profile }: { profile: StudentProfile }) {
       </div>
 
       <div className="dashboard-plan">
-        <TodayPlanCard plan={weekPlanFor(profile)} />
+        <TodayPlanCard plan={(await showWeekPlan(profile)).plan} />
       </div>
 
       <section className="dashboard-courses" aria-labelledby="semester-title">

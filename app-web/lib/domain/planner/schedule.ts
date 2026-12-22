@@ -3,7 +3,7 @@ import { apportion } from "@/lib/domain/utme/random";
 import { addDays, DAY_LABELS, daysBetween, mondayOf } from "./dates";
 import { averageMastery, shareReason, slotHref, subjectQueue, subjectWeight, type QueueItem } from "./priorities";
 import { examDateFor } from "./settings";
-import { SLOT_MINUTES, type PlanDay, type PlanMark, type PlannerSettings, type PlannerSubject, type PlanSlot, type WeekPlan } from "./types";
+import { SLOT_MINUTES, type KeptSession, type PlanDay, type PlanMark, type PlannerSettings, type PlannerSubject, type PlanSlot, type WeekPlan } from "./types";
 
 export interface PlanInput {
   today: string;
@@ -11,6 +11,8 @@ export interface PlanInput {
   subjects: PlannerSubject[];
   mastery: MasteryMap;
   marks: Record<string, PlanMark[]>;
+  /** Today's sessions as the student first saw them; they stay put however much is learned today. */
+  kept?: readonly KeptSession[];
   /** Any date in the week to plan; defaults to `today`. A later week is planned in full from current mastery. */
   weekOf?: string;
 }
@@ -31,8 +33,8 @@ export const slotKey = (date: string, subtopicId: string, kind: string) => `${da
 
 /**
  * The Monday-to-Sunday week containing `today`. Derived on every read from current mastery,
- * so the plan re-shapes itself as the student learns; only marked slots are kept as they were.
- * Past days show what was marked; today and later are planned afresh.
+ * so the plan re-shapes itself as the student learns; only marked slots and today's kept sessions stay as they were.
+ * Past days show what was marked; later days are planned afresh.
  */
 export function buildWeekPlan(input: PlanInput): WeekPlan {
   const { today, settings, mastery } = input;
@@ -55,11 +57,12 @@ export function buildWeekPlan(input: PlanInput): WeekPlan {
   const totalSlots = upcoming.reduce((n, { date, i }) => n + (eligibleOn(date).length > 0 ? slotsOn(i) : 0), 0);
 
   const quotas = withFloor(apportion(Object.fromEntries(active.map((a) => [a.subject.id, a.weight])), totalSlots), active, totalSlots);
-  const markedToday = new Set(marksOn(today).map((m) => m.subtopicId));
+  const keptToday = dates.includes(today) ? (input.kept ?? []) : [];
+  const usedToday = new Set([...marksOn(today), ...keptToday].map((s) => s.subtopicId));
   for (const a of active) {
     a.quota = quotas[a.subject.id] ?? 0;
     a.remaining = a.quota;
-    a.queue = subjectQueue({ subject: a.subject, mastery, today, daysToExam: a.daysToExam, count: totalSlots, exclude: markedToday });
+    a.queue = subjectQueue({ subject: a.subject, mastery, today, daysToExam: a.daysToExam, count: totalSlots, exclude: usedToday });
   }
 
   const days: PlanDay[] = dates.map((date, i) => {
@@ -75,11 +78,13 @@ export function buildWeekPlan(input: PlanInput): WeekPlan {
       const note = planned === 0 ? "Rest day" : active.length > 0 || input.subjects.length > 0 ? "After your exams" : "Nothing to plan";
       return { ...base, minutes: 0, slots: marked, unmarked: 0, note };
     }
-    for (const m of marksOn(date)) {
-      const a = active.find((x) => x.subject.id === m.subjectId);
-      if (a) a.remaining -= 1;
+    const slots = date === today ? withKept(keptToday, marked, eligible, mastery, date) : [...marked];
+    for (const s of slots) {
+      const a = active.find((x) => x.subject.id === s.subjectId);
+      if (!a) continue;
+      a.remaining -= 1;
+      if (s.status === null) a.assigned += 1;
     }
-    const slots: PlanSlot[] = [...marked];
     let previous: string | null = slots.at(-1)?.subjectId ?? null;
     while (slots.length < planned) {
       const a = pickSubject(eligible, previous, slots);
@@ -136,6 +141,29 @@ export function buildWeekPlan(input: PlanInput): WeekPlan {
       minutes: planned * SLOT_MINUTES,
     },
   };
+}
+
+/** Today's kept sessions in their first order, marked ones as marked, then any mark that was not among them. */
+function withKept(kept: readonly KeptSession[], marked: PlanSlot[], eligible: Active[], mastery: MasteryMap, date: string): PlanSlot[] {
+  const slots = kept.flatMap((k) => {
+    const mark = marked.find((m) => m.key === slotKey(date, k.subtopicId, k.kind));
+    if (mark) return [mark];
+    const subject = eligible.find((a) => a.subject.id === k.subjectId)?.subject;
+    const candidate = subject?.candidates.find((c) => c.subtopicId === k.subtopicId) ?? null;
+    // The subject was dropped, its exam has passed, or the subtopic is no longer open to this student.
+    if (!subject || (!candidate && k.kind !== "quiz")) return [];
+    const workedOn = candidate !== null && (mastery[k.subtopicId]?.evidenceCount ?? 0) > k.answersThen;
+    return [toSlot({ kind: k.kind, candidate, reason: workedOn ? "You have worked on this today. Mark it done when you are happy with it." : k.reason }, subject, date)];
+  });
+  return [...slots, ...marked.filter((m) => !slots.includes(m))];
+}
+
+/** What to keep of today's sessions, or null when `kept` already holds exactly these. */
+export function keptSessions(plan: WeekPlan, mastery: MasteryMap, kept: readonly KeptSession[]): KeptSession[] | null {
+  const slots = plan.days.find((d) => d.isToday)?.slots ?? [];
+  const find = (s: PlanSlot) => kept.find((k) => k.subtopicId === s.subtopicId && k.kind === s.kind);
+  if (slots.length === kept.length && slots.every(find)) return null;
+  return slots.map((s) => find(s) ?? { subjectId: s.subjectId, subtopicId: s.subtopicId, kind: s.kind, reason: s.reason, answersThen: mastery[s.subtopicId]?.evidenceCount ?? 0 });
 }
 
 /** Every subject gets at least one session when there is room, taken from the largest share. */

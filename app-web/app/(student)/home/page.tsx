@@ -12,7 +12,7 @@ import { TodayAside } from "@/features/home/components/today-aside";
 import { MistakesDueStrip } from "@/features/mistakes/components/mistakes-due-strip";
 import { dueMistakeCount } from "@/lib/server/mistakes/view";
 import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
-import { weekPlanFor } from "@/lib/server/planner/service";
+import { showWeekPlan } from "@/lib/server/planner/service";
 
 export const metadata = { title: "Today — Mindspark" };
 
@@ -90,7 +90,7 @@ export default async function HomePage() {
               <SubjectRows subjects={subjects} />
             </section>
           </div>
-          <TodayAside subjects={subjects} casual lead={<TodayPlanCard plan={weekPlanFor(profile)} />} />
+          <TodayAside subjects={subjects} casual lead={<TodayPlanCard plan={(await showWeekPlan(profile)).plan} />} />
         </div>
       )}
     </section>
