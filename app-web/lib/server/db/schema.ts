@@ -68,6 +68,22 @@ export const vivaSessions = pgTable(
   (t) => [primaryKey({ columns: [t.profileId, t.id] }), index("viva_sessions_created_idx").on(t.profileId, t.createdAt)],
 );
 
+/**
+ * Live Arena rooms: one row per room while it lasts (a day at most). `data` is the whole room, changed only under the
+ * row's lock; `version` goes up with every change, so another server can tell that its copy is old.
+ */
+export const arenaRooms = pgTable(
+  "arena_rooms",
+  {
+    code: text("code").primaryKey(),
+    data: jsonb("data").notNull(),
+    version: integer("version").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "string" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("arena_rooms_expires_idx").on(t.expiresAt)],
+);
+
 /** A student's own online-tutor key. Plain text, as in the file store; encrypt before hosting (see the design doc). */
 export const tutorKeys = pgTable("tutor_keys", {
   profileId: text("profile_id").primaryKey(),
@@ -143,6 +159,7 @@ export const schema = {
   mockSessions,
   materials,
   vivaSessions,
+  arenaRooms,
   tutorKeys,
   evidenceEvents,
   aiUsage,

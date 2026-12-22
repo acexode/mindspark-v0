@@ -1084,7 +1084,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 ### From round 8: arena (`round8/arena`)
 
-- [ ] **Online and classroom Arena** (plan 6.2, second half): class competitions, team challenges, generated display names, preset reactions, teacher-controlled visibility. Waits for hosting and classroom mode.
+- [ ] **Online and classroom Arena** (plan 6.2, second half). *Mostly done in round 9: live rooms by code, teams, made-up names and set messages (`docs/arena-worlds-design.md`).* Still to come with classroom mode: a class's own standing competition, and a teacher's view and controls.
 - [ ] **Earlier weekly cards.** The card page shows the current week only; past weeks' entries are kept on the profile (newest 60) but have no page. Add a "past weeks" list if students ask for it.
 - [ ] **Arena matches are not in the export file.** They are short-lived sessions (the newest 20 kept); ratings, bests and weekly cards travel in the profile (format version 4). Add them only if a review of past matches on a new laptop is wanted.
 - [ ] **Bot calibration from real data.** The question ratings (700/900/1100 by difficulty) and the bot's base times are judgement calls; once students have played, fit them to observed accuracy and answer times per difficulty.
@@ -1121,3 +1121,11 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **New Chemistry and Physics probe questions need a teacher's review.** 85 Chemistry and 202 Physics questions are `verified: false`. Two Physics mappings are judgement calls (a charged-rod option mapped to `like-poles-attract`; the 19° refraction option). Hess's law and Kc are tested but not taught in the remedy lessons.
 - [ ] **The pendulum bob-mass experiment lists a lighter bob the bench never uses** (the comparison is in the conclusion questions only). Reword the apparatus line, or add the mass setting (see lab-experiments above).
 - [x] **The sidebar has grown** to 17 entries for SS2/SS3. Grouped after the user's review: nine rows at most (Exams, Practise, Study tools and My progress open in place).
+
+### From round 9: live Arena worlds
+
+- [ ] **Try a room with a real class.** Tested with computer players and a few browsers on one laptop. Try 20 or more phones on one school Wi-Fi, and a weak laptop as the host.
+- [ ] **Sounds need a listener.** Every world's sounds are made in code and nobody has heard them yet.
+- [ ] **Rooms are open to anyone with the code.** Fine for friends and a class; there is no public list. When teacher accounts exist, let a teacher lock a room and see who is who.
+- [ ] **A classroom screen.** A view of the room for a projector: the scene and standings with no question panel.
+- [ ] **Someone from each culture should look at the drawings and stories**: the bronzes, the four cities, the masquerade and canoe details.

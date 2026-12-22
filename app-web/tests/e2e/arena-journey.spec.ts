@@ -6,7 +6,7 @@ import { onboardGuest } from "./helpers/guest";
  * they won on the map afterwards; then two players share the laptop and nothing is recorded.
  */
 async function begin(page: Page, button: RegExp) {
-  await page.goto("/arena?subject=mathematics");
+  await page.goto("/arena/blackout?subject=mathematics");
   await expect(page.getByRole("heading", { name: "Bring back the light" })).toBeVisible({ timeout: 240_000 });
   await page.getByRole("button", { name: button }).click();
   await page.locator(".bo-brief button").click({ timeout: 240_000 });
@@ -52,6 +52,6 @@ test("two players on one laptop: locked answers stay hidden, and nothing is reco
     await page.locator(".bo-versus__after .btn").click();
   }
   await expect(page.locator(".bo-finale")).toBeVisible();
-  await page.goto("/arena?subject=mathematics");
+  await page.goto("/arena/blackout?subject=mathematics");
   await expect(page.getByText("Nothing yet. Choose a city and take it back.")).toBeVisible();
 });

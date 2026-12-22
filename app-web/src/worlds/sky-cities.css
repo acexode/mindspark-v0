@@ -1,0 +1,116 @@
+/* Sky Cities: each city's light hung under the city itself, the rounds left round the sun, and the three posts. */
+.sc-hud { position: absolute; inset: 0; container: sky / size; pointer-events: none; }
+.sc-hud :is(.sc-sun, .sc-cities > li) { --px: var(--x); --py: var(--y); --ps: var(--s); --u: min((100cqh - 40px) / 460, 100cqw / 1180); position: absolute; left: calc(var(--px) * 100%); }
+.sc-hud :is(p, .sc-shine, .sc-name, .sc-why) { text-shadow: 0 0 3px var(--sc-space-1), 0 1px 8px var(--sc-space-1), 0 0 18px var(--sc-space-1); }
+
+.sc-sun { top: calc(var(--py) * 100%); }
+.sc-dial { position: absolute; width: calc(var(--u) * var(--ps) * 176); height: calc(var(--u) * var(--ps) * 176); translate: -50% -50%; overflow: visible; }
+.sc-dial path { fill: none; stroke: var(--sc-window); stroke-width: 1.7; stroke-linecap: round; }
+.sc-dial [data-state="spent"] path { stroke: var(--sc-hull-2); opacity: .55; }
+.sc-dial [data-state="ahead"] path { opacity: .62; }
+.sc-dial [data-state="now"] path { stroke-width: 3.6; stroke: var(--sc-spark); }
+.sc-dial circle { fill: var(--sc-space-1); stroke: var(--sc-window); stroke-width: 1.4; }
+.sc-dial [data-state="spent"] circle { stroke: var(--sc-hull-2); }
+.sc-dial [data-state="now"] circle { stroke: var(--sc-spark); stroke-width: 2; }
+.sc-sun p { position: absolute; top: calc(var(--u) * var(--ps) * 88 + 12px); translate: -50% 0; width: max-content; max-width: 210px; text-align: center; font: 600 var(--fs-md)/1.3 var(--font-ui); animation: sc-say var(--dur-3) var(--ease-out); }
+.sc-sun p[data-eclipse] { color: var(--sc-window); }
+.sc-hud[data-teams="4"] .sc-sun p { max-width: 136px; }
+@keyframes sc-say { from { opacity: 0; } }
+
+.sc-cities { list-style: none; margin: 0; padding: 0; }
+.sc-cities > li { top: calc(var(--py) * 100% + var(--u) * var(--ps) * 132 + 2px); translate: -50% 0; display: grid; justify-items: center; gap: 3px; }
+.sc-shine { position: relative; font: 700 var(--fs-2xl)/1 var(--font-ui); letter-spacing: -.03em; color: var(--sc-text); }
+.sc-shine svg { position: absolute; left: calc(100% + 5px); top: 50%; translate: 0 -50%; color: var(--sc-window); }
+.sc-name { display: flex; align-items: baseline; gap: 6px; font: 600 var(--fs-md)/1.1 var(--font-ui); color: var(--team); white-space: nowrap; }
+.sc-name small { font: 500 var(--fs-xs)/1 var(--font-ui); color: var(--sc-text); }
+.sc-cities > [data-mine] .sc-shine { font-size: 2.5rem; }
+.sc-cities > [data-dark] .sc-shine { color: var(--sc-text-2); letter-spacing: 0; }
+.sc-why { position: absolute; left: calc(50% + 62px); top: 0; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 600 var(--fs-sm)/1.15 var(--font-ui); white-space: nowrap; color: var(--sc-text); }
+.sc-cities > [data-inward] .sc-why { left: auto; right: calc(50% + 62px); justify-items: end; }
+.sc-why li { animation: sc-why var(--dur-3) var(--ease-out); }
+.sc-why b { display: inline-block; min-width: 2.1em; font-weight: 700; text-align: right; margin-right: 3px; color: var(--sc-window); }
+.sc-why [data-loss] { color: var(--team); }
+.sc-why [data-loss] b { color: inherit; }
+@keyframes sc-why { from { opacity: 0; transform: translateX(-10px); } }
+
+/* The feed sits over the Earth, clear of the names; while a round plays, the sky does the telling. */
+[data-world="sky-cities"] .lv-feed { left: 50%; translate: -50% 0; justify-items: center; }
+[data-world="sky-cities"]:has(.sc-hud[data-playing]) .lv-feed li:not([data-kind="cheer"], [data-kind="joined"], [data-kind="left"]) { display: none; }
+
+/* The sky's own top corner is empty; along the bottom the cheers would sit on a city's name. */
+[data-world="sky-cities"] .lv-cheers { bottom: auto; top: 6px; }
+
+/* Once the answer is up, only the options that matter stay, so the panel never climbs over the cities' numbers. */
+[data-world="sky-cities"] .lv-question[data-between] button[data-state="dim"] { display: none; }
+
+/* ------------------------------------------------------------ the posts */
+.sc-posts { --on: var(--team); display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.sc-posts[data-rivals="1"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sc-posts button { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; border: 1.5px solid var(--sc-line); border-radius: var(--r-md); background: var(--sc-panel); color: var(--sc-text); font: 600 var(--fs-md)/1.2 var(--font-ui); text-align: left; cursor: pointer; transition: background var(--dur-1), border-color var(--dur-1), opacity var(--dur-1); }
+.sc-posts > button { padding: 8px 12px; }
+.sc-posts button:hover:not(:disabled) { border-color: var(--sc-text-2); }
+.sc-posts small { display: block; margin-top: 3px; font: 500 var(--fs-xs)/1.25 var(--font-ui); color: var(--sc-text-2); }
+.sc-posts kbd { background: none; margin-left: auto; flex: none; min-width: 20px; padding: 3px 5px; border: 1px solid var(--sc-line); border-radius: 4px; font: 600 var(--fs-xs)/1 var(--font-ui); text-align: center; color: var(--sc-text-2); }
+.sc-mark { flex: none; fill: currentColor; }
+.sc-mark--line { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.sc-beam { display: grid; align-content: space-between; gap: 8px; min-width: 0; }
+.sc-beam p { display: flex; align-items: center; gap: 6px; font: 500 var(--fs-xs)/1.2 var(--font-ui); color: var(--sc-text-2); }
+.sc-beam p b { font: 600 var(--fs-md)/1 var(--font-ui); color: var(--sc-text); }
+.sc-beam > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.sc-beam button { min-height: 44px; padding: 6px 9px; }
+.sc-beam button .sc-mark { color: var(--team); }
+.sc-posts button[aria-pressed="true"] { border-color: transparent; color: var(--lv-ink); }
+.sc-posts button[aria-pressed="true"] :is(small, kbd) { color: var(--lv-ink); }
+.sc-posts button[aria-pressed="true"] kbd { border-color: currentColor; opacity: .75; }
+.sc-beam button[aria-pressed="true"] { background: var(--team); }
+.sc-beam button[aria-pressed="true"] .sc-mark { color: var(--lv-ink); }
+.sc-posts button[data-post="shield"][aria-pressed="true"] { background: var(--sc-shield); }
+.sc-posts button[data-post="mend"][aria-pressed="true"] { background: var(--sc-window); }
+.sc-posts button[data-post="shield"] > .sc-mark { color: var(--sc-shield); }
+.sc-posts button[data-post="mend"] > .sc-mark { color: var(--sc-window); }
+.sc-posts button[aria-pressed="true"] > .sc-mark { color: var(--lv-ink); }
+.sc-posts button:disabled { cursor: default; }
+.sc-posts[data-locked] button:not([aria-pressed="true"]) { opacity: .5; }
+
+/* The crew's craft, docked along the edge of the post they have taken. */
+.sc-docked { position: absolute; right: 10px; top: -8px; display: flex; align-items: center; gap: 1px; padding: 1px 4px; border-radius: var(--r-pill); background: var(--sc-panel); color: var(--sc-text); }
+.sc-docked i { display: grid; }
+.sc-craft { fill: var(--on); }
+.sc-docked [data-me] .sc-craft { fill: var(--sc-spark); }
+.sc-docked b { font: 600 var(--fs-xs)/1 var(--font-ui); padding: 0 2px; }
+.sc-say { display: none; }
+
+@media (hover: none) { .sc-posts kbd { display: none; } }
+@media (max-width: 1000px) { .sc-posts button[data-post] small + small { display: none; } }
+@media (max-width: 720px) {
+  .sc-posts, .sc-posts[data-rivals="1"] { grid-template-columns: repeat(calc(var(--n) + 2), minmax(0, 1fr)); --n: 1; gap: 9px 6px; }
+  .sc-posts[data-rivals="2"] { --n: 2; }
+  .sc-posts[data-rivals="3"] { --n: 3; }
+  .sc-posts :is(kbd, small), .sc-beam p { display: none; }
+  .sc-beam, .sc-beam > div { display: contents; }
+  .sc-posts button, .sc-posts > button, .sc-beam button { flex-direction: column; justify-content: center; gap: 4px; min-height: 58px; padding: 6px 2px; font-size: var(--fs-xs); text-align: center; }
+  .sc-mark { width: 24px; height: 24px; }
+  .sc-docked { right: 50%; translate: 50% 0; }
+  /* The numbers and their reasons say it all here; the feed's words stay for a screen reader. */
+  [data-world="sky-cities"] .lv-feed li:not([data-kind="cheer"]) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .sc-say { grid-column: 1 / -1; display: block; font: 500 var(--fs-sm)/1.3 var(--font-ui); color: var(--sc-text-2); }
+  .sc-say b { color: var(--sc-text); font-weight: 600; }
+}
+@container sky (max-height: 360px) {
+  .sc-shine { font-size: var(--fs-xl); }
+  .sc-cities > [data-mine] .sc-shine { font-size: var(--fs-2xl); }
+  .sc-name { font-size: var(--fs-sm); }
+  .sc-sun p { font-size: var(--fs-sm); }
+}
+@container sky (max-aspect-ratio: 13/10) {
+  .sc-hud :is(.sc-sun, .sc-cities > li) { --px: var(--nx); --py: var(--ny); --ps: var(--ns); --u: min(100cqh / 420, 100cqw / 390); }
+  .sc-shine, .sc-cities > [data-mine] .sc-shine { font-size: var(--fs-xl); }
+  .sc-name { font-size: var(--fs-sm); }
+  .sc-name small { display: none; }
+  .sc-why, .sc-cities > [data-inward] .sc-why { left: calc(50% + 28px); right: auto; justify-items: start; gap: 1px; font-size: var(--fs-xs); }
+  .sc-cities > [data-narrow-inward] .sc-why { left: auto; right: calc(50% + 28px); justify-items: end; }
+  .sc-sun p { max-width: 118px; font-size: var(--fs-xs); top: calc(var(--u) * var(--ps) * 88 + 5px); }
+}
+[data-motion="reduce"] :is(.sc-sun p, .sc-why li) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sc-sun p, .sc-why li { animation: none; } }

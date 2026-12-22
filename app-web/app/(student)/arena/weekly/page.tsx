@@ -20,7 +20,7 @@ export default async function WeeklyPage() {
 
   return (
     <section className="page arena">
-      <Link className="arena-back" href="/arena">
+      <Link className="arena-back" href="/arena/blackout">
         <ArrowLeft size={16} weight="bold" aria-hidden="true" />
         Arena
       </Link>

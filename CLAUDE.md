@@ -261,9 +261,19 @@ Small links between features, so the student meets the right one at the right mo
 - **Maths workspace**: drafts in the session store under "workspace-drafts" (`lib/server/maths-workspace/drafts.ts`; not exported), a slim keyboard (`keyboard-layout.ts`), and the slips `fraction-cancel` and `log-of-sum`.
 - "Try this experiment" uses `experimentFor()` (WAEC, NECO and JAMB questions); worked examples carry a "Walked through" mark from `end` events. Styles for these pieces are in `src/followups.css`.
 
+### Arena live (rooms, teams, four worlds)
+
+`/arena` is the hall: Blackout (below, now at `/arena/blackout`) and four live worlds for 2 to 40 students on their own devices. Design, rules and the contract for a world: [docs/arena-worlds-design.md](docs/arena-worlds-design.md).
+- A **room** (`LiveRoom`) is one value, changed only on the server: `act` (a player did something) and `advance` (time passed; every step is taken at the moment it was due, so it does not matter who looks or when). Both are pure, in `lib/domain/arena-live/`. A world is a `WorldRules` in `worlds/`, either `sprint` (everyone answers their own questions) or `rounds` (the same question together).
+- **Server** `lib/server/arena-live/`: `store.ts` (rooms in `.dev-data/arena-rooms/` or the `arena_rooms` table, watchers, a 250 ms tick only while someone watches; its own eraser), `play.ts` (open, enter, act, collect; each answer counts as practice once, `src: "arena"`). Routes: `POST /api/v1/arena/rooms`, `POST …/[code]` (one action, replies with your own view), `GET …/[code]/stream` (server-sent events). The browser gets a `LiveView` (`live-view.ts`): never a key, a profile id, a real name or another team's plans.
+- **Safety**: call signs from a list (`names.ts`), set messages, no free text, join by code only, same level only. Rooms last a day.
+- **Screens** `features/arena-live/`: `hall/`, `room/` (lobby, question, ending: shared), `stage/` (the canvas), `worlds/<id>/` (scene, standings, choice, sounds) and `worlds/meta.ts` (stories, team names). Styles: `src/arena-live.css`, `arena-hall.css`, `worlds/<id>.css`.
+- **The lab**: `node scripts/arena-lab.mjs shot <out> 1440x860 "name=world=regatta&teams=3&crew=3&at=60&me=0.8@2"` plays a whole room in one page with no server and takes pictures. Use it for any change to a scene.
+- State is `StudentProfile.arena.worlds` (games, wins, best, total per world), added once per game by `collect`.
+
 ### Arena (offline part)
 
-`/arena`, plan section 6.2, for every student with a profile (guests too). Its story: **Blackout** has taken Nigeria; each topic of a subject is a city, and winning there brings the light back for good. The online and classroom parts wait for hosting.
+`/arena/blackout`, plan section 6.2, for every student with a profile (guests too). Its story: **Blackout** has taken Nigeria; each topic of a subject is a city, and winning there brings the light back for good. The classroom part waits for teacher accounts.
 - **Modes**: a battle against Blackout (`duel`, 8 questions), two players on one laptop (`versus`, 8, keys A S D F and H J K L), a solo run (`best`, 10) and the weekly set (`weekly`, 12).
 - **Questions** are published four-option MCQs that stand alone (`isArenaQuestion` in `lib/server/arena/bank.ts`), class-filtered; a topic needs 8.
 - **Pure logic** is in `lib/domain/arena/`. `light.ts`: a right answer wins blocks of light (questions 4 and 8 are storm rounds, worth 2), most light wins; two right in a row charges gear (`inverter` cancels Blackout's light on the next question, `generator` doubles yours), spent when a turn opens. `grid.ts`: the 20 cities, which topic is which city (`cityFor`: spread along the route, by the topic's place in the whole subject), and `cityGain` (light on the map never goes down). `versus.ts`, `nigeria.ts` (outline), Elo ratings per subject (`rating.ts`), the bot (`bot.ts`: all decided from the match seed before play), the clock (`timing.ts`: reading grace, then 20/30/40 s, 2.5 s network slack), turns (`match.ts`), results (`records.ts`), the Lagos ISO week and set (`week.ts`), wording.

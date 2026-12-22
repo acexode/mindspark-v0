@@ -86,6 +86,17 @@ export interface ArenaState {
   recent: ArenaRecent[];
   /** The student's map: light won back per topic id. */
   grid: Record<string, CityLight>;
+  /** Live worlds, keyed by world id. */
+  worlds: Record<string, WorldRecord>;
+}
+
+/** What a student has done in one live world. `best` and `total` are in the world's own measure (metres, trees…). */
+export interface WorldRecord {
+  games: number;
+  wins: number;
+  best: number;
+  total: number;
+  at: string;
 }
 
 /** The computer opponent's name. Always the same, and plainly a computer: the Arena has no free-text names. */
@@ -94,7 +105,7 @@ export const BOT_NAME = "Blackout";
 export const RECENT_KEPT = 30;
 export const WEEKLY_KEPT = 60;
 
-export const EMPTY_ARENA: ArenaState = { ratings: {}, bests: {}, weekly: {}, recent: [], grid: {} };
+export const EMPTY_ARENA: ArenaState = { ratings: {}, bests: {}, weekly: {}, recent: [], grid: {}, worlds: {} };
 
 /** Reads a stored (possibly older or partial) arena block safely. */
 export function readArena(value: unknown): ArenaState {
@@ -107,6 +118,7 @@ export function readArena(value: unknown): ArenaState {
     weekly: obj<WeeklyEntry>(v.weekly),
     recent: Array.isArray(v.recent) ? v.recent : [],
     grid: obj<CityLight>(v.grid),
+    worlds: obj<WorldRecord>(v.worlds),
   };
 }
 

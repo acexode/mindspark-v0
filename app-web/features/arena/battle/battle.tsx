@@ -123,7 +123,7 @@ export function Battle({ setup: given, rematch, finished }: { setup: BattleSetup
       {error && (
         <div className="bo-error" role="alert">
           <p>{error}</p>
-          <Link className="btn btn--secondary" href="/arena">
+          <Link className="btn btn--secondary" href="/arena/blackout">
             Back to the Arena
           </Link>
         </div>

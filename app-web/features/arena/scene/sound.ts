@@ -39,7 +39,7 @@ function audio(): { ctx: AudioContext; out: GainNode } | null {
   return { ctx, out: out! };
 }
 
-function tone(freq: number, at: number, length: number, volume: number, type: OscillatorType = "sine", slideTo?: number): void {
+export function tone(freq: number, at: number, length: number, volume: number, type: OscillatorType = "sine", slideTo?: number): void {
   const a = audio();
   if (!a) return;
   const t = a.ctx.currentTime + at;
@@ -56,7 +56,7 @@ function tone(freq: number, at: number, length: number, volume: number, type: Os
   osc.stop(t + length + 0.05);
 }
 
-function noise(at: number, length: number, volume: number, filter: BiquadFilterType, from: number, to: number, rise = 0.01): void {
+export function noise(at: number, length: number, volume: number, filter: BiquadFilterType, from: number, to: number, rise = 0.01): void {
   const a = audio();
   if (!a) return;
   const t = a.ctx.currentTime + at;

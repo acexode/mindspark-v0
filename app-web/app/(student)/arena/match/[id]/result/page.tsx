@@ -38,7 +38,7 @@ export default async function ArenaResultPage({ params }: { params: Promise<{ id
   const them: PipState[] | null = versus ? match.turns.map((t) => (!t.versus?.b ? "blank" : t.versus.bRight ? "right" : "wrong")) : theirs;
   const rematch =
     match.mode === "weekly" ? { mode: "weekly" as const, subjectId: match.subjectId } : { mode: match.mode, subjectId: match.subjectId, topicId: match.topicId! };
-  const map = `/arena?subject=${names.subjectSlug}${names.topicSlug ? `&topic=${names.topicSlug}` : ""}`;
+  const map = `/arena/blackout?subject=${names.subjectSlug}${names.topicSlug ? `&topic=${names.topicSlug}` : ""}`;
   const solo = match.mode === "best" || match.mode === "weekly";
   const front = solo ? lightFront(r.score, 0, { total: r.total }) : r.outcome === "win" ? 1.08 : lightFront(r.light ?? r.score, r.opponentLight ?? r.opponentScore ?? 0);
   const sideName = versus ? "Player 1" : "You";

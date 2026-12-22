@@ -1,0 +1,96 @@
+/* Bring Them Home: the sounding line and the tallies over the boats, and the crew's vote.
+   The shares below are the scene's own (features/arena-live/worlds/bronzes/layout.ts): keep the two together. */
+.bz-hud { --line: 48px; --sky: clamp(92px, 19cqh, 150px); --step: calc((100cqh - var(--sky)) * .8 / 5); position: absolute; inset: 0; container-type: size; pointer-events: none; }
+.bz-hud > * { --sky: clamp(92px, 19cqh, 150px); --step: calc((100cqh - var(--sky)) * .8 / 5); }
+.bz-tally { position: absolute; inset: 0 0 auto var(--line); height: calc(var(--sky) * .66); margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; }
+.bz-tally li { display: grid; justify-items: center; gap: 1px; color: var(--team); text-shadow: 0 1px 2px var(--bz-sea-4), 0 0 14px var(--bz-sea-4); }
+.bz-tally li > span { font: 600 var(--fs-sm)/1.25 var(--font-ui); }
+.bz-tally li > span:not(.sr-only) { padding: 1px 9px; border-radius: var(--r-pill); }
+.bz-tally li[data-mine] > span:not(.sr-only) { background: var(--team); color: var(--lv-ink); text-shadow: none; }
+.bz-tally b { font: 700 clamp(1.5rem, 5.4cqh, 2.6rem)/1 var(--font-ui); letter-spacing: -.03em; color: var(--bz-text); animation: bz-land var(--dur-3) var(--ease-pop); }
+.bz-tally li[data-first] b { color: var(--bz-bronze-2); }
+@keyframes bz-land { from { transform: scale(1.5); } }
+
+.bz-line { position: absolute; inset: 0 auto 0 0; width: var(--line); }
+.bz-line::before { content: ""; position: absolute; left: 21px; top: var(--sky); width: 2px; height: calc(var(--step) * 4.86); background: repeating-linear-gradient(var(--bz-foam) 0 5px, transparent 5px 8px); opacity: .5; }
+.bz-line::after { content: ""; position: absolute; left: 16px; top: calc(var(--sky) + var(--step) * 4.86); width: 12px; height: 22px; background: var(--bz-bronze); clip-path: polygon(38% 0, 62% 0, 100% 74%, 82% 100%, 18% 100%, 0 74%); }
+.bz-line > * { position: absolute; top: calc(var(--sky) + var(--step) * (var(--d) - .4)); translate: 0 -50%; }
+.bz-line span { left: 10px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--bz-panel-2); box-shadow: inset 0 0 0 1.5px var(--bz-text-2); color: var(--bz-text); font: 600 var(--fs-xs)/1 var(--font-ui); }
+.bz-line span[data-here] { background: var(--bz-bronze-2); box-shadow: 0 0 16px color-mix(in srgb, var(--bz-bronze-2) 60%, transparent); color: var(--lv-ink); }
+.bz-line i { left: calc(37px + var(--k) * 6px); width: 5px; height: 16px; border-radius: 3px; background: var(--team); transition: top 1.4s var(--ease-out); }
+
+/* What is at stake while a question is open. */
+.bz-stake { font: 500 var(--fs-sm)/1.45 var(--font-ui); color: var(--bz-text-2); }
+.bz-stake b { color: var(--bz-bronze-2); font-weight: 600; }
+.bz-stake[data-last] { padding: 9px 13px; border-radius: var(--r-md); background: color-mix(in srgb, var(--bz-bronze) 20%, var(--bz-panel)); color: var(--bz-text); }
+
+/* The vote: three layers of the same water, brightest at the top. */
+.bz-choice { display: grid; gap: 10px; }
+.bz-outcome { font: 500 var(--fs-md)/1.45 var(--font-ui); color: var(--bz-text-2); }
+.bz-outcome b { font-weight: 600; color: var(--bz-eye); }
+.bz-outcome[data-ok] b { color: var(--bz-bronze-2); }
+.bz-choice h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font: 600 var(--fs-md)/1.3 var(--font-ui); }
+.bz-choice h3 small { font: 500 var(--fs-xs)/1.3 var(--font-ui); color: var(--bz-text-2); }
+.bz-vote { display: grid; border-radius: var(--r-md); overflow: hidden; background: linear-gradient(var(--bz-sea-2), var(--bz-sea-3) 48%, var(--bz-sea-4)); box-shadow: inset 0 0 0 1.5px var(--bz-line); }
+.bz-vote button { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 62px; padding: 9px 14px 9px 12px; border: 0; background: none; color: var(--bz-text); text-align: left; cursor: pointer; transition: background var(--dur-1), box-shadow var(--dur-1); }
+.bz-vote button + button { border-top: 1px solid color-mix(in srgb, var(--bz-foam) 16%, transparent); }
+.bz-vote button:hover:not(:disabled) { background: color-mix(in srgb, var(--bz-foam) 9%, transparent); }
+.bz-vote button:focus-visible { outline-offset: -3px; border-radius: var(--r-md); }
+.bz-vote button:disabled { cursor: default; color: var(--bz-text-2); }
+.bz-vote button:disabled .bz-vote__mark { opacity: .4; }
+.bz-vote__mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--bz-sea-4) 55%, transparent); }
+.bz-vote__words { display: grid; gap: 2px; }
+.bz-vote__words b { font: 600 var(--fs-md)/1.25 var(--font-ui); }
+.bz-vote__words small { font: 500 var(--fs-sm)/1.35 var(--font-ui); color: color-mix(in srgb, var(--bz-text) 80%, var(--bz-text-2)); }
+.bz-brief { display: none; }
+.bz-vote kbd { margin-left: 5px; padding: 2px 6px; border-radius: 4px; border: 1px solid currentColor; font: 600 var(--fs-xs)/1 var(--font-ui); opacity: .62; }
+.bz-vote button[aria-pressed="true"] { background: color-mix(in srgb, var(--bz-bronze-2) 20%, transparent); box-shadow: inset 0 0 0 2px var(--bz-bronze-2); border-radius: var(--r-md); }
+.bz-vote button[aria-pressed="true"] .bz-vote__mark { background: var(--bz-bronze-2); color: var(--lv-ink); }
+.bz-voters { display: flex; align-items: center; justify-content: flex-end; }
+.bz-voters i { position: relative; display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 5px; margin-left: -6px; border-radius: 16px; background: var(--team); box-shadow: 0 0 0 2px var(--bz-sea-3); color: var(--lv-ink); font: 600 var(--fs-xs)/1 var(--font-ui); animation: bz-voted var(--dur-3) var(--ease-pop) var(--wait) backwards; }
+.bz-voters i[data-me] { background: var(--lv-paper); }
+.bz-voters em { margin-left: 6px; font: 600 var(--fs-xs)/1 var(--font-ui); }
+@keyframes bz-voted { from { opacity: 0; transform: scale(.3); } }
+/* Once the answer is up only the right one, and theirs, need to stay: the vote takes the room. */
+.lv[data-world="bronzes"] .lv-question[data-between] .lv-options button[data-state="dim"] { display: none; }
+
+/* Short lines in the corner, clear of the guardian's face. */
+.lv[data-world="bronzes"] .lv-feed { left: 54px; bottom: 12px; gap: 4px; }
+.lv[data-world="bronzes"] .lv-feed li { max-width: 264px; padding-block: 5px; font-size: var(--fs-xs); }
+
+@media (max-width: 720px) {
+  .lv[data-world="bronzes"] .lv-feed { left: 34px; bottom: 1px; }
+  .lv[data-world="bronzes"] .lv-feed li { max-width: 340px; padding-block: 2px; }
+}
+@container (max-width: 519px) {
+  .bz-tally { inset-inline-start: 30px; }
+  .bz-tally li > span { font-size: var(--fs-xs); }
+  .bz-tally li > span:not(.sr-only) { padding-inline: 6px; }
+  .bz-tally b { font-size: 1.35rem; }
+  .bz-line { width: 30px; }
+  .bz-line::before { left: 11px; }
+  .bz-line::after { left: 6px; }
+  .bz-line span { left: 2px; width: 20px; height: 20px; }
+  .bz-line i { left: calc(24px + var(--k) * 4px); width: 3px; height: 12px; }
+}
+@media (max-width: 720px) {
+  /* Side by side, so that the sea stays in view above. */
+  .bz-vote { grid-template-columns: repeat(3, minmax(0, 1fr)); background: linear-gradient(100deg, var(--bz-sea-2), var(--bz-sea-3) 50%, var(--bz-sea-4)); }
+  .bz-vote button { grid-template: "mark" auto "words" auto "voters" 26px / minmax(0, 1fr); justify-items: center; align-content: start; gap: 5px; min-height: 104px; padding: 9px 4px 8px; text-align: center; }
+  .bz-vote button + button { border-top: 0; border-left: 1px solid color-mix(in srgb, var(--bz-foam) 16%, transparent); }
+  .bz-vote__mark { width: 28px; height: 28px; }
+  .bz-vote__words b { font-size: var(--fs-sm); }
+  .bz-vote__words small { font-size: var(--fs-xs); }
+  .bz-voters i { min-width: 26px; height: 26px; margin-left: -9px; }
+  .bz-voters i:first-of-type { margin-left: 0; }
+  .bz-voters i:nth-of-type(n + 4) { display: none; }
+  .bz-vote kbd, .bz-choice h3 small, .bz-long { display: none; }
+  .bz-vote .bz-brief { display: block; }
+  .bz-choice { gap: 7px; }
+  .bz-outcome { font-size: var(--fs-sm); }
+}
+@media (max-height: 700px) and (min-width: 721px) { .bz-vote button { min-height: 52px; padding-block: 6px; } }
+@media (hover: none) { .bz-vote kbd { display: none; } }
+[data-motion="reduce"] :is(.bz-tally b, .bz-voters i) { animation: none; }
+[data-motion="reduce"] .bz-line i { transition: none; }
+@media (prefers-reduced-motion: reduce) { .bz-tally b, .bz-voters i { animation: none; } .bz-line i { transition: none; } }
