@@ -8,12 +8,12 @@ import type { MisconceptionState, MisconceptionStatus } from "@/lib/domain/misco
 import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { getQuestionById } from "@/lib/content/loader";
-import { getMisconception } from "./catalogue";
 import {
   agendaFor,
   canCheck,
   fixItQuestions,
   followUpQuestion,
+  misconceptionFor,
   patternsOf,
   patternSummary,
   remedyLessons,
@@ -69,7 +69,7 @@ export function buildPatternsView(profile: StudentProfile, today = localDate()):
   const groups = groupPatterns(map);
   const rows = (ids: string[]) =>
     ids.flatMap((id) => {
-      const misconception = getMisconception(id);
+      const misconception = misconceptionFor(profile, id);
       return misconception ? [{ ...patternSummary(misconception), status: map[id]!.status, ...tagFor(map[id]!, today) }] : [];
     });
   return { today, suspected: rows(groups.suspected), confirmed: rows(groups.confirmed), resolved: rows(groups.resolved), next: agendaFor(profile, today)[0] ?? null };
@@ -92,7 +92,7 @@ export interface PatternView extends PatternSummary {
 
 /** One pattern for its page; null when the student has no visible status for it (a single slip is not shown). */
 export function buildPatternView(profile: StudentProfile, id: string, today = localDate()): PatternView | null {
-  const misconception = getMisconception(id);
+  const misconception = misconceptionFor(profile, id);
   const state = patternsOf(profile)[id];
   if (!misconception || !state || state.status === "noticed") return null;
   const fix =
@@ -113,7 +113,7 @@ export function buildCheckView(
   id: string,
   today = localDate(),
 ): { mode: "start" | "check" | "follow-up"; pattern: PatternSummary; questions: PublicQuestion[]; answered: number; total: number } | null {
-  const misconception = getMisconception(id);
+  const misconception = misconceptionFor(profile, id);
   const state = patternsOf(profile)[id];
   if (!misconception || !state) return null;
   const pattern = patternSummary(misconception);

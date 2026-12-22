@@ -1,4 +1,5 @@
 import { getMisconception, getSubtopic } from "./loader";
+import { lessonsUpTo } from "./misconception-class";
 import { learnHref } from "./navigation";
 import type { Question } from "./schema";
 
@@ -30,14 +31,14 @@ export function misconceptionNote(question: Question, optionId: string | undefin
 /**
  * The student-facing note for a misconception id, with lessons that put it right (`ownSubtopicId`'s lesson
  * first when the remedy includes it). Used directly by worked-example predictions, which are not bank questions.
- * `skipOwn` leaves out the lesson the student is already in.
+ * Never a lesson from later in school than the work itself. `skipOwn` leaves out the lesson the student is already in.
  */
 export function misconceptionNoteFor(id: string, ownSubtopicId: string, options: { skipOwn?: boolean } = {}): MisconceptionNote | null {
   const misconception = getMisconception(id);
   if (!misconception) return null;
 
   const own = `${ownSubtopicId}.lesson`;
-  const lessonIds = [...misconception.remedy.lessonIds]
+  const lessonIds = [...lessonsUpTo(misconception, ownSubtopicId)]
     .filter((lessonId) => !(options.skipOwn && lessonId === own))
     .sort((a, b) => Number(b === own) - Number(a === own));
   const remedies: MisconceptionNote["remedies"] = [];

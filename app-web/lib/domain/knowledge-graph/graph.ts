@@ -106,7 +106,7 @@ export function courseOrderEdges(subject: Subject): GraphEdge[] {
 }
 
 /** Secondary school in teaching order: JSS content is behind every SS student. */
-const SCHOOL_ORDER = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"];
+export const SCHOOL_ORDER = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"];
 
 /**
  * Whether the student has been taught this subtopic by now: some class it is taught in is the
@@ -114,7 +114,7 @@ const SCHOOL_ORDER = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"];
  * bands apart, a JSS prerequisite really has been taught to an SS student). An SS1 student is
  * never sent back to an SS2 subtopic.
  */
-export function taughtByClass(node: GraphNode, studentClass: string | undefined): boolean {
+export function taughtByClass(node: Pick<GraphNode, "yearGated" | "topicClassLevels" | "classLevels">, studentClass: string | undefined): boolean {
   if (!node.yearGated || !studentClass) return true;
   const student = SCHOOL_ORDER.indexOf(studentClass);
   if (student < 0) return true;

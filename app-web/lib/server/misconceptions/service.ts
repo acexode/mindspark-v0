@@ -1,5 +1,6 @@
 import "server-only";
 import { getLesson, getSubject, getSubtopic } from "@/lib/content/loader";
+import { fitToClass } from "@/lib/content/misconception-class";
 import type { Misconception } from "@/lib/content/misconception-schema";
 import { learnHref } from "@/lib/content/navigation";
 import { toPublicQuestion, type ContentBlock, type PublicQuestion, type Question } from "@/lib/content/schema";
@@ -18,6 +19,12 @@ export const FIX_IT_QUESTIONS = 3;
 export const patternsOf = (profile: Pick<StudentProfile, "misconceptions">): MisconceptionMap => readMisconceptionMap(profile.misconceptions);
 
 const answeredSet = (profile: StudentProfile) => new Set(Object.values(profile.answeredQuestionIds).flat());
+
+/** A catalogue entry fitted to the student's class: use this, not `getMisconception`, wherever questions or lessons are chosen. */
+export function misconceptionFor(profile: Pick<StudentProfile, "classLevel">, id: string): Misconception | null {
+  const misconception = getMisconception(id);
+  return misconception && fitToClass(misconception, profile.classLevel, (subtopicIds) => probePool({ ...misconception, subtopicIds }).length);
+}
 
 /** The student-facing parts of a misconception. The teacher description and answer keys stay on the server. */
 export interface PatternSummary {
@@ -117,7 +124,7 @@ export function remedyWalkthrough(misconception: Misconception): { title: string
 export function agendaFor(profile: StudentProfile, today = localDate()): Array<AgendaItem & { pattern: PatternSummary }> {
   const map = patternsOf(profile);
   return patternAgenda(map, today).flatMap((item) => {
-    const misconception = getMisconception(item.id);
+    const misconception = misconceptionFor(profile, item.id);
     // A suspicion the bank cannot check yet waits quietly rather than offering a check that would fail.
     if (!misconception || (item.kind === "check" && !canCheck(profile, misconception, map[item.id]!))) return [];
     return [{ ...item, pattern: patternSummary(misconception) }];

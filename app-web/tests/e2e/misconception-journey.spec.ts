@@ -13,10 +13,12 @@ import { test, expect, type Page } from "@playwright/test";
  */
 const dataDir = process.env.E2E_DATA_DIR ?? "";
 const MC = "sec.mathematics.mc.square-of-sum-as-sum-of-squares";
-const SURDS = path.join(process.cwd(), "content/subjects/mathematics/topics/indices-and-logarithms/surds.questions.json");
+const TOPICS = path.join(process.cwd(), "content/subjects/mathematics/topics");
+/** Surds, then the junior work on the same mistake that fills in when surds runs out of fresh questions. */
+const BANKS = ["indices-and-logarithms/surds", "jss-algebra/expanding-and-factorising"].map((file) => path.join(TOPICS, `${file}.questions.json`));
 
 type Q = { id: string; correctOptionId?: string; optionMisconceptions?: Record<string, string> };
-const bank = (): Q[] => (JSON.parse(readFileSync(SURDS, "utf-8")) as { questions: Q[] }).questions;
+const bank = (): Q[] => BANKS.flatMap((file) => (JSON.parse(readFileSync(file, "utf-8")) as { questions: Q[] }).questions);
 const byId = (id: string) => bank().find((q) => q.id === id)!;
 /** The wrong option that maps to the misconception: answering with it is "the bracket mistake". */
 const mistakeOption = (id: string) => Object.entries(byId(id).optionMisconceptions ?? {}).find(([, m]) => m === MC)![0];
