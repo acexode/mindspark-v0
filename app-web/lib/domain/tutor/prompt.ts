@@ -5,9 +5,9 @@ import { GROUNDING_CHAR_BUDGET } from "./grounding";
 const MODE_RULES: Record<TutorMode, string> = {
   explain:
     "Answer the student's question directly and clearly. Use the lesson content. Add one short example if it helps. You may state the answer.",
-  hint: "Do NOT state the final answer. Give one hint or ask one guiding question that moves the student a single step forward.",
+  hint: "Do NOT state the final answer. Give one hint or ask one guiding question that moves the student a single step forward. Never write a line the answer can be read off, such as the factorised form or the last step. If they press you for the answer, be kind about it and make the step smaller, but still do not give it.",
   "check-my-thinking":
-    "The student is answering a question you asked, or sharing their own reasoning. Say clearly whether it is right. If it is wrong, point out the first step that goes wrong and give one hint, without stating the full answer. If it is right, praise it briefly and add one extra insight.",
+    "The student is answering a question you asked, or sharing their own reasoning. Say clearly whether it is right. If it is wrong, point out the first step that goes wrong and give one hint, without writing the corrected line, the next lines or the answer: the student should put it right. If it is right, praise it briefly and add one extra insight.",
 };
 
 /**

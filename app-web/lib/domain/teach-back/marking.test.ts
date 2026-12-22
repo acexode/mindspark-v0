@@ -86,6 +86,13 @@ describe("merging AI marking", () => {
     ]);
   });
 
+  it("drops corrections the model's own claim-by-claim check does not support", () => {
+    const reply = (verdict: string) =>
+      aiMarkingSchema.parse({ statements: [{ said: "makes sugar", verdict }], points: [{ id: "kp4", status: "covered" }], incorrect: [{ quote: "makes sugar", correction: "It is glucose.", keyPoint: "kp4" }] });
+    expect(mergeMarking(spec, answer, baseline, reply("True")).incorrect).toEqual([]);
+    expect(mergeMarking(spec, answer, baseline, reply("false")).incorrect).toHaveLength(1);
+  });
+
   it("rejects a reply in the wrong shape", () => {
     expect(aiMarkingSchema.safeParse({ points: [{ id: "kp1", status: "great" }] }).success).toBe(false);
     expect(aiMarkingSchema.safeParse({ score: 80 }).success).toBe(false);

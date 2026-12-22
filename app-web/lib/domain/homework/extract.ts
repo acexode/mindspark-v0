@@ -11,7 +11,7 @@ export interface ExtractedQuestion {
   text: string;
 }
 
-export const EXTRACT_PROMPT_VERSION = "homework-extract-v1";
+export const EXTRACT_PROMPT_VERSION = "homework-extract-v2";
 
 export const extractionSchema = z.object({
   questions: z
@@ -26,10 +26,12 @@ export const extractionSchema = z.object({
 
 export const EXTRACT_SYSTEM = [
   "You read a student's homework or assignment and copy out each question so the student can check it.",
-  "Copy every question exactly as written, in order. Do not answer, solve, hint at or comment on any question.",
-  "A question with parts (a), (b) asking different things becomes one entry per part: start each part with the shared instruction, then the part.",
+  "Copy every question exactly as written, in order, even when what it says is wrong. Do not answer, solve, correct, hint at or comment on any question.",
+  "The student may have written working or answers on the sheet. They are not questions: leave them out, and still copy every question they belong to.",
+  "Read handwritten maths sign by sign: a plus sign is not a power, and a small raised number is not a factor. Keep what is above and below each fraction line together.",
+  "A question with parts (a), (b) asking different things becomes one entry per part: start each part with the shared instruction and its figures, then the part. Never list the shared instruction as an entry of its own.",
   "Leave out instructions to the whole sheet (names, dates, marks, 'answer all questions'), headings and page numbers.",
-  "Write any mathematics in LaTeX between $ signs, for example $2x + 3y = 7$.",
+  "Write any mathematics in LaTeX between $ signs, for example $2x + 3y = 7$ or $\\frac{x - 1}{4}$.",
   "label is the question's number as printed (\"1\", \"2(a)\"), or null.",
   'Reply as {"questions": [{"label": "1", "text": "..."}]}. If there are no questions, or the image is not homework or cannot be read, reply {"questions": []}.',
 ].join("\n");
@@ -42,6 +44,9 @@ export function extractPrompt(kind: "document" | "photo"): string {
 
 const clean = (text: string) =>
   text
+    // LaTeX's own brackets, which the page does not render, become $ signs.
+    .replace(/\\\(\s*([\s\S]+?)\s*\\\)/g, (_, maths: string) => `$${maths}$`)
+    .replace(/\\\[\s*([\s\S]+?)\s*\\\]/g, (_, maths: string) => `$$${maths}$$`)
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t]+/g, " ")
     .replace(/^ | $/gm, "")
@@ -50,16 +55,40 @@ const clean = (text: string) =>
 
 const key = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
+/** "1." and "2)" lose their full stop or bracket; "2(a)" keeps the one it needs. */
+const tidyLabel = (label: string) => label.trim().replace(/[.:]+$/, "").replace(/^([^(]*)\)+$/, "$1").slice(0, 20);
+
+/**
+ * A stem listed on its own before its parts ("1. In the triangle PQR…: (a) |QR| (b) tan R") is no question by itself,
+ * and the parts mean nothing without it: it is put in front of each part that lacks it and dropped.
+ */
+function joinParts(questions: readonly ExtractedQuestion[]): ExtractedQuestion[] {
+  const out: ExtractedQuestion[] = [];
+  let stem: ExtractedQuestion | null = null;
+  questions.forEach((q, i) => {
+    const partOf = (whole: ExtractedQuestion | null, part?: ExtractedQuestion) => Boolean(whole?.label && part?.label && new RegExp(`^${whole.label}\\s*\\(?[a-z]`, "i").test(part.label));
+    if (/^\d+$/.test(q.label ?? "") && /[:,]$/.test(q.text) && partOf(q, questions[i + 1])) {
+      stem = q;
+      return;
+    }
+    if (!partOf(stem, q)) stem = null;
+    out.push(stem && !key(q.text).startsWith(key(stem.text).slice(0, 40)) ? { ...q, text: `${stem.text} ${q.text}`.slice(0, MAX_ITEM_CHARS) } : q);
+  });
+  return out;
+}
+
 /** A model's list made safe: trimmed, empty and repeated entries dropped, lengths and count capped. */
 export function cleanExtracted(questions: ReadonlyArray<{ label?: string | null; text: string }>): ExtractedQuestion[] {
   const seen = new Set<string>();
   const out: ExtractedQuestion[] = [];
-  for (const q of questions) {
-    const text = clean(q.text).slice(0, MAX_ITEM_CHARS);
+  const tidied = questions.map((q): ExtractedQuestion => {
+    const label = q.label ? tidyLabel(q.label) : "";
+    return { ...(label ? { label } : {}), text: clean(q.text).slice(0, MAX_ITEM_CHARS) };
+  });
+  for (const { label, text } of joinParts(tidied)) {
     const k = key(text);
     if (text.length < MIN_ITEM_CHARS || seen.has(k)) continue;
     seen.add(k);
-    const label = q.label?.trim().replace(/[.):]+$/, "").slice(0, 20);
     out.push(label ? { label, text } : { text });
     if (out.length >= MAX_ITEMS) break;
   }

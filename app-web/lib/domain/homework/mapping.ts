@@ -95,19 +95,33 @@ export function confidentMatch(ranked: readonly RankedSubtopic[]): string | null
   return !second || first.score >= second.score * 1.25 ? first.id : null;
 }
 
-export const MAP_PROMPT_VERSION = "homework-map-v1";
+export const MAP_PROMPT_VERSION = "homework-map-v2";
 
 export const mapSchema = z.object({
-  picks: z.array(z.object({ question: z.number().int().min(1).max(40), subtopic: z.string().max(200).nullable() })).max(40),
+  picks: z.array(z.object({ question: z.number().int().min(1).max(40), subtopic: z.string().max(200).nullable(), topic: z.string().max(120).nullish() })).max(40),
 });
 export type MapReply = z.infer<typeof mapSchema>;
 
 export const MAP_SYSTEM = [
   "You match each of a student's homework questions to the one curriculum subtopic it practises.",
   "For each question you get a numbered list of candidate subtopics. Pick the one the question is mainly about, by its id exactly as given, or null when none of them fits.",
+  "The candidates were found by matching words, so they may all miss the point: a question on how long a kettle takes to boil a cup of water is about electrical energy, not about the water cycle. Judge by what a student must know to answer it, not by the words it shares. For every question also name in \"topic\" the school topic it is about, with its subject, in two to eight words (\"physics: electrical energy and power\"), as a syllabus would name it.",
   "Do not answer or solve the questions.",
-  'Reply as {"picks": [{"question": 1, "subtopic": "<id or null>"}]}, one entry per question.',
+  'Reply as {"picks": [{"question": 1, "subtopic": "<id or null>", "topic": "<subject: topic>"}]}, one entry per question.',
 ].join("\n");
+
+/**
+ * The model's choice for a question, from its pick and the topic it named, both already turned into rankings. The
+ * candidates come from the question's own words and can miss the right subtopic altogether ("a ladder leans against a
+ * wall"), so a named topic that points clearly elsewhere (half as strong again as the pick) wins.
+ */
+export function settlePick(pick: string | null, named: readonly RankedSubtopic[]): string | null {
+  const best = named[0];
+  if (!best || best.score < 8) return pick;
+  if (!pick) return best.id;
+  const picked = named.find((r) => r.id === pick)?.score ?? 0;
+  return best.score >= picked * 1.5 ? best.id : pick;
+}
 
 /** The prompt for one batched call: each question with its candidates. Questions are fenced as data by the caller. */
 export function mapPrompt(questions: ReadonlyArray<{ candidates: readonly SubtopicEntry[] }>): string {

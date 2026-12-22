@@ -11,7 +11,7 @@ export type NotesReadiness = { ready: true } | { ready: false; reason: "offline"
 
 export async function notesReadiness(): Promise<NotesReadiness> {
   const key = (await getTutorKey()) ?? undefined;
-  const online = tutorProviders(process.env, key, undefined, "drawing").filter((p) => p.name !== "ollama");
+  const online = tutorProviders(process.env, key, undefined, "careful").filter((p) => p.name !== "ollama");
   if (online.length === 0) return { ready: false, reason: "offline" };
   const { providers, limited } = await meter("board-notes", online);
   if (providers.length > 0) return { ready: true };
@@ -43,7 +43,7 @@ export async function notesOn(drawing: Drawing, options: { providers?: readonly 
       ...(drawing.objects ? [{ label: "objects", text: drawing.objects }] : []),
     ],
     images: [drawing.picture],
-    tier: "drawing",
+    tier: "careful",
     // Room for the model to work the drawing out before it writes.
     maxTokens: 4000,
     timeoutMs: 45_000,

@@ -41,6 +41,7 @@ export default async function WorkspaceListPage({
               ref: p.ref,
               start: p.start,
               kind: p.kind,
+              goal: p.goal,
               done: answered.has(p.questionId ?? ""),
               href: `/workspace/${subjectSlug}/${idSlug(topic.id)}/${idSlug(subtopic.id)}/${idSlug(p.questionId ?? "")}`,
             })),

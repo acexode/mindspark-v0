@@ -57,7 +57,7 @@ export default async function WorkspacePage({ params, searchParams }: { params: 
           <p className="mw-head__lead">
             {isExample
               ? "The worked example, now on your own. Solve it one line at a time without looking back; each line is checked as you write it."
-              : "Solve it one line at a time. Each line is checked as you write it, so you find a slip where it happens."}
+              : "Work it out one line at a time. Each line is checked as you write it, so you find a slip where it happens."}
           </p>
         </div>
         <Link className="btn btn--ghost" href={backHref as Route}>

@@ -77,7 +77,8 @@ export interface AiLimits {
 /**
  * Defaults, in dollars. Measured 21 December 2026 through the app: a tutor turn (gpt-4o reply, gpt-4o-mini follow-up
  * chips and scope check) costs about $0.006, so the chat allowance is about 20 turns a day for secondary and 25 for
- * university. Exam and study features run on gpt-4o-mini. See docs/hosting-checklist.md §8 for the arithmetic.
+ * university. Exam and study features run on
+ * gpt-5.6-luna: from $0.0002 (a coach summary) to $0.005 (a study guide). See docs/hosting-checklist.md §8 for the arithmetic.
  */
 export const DEFAULT_LIMITS_USD = {
   secondary: { chat: 0.12, exam: 0.01, study: 0.02 },

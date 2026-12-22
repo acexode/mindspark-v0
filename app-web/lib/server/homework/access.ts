@@ -24,7 +24,7 @@ export type PhotoReadiness = { ready: true } | { ready: false; reason: "offline"
 
 export async function photoReadiness(): Promise<PhotoReadiness> {
   const key = (await getTutorKey()) ?? undefined;
-  const online = tutorProviders(process.env, key).filter((p) => p.name !== "ollama");
+  const online = tutorProviders(process.env, key, undefined, "careful").filter((p) => p.name !== "ollama");
   if (online.length === 0) return { ready: false, reason: "offline" };
   const { providers, limited } = await meter("homework-extract", online);
   if (providers.length > 0) return { ready: true };

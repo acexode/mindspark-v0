@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanReply } from "./help";
-import { answerIsTheirs, answerLeak, answerValues, statesAnAnswer, statedNumbers } from "./leak";
+import { answerIsTheirs, answerLeak, answerValues, solutionSchema, statesAnAnswer, statedNumbers } from "./leak";
 import type { HelpMode, PrivateAnswer } from "./types";
 
 const linear: PrivateAnswer = { finalAnswer: "x = 5", values: [5], option: null, keyPhrases: [] };
@@ -94,5 +94,14 @@ describe("cleanReply", () => {
   it("drops emoji and turns LaTeX brackets into dollar maths", () => {
     expect(cleanReply("Good start. 🎉 Try \\(2x\\) next.\n\\[\n a = \\frac{v-u}{t}\n\\]\nWhat do you get? 😊")).toBe("Good start. Try $2x$ next.\n$$a = \\frac{v-u}{t}$$\nWhat do you get?");
     expect(cleanReply("Yes, that's right! Now try $5!$ next.")).toBe("Yes, that's right. Now try $5!$ next.");
+  });
+});
+
+describe("a private solution's fractions", () => {
+  it("reads values written as strings, since JSON has no fractions", () => {
+    const solution = solutionSchema.parse({ working: "5/8 of 4/7", finalAnswer: "$\\frac{5}{14}$", values: ["5/14", 2, "-0.5"], option: null, keyPhrases: [] });
+    expect(solution.values[0]).toBeCloseTo(5 / 14, 9);
+    expect(solution.values.slice(1)).toEqual([2, -0.5]);
+    expect(solutionSchema.safeParse({ finalAnswer: "x", values: ["about ten"], option: null, keyPhrases: [] }).success).toBe(false);
   });
 });

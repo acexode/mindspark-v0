@@ -69,6 +69,7 @@ export async function readDocument(name: string, bytes: Uint8Array, options: Mod
     data: [{ label: "assignment", text }],
     order: "online-first",
     maxTokens: 2_500,
+    tier: "careful",
     providers: options.providers,
   });
   const fromModel = result.ok ? cleanExtracted(result.value.questions) : [];
@@ -94,6 +95,7 @@ export async function readPhoto(bytes: Uint8Array, options: ModelOptions = {}): 
     prompt: extractPrompt("photo"),
     images: [{ data: bytes, mimeType: mime }],
     maxTokens: 2_500,
+    tier: "careful",
     timeoutMs: 45_000,
     providers: options.providers,
   });
