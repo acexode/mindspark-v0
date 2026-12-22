@@ -208,6 +208,17 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 - Only a solved final line is graded, through `submitAnswer` with surface `workspace` (mastery, XP, one evidence event); flagged lines count as extra attempts. Working lines grade nothing.
 - Input is MathLive, imported lazily on the client (`features/maths-workspace/components/math-input.tsx`, KaTeX fonts reused). Styles are in `src/maths-workspace.css`.
 
+### Homework help
+
+`/homework` (secondary and university; "Assignments" in the university sidebar) helps with the student's own homework without giving the answer. Linked from Home and the tutor. Design: plan section 4.6.
+- **Input**: typed or pasted (with "Add maths" through MathLive), a PDF/Word/text file (Study Lab extraction, read by the helper model with a numbering split as fallback), or a photo (online vision model only, shrunk in the browser, never stored; offline or limited, the Photo tab says why and offers typing). `POST /api/v1/homework` starts a session; the student then checks and edits the questions before anything else happens.
+- **Mapping** (`lib/domain/homework/mapping.ts`, `lib/server/homework/map.ts`): word ranking over the student's own subjects (then their level), one batched model call that may only pick among the candidates. Shown as "This looks like: X (SS2)" with the lesson and "Not this?".
+- **Help**: Hint me / Guide me / Teach me (tutor modes hint, check-my-thinking, explain; prompts in `lib/domain/homework/help.ts`). Teach me works a worked example or reviewed bank question from the subtopic, never theirs, and never one with the same answer. A low or untested mastery first offers two bank questions (skippable).
+- **Integrity is code**: the question is solved privately first (`homework-solve`, kept on the session, stripped by `toPublicSession()` from the page and the export). `answerLeak()` (`lib/domain/homework/leak.ts`) checks every Hint, Guide and review reply for the answer's values, MCQ letter, key phrases and "the answer is"; a leak gets one rewrite, then lesson-based offline help. Confirming an answer the student wrote is allowed.
+- **Check my working**: maths the workspace checker can follow (one equation in one unknown, or a value) is checked line by line with no model; anything else goes to the tutor in review mode.
+- **Practise**: reviewed bank MCQs from the subtopic through `submitAnswer` (surface `homework`). Only these touch mastery; nothing else here does.
+- **Data**: the session store `homework` (`lib/server/homework/store.ts`, shared mock-store, newest 20, both modes, erased with the profile), export version 4. AI features `homework-extract`/`homework-map` (study bucket) and `homework-solve`/`homework-help` (chat). Styles `src/homework.css`.
+
 ### Skills
 
 Study tools that work on a lesson, a highlight or the student's own text. Design: [docs/skills-implementation-plan.md](docs/skills-implementation-plan.md).
