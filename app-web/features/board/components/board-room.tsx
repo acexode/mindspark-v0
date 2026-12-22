@@ -61,8 +61,9 @@ export function BoardRoom({ start, readings, backHref, tutor }: Props) {
 
   // Graphs need their panel; on a wide screen the others leave the sheet clear until asked.
   useEffect(() => {
-    if (mode === "graph") setPanel("list");
-  }, [mode]);
+    // On a phone the panel covers half the graph, so it opens by itself only when there is nothing to see yet.
+    if (mode === "graph" && (window.matchMedia("(min-width: 1024px)").matches || board.state.doc.curves.length === 0)) setPanel("list");
+  }, [mode, board]);
 
   const setMode = (next: Mode) => {
     board.set({ mode: next, tool: FIRST_TOOL[next], picked: new Set(), geoPicked: null, editing: null });
@@ -72,7 +73,7 @@ export function BoardRoom({ start, readings, backHref, tutor }: Props) {
   const heading = panel === "tutor" ? "Ask about my drawing" : mode === "graph" ? "Graphs" : mode === "geometry" ? "Points and lines" : "On this board";
 
   return (
-    <div className="bd-room" data-panel={panel ?? undefined}>
+    <div className="bd-room" data-mode={mode} data-panel={panel ?? undefined}>
       <header className="bd-top">
         <Link className="bd-top__back" href={backHref as Route} aria-label="My boards">
           <ArrowLeft size={20} aria-hidden />

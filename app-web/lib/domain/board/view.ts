@@ -46,10 +46,10 @@ export function fit(box: Box | null, size: Size, margin = 48, maxScale = 56): Vi
   return { cx: (box.minX + box.maxX) / 2, cy: (box.minY + box.maxY) / 2, scale };
 }
 
-/** As `fit`, but clear of what covers the foot of the window (the tray). */
-export function fitAbove(box: Box | null, size: Size, foot: number, margin = 48, maxScale = 56): View {
-  const view = fit(box, { w: size.w, h: Math.max(120, size.h - foot) }, margin, maxScale);
-  return { ...view, cy: view.cy - foot / 2 / view.scale };
+/** As `fit`, but clear of what covers the window: the hint at its head and the tray at its foot. */
+export function fitAbove(box: Box | null, size: Size, { head, foot }: { head: number; foot: number }, margin = 40, maxScale = 56): View {
+  const view = fit(box, { w: size.w, h: Math.max(120, size.h - foot - head) }, margin, maxScale);
+  return { ...view, cy: view.cy - (foot - head) / 2 / view.scale };
 }
 
 export function visibleBox(view: View, size: Size): Box {

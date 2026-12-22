@@ -67,7 +67,7 @@ function paintFeatures(ctx: Ctx, scene: Scene) {
     ctx.strokeStyle = colour;
     ctx.stroke();
     // Labels step down out of each other's way.
-    let ly = p.y + (f.kind === "lowest" ? 24 : -14);
+    let ly = p.y + (f.kind === "lowest" ? 24 : -21);
     while (placed.some((q) => Math.abs(q.x - p.x) < 76 && Math.abs(q.y - ly) < 20)) ly += f.kind === "lowest" ? 20 : -20;
     placed.push({ x: p.x, y: ly });
     tag(ctx, scene, `(${tidy(f.x)}, ${tidy(f.y)})`, p.x, ly, colour);

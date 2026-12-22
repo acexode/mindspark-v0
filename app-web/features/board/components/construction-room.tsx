@@ -48,7 +48,8 @@ export function ConstructionRoom({ task, start, room, seen, subtopicName, doneBe
   const [steps, setSteps] = useState<Step[]>(seen);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [checking, startCheck] = useTransition();
+  // Plain state, not a transition: the check is acted out frame by frame, which would hold a transition back until the end.
+  const [checking, setChecking] = useState(false);
   const [asking, startAsk] = useTransition();
   const { acting, play, stop } = useActing(board);
   const doc = useBoard(board, (s) => s.doc);
@@ -68,17 +69,17 @@ export function ConstructionRoom({ task, start, room, seen, subtopicName, doneBe
       if (v.result.status === "done") board.set({ glow: new Set(v.result.targets.flatMap((t) => t.id ?? [])), tool: "move" });
     });
 
-  const check = () => {
+  const check = async () => {
+    setChecking(true);
     setProblem(null);
     setVerdict(null);
     board.set({ ghost: [], glow: new Set(), geoPicked: null });
-    startCheck(async () => {
-      const reply = await checkDrawing(task.id, board.state.doc.geo);
-      if (!reply.ok) return setProblem(reply.message);
-      judged.current = board.state.doc.geo.length;
-      setVerdict(reply);
-      act(reply);
-    });
+    const reply = await checkDrawing(task.id, board.state.doc.geo).catch(() => ({ ok: false as const, message: "The check could not be reached. Try again in a moment." }));
+    setChecking(false);
+    if (!reply.ok) return setProblem(reply.message);
+    judged.current = board.state.doc.geo.length;
+    setVerdict(reply);
+    act(reply);
   };
 
   const reveal = (n: number) => {
@@ -147,7 +148,7 @@ export function ConstructionRoom({ task, start, room, seen, subtopicName, doneBe
           next={next}
           back={back}
           onReveal={reveal}
-          onCheck={check}
+          onCheck={() => void check()}
           onWatch={() => verdict && act(verdict)}
           onRestart={restart}
         />

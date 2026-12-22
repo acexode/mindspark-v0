@@ -32,9 +32,11 @@ export class Pointers {
   /** Called when the board changes: swaps the tool if another was picked up. */
   sync() {
     if (this.board.state.tool === this.toolId) return;
-    this.tool.cancel?.(this.board);
+    // Swapped first: putting the old tool down may change the board, which comes straight back here.
+    const old = this.tool;
     this.toolId = this.board.state.tool;
     this.tool = makeTool(this.toolId);
+    old.cancel?.(this.board);
     this.board.repaint("live");
   }
 

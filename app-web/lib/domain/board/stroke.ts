@@ -98,23 +98,26 @@ export function densify(pts: readonly number[], gap: number): number[] {
   if (n < 3) return [...pts];
   const out: number[] = [];
   const at = (i: number, d: number) => pts[Math.max(0, Math.min(n - 1, i)) * 3 + d]!;
+  const span = (i: number) => (i < 0 || i >= n - 1 ? 0 : Math.hypot(at(i + 1, 0) - at(i, 0), at(i + 1, 1) - at(i, 1)));
   for (let i = 0; i < n - 1; i += 1) {
-    const length = Math.hypot(at(i + 1, 0) - at(i, 0), at(i + 1, 1) - at(i, 1));
+    const length = span(i);
+    // How much of each neighbouring chord the curve follows: by length, so uneven points neither loop nor flatten.
+    const lead = length / (span(i - 1) + length || 1);
+    const trail = length / (length + span(i + 1) || 1);
     const steps = Math.max(1, Math.min(24, Math.ceil(length / gap)));
     for (let s = 0; s < steps; s += 1) {
       const t = s / steps;
-      for (let d = 0; d < DIMS; d += 1) out.push(d === 2 ? at(i, 2) + (at(i + 1, 2) - at(i, 2)) * t : centripetal(at(i - 1, d), at(i, d), at(i + 1, d), at(i + 2, d), t));
+      for (let d = 0; d < 2; d += 1) out.push(hermite(at(i, d), at(i + 1, d), (at(i + 1, d) - at(i - 1, d)) * lead, (at(i + 2, d) - at(i, d)) * trail, t));
+      out.push(at(i, 2) + (at(i + 1, 2) - at(i, 2)) * t);
     }
   }
   out.push(at(n - 1, 0), at(n - 1, 1), at(n - 1, 2));
   return out;
 }
 
-/** Catmull–Rom with a gentle tension, so a sharp corner in handwriting does not loop. */
-function centripetal(p0: number, p1: number, p2: number, p3: number, t: number): number {
-  const m1 = (p2 - p0) * 0.36;
-  const m2 = (p3 - p1) * 0.36;
+/** From `a` to `b`, leaving and arriving along the given directions. */
+function hermite(a: number, b: number, leave: number, arrive: number, t: number): number {
   const t2 = t * t;
   const t3 = t2 * t;
-  return (2 * t3 - 3 * t2 + 1) * p1 + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2 + (t3 - t2) * m2;
+  return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * leave + (-2 * t3 + 3 * t2) * b + (t3 - t2) * arrive;
 }

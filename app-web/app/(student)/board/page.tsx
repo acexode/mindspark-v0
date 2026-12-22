@@ -107,11 +107,11 @@ function SetFigure() {
   return (
     <svg className="bd-home__figure" viewBox="0 0 120 84" aria-hidden focusable="false">
       <g className="bd-home__arcs">
-        <path d="M46 10a40 40 0 0 1 0 64" />
-        <path d="M74 10a40 40 0 0 0 0 64" />
+        <path d="M52.9 5.2a48 48 0 0 1 0 73.6" />
+        <path d="M67.1 5.2a48 48 0 0 0 0 73.6" />
       </g>
       <path className="bd-home__line" d="M22 42h76" />
-      <path className="bd-home__made" d="M60 4v76" />
+      <path className="bd-home__made" d="M60 2v80" />
       <circle cx="22" cy="42" r="3.4" />
       <circle cx="98" cy="42" r="3.4" />
     </svg>

@@ -42,7 +42,7 @@ export function strokeTool(kind: "pen" | "marker"): Tool {
       // The eased line trails the pointer a little; the last piece takes it all the way there.
       const { pts } = live;
       const end = pts.length > 3 ? pushPoint(pts, at.p.x, kind === "marker" && at.shift ? pts[1]! : at.p.y, pts.at(-1)!, 1) : pts;
-      const stroke = { ...live, pts: rounded(thin(end, board.px(0.35))) };
+      const stroke = { ...live, pts: rounded(thin(end, board.px(0.22))) };
       live = null;
       const { doc } = board.state;
       if (doc.items.length >= MAX_ITEMS) return board.set({ said: "This board is full. Start another, or rub something out." });

@@ -46,7 +46,9 @@
 .bd-editor--maths { width: 320px; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-3); }
 .bd-editor__row { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-2); }
 
-.bd-hint { position: absolute; top: var(--sp-3); left: 50%; z-index: 1; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 7px 14px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--surface) 90%, transparent); box-shadow: var(--sh-1); color: var(--text-2); font: 400 var(--fs-sm)/1.35 var(--font-ui); text-align: center; pointer-events: none; }
+.bd-hint { position: absolute; top: var(--sp-3); left: 50%; z-index: 1; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 7px 14px; border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--sh-1), 0 0 0 1px var(--line); color: var(--text-2); font: 400 var(--fs-sm)/1.35 var(--font-ui); text-align: center; pointer-events: none; }
+/* On a graph the top of the sheet belongs to the y-axis, and there is no tray at the foot. */
+.bd-room[data-mode="graph"] .bd-hint { top: auto; bottom: var(--sp-4); }
 
 .bd-zoom { position: absolute; right: var(--sp-4); bottom: var(--sp-4); z-index: 2; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--sh-1); overflow: hidden; }
 .bd-zoom button { display: grid; place-items: center; width: 38px; height: 36px; border: 0; background: transparent; color: var(--text-2); cursor: pointer; }
@@ -76,7 +78,8 @@
 }
 @media (max-width: 759px) {
   .bd-room { height: calc(100dvh - var(--topbar-h) - var(--tabbar-h) - env(safe-area-inset-bottom)); }
-  .bd-act { width: 38px; }
+  .bd-act { width: 36px; }
+  .bd-act[aria-label="Redo"] { display: none; }
   .bd-top__name { flex-direction: column; align-items: flex-start; gap: 0; }
   .bd-top__name input { padding: 2px 8px; font-size: var(--fs-sm); width: 100%; }
   .bd-hint { font-size: var(--fs-xs); border-radius: var(--r-md); }
@@ -89,7 +92,8 @@
 .bd-sketch-it { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 36px; margin-top: var(--sp-2); padding: 0; border: 0; background: none; color: var(--brand); font: 500 var(--fs-sm)/1.4 var(--font-ui); cursor: pointer; }
 .bd-sketch-it:hover { text-decoration: underline; text-underline-offset: 3px; }
 .bd-sketch-it:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
-.qc-aids { display: flex; flex-wrap: wrap; gap: 0 var(--sp-6); align-items: center; }
+.qc-aids { display: flex; flex-wrap: wrap; gap: 0 var(--sp-6); align-items: center; margin-top: var(--sp-3); }
+.qc-aids > :is(a, button) { min-height: 36px; margin-top: 0; }
 .bd-pad { position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-drawer); width: min(500px, 46vw); display: grid; background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--sh-3); animation: bd-pad-in var(--dur-3) var(--ease-out); }
 @keyframes bd-pad-in { from { transform: translateX(32px); opacity: 0; } }
 .bd-pad__room { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }

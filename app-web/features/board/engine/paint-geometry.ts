@@ -1,3 +1,4 @@
+import { distanceTo } from "@/lib/domain/board/geometry/evaluate";
 import { isPointKind, type GeoObject, type Shape, type Shapes } from "@/lib/domain/board/geometry/types";
 import { toScreen } from "@/lib/domain/board/view";
 import type { Palette } from "./palette";
@@ -72,24 +73,32 @@ function paintPoint(ctx: Ctx, scene: Scene, o: GeoObject, shapes: Shapes, ghost 
   ctx.strokeStyle = built ? colour : c.sheet;
   ctx.stroke();
   if (!o.label || ghost) return;
-  const [lx, ly] = labelPlace(o, s, shapes, scene.doc.geo);
+  const [lx, ly] = labelPlace(o, s, scene, shapes);
   letter(ctx, c, o.label, p.x + lx * 17, p.y - ly * 17, colour);
 }
 
-/** Letters go on the side away from the middle of the drawing, where there is usually room. */
-function labelPlace(o: GeoObject, at: { x: number; y: number }, shapes: Shapes, all: readonly GeoObject[]): [number, number] {
-  const points = all.filter((other) => other.id !== o.id && isPointKind(other)).flatMap((other) => {
-    const s = shapes.get(other.id);
-    return s?.k === "point" ? [s] : [];
-  });
-  if (points.length === 0) return [0.7, 0.7];
-  const mx = points.reduce((sum, p) => sum + p.x, 0) / points.length;
-  const my = points.reduce((sum, p) => sum + p.y, 0) / points.length;
-  const d = Math.hypot(at.x - mx, at.y - my);
-  if (d < 0.3) return [0.75, 0.75];
-  // A little turn, so a letter does not sit on the line that leads to its point.
-  const angle = Math.atan2(at.y - my, at.x - mx) + 0.55;
-  return [Math.cos(angle), Math.sin(angle)];
+const AROUND = [45, 135, 315, 225, 90, 0, 270, 180].map((deg) => (deg * Math.PI) / 180);
+
+/** A letter goes on whichever side of its point has the most room; up and to the right when there is nothing in it. */
+function labelPlace(o: GeoObject, at: { x: number; y: number }, scene: Pick<Scene, "view" | "doc">, shapes: Shapes): [number, number] {
+  const reach = 17 / scene.view.scale;
+  let best: [number, number] = [0.7, 0.7];
+  let room = -1;
+  for (const angle of AROUND) {
+    const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+    let nearest = Infinity;
+    for (const other of scene.doc.geo) {
+      const s = shapes.get(other.id);
+      if (s && other.id !== o.id) nearest = Math.min(nearest, distanceTo(s, at.x + dx * reach, at.y + dy * reach));
+    }
+    // Beyond a letter's own size, more room is no better: the first good side wins, so letters keep still.
+    const space = Math.min(nearest, reach * 0.85);
+    if (space > room + reach * 0.05) {
+      room = space;
+      best = [dx, dy];
+    }
+  }
+  return best;
 }
 
 export function letter(ctx: Ctx, c: Palette, text: string, x: number, y: number, colour: string, px = 19) {

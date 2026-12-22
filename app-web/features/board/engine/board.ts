@@ -47,8 +47,8 @@ export interface BoardState {
 }
 
 const HISTORY = 120;
-/** How much of the foot of the sheet the tray covers, in pixels. */
-export const TRAY = 84;
+/** What lies over the sheet, in pixels: the hint at its head, and the tray at its foot (taller on a narrow screen). */
+export const covered = (size: Size) => ({ head: size.w < 760 ? 56 : 30, foot: size.w < 760 ? 132 : 84 });
 const NONE: ReadonlySet<string> = new Set();
 
 /** px widths on the screen when drawn; kept in paper units, so they grow and shrink with the paper afterwards. */
@@ -69,7 +69,8 @@ export class BoardStore {
   private redoStack: BoardDoc[] = [];
   private listeners = new Set<() => void>();
   private shapesFor: { geo: readonly GeoObject[]; shapes: Shapes } | null = null;
-  private fitted = false;
+  /** The view the board opened with, until the student moves the paper or draws. */
+  private opened: View | null = null;
 
   constructor(doc: BoardDoc, options: { mode?: Mode; tool?: ToolId; readings?: Record<string, CurveReading> } = {}) {
     this.state = {
@@ -148,9 +149,16 @@ export class BoardStore {
   }
 
   resize(size: Size, home: Box | null) {
-    const first = !this.fitted && size.w > 0;
-    if (first) this.fitted = true;
-    this.set(first ? { size, view: fitAbove(home, size, TRAY) } : { size });
+    if (size.w <= 0) return this.set({ size });
+    const untouched = this.state.size.w === 0 || (this.state.view === this.opened && !this.state.canUndo);
+    if (untouched) {
+      this.opened = fitAbove(home, size, covered(size), size.w < 760 ? 20 : 40);
+      return this.set({ size, view: this.opened });
+    }
+    // A panel opening beside the sheet covers its far edge; the drawing itself does not move.
+    const { size: was, view } = this.state;
+    const moved = was.w > 0 ? { ...view, cx: view.cx + (size.w - was.w) / 2 / view.scale, cy: view.cy - (size.h - was.h) / 2 / view.scale } : view;
+    this.set({ size, view: moved });
   }
 
   zoom(factor: number, at: Vec = { x: this.state.size.w / 2, y: this.state.size.h / 2 }) {
