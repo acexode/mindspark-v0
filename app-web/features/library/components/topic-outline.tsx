@@ -48,7 +48,7 @@ export function TopicOutline({ subjectSlug, topics, mastery, isUndergraduate }: 
               <div className="outline-locked">
                 <span>{topic.name}</span>
                 <small>
-                  {topic.subtopics.length} subtopics · <span aria-hidden>🔒</span> Locked
+                  {topic.subtopics.length} {topic.subtopics.length === 1 ? "subtopic" : "subtopics"} · <span aria-hidden>🔒</span> Locked
                 </small>
               </div>
             </li>
