@@ -14,6 +14,7 @@ export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
   "gpt-4o-mini": { inputPerMillion: 0.15, outputPerMillion: 0.6 },
   "gpt-4.1-mini": { inputPerMillion: 0.4, outputPerMillion: 1.6 },
   "gpt-4.1-nano": { inputPerMillion: 0.1, outputPerMillion: 0.4 },
+  "gpt-5.6-luna": { inputPerMillion: 0.2, outputPerMillion: 1.2 },
   "gpt-4o": { inputPerMillion: 2.5, outputPerMillion: 10 },
   // The OpenAI-compatible "cloud" provider's usual models
   "llama-3.3-70b-versatile": { inputPerMillion: 0.59, outputPerMillion: 0.79 },

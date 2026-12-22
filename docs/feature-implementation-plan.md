@@ -1167,7 +1167,8 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 
 ### From round 10: board (`round10/board`)
 
-- [ ] **Notes on a drawing against a real model.** The prompt, the grid and the clean-up are tested with fake models and a stand-in reply on screen; no real vision model has been asked. Try ten real drawings, check the squares it names, and its cost against the study allowance.
+- [x] **Notes on a drawing against a real model.** Done 22 December 2026 (`fix/board-notes`): 16 drawings, half with a known mistake, drawn by code. The helper model and gpt-4o misjudged circuits and forces, so notes now have their own model (`OPENAI_DRAWING_MODEL`, default gpt-5.6-luna) which works through checks before it writes: right on all 16 in four passes, about $0.001 a look.
+- [ ] **Try the notes on students' own handwriting**, drawn with a finger or stylus. The test drawings were neat and labelled with typed words. Homework photos still use the helper model; test it the same way.
 - [ ] **A person to try the pen on a real tablet and a weak laptop.** Pressure, palm rejection (a stylus turns fingers into the hand) and pinch were written to the browser's rules but tried only with a simulated mouse.
 - [ ] **A teacher to read the eleven constructions**: the step wording, the "what is missing" messages and the exam tips.
 - [ ] **More constructions**: 120° and 15°, copying an angle, dividing a line in a ratio, a quadrilateral from given measures, tangents from a point, loci (shading a region needs a new fact).

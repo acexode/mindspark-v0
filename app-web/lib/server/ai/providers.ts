@@ -47,14 +47,18 @@ export function providerOrder(env: Record<string, string | undefined> = process.
  * Which OpenAI model a call gets on the operator's key. Tutor replies are what students read, so they get the stronger
  * model (`OPENAI_TUTOR_MODEL`, default gpt-4o: in a side-by-side test gpt-4o-mini contradicted the lesson it was given).
  * Everything else (suggestions, the scope check, marking, the study lab, drafting) is the helper model
- * (`OPENAI_HELPER_MODEL`, default gpt-4o-mini), where the cheaper model does well.
+ * (`OPENAI_HELPER_MODEL`, default gpt-4o-mini), where the cheaper model does well. Judging a student's drawing needs a
+ * model that can follow lines (`OPENAI_DRAWING_MODEL`): asked about 16 drawings with known mistakes, gpt-4o and
+ * gpt-4o-mini called right circuits wrong and wrong ones right, while the default below got all 16 every time.
  */
-export type ModelTier = "reply" | "helper";
+export type ModelTier = "reply" | "helper" | "drawing";
 
 export const DEFAULT_REPLY_MODEL = "gpt-4o";
 export const DEFAULT_HELPER_MODEL = "gpt-4o-mini";
+export const DEFAULT_DRAWING_MODEL = "gpt-5.6-luna";
 
 export function openaiModelFor(tier: ModelTier, env: Record<string, string | undefined> = process.env): string {
+  if (tier === "drawing") return env.OPENAI_DRAWING_MODEL ?? DEFAULT_DRAWING_MODEL;
   return tier === "reply" ? (env.OPENAI_TUTOR_MODEL ?? DEFAULT_REPLY_MODEL) : (env.OPENAI_HELPER_MODEL ?? DEFAULT_HELPER_MODEL);
 }
 
@@ -96,7 +100,7 @@ export function tutorProviders(
       name: "ai",
       modelId: openaiModel,
       // "strict" asks OpenAI to report token usage on streamed replies too, which the usage meter needs.
-      model: createOpenAI({ apiKey: env.OPENAI_API_KEY, compatibility: "strict" })(openaiModel),
+      model: createOpenAI({ apiKey: env.OPENAI_API_KEY, compatibility: "strict" })(openaiModel, tier === "drawing" ? { reasoningEffort: "low" } : {}),
       timeoutMs: 30_000,
       billing: "operator",
     };

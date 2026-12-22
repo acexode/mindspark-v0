@@ -36,6 +36,16 @@ describe("notes from the model", () => {
     ]);
   });
 
+  it("only call something wrong when the model's own checks found it wrong, and never show the checks", async () => {
+    const note = { target: "D3", kind: "error" as const, text: "Check where the ammeter goes." };
+    const check = (verdict: "right" | "wrong" | "unsure") => ({ rule: "An ammeter is in series.", seen: "It is in the main loop.", verdict });
+    expect(cleanNotes([note], [check("right"), check("unsure")])[0]!.kind).toBe("hint");
+    expect(cleanNotes([note], [check("right"), check("wrong")])[0]!.kind).toBe("error");
+    const fake = provider("ai", JSON.stringify({ topic: "A circuit", checks: [check("wrong")], notes: [note] }));
+    const result = await notesOn({ picture: { data: PNG, mimeType: "image/png" }, objects: "" }, { providers: [fake.provider] });
+    expect(result).toEqual({ ok: true, notes: [note] });
+  });
+
   it("land on the paper where the square was", () => {
     expect(cellCentre("A1")).toEqual({ across: 1 / 12, down: 1 / 8 });
     expect(cellCentre("G1")).toBeNull();

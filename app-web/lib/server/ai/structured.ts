@@ -6,7 +6,7 @@ import { failureNote } from "@/lib/domain/tutor/provider-errors";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { resolveCloudModel } from "./cloud-models";
 import { asFeature, type AiFeature, type LimitKind } from "@/lib/domain/ai-usage/limits";
-import { tutorProviders, type ProviderName, type TutorProvider } from "./providers";
+import { tutorProviders, type ModelTier, type ProviderName, type TutorProvider } from "./providers";
 import { meter, type Metered } from "./usage/meter";
 
 /**
@@ -33,6 +33,8 @@ export interface StructuredTask<T> {
   needsVision?: boolean;
   /** Images sent with the prompt (a photo of homework). Setting any implies `needsVision`. Never logged or stored. */
   images?: ReadonlyArray<{ data: Uint8Array; mimeType: string }>;
+  /** Which of the operator's models to ask; the helper model unless the task needs another. */
+  tier?: ModelTier;
   /** Per attempt; defaults to each provider's own timeout. */
   timeoutMs?: number;
   maxTokens?: number;
@@ -53,10 +55,10 @@ const ALL_FAILED = "No model could finish this just now. Please try again in a m
 const LIMITED = "Today's online model time is used up. It comes back tomorrow.";
 
 /** The current student's providers, as the tutor resolves them, through the usage meter (the task name is the feature). */
-async function studentProviders(feature: AiFeature): Promise<Metered> {
+async function studentProviders(feature: AiFeature, tier?: ModelTier): Promise<Metered> {
   const key = (await getTutorKey()) ?? undefined;
   const model = key ? await resolveCloudModel(key) : undefined;
-  return meter(feature, tutorProviders(process.env, key, model));
+  return meter(feature, tutorProviders(process.env, key, model, tier));
 }
 
 export function orderProviders(all: readonly TutorProvider[], order: StructuredTask<unknown>["order"], needsVision = false): TutorProvider[] {
@@ -76,7 +78,7 @@ function check<T>(schema: StructuredTask<T>["schema"], reply: string): Attempt<T
 }
 
 export async function runStructuredTask<T>(spec: StructuredTask<T>): Promise<StructuredResult<T>> {
-  const { providers: all, limited } = spec.providers ? { providers: [...spec.providers], limited: null } : await studentProviders(asFeature(spec.task));
+  const { providers: all, limited } = spec.providers ? { providers: [...spec.providers], limited: null } : await studentProviders(asFeature(spec.task), spec.tier);
   const failed = spec.failed ?? new Set<ProviderName>();
   const vision = Boolean(spec.needsVision || spec.images?.length);
   const candidates = orderProviders(all, spec.order, vision).filter((p) => !failed.has(p.name));
