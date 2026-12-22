@@ -7,7 +7,11 @@ import { ArrowRight, Compass, X } from "@phosphor-icons/react";
 import { MasteryBar, masteryLabel } from "@/components/ui/mastery-badge";
 import type { MapNodeData } from "@/lib/server/knowledge-graph/subject-map";
 
-/** The chosen subtopic: mastery, when it was last practised, what it builds on, and where to go next. */
+/**
+ * The chosen subtopic: mastery, when it was last practised, what it builds on, and where to go next. On a wide
+ * screen it lies over the map's right side, so the map keeps the full width while nothing is chosen; below
+ * 1025px it sits under the map. With nothing chosen it is one line of help.
+ */
 export function NodePanel({ node, courseOrder, onClose }: { node: MapNodeData | null; courseOrder: boolean; onClose: () => void }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -21,11 +25,12 @@ export function NodePanel({ node, courseOrder, onClose }: { node: MapNodeData | 
 
   if (!node) {
     return (
-      <aside className="kg-panel is-empty" aria-live="polite">
-        <Compass size={28} weight="duotone" aria-hidden />
-        <p className="kg-panel__lead">Choose a subtopic on the map to see how you are doing and where it leads.</p>
-        <p className="kg-panel__hint">Drag to move around. Pinch, or use the buttons, to zoom.</p>
-      </aside>
+      <p className="kg-panel-hint" aria-live="polite">
+        <Compass size={18} weight="duotone" aria-hidden />
+        <span>
+          Choose a subtopic to see how you are doing and where it leads. <span className="kg-panel-hint__how">Drag to move around; pinch or use the buttons to zoom.</span>
+        </span>
+      </p>
     );
   }
 

@@ -29,6 +29,11 @@ export interface FocusBox {
 
 /** Margin kept round the focused lane when the map opens. */
 const FIT_MARGIN = 16;
+/**
+ * The smallest scale the map opens at. Below this the node names are too small to read on a laptop, so a lane
+ * wider than the stage opens from its left edge and is panned instead (plan §12, round 8).
+ */
+export const MIN_FIT_K = 0.85;
 
 export function usePanZoom(
   stageRef: RefObject<HTMLDivElement | null>,
@@ -51,7 +56,7 @@ export function usePanZoom(
     if (!el) return;
     const w = el.clientWidth;
     // A whole small subject keeps readable text and is panned; a focused lane is shrunk to fit if it must.
-    const k = clamp((w - FIT_MARGIN * 2) / fw, focus ? 0.5 : 0.85, 1);
+    const k = clamp((w - FIT_MARGIN * 2) / fw, MIN_FIT_K, 1);
     const h = Math.min(Math.max(height * k, 280), 600);
     setStageHeight(h);
     // Horizontally: the focused part centred (or from its left edge when wider than the stage).
@@ -64,7 +69,7 @@ export function usePanZoom(
       y = lowest > highest ? highest : Math.max(lowest, Math.min(0, highest));
     }
     setView({ k, x, y });
-  }, [stageRef, width, height, setStageHeight, focus, fx, fy, fw, fh]);
+  }, [stageRef, width, height, setStageHeight, fx, fy, fw, fh]);
 
   useEffect(() => {
     fit();
@@ -100,9 +105,12 @@ export function usePanZoom(
     [stageRef, zoomAt],
   );
 
-  /** Pans just enough to bring a box (map coordinates) into view. */
+  /**
+   * Pans just enough to bring a box (map coordinates) into view. `coveredRight` is how much of the stage's right
+   * side something lies over (the details panel on a wide screen), so the box lands to the left of it.
+   */
   const reveal = useCallback(
-    (nx: number, ny: number, nw: number, nh: number) => {
+    (nx: number, ny: number, nw: number, nh: number, coveredRight = 0) => {
       const el = stageRef.current;
       if (!el) return;
       setView((v) => {
@@ -112,7 +120,7 @@ export function usePanZoom(
         const bottom = top + nh * v.k;
         let { x, y } = v;
         if (left < REVEAL_MARGIN) x += REVEAL_MARGIN - left;
-        else if (right > el.clientWidth - REVEAL_MARGIN) x -= right - (el.clientWidth - REVEAL_MARGIN);
+        else if (right > el.clientWidth - coveredRight - REVEAL_MARGIN) x -= right - (el.clientWidth - coveredRight - REVEAL_MARGIN);
         if (top < REVEAL_MARGIN) y += REVEAL_MARGIN - top;
         else if (bottom > el.clientHeight - REVEAL_MARGIN) y -= bottom - (el.clientHeight - REVEAL_MARGIN);
         return x === v.x && y === v.y ? v : { ...v, x, y };
