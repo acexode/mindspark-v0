@@ -1032,7 +1032,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 ### From round 7: lab (`round7/lab`)
 
-- [ ] **More experiments on the three engines.** One each so far: simple pendulum, Ohm's law, acid–base titration. Next with no new code: resistors in series and in parallel (`arrangement` is already in the dc-circuit setup), a pendulum against a different `oscillations` count, titrations with other ratios (Na₂CO₃ against HCl, 1 : 2).
+- [x] **More experiments on the three engines** (round 8, `round8/lab-experiments`: series, parallel, two pendulum experiments, three titrations).  One each so far: simple pendulum, Ohm's law, acid–base titration. Next with no new code: resistors in series and in parallel (`arrangement` is already in the dc-circuit setup), a pendulum against a different `oscillations` count, titrations with other ratios (Na₂CO₃ against HCl, 1 : 2).
 - [ ] **More engines** from plan 4.4: lens and mirror (focal length from $1/u + 1/v$), metre bridge, moments, Hooke's law, heat capacity, rates of reaction, qualitative analysis. Each is a model in `lib/domain/simulations/<engine>/`, an `ENGINE_SPECS` entry and a bench component.
 - [ ] **University labs.** The schema takes `ug.` ids, but no undergraduate experiment is written and the Practicals section shows only on secondary subject pages that have labs.
 - [ ] **The bench's unknowns are in the browser.** The client gets the attempt's seed and runs the model, so the resistor's value and the acid's concentration can be found in the page's code by a determined student. Marks are still made on the server; if this matters, move the readings (meters, burette, stopwatch) behind a server action per reading.
@@ -1048,3 +1048,10 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [ ] **Person spot-check of the Physics and Chemistry mappings.** Integration sampled 14 each (13 and 12 right; the two misnamed entries were renamed). A teacher should read a larger sample before the catalogues are trusted for parents' reports.
 - [ ] **Map readability on desktop.** Fitting a topic's lane opens the map at about 70% scale, so node labels are small until zoomed. Let the stage use the full width when no node is selected (panel as an overlay), or wrap long lanes.
 - [ ] **Home can show two cards at once** (a pattern to check and a root cause). Fine for now; if both appear often, show the more urgent one and keep the other on its own page.
+
+### From round 8: lab-experiments (`round8/lab-experiments`)
+
+- [ ] **The circuit bench draws one resistor and "Cells, 3.0 V".** The series and parallel experiments rely on text ("the box marked R is the pair") because `circuit-diagram.tsx` always draws a single R and a fixed 3.0 V, so every dc-circuit experiment must use `emf: 3.0`. Draw `arrangement` (two boxes, in line or side by side) and read the emf from the setup, then the experiments can use other supplies.
+- [ ] **The pendulum bench has no bob mass.** "Does the mass of the bob matter?" can only be answered by the student's value of g and by the conclusion questions; the table has no mass column. A `mass` setting and a second column would let the student really change it.
+- [ ] **Titration end-point colours** are fixed per indicator (methyl orange, phenolphthalein); an experiment on another indicator (bromothymol blue, litmus) needs a new `Indicator`.
+

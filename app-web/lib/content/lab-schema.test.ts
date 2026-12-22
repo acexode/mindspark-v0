@@ -11,9 +11,9 @@ const circuit = loaded.labs.find((l) => l.id === "sec.physics.lab.ohms-law")!;
 const subjectOf = (id: string) => (id.startsWith("sec.physics.") ? "sec.physics" : id.startsWith("sec.chemistry.") ? "sec.chemistry" : null);
 
 describe("lab content", () => {
-  it("loads the three experiments with no errors", () => {
+  it("loads every experiment with no errors, covering all three engines", () => {
     expect(loaded.errors).toEqual([]);
-    expect(loaded.labs.map((l) => l.setup.engine).sort()).toEqual(["dc-circuit", "pendulum", "titration"]);
+    expect([...new Set(loaded.labs.map((l) => l.setup.engine))].sort()).toEqual(["dc-circuit", "pendulum", "titration"]);
   });
 
   it("strips the answer key before an experiment reaches the browser", () => {
