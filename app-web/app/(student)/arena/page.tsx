@@ -64,7 +64,7 @@ export default async function ArenaHome() {
                 <p>Your first duel in a subject sets a rating from your mastery there. Win and it rises; lose and it settles.</p>
               </div>
               <ul className="arena-ratings arena-ratings--start">
-                {shown.slice(0, 4).map((s) => (
+                {shown.slice(0, 3).map((s) => (
                   <li key={s.id} style={{ ["--s" as string]: s.accent }}>
                     <span className="arena-ratings__name">
                       <i aria-hidden="true" />

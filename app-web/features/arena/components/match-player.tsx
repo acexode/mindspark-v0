@@ -38,6 +38,7 @@ export function MatchPlayer({ matchId, total, opponent, youRating, history, botH
   const [mine, setMine] = useState<PipState[]>(history);
   const [theirs, setTheirs] = useState<PipState[]>(botHistory);
   const [announce, setAnnounce] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
@@ -74,13 +75,15 @@ export function MatchPlayer({ matchId, total, opponent, youRating, history, botH
     async (optionId: string | null) => {
       if (!turn || busy.current || reveal) return;
       busy.current = true;
+      setNotice(null);
       setChosen(optionId);
       setPending(true);
       const result = await answerTurn(matchId, turn.index, optionId);
       busy.current = false;
       setPending(false);
       if ("error" in result) {
-        // Already answered (a second tab, a double tap): move on with the server's view.
+        // Already closed (a slow connection, a second tab): say so, then move on with the server's view.
+        setNotice("That question had already closed, so it counts as time run out. Here is the next one.");
         return void load();
       }
       setReveal(result);
@@ -142,6 +145,11 @@ export function MatchPlayer({ matchId, total, opponent, youRating, history, botH
         </div>
       )}
 
+      {notice && !reveal && (
+        <p className="arena-notice" role="status">
+          {notice}
+        </p>
+      )}
       {turn && (
         <TurnQuestion ref={headingRef} question={turn.question} index={turn.index} chosen={chosen} reveal={reveal} pending={pending} onChoose={(id) => void submit(id)} />
       )}
