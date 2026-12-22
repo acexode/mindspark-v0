@@ -64,7 +64,9 @@ export default async function LikelyQuestionsPage({ params }: { params: Promise<
                   <li key={`${n}-${q.question}`} className="viva-likely__item">
                     <span className="viva-likely__box" aria-hidden />
                     <span className="viva-likely__text">
-                      <span className="viva-likely__n">{n}.</span> {q.question}
+                      <span>
+                        <span className="viva-likely__n">{n}.</span> {q.question}
+                      </span>
                       <span className="viva-likely__who">
                         <PanelMark id={q.personaId} seat={Math.max(0, seat)} size="sm" /> {persona(q.personaId).role}
                       </span>

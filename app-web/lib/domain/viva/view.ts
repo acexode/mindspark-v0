@@ -19,6 +19,7 @@ export interface CiteView {
 
 export interface TurnView {
   id: string;
+  /** The main question's number; a follow-up has the number of the question it follows. */
   number: number;
   personaId: PersonaId;
   kind: VivaTurn["kind"];
@@ -49,11 +50,16 @@ export interface SessionView {
   report: VivaReport | null;
 }
 
+/** The main question a turn belongs to, counted from 1: a follow-up shares the number of the question it follows. */
+export function mainNumberAt(turns: readonly Pick<VivaTurn, "kind">[], index: number): number {
+  return Math.max(1, turns.slice(0, index + 1).filter((t) => t.kind === "main").length);
+}
+
 export function citeView(turn: Pick<VivaTurn, "cite">, session: Pick<VivaSession, "sections" | "turns">): CiteView {
   const { cite } = turn;
   if (cite.from === "answer") {
-    const at = session.turns.findIndex((t) => t.id === cite.turnId);
-    return { label: `Your answer to Q${at + 1}`, quote: cite.quote, answerOf: at + 1 };
+    const at = mainNumberAt(session.turns, session.turns.findIndex((t) => t.id === cite.turnId));
+    return { label: `Your answer to Q${at}`, quote: cite.quote, answerOf: at };
   }
   const section = session.sections.find((s) => s.id === cite.sectionId);
   return { label: section?.title ?? "Your source", sectionId: cite.sectionId, ...(cite.from === "section" ? { quote: cite.quote } : {}) };
@@ -62,7 +68,7 @@ export function citeView(turn: Pick<VivaTurn, "cite">, session: Pick<VivaSession
 export function toTurnView(turn: VivaTurn, index: number, session: VivaSession): TurnView {
   return {
     id: turn.id,
-    number: index + 1,
+    number: mainNumberAt(session.turns, index),
     personaId: turn.personaId,
     kind: turn.kind,
     question: turn.question,

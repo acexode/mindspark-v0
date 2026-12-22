@@ -141,3 +141,11 @@ describe("criteria averages", () => {
     expect(criteriaAverages([])).toBeNull();
   });
 });
+
+describe("question numbers", () => {
+  it("count main questions only, and a follow-up shares the number of the question it follows", async () => {
+    const { mainNumberAt } = await import("./view");
+    const turns = [{ kind: "main" as const }, { kind: "follow-up" as const }, { kind: "main" as const }, { kind: "main" as const }, { kind: "follow-up" as const }];
+    expect(turns.map((_, i) => mainNumberAt(turns, i))).toEqual([1, 1, 2, 3, 3]);
+  });
+});

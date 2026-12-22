@@ -2,7 +2,7 @@ import { CloudCheck, Cpu, WifiSlash } from "@phosphor-icons/react/dist/ssr";
 import type { VivaEngine } from "@/lib/domain/viva/types";
 
 const STATUS: Record<"online" | "local" | "none", { Icon: typeof Cpu; title: string; body: string }> = {
-  online: { Icon: CloudCheck, title: "Full panel", body: "The online model runs your panel: questions from your own document and follow-ups on what you say." },
+  online: { Icon: CloudCheck, title: "Full panel", body: "The online model runs your panel: questions from what you bring, and follow-ups on what you say." },
   local: {
     Icon: Cpu,
     title: "A simpler panel",
