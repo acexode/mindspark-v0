@@ -3,7 +3,8 @@ import { alive, lobby, must, started, T0 } from "@/tests/helpers/live-room";
 import { act, join, leads } from "./act";
 import { advance, NEXT_AFTER_WRONG_MS } from "./engine";
 import { callSign, readCode, roomCode } from "./names";
-import { AWAY_MS, EMPTY_MS, MAX_PLAYERS } from "./types";
+import { movePoster, posterRoom, posterView } from "./poster";
+import { AWAY_MS, EMPTY_MS, MAX_PLAYERS, WORLD_IDS } from "./types";
 import { viewFor } from "./view";
 import type { RegattaGame } from "./worlds/regatta";
 
@@ -130,6 +131,18 @@ describe("rounds", () => {
     expect(again).toMatchObject({ status: "lobby", games: 1, feed: [] });
     expect(again.players).toHaveLength(3);
     expect(again.begun).toBeUndefined();
+  });
+});
+
+describe("posters", () => {
+  it("every world plays itself to the end on the front page", () => {
+    for (const world of WORLD_IDS) {
+      let room = posterRoom(world, T0, 0);
+      for (let t = T0; room.status === "running" && t < T0 + 900_000; t += 2_000) room = movePoster(room, t);
+      expect(room.status, world).toBe("over");
+      expect(room.round ? room.round.index + 1 : 8, world).toBe(8);
+      expect(Math.max(...posterView(room, T0).scores.map((s) => s.score)), world).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -32,6 +32,7 @@ Crews dive for a palace's bronzes, watched by something that sleeps. Push your l
 - While the answer is up, each diver votes: `deeper` (depth + 1), `stay`, or `up` (send the net home and rise a step or two). Most votes wins; a tie takes the safer. No votes: stay. Teammates see each other's votes; other crews see only the result.
 - The last round is announced: whatever is in the net comes home only if the crew gets it right.
 - Pieces: 12 to 16 named by kind (a leopard, a queen mother's head, a plaque, a bell, a cockerel, a bracelet…), each with its own drawing, greater ones deeper. Generic Benin-court kinds of object, treated with respect; never presented as a particular real museum piece.
+- **Settled in building:** `up` rises two steps; the extra piece for an all-right crew forgives one miss in five divers. Known: a crew of three does a little worse than a crew of four (two right is half of four), and `stay` is rarely the best vote.
 - Score: worth of what is home. The player's `stat` is their share of it.
 - Scene: a tall cross-section of the sea, surface light at the top falling to black, crews side by side on their lines, lamps the only light below, jellyfish and shoals, the wreck, and at the bottom the guardian: an eye that opens when woken, and arms that come for the net. A bronze going home rises trailing bubbles to a boat at the surface.
 
@@ -39,7 +40,7 @@ Crews dive for a palace's bronzes, watched by something that sleeps. Push your l
 Villages plant back a walking desert on a map of hexagons, seen from above. Territory.
 - A hex map of about 60 to 80 tiles (fewer for two teams, symmetrical starts), some rock that cannot be planted, a few **water holes** worth 3 tiles.
 - The player's `choice` is a tile id. They may aim at any tile touching their own land; if they have not chosen, or it has gone, the best sensible one is picked for them, so nobody is ever stuck. A right answer plants it. A rival's tile takes two right answers: the first tramples it (marked), the second plants yours; a tile planted again by its owner is mended. Chosen by clicking the map (`pick`), or from the keyboard with the arrow keys or a list, which must be fully usable without a mouse.
-- `evenHand` above 1 gathers as growth: when a village has saved a whole extra tile, it plants a neighbour too.
+- Smaller villages get rain: measured against the biggest crew, it saves up into whole extra tiles planted beside theirs. A village's own tile can never be taken.
 - Every 30 s the **sandstorm** blows from one side (announced a tick ahead): planted tiles with fewer than two friendly neighbours go back to sand. Starting tiles are safe.
 - Score: tiles held (water holes count 3). `stat`: patches planted.
 - Scene: a bright, hot day. Real relief: dunes with wind ripples, soil, then plants that grow up when a tile is taken: each village its own tree (flame tree, baobab, jacaranda, moringa) so teams are told apart by shape as well as colour. Birds and people come back to green land, dust blows, the storm is a wall of sand crossing the map.
@@ -49,6 +50,7 @@ Cities in orbit fight over a dying sun. Read the others, and choose together.
 - Each city has **shine** 100 to start (its score; it can go above 100, and never below 0) and a shield for this round.
 - A player's post, chosen while the answer is up and changeable until they answer: `beam:<team>` (at one rival), `shield`, `mend`. Default `shield`. A right answer powers that post with one share (of about 30 per whole crew; `evenHand`/crew share keeps sizes level).
 - Settling: shields first, then beams take shine from their target beyond its shield, and give half of what they take to the city that sent them; mending adds shine directly at about two thirds of a beam's strength. All at once, from the state at the start of the round.
+- **Settled in building:** a whole crew all right is worth 40 beam, 40 shield or 28 workshop. A shield keeps half of what it stops, and holds 40% on a wrong answer; without that a shield could never gain and all-beam could not lose. Beam beats workshop, shield beats beam, workshop beats shield (tested for crews of 1, 4 and 10). A dark city relights to at least 12.
 - Two **eclipse** rounds (3 and 6) are worth double; the sun is seen going dark.
 - A city at 0 goes dark but plays on, and any right answer relights it.
 - Teammates see each other's posts as they choose; rivals only when the round is settled.

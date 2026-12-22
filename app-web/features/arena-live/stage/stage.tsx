@@ -8,6 +8,10 @@ import { readTokens } from "./paint";
 import type { StageScene } from "./types";
 
 const FRAME_MS = 1000 / 40;
+/** A frame that takes longer than this to draw is too much for the machine: the picture is made a little coarser. */
+const SLOW_MS = 26;
+const SLOW_FRAMES = 24;
+const COARSEST = 0.6;
 
 interface Props {
   world: WorldUi;
@@ -38,6 +42,8 @@ export const Stage = forwardRef<StageScene | null, Props>(function Stage({ world
     const clock = () => Date.now() + latest.current.offset;
     let scale = 1;
     let sized = false;
+    let finest = Math.min(1.5, window.devicePixelRatio || 1);
+    let slow = 0;
 
     const draw = () => {
       if (!sized) return;
@@ -47,7 +53,7 @@ export const Stage = forwardRef<StageScene | null, Props>(function Stage({ world
     const size = () => {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
-      scale = Math.min(1.5, window.devicePixelRatio || 1);
+      scale = finest;
       el.width = Math.round(w * scale);
       el.height = Math.round(h * scale);
       const base = el.getBoundingClientRect();
@@ -76,8 +82,15 @@ export const Stage = forwardRef<StageScene | null, Props>(function Stage({ world
       const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
       last = t;
       if (!sized) return size();
+      const began = performance.now();
       made.step(dt, clock());
       draw();
+      slow = Math.max(0, slow + (performance.now() - began > SLOW_MS ? 1 : -1));
+      if (slow >= SLOW_FRAMES && finest > COARSEST) {
+        finest = Math.max(COARSEST, finest * 0.75);
+        slow = 0;
+        size();
+      }
     };
     if (!stop) raf = requestAnimationFrame(loop);
     return () => {

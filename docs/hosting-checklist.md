@@ -120,6 +120,10 @@ Shared already (nothing to do):
   limiter uses the database too.
 - The hourly sweep of expired sessions and spent rate-limit rows runs on each server; the deletes are idempotent.
 - Mock-session changes and imports: row and advisory locks (§4).
+- Live Arena rooms: each room is one `arena_rooms` row, changed under its row lock. Each server re-reads the rooms it is
+  showing every 1.5 s, so players on different servers see each other a second or two late. Game screens hold one
+  server-sent-events response open per player (`/api/v1/arena/rooms/<code>/stream`): the proxy must not buffer it, and a
+  host that stops long responses (`maxDuration` 300 s on Vercel) is fine, because the browser reconnects.
 - Profile changes: every action that changes learning state (answers, quizzes, UTME and WAEC/NECO practice, theory,
   mocks, plans, memory, Teach Me Back, settings, school) goes through `updateProfile`, a row lock on the profile, so
   two requests from one student at once both count. A guard test stops app code calling `writeProfile`.

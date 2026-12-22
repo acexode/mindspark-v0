@@ -5,6 +5,8 @@ import { buildLiveView, type CardLookup } from "@/lib/domain/arena-live/live-vie
 import { COUNTDOWN_MS, type LiveRoom as Room, type RoomCard, type WorldId } from "@/lib/domain/arena-live/types";
 import { LiveRoom } from "@/features/arena-live/room/live-room";
 import { Stage } from "@/features/arena-live/stage/stage";
+import { Hall } from "@/features/arena-live/hall/hall";
+import { WorldSetup } from "@/features/arena-live/hall/world-setup";
 import { uiOf } from "@/features/arena-live/worlds";
 
 /**
@@ -14,6 +16,7 @@ import { uiOf } from "@/features/arena-live/worlds";
  *   &stage=lobby|play|over            where to start (play)
  *   &speed=4                          run the clock faster
  *   &me=0.8                           play my seat too, right this often (omit to play it yourself)
+ *   &page=hall|setup                  the Arena's front page, or this world's own page
  *   &poster=1                         only the scene, as on the Arena's front page
  * window.lab holds { room(), say(action), skip(seconds) } for scripts.
  */
@@ -130,7 +133,11 @@ Object.assign(window, { EventSource: FakeSource, lab: { room: () => room, say, s
 if (speed !== 1) Date.now = ((real) => () => born + (real.call(Date) - born) * speed)(Date.now);
 
 const root = createRoot(document.getElementById("root")!);
-if (q.get("poster")) {
+if (q.get("page") === "hall") root.render(<Hall records={{ regatta: "1,240 m paddled, 2 wins", blackout: "3 cities with light" }} start={q.get("start") === "blackout" ? "blackout" : world} />);
+else if (q.get("page") === "setup") {
+  const topics = ["Algebra", "Geometry", "Statistics"].map((name) => ({ id: name, name, questions: 60 }));
+  root.render(<WorldSetup world={world} subjects={["Mathematics", "Physics", "English Language", "Economics", "Biology"].map((name, i) => ({ id: name, name, mine: i < 4, topics }))} record="You: 1,240 m paddled in 3 games." />);
+} else if (q.get("poster")) {
   const ui = uiOf(world);
   root.render(<Stage world={ui} view={view()} poster className="lab-poster" />);
 } else root.render(<LiveRoom first={view()} links={["http://192.168.1.20:3000/arena/live/KNR47"]} />);

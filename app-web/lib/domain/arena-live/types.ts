@@ -160,6 +160,8 @@ export interface WorldRules<G = unknown> {
   setup(room: LiveRoom<G>): G;
   /** Checks a choice made by a player; null refuses it. */
   choose?(room: LiveRoom<G>, player: LivePlayer, raw: string): string | null;
+  /** Choices are plans for the next round, so rivals never see them; the world's own state says what was done. */
+  secretChoices?: boolean;
   /** A computer's choice before its next question. */
   botChoose?(room: LiveRoom<G>, player: LivePlayer, rng: () => number): string | undefined;
   /** Sprint: which difficulty the player's next question should be. */
@@ -168,6 +170,8 @@ export interface WorldRules<G = unknown> {
   answered?(room: LiveRoom<G>, player: LivePlayer, card: RoomCard, ok: boolean, at: number): void;
   /** Rounds: the question closed; `player.answer` holds what each did (missing: nothing). */
   settled?(room: LiveRoom<G>, card: RoomCard, at: number): void;
+  /** Rounds: the answer has been up long enough and the next question is about to open. Votes are counted here. */
+  opening?(room: LiveRoom<G>, at: number): void;
   tickEveryMs?: number;
   tick?(room: LiveRoom<G>, at: number): void;
   scores(room: LiveRoom<G>): TeamScore[];

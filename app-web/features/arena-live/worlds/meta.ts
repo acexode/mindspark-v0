@@ -1,4 +1,5 @@
 import type { WorldId } from "@/lib/domain/arena-live/types";
+import { CREWS } from "@/lib/domain/arena-live/worlds/bronzes";
 
 /** What each world is, in words. Pages on the server read this; the drawing is in each world's own folder. */
 export interface WorldMeta {
@@ -39,9 +40,9 @@ export const WORLDS: Record<WorldId, WorldMeta> = {
     id: "bronzes",
     name: "Bring Them Home",
     line: "Dive for the lost bronzes, and know when to come up.",
-    story: "A ship went down in the Gulf of Guinea with a palace’s bronzes in her hold. They have lain in the dark ever since, and something down there has grown fond of them. Tonight the divers go in. The deeper you go, the greater the piece, and the lighter she sleeps.",
-    how: ["Everyone gets the same question. If half your crew is right, you lift a piece into the net.", "Then choose together: dive deeper for greater pieces, or send the net up.", "A bad round wakes the guardian and she takes what is in the net. What you have sent up is home for good."],
-    teams: ["Coral", "Lantern", "Anchor", "Pearl"],
+    story: "A ship went down in the Gulf of Guinea with a palace’s bronzes in her hold. They have lain in the dark ever since, and something down there has grown fond of them. Tonight the divers go in. The deeper you go, the greater the piece, and the nearer you are to her.",
+    how: ["Everyone gets the same question. If half your crew is right, you lift a piece into the net.", "Then vote: dive deeper for greater pieces, stay, or send the net up.", "A bad round wakes the guardian and she takes what is in the net. What you have sent up is home for good."],
+    teams: CREWS,
     side: "crew",
     length: "8 rounds, about 6 minutes",
     stat: (v) => `${n(v)} worth of bronzes brought home`,
@@ -52,7 +53,7 @@ export const WORLDS: Record<WorldId, WorldMeta> = {
     name: "The Green Wall",
     line: "Plant the desert back, one patch at a time.",
     story: "The desert has started to walk. Every year it takes another village’s farms. So the villages have made a bargain: whoever plants the most of the land keeps the name of the forest. The wind is the desert’s, but the rain is on your side.",
-    how: ["Choose a patch next to your own, answer, and it turns green.", "You can plant over another village’s patch, but it takes two right answers.", "The sandstorm comes back for patches that stand alone. Keep yours joined up."],
+    how: ["Choose a patch next to your own, answer, and it turns green. A water hole counts as three.", "You can plant over another village’s patch, but it takes two right answers.", "Every 30 seconds a sandstorm takes the patches that stand alone. Keep yours joined up."],
     teams: ["Flame Tree", "Baobab", "Jacaranda", "Moringa"],
     side: "village",
     length: "4 minutes",
@@ -64,7 +65,7 @@ export const WORLDS: Record<WorldId, WorldMeta> = {
     name: "Sky Cities",
     line: "Four cities in orbit, one sun, not enough light to go round.",
     story: "The year is 2160 and the great cities have moved up above the clouds. They share one small sun, and tonight it is failing. Whichever city shines brightest when it goes out will be given the new one. The others have thought of that too.",
-    how: ["Before each question, choose your post: the beam, the shield or the workshop.", "Every right answer powers the post you chose. Aim the beam at any city you like.", "Choose together. A city that is all beam and no shield does not shine for long."],
+    how: ["Choose a post: a beam at one city, the shield or the workshop. A right answer powers it.", "A beam takes light and you keep half. A shield stops beams and keeps half. The workshop adds a little that nobody can stop.", "Your crew sees your post, rivals do not. Rounds 3 and 6 are eclipses and count double."],
     teams: ["Eko", "Nok", "Zazzau", "Oyo"],
     side: "city",
     length: "8 rounds, about 6 minutes",

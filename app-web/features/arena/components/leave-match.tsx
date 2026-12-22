@@ -34,7 +34,7 @@ export function LeaveMatch({ matchId, answered, total }: { matchId: string; answ
           onClick={() =>
             start(async () => {
               const result = await finishMatch(matchId, true);
-              router.replace("error" in result ? "/arena" : `/arena/match/${matchId}/result`);
+              router.replace("error" in result ? "/arena/blackout" : `/arena/match/${matchId}/result`);
             })
           }
         >

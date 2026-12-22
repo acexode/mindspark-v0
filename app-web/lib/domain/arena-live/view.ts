@@ -90,7 +90,7 @@ export function viewFor(room: LiveRoom, playerId: string, leading: boolean, now:
         stat: Math.round(p.stat),
         in: Boolean(p.answer && p.answer.at <= now),
         ok: settled ? p.answer?.ok : undefined,
-        choice: settled || (me && p.team === me.team) ? p.choice : undefined,
+        choice: (settled && !rules.secretChoices) || (me && p.team === me.team) ? p.choice : undefined,
       })),
     startsAt: room.startsAt,
     endsAt: room.endsAt,

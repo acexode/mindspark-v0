@@ -48,7 +48,7 @@ export default async function ArenaMatchPage({ params }: { params: Promise<{ id:
     city: { id: city.id, name: city.name },
     subjectName: names.subjectName,
     topicName: names.topicName,
-    mapHref: match.mode === "weekly" ? "/arena/weekly" : `/arena?subject=${names.subjectSlug}&topic=${names.topicSlug}`,
+    mapHref: match.mode === "weekly" ? "/arena/weekly" : `/arena/blackout?subject=${names.subjectSlug}&topic=${names.topicSlug}`,
     total: match.turns.length,
     ratings: match.bot ? { you: match.playerRating ?? match.bot.rating, them: match.bot.rating } : undefined,
     target: best ? `${best.score} of ${best.total} in ${formatClock(best.ms)}` : match.mode === "weekly" ? `Set ${match.setCode}` : undefined,

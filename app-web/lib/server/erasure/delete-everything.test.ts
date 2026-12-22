@@ -3,6 +3,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_STUDENT_PROFILE } from "@/lib/domain/student/types";
+import { join } from "@/lib/domain/arena-live/act";
+import { roomCode } from "@/lib/domain/arena-live/names";
+import { insertRoom } from "@/lib/server/arena-live/store";
 import type { TeachBackAttempt } from "@/lib/domain/teach-back/types";
 import { clearTestCookies, testCookies, testRequest } from "@/tests/helpers/cookie-jar";
 import { newProfileId, STORE_MODES, useStoreMode } from "@/tests/helpers/store-modes";
@@ -39,7 +42,7 @@ function newBrowser(): void {
 
 const MOCK = { kind: "full", sections: [], startedAt: "2026-12-01T08:00:00.000Z", deadline: "2026-12-01T10:00:00.000Z", answers: {}, flagged: [], shortfall: [] };
 
-/** A student with something in every store: an account, a profile, evidence, materials, mocks, Teach Me Back, a viva, a key. */
+/** A student with something in every store: an account, a profile, evidence, materials, mocks, Teach Me Back, a viva, a live Arena room, a key. */
 async function seedStudent(withAccount: boolean) {
   newBrowser();
   const profileId = newProfileId();
@@ -63,6 +66,8 @@ async function seedStudent(withAccount: boolean) {
     sections: [{ id: "s1", title: "What you told the panel", text: "I want to study medicine at UNILAG.", askable: true }],
     settings: { length: "short", timerSeconds: null },
   });
+  const empty = { code: roomCode(Math.random), world: "regatta", status: "lobby", hostId: "h", level: "secondary", classLevel: "SS2", subjectId: "s", teamCount: 2, players: [], seed: "s", version: 0, createdAt: Date.now(), cards: [], game: null, feed: [], eventCount: 0, games: 0 } as const;
+  expect(await insertRoom(join({ ...empty, players: [], cards: [], feed: [] }, profileId, "h", Date.now()).room)).toBe(true);
   expect(await setTutorKey("sk-test-delete-me")).toBe(true);
   await usageRepo().add({ day: "2026-12-21", profileId, feature: "tutor", calls: 1, inputTokens: 3000, outputTokens: 300, costMicros: 630 });
   return { profileId, username };

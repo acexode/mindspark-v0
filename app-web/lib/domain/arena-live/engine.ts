@@ -146,6 +146,7 @@ function nextStep(room: LiveRoom, rules: WorldRules): Step | null {
       run: () => {
         if (round.phase === "question") return closeRound(room, rules, round.until);
         if (round.index + 1 >= round.total || rules.done?.(room)) return finish(room, round.until);
+        rules.opening?.(room, round.until);
         openRound(room, rules, round.index + 1, round.until);
       },
     });
@@ -180,7 +181,8 @@ export function advance<G>(input: LiveRoom<G>, now: number): LiveRoom<G> {
   const rules = rulesOf(input.world);
   const people = input.players.filter((p) => p.bot === undefined && !p.left);
   const lastSeen = Math.max(input.startsAt ?? 0, ...people.map((p) => p.seenAt));
-  const abandoned = now - lastSeen > EMPTY_MS;
+  // A room of computers only is a poster: nobody was ever here to leave it.
+  const abandoned = people.length > 0 && now - lastSeen > EMPTY_MS;
   const first = nextStep(input as LiveRoom, rules);
   if (!abandoned && (!first || first.at > now)) return input;
 

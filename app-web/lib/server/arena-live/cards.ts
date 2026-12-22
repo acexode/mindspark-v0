@@ -3,7 +3,8 @@ import type { Question } from "@/lib/content/schema";
 import { answerLimitMs, readingGraceMs } from "@/lib/domain/arena/timing";
 import type { RoomCard } from "@/lib/domain/arena-live/types";
 import { seededRng, shuffled } from "@/lib/domain/utme/random";
-import { arenaSubjectById, type ArenaSubject } from "@/lib/server/arena/bank";
+import type { StudentProfile } from "@/lib/domain/student/types";
+import { arenaSubjectById, arenaSubjects, type ArenaSubject } from "@/lib/server/arena/bank";
 
 /** The questions for one game: enough that a fast player does not meet the same one twice. */
 const DECK = 90;
@@ -34,5 +35,17 @@ export function dealCards(subjectId: string, topicId: string | undefined, classL
       key: q.correctOptionId!,
       graceMs: readingGraceMs(chars(q)),
       limitMs: answerLimitMs(q.difficulty),
+    }));
+}
+
+/** What a room can be about, the student's own subjects first. */
+export function liveSubjects(profile: StudentProfile) {
+  return arenaSubjects(profile)
+    .filter((s) => s.weeklyPool.length >= LIVE_MIN)
+    .map((s) => ({
+      id: s.subject.id,
+      name: s.subject.name,
+      mine: profile.selectedSubjectIds.includes(s.subject.id),
+      topics: liveTopics(s).map((t) => ({ id: t.topic.id, name: t.topic.name, questions: t.questions.length })),
     }));
 }
