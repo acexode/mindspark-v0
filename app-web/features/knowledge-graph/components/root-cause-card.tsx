@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { ArrowRight, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { suggestionHeadline } from "@/lib/domain/knowledge-graph/root-causes";
 import type { RootCauseSuggestion } from "@/lib/server/knowledge-graph/service";
+import { HomeAlsoLine, type HomeAlso } from "@/features/home/components/home-also";
 
 /**
  * One root-cause suggestion: what to go back to, why (the reason the search gave), the chain from it to the
@@ -13,12 +14,15 @@ export function RootCauseCard({
   kicker,
   chain,
   primary = true,
+  also,
 }: {
   cause: RootCauseSuggestion;
   kicker: string;
   /** Names from the cause to the target, each with its score (null when not started). */
   chain: { name: string; score: number | null }[];
   primary?: boolean;
+  /** Home: one quiet line about the card that was not shown. */
+  also?: HomeAlso;
 }) {
   const action = cause.links.learnHref ?? cause.links.practiceHref;
   return (
@@ -59,6 +63,7 @@ export function RootCauseCard({
           See it on the map <ArrowRight size={14} weight="bold" aria-hidden />
         </Link>
       </div>
+      {also && <HomeAlsoLine also={also} />}
     </article>
   );
 }
