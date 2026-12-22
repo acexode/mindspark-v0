@@ -1,7 +1,9 @@
 import type { WorkCheck } from "./check";
 import { parseLatex } from "./engine";
 import { evaluate, freeSymbols, sameNumber } from "./evaluate";
-import type { WorkspaceProblem } from "./problems";
+import type { KeyedProblem, WorkspaceProblem } from "./problems";
+import { rewriteLeaks } from "./rewrite";
+import { readSystem, systemLeaks } from "./system";
 
 /**
  * The tutor's hint for the workspace. The tutor runs in its own hint mode (one nudge, never the answer); this is the
@@ -68,6 +70,13 @@ export function hintLeaks(text: string, answer: readonly number[], variable?: st
     }
   }
   return false;
+}
+
+/** True when a hint gives this problem's answer away, whatever kind of problem it is. */
+export function hintGivesAway(text: string, problem: KeyedProblem): boolean {
+  if (problem.kind === "system") return systemLeaks(text, readSystem(problem.start)?.solution ?? {});
+  if (problem.kind === "rewrite") return rewriteLeaks(text, problem);
+  return hintLeaks(text, problem.answer, problem.variable);
 }
 
 /** A model reply made safe to show: trimmed and capped. Empty when there is nothing usable. */

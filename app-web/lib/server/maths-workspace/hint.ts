@@ -6,7 +6,7 @@ import { limitLine } from "@/lib/domain/ai-usage/wording";
 import type { WorkCheck } from "@/lib/domain/maths-workspace/check";
 import { quickHint, type WorkspaceHint } from "@/lib/domain/maths-workspace/hints";
 import type { KeyedProblem } from "@/lib/domain/maths-workspace/problems";
-import { buildHintMessage, cleanHint, hintLeaks } from "@/lib/domain/maths-workspace/tutor-hint";
+import { buildHintMessage, cleanHint, hintGivesAway } from "@/lib/domain/maths-workspace/tutor-hint";
 import { buildSystemPrompt } from "@/lib/domain/tutor/prompt";
 import type { TutorContext } from "@/lib/domain/tutor/fallback";
 import { failureNote } from "@/lib/domain/tutor/provider-errors";
@@ -74,7 +74,7 @@ export async function askTutorForHint(
       const hint = cleanHint(text);
       if (!hint) continue;
       // A reply that states a solution is never shown: the quick hint is used instead.
-      if (hintLeaks(hint, problem.answer, problem.variable)) {
+      if (hintGivesAway(hint, problem)) {
         console.warn("[workspace-hint] reply gave the answer away; using the quick hint.");
         return { text: null, limited: null };
       }

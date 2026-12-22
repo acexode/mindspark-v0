@@ -5,6 +5,8 @@ import { evaluate } from "./evaluate";
 import { readLine, type Equation } from "./line";
 import { dependsOn, hasBrackets, hasRadicalIn, headOf, nodes } from "./terms";
 import type { WorkspaceProblem } from "./problems";
+import { rewriteHint } from "./rewrite";
+import { systemHint } from "./system";
 
 /**
  * The hint that works with no model: one nudge, chosen by code from the slip found or, when nothing is wrong, from
@@ -20,6 +22,7 @@ const SLIP_HINTS: Record<SlipKind, string> = {
   "square-of-sum": "Write the square as two brackets, $(a+b)(a+b)$, and multiply out all four products.",
   "fraction-cancel": "Split the fraction into one fraction per term on top, for example $\\frac{a+b}{c} = \\frac{a}{c} + \\frac{b}{c}$, then simplify each one.",
   "log-of-sum": "Work the sum inside the log out first. Only a product or a quotient inside a log splits into separate logs.",
+  "lost-factor": "Changing an expression must not change its value. If you divide something out, write it in front of the bracket.",
   expansion: "Multiply the term in front by every term inside the bracket, one at a time.",
   "divided-by-variable": "Bring every term to one side so it equals 0, take the common factor out, then set each factor equal to 0.",
   "lost-negative-root": "Write $\\pm$ when you take the square root, then split it into two equations.",
@@ -158,7 +161,9 @@ export function quickHint(problem: WorkspaceProblem, lines: readonly string[], c
     return { text: SLIP_HINTS[kind], slip: kind, misconceptionId: bad.slip?.misconceptionId };
   }
   if (check.solved) return { text: "You have finished. Check the answer in the question if you like, then submit it." };
+  if (problem.kind === "system") return { text: systemHint(problem.start, lines) };
   const latest = latestGood(problem, lines, check);
+  if (problem.kind === "rewrite") return { text: rewriteHint(latest, problem.goal ?? "simplify") };
   if (problem.kind === "evaluate") {
     const json = parseLatex(latest.split("=").pop() ?? latest);
     return { text: json === null ? evaluateNextStep(0) : evaluateNextStep(json) };

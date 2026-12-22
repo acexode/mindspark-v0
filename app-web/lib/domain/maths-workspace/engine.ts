@@ -84,10 +84,12 @@ export function containsHead(json: MathJson, head: string): boolean {
 /** Plain-text maths from older past papers: x² − 5x, √(3), √y, ½. */
 export function unicodeToLatex(text: string): string {
   return text
-    .replace(/²/g, "^2")
-    .replace(/³/g, "^3")
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (run) => {
+      const index = [...run].map((c) => (c === "⁻" ? "-" : "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c))).join("");
+      return index.length === 1 ? `^${index}` : `^{${index}}`;
+    })
     .replace(/√\(([^()]+)\)/g, "\\sqrt{$1}")
     .replace(/√([A-Za-z0-9]+)/g, "\\sqrt{$1}")
-    .replace(/½/g, "\\frac{1}{2}")
+    .replace(/[½⅓⅔¼¾]/g, (c) => `\\frac{${{ "½": "1}{2", "⅓": "1}{3", "⅔": "2}{3", "¼": "1}{4", "¾": "3}{4" }[c]}}`)
     .replace(/±/g, "\\pm ");
 }

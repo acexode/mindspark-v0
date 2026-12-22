@@ -5,11 +5,14 @@ import { parseLatex, unicodeToLatex } from "./engine";
 import { evaluate, freeSymbols, sameNumber } from "./evaluate";
 import { isPlainValue, isSolvedForm } from "./final";
 import { readLine } from "./line";
+import { plainExpression, readRewrite, rewriteGoal, type RewriteGoal } from "./rewrite";
 import { solutionSet } from "./solutions";
+import { readSystem } from "./system";
+import { lettersWanted, pairValues, systemStart } from "./system-question";
 
 /**
  * Which problems the workspace can take, built from content by code. A bank question is offered only when its maths
- * can be read, it has one unknown (or none, for "evaluate"), and the answer the workspace would reach is exactly the
+ * can be read, it is a kind the checker follows, and the answer the workspace would reach is exactly the
  * answer key. That last check is what makes the list safe: a question whose stem and key disagree with our reading
  * is left out rather than marked wrongly.
  */
@@ -22,22 +25,30 @@ export interface WorkspaceProblem {
   /** The question's equation or expression in LaTeX: line 0 of the working. */
   start: string;
   variable?: string;
+  /** "system": the letters asked for. */
+  find?: string[];
+  /** "rewrite": simplify, expand or factorise. */
+  goal?: RewriteGoal;
   subtopicId?: string;
   questionId?: string;
 }
 
 /** Server only: the problem with the answer it must reach. Never sent to the browser (see `toPublicProblem`). */
 export interface KeyedProblem extends WorkspaceProblem {
-  /** The roots (solve) or the single value (evaluate). */
+  /** The roots (solve), the single value (evaluate) or the values of the letters asked for (system); empty for rewrite. */
   answer: number[];
+  /** The key's expression in LaTeX (rewrite). */
+  key?: string;
 }
 
 export function toPublicProblem(problem: KeyedProblem): WorkspaceProblem {
   const copy: Partial<KeyedProblem> = { ...problem };
   delete copy.answer;
+  delete copy.key;
   return copy as WorkspaceProblem;
 }
 
+const MATHS_MARKS = /\$\$?|\\\(|\\\)/g;
 const SEGMENT = /\$\$([^$]+)\$\$|\$([^$]+)\$|\\\(([\s\S]+?)\\\)/g;
 const SOLVE_WORDS = /\b(solve|find|value of|roots?|satisf|what is|determine|calculate)\b/i;
 const EVALUATE_WORDS = /\b(evaluate|simplify|calculate|work out|find the value|what is the value|express .* as a (single )?(number|fraction))\b/i;
@@ -88,12 +99,38 @@ function evaluateProblem(start: string, statement: string, key: string | null): 
   return { kind: "evaluate", statement, start, answer: [value] };
 }
 
+type Found = Omit<KeyedProblem, "ref">;
+
+function systemProblem(statement: string, key: string | null): Found | null {
+  if (key === null || !/\b(solve|find|values? of|if|satisf|determine)/i.test(statement)) return null;
+  const start = systemStart(statement, mathSegments(statement));
+  const system = start ? readSystem(start) : null;
+  if (!start || !system) return null;
+  const both = pairValues(key, system.letters);
+  const find = both ? [...system.letters] : lettersWanted(statement, system.letters);
+  const one = both ? null : answerValues(key);
+  const fits = both
+    ? find.every((l) => sameNumber(both[l]!, system.solution[l]!, 1e-6))
+    : find.length === 1 && one?.length === 1 && sameNumber(one[0]!, system.solution[find[0]!]!, 1e-6);
+  return fits ? { kind: "system", statement, start, find, answer: find.map((l) => system.solution[l]!) } : null;
+}
+
+function rewriteProblem(statement: string, segment: string | null, key: string | null): Found | null {
+  const goal = rewriteGoal(statement);
+  const start = segment ?? plainExpression(statement);
+  if (!goal || !start || key === null) return null;
+  const found = readRewrite(start, goal, unicodeToLatex(key.replace(MATHS_MARKS, " ")).trim());
+  return found ? { kind: "rewrite", statement, answer: [], ...found } : null;
+}
+
 export function problemFromQuestion(question: Question): KeyedProblem | null {
   if (!["mcq", "numeric", "short_answer"].includes(question.type) || question.media || question.passageId) return null;
   const start = problemSegment(question.stem);
-  if (!start) return null;
   const key = keyText(question);
-  const found = solveProblem(start, question.stem, key) ?? evaluateProblem(start, question.stem, key);
+  const found =
+    (start ? (solveProblem(start, question.stem, key) ?? evaluateProblem(start, question.stem, key)) : null) ??
+    systemProblem(question.stem, key) ??
+    rewriteProblem(question.stem, start, key);
   if (!found) return null;
   return { ...found, ref: `q:${question.id}`, questionId: question.id, subtopicId: question.subtopicId };
 }
@@ -105,10 +142,12 @@ export function problemFromQuestion(question: Question): KeyedProblem | null {
  */
 export function problemFromStatement(input: { id: string; statement: string; start?: string; finalAnswer: string; subtopicId?: string }): KeyedProblem | null {
   const start = input.start ?? problemSegment(input.statement);
-  if (!start) return null;
   const statement = input.statement;
   const verb = /\b(solve|find|evaluate|simplify)\b/i.test(statement) ? statement : `Solve: ${statement}`;
-  const found = solveProblem(start, verb, input.finalAnswer) ?? evaluateProblem(start, `Evaluate ${verb}`, input.finalAnswer);
+  const found =
+    (start ? (solveProblem(start, verb, input.finalAnswer) ?? evaluateProblem(start, `Evaluate ${verb}`, input.finalAnswer)) : null) ??
+    systemProblem(verb, input.finalAnswer) ??
+    rewriteProblem(statement, start, input.finalAnswer);
   if (!found) return null;
   return { ...found, statement, ref: `ex:${input.id}`, subtopicId: input.subtopicId };
 }

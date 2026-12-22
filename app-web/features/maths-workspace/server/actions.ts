@@ -66,7 +66,7 @@ export async function submitWorkspaceAnswer(
   if (!check.solved) return { ok: false, message: "Finish the working first: the last line should be your answer." };
 
   const question = getQuestionById(input.problem.questionId);
-  const answer = question ? answerFromLine(input.problem, question, input.lines[input.lines.length - 1]!) : null;
+  const answer = question ? answerFromLine(input.problem, question, check.answer ?? input.lines[input.lines.length - 1]!) : null;
   if (!question || !answer) return { ok: false, message: "That answer could not be read. Write it as a plain value." };
 
   const result = await submitAnswer(question.id, answer, {

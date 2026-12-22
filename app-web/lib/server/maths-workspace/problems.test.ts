@@ -16,7 +16,8 @@ describe("the workspace's problems, from the real Mathematics bank", () => {
     for (const problem of problems) {
       const question = getQuestionById(problem.questionId!);
       expect(question && ["mcq", "numeric", "short_answer"].includes(question.type)).toBe(true);
-      expect(problem.answer.length).toBeGreaterThan(0);
+      if (problem.kind === "rewrite") expect(problem.key).toBeTruthy();
+      else expect(problem.answer.length).toBeGreaterThan(0);
       if (problem.kind === "solve") expect(problem.variable).toMatch(/^[a-z]$/i);
     }
   });
