@@ -3,7 +3,7 @@ import { generateText } from "ai";
 import { getSubtopic, getLesson } from "@/lib/content/loader";
 import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import { cleanReply, helpMessages, helpSkill, opener } from "@/lib/domain/homework/help";
-import { REWRITE_MESSAGE, SOLVE_SYSTEM, answerLeak, solutionSchema } from "@/lib/domain/homework/leak";
+import { REWRITE_MESSAGE, SOLVE_SYSTEM, answerLeak, answerValues, solutionSchema } from "@/lib/domain/homework/leak";
 import type { HelpMode, HelpTurn, HomeworkItem, PrivateAnswer } from "@/lib/domain/homework/types";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { lessonText } from "@/lib/domain/teach-back/spec";
@@ -38,7 +38,7 @@ export async function solveQuestion(text: string, options: { providers?: readonl
   });
   if (!result.ok) return null;
   const { finalAnswer, values, option, keyPhrases } = result.value;
-  return { finalAnswer: finalAnswer.trim(), values, option: option ?? null, keyPhrases: keyPhrases.map((p) => p.trim()).filter(Boolean) };
+  return { finalAnswer: finalAnswer.trim(), values: answerValues(finalAnswer, values), option: option ?? null, keyPhrases: keyPhrases.map((p) => p.trim()).filter(Boolean) };
 }
 
 async function replyProviders(): Promise<{ providers: TutorProvider[]; limited: LimitKind | null }> {

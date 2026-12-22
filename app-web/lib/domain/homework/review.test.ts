@@ -84,6 +84,12 @@ describe("Teach me works a similar example, never the student's own", () => {
     expect(pickTeachExample("Solve $7x = 21$.", [other], bank, 1)?.id).toBe("b1");
     expect(exampleText({ kind: "bank", ...bank[0]! })).toContain("Explanation: Take 4");
   });
+
+  it("never picks an example whose answer is the same as theirs", () => {
+    // Their answer is x = 5; the bank question's answer is also 5, so the same steps would hand it over.
+    expect(pickTeachExample("Solve $6x = 30$.", [other], bank, 1, [5])?.id).toBe("we2");
+    expect(pickTeachExample("Solve $6x = 30$.", [], bank, 0, [5])).toBeNull();
+  });
 });
 
 describe("help prompts and offline help", () => {

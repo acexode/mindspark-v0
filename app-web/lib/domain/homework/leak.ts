@@ -27,11 +27,25 @@ export const SOLVE_SYSTEM = [
   "You are checking a homework question so that a tutor can make sure it never gives the answer away.",
   "Work out the correct final answer carefully. Check each calculation.",
   "finalAnswer: the final answer only, in a few words or LaTeX (no working).",
-  "values: every number the final answer states, as plain numbers (for x = 2 or x = -3, give [2, -3]; for 25%, give [25]). [] when the answer is not numerical.",
+  "values: only the number or numbers IN the final answer, as plain numbers (for x = 2 or x = -3, give [2, -3]; for 25%, give [25]; for 4 m/s^2, give [4]). Never the numbers given in the question. [] when the answer is not numerical.",
   "option: the letter of the correct option when the question lists options, otherwise null.",
   "keyPhrases: one to four short words or phrases that would give a worded answer away (the name, term or fact asked for). [] for a purely numerical answer.",
   'Reply as {"finalAnswer": "...", "values": [...], "option": null, "keyPhrases": [...]}.',
 ].join("\n");
+
+/**
+ * The values to guard, from what the solver returned. Models sometimes list the question's given data as "values"
+ * (20 and 5 for "from rest to 20 m/s in 5 s"), which would block every reply that mentions the question. Only values the
+ * final answer itself states are kept; failing that, the final answer's own numbers (not powers: m/s^2 is not "2").
+ */
+export function answerValues(finalAnswer: string, values: readonly number[]): number[] {
+  const stated = numbersIn(finalAnswer.replace(/\^\s*\{?-?\d+(?:\.\d+)?\}?/g, " "));
+  const kept = values.filter((v) => stated.some((a) => sameValue(a, v)));
+  if (kept.length > 0) return [...new Set(kept)];
+  // numbersIn lists each value and its size; keep them as written (-3, not 3 as well).
+  const own = [...new Set(stated)];
+  return own.filter((v) => !(v > 0 && own.includes(-v)));
+}
 
 export interface LeakContext {
   /** The student's question as confirmed. */
@@ -60,7 +74,7 @@ export function plainMaths(text: string): string {
 }
 
 function toNumber(raw: string): number | null {
-  const text = raw.replace(/\s+/g, "").replace(/,(?=\d{3}\b)/g, "").replace(/[()]/g, "");
+  const text = raw.replace(/\s+/g, "").replace(/,(?=\d{3}\b)/g, "").replace(/[()]/g, "").replace(/,+$/, "");
   const [a, b] = text.split("/");
   const n = Number(a);
   if (b === undefined) return Number.isFinite(n) ? n : null;

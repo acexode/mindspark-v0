@@ -26,7 +26,7 @@ export type HelpResult =
   | { ok: false; message: string };
 
 /** The similar example for Teach me, from the mapped subtopic's content. Never the student's own question. */
-export function teachExampleFor(item: Pick<HomeworkItem, "text" | "mapping" | "turns" | "check" | "practice">): TeachExample | null {
+export function teachExampleFor(item: Pick<HomeworkItem, "text" | "mapping" | "turns" | "check" | "practice">, solution: PrivateAnswer | null = null): TeachExample | null {
   const subtopicId = item.mapping?.subtopicId;
   if (!subtopicId) return null;
   const worked = getWorkedExamples(subtopicId).map((w) => ({ id: w.id, title: w.title, problem: w.problem, steps: w.steps.map((s) => ({ math: s.math, why: s.why })), answer: w.answer, check: w.check }));
@@ -37,7 +37,7 @@ export function teachExampleFor(item: Pick<HomeworkItem, "text" | "mapping" | "t
     .slice(0, 12)
     .map((q) => ({ id: q.id, stem: q.stem, answerLabel: gradeAnswer(q, {}).correctAnswerLabel, explanation: q.explanation }));
   const taught = item.turns.filter((t) => t.role === "tutor" && t.mode === "teach").length;
-  return pickTeachExample(item.text, worked, bank, taught);
+  return pickTeachExample(item.text, worked, bank, taught, solution?.values ?? []);
 }
 
 async function ensureSolution(item: HomeworkItem, options: Options): Promise<PrivateAnswer | null> {
@@ -63,7 +63,7 @@ export async function requestHelp(
   if (!item) return { ok: false, message: "That question could not be found." };
 
   const solution = await ensureSolution(item, options);
-  const example = mode === "teach" ? teachExampleFor(item) : null;
+  const example = mode === "teach" ? teachExampleFor(item, solution) : null;
   const answer = await askHomeworkTutor({ kind: mode, item, solution, profile, message, example: example ? exampleText(example) : undefined }, options);
 
   const at = (options.now ?? new Date()).toISOString();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { answerIsTheirs, answerLeak, statesAnAnswer, statedNumbers } from "./leak";
+import { cleanReply } from "./help";
+import { answerIsTheirs, answerLeak, answerValues, statesAnAnswer, statedNumbers } from "./leak";
 import type { HelpMode, PrivateAnswer } from "./types";
 
 const linear: PrivateAnswer = { finalAnswer: "x = 5", values: [5], option: null, keyPhrases: [] };
@@ -75,5 +76,23 @@ describe("helpers", () => {
     expect(answerIsTheirs(pair, "I think x = 2 and y = 3")).toBe(true);
     expect(answerIsTheirs(pair, "x = 2")).toBe(false);
     expect(answerIsTheirs(organelle, "is it the mitochondria?")).toBe(true);
+  });
+});
+
+describe("answerValues", () => {
+  it("keeps only the values the final answer states, never the question's data", () => {
+    expect(answerValues("4 m/s^2", [20, 5])).toEqual([4]);
+    expect(answerValues("x = 5", [5])).toEqual([5]);
+    expect(answerValues("x = 2, y = -3", [2, -3, 7])).toEqual([2, -3]);
+    expect(answerValues("x = 2, y = -3", [])).toEqual([2, -3]);
+    expect(answerValues("...", [])).toEqual([]);
+    expect(answerValues("25%", [25])).toEqual([25]);
+  });
+});
+
+describe("cleanReply", () => {
+  it("drops emoji and turns LaTeX brackets into dollar maths", () => {
+    expect(cleanReply("Good start. 🎉 Try \\(2x\\) next.\n\\[\n a = \\frac{v-u}{t}\n\\]\nWhat do you get? 😊")).toBe("Good start. Try $2x$ next.\n$$a = \\frac{v-u}{t}$$\nWhat do you get?");
+    expect(cleanReply("Yes, that's right! Now try $5!$ next.")).toBe("Yes, that's right. Now try $5!$ next.");
   });
 });

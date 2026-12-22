@@ -63,7 +63,8 @@ describe.each(STORE_MODES)("the homework flow (%s)", (mode) => {
     return { profileId, session: result.session };
   }
 
-  it("reads, confirms and maps each question, choosing a check and practice from the bank", async () => {
+  // The first test builds the content index and the word lists, which takes a few seconds on a cold start.
+  it("reads, confirms and maps each question, choosing a check and practice from the bank", { timeout: 30_000 }, async () => {
     const { session } = await confirmed(scripted(() => ""));
     expect(session.stage).toBe("working");
     expect(session.items.map((i) => i.mapping?.subtopicId)).toEqual(["sec.mathematics.algebra.linear-equations", "sec.mathematics.algebra.simultaneous-equations"]);

@@ -1,3 +1,5 @@
+import { numbersIn, sameValue } from "./leak";
+
 /**
  * Teach me works a similar example, never the student's own question. Pure: content in, a choice out.
  *
@@ -43,10 +45,12 @@ export function isSameQuestion(a: string, b: string): boolean {
 }
 
 /** The example to teach from, or null. `turn` moves on to the next example each time Teach me is asked again. */
-export function pickTeachExample(question: string, worked: readonly WorkedOption[], bank: readonly BankOption[], turn = 0): TeachExample | null {
+export function pickTeachExample(question: string, worked: readonly WorkedOption[], bank: readonly BankOption[], turn = 0, avoid: readonly number[] = []): TeachExample | null {
+  // An example that comes out to the same answer as theirs would hand it over: "the same steps give 25%".
+  const sameAnswer = (answer: string) => avoid.length > 0 && numbersIn(answer).some((n) => avoid.some((v) => sameValue(n, v)));
   const examples: TeachExample[] = [
-    ...worked.filter((w) => !isSameQuestion(question, w.problem)).map((w) => ({ kind: "worked" as const, ...w })),
-    ...bank.filter((b) => b.explanation.trim().length > 0 && !isSameQuestion(question, b.stem)).map((b) => ({ kind: "bank" as const, ...b })),
+    ...worked.filter((w) => !isSameQuestion(question, w.problem) && !sameAnswer(w.answer)).map((w) => ({ kind: "worked" as const, ...w })),
+    ...bank.filter((b) => b.explanation.trim().length > 0 && !isSameQuestion(question, b.stem) && !sameAnswer(b.answerLabel)).map((b) => ({ kind: "bank" as const, ...b })),
   ];
   if (examples.length === 0) return null;
   return examples[turn % examples.length]!;
