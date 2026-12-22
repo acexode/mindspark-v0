@@ -10,7 +10,7 @@ import { readProfile, readProfileById, writeProfile } from "@/lib/server/profile
 import { clearTestCookies, testCookies } from "@/tests/helpers/cookie-jar";
 import { STORE_MODES, useStoreMode } from "@/tests/helpers/store-modes";
 import { collect, enterRoom, hostScreen, liveView, openRoom, playRoom } from "./play";
-import { arenaRoomsEraser, getRoom, markScreen, watchRoom } from "./store";
+import { arenaRoomsEraser, getRoom, openScreen, watchRoom } from "./store";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", async () => {
@@ -142,7 +142,7 @@ describe.each(STORE_MODES)("live rooms (%s)", (mode) => {
     const seats = (await room(code)).players.length;
     const seen: LiveRoom[] = [];
     const stop = (await watchRoom(code, (r) => seen.push(r)))!;
-    await markScreen(code, true);
+    const first = await openScreen(code);
     const up = await room(code);
     expect(up.players).toHaveLength(seats);
     expect(hostScreen(up, b.profileId)).toBeNull();
@@ -151,7 +151,11 @@ describe.each(STORE_MODES)("live rooms (%s)", (mode) => {
     expect(JSON.stringify(screen)).not.toContain(a.profileId);
     // Players are told, so they can turn their own music down; and told again when it goes.
     expect(liveView(seen.at(-1)!, seen.at(-1)!.players[1]!.id).screen).toBe(true);
-    await markScreen(code, false);
+    // Reloading the screen opens the new one before the old one has gone: it never looks switched off.
+    const second = await openScreen(code);
+    await first.close();
+    expect(liveView(seen.at(-1)!, seen.at(-1)!.players[1]!.id).screen).toBe(true);
+    await second.close();
     expect(liveView(seen.at(-1)!, seen.at(-1)!.players[1]!.id).screen).toBe(false);
     stop();
   });
