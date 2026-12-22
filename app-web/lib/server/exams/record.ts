@@ -15,7 +15,7 @@ import type { StudentProfile } from "@/lib/domain/student/types";
  */
 export interface AnswerTrail {
   /** "lab": a finished virtual practical, once per linked subtopic (the "question" is the experiment). */
-  src: "utme" | "ssce" | "lab";
+  src: "utme" | "ssce" | "lab" | "arena";
   /** The chosen option id; absent for a blank or a written (theory) answer. */
   opt?: string;
   /**

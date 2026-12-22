@@ -1,4 +1,5 @@
 import type { AcademicsState, TermResultsState } from "@/lib/domain/academic-planning/types";
+import type { ArenaState } from "@/lib/domain/arena/types";
 import type { StoredMemory } from "@/lib/domain/learning-memory/types";
 import type { ConsentRecord } from "@/lib/domain/privacy/consent";
 import type { LabState } from "@/lib/domain/labs/types";
@@ -117,6 +118,8 @@ export interface StudentProfile {
   misconceptions?: MisconceptionMap;
   /** Virtual lab: experiments in progress (their seeds) and finished attempts. Absent until the first experiment. */
   labs?: LabState;
+  /** Arena (plan 6.2): ratings per subject, personal bests per topic, weekly cards and recent matches. Read through `readArena`. */
+  arena?: ArenaState;
 }
 
 /** One import: when it happened, when the file was made, and how many answers it brought. */

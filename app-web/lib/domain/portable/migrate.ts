@@ -12,11 +12,15 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  * Version 3 added the profile's `misconceptions` (the misconception check's statuses, plan 3.2). Optional too: a
  * version 2 file simply has no patterns yet, and the student starts with none.
  * It also added `labs` (virtual lab attempts), likewise optional, so the step changes nothing.
+ *
+ * Version 4 added the profile's `arena` (ratings, personal bests, weekly cards). Optional: a version 3 file has no
+ * Arena history and the student starts unrated.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {
   1: (v1) => v1,
   2: (v2) => v2,
+  3: (v3) => v3,
 };
 
 export type MigrateResult = { ok: true; payload: ExportPayload } | { ok: false; problem: "newer" | "invalid" };

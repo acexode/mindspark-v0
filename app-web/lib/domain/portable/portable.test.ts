@@ -14,7 +14,7 @@ describe("migratePayload", () => {
   });
 
   it("refuses a newer version, and a payload that fails the schema", () => {
-    expect(migratePayload(4, v1Payload())).toEqual({ ok: false, problem: "newer" });
+    expect(migratePayload(5, v1Payload())).toEqual({ ok: false, problem: "newer" });
     expect(migratePayload(1, { ...v1Payload(), evidence: [{ k: "answer", at: "nope" }] })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, xp: -5 } })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, "a string")).toEqual({ ok: false, problem: "invalid" });
@@ -59,6 +59,19 @@ describe("migratePayload", () => {
     const labs = { active: {}, attempts: [{ labId: "sec.physics.lab.simple-pendulum", at: "2026-12-21T10:00:00.000Z", seed: 7, percent: 80 }] };
     const result = migratePayload(2, { ...v1Payload(), profile: { ...v1Payload().profile, labs } });
     expect(result.ok && result.payload.profile.labs).toEqual(labs);
+  });
+
+  it("carries version 4's Arena record, and a version 3 file migrates without one", () => {
+    const arena = {
+      ratings: { "sec.mathematics": { rating: 1042, games: 3, wins: 2, draws: 0, losses: 1, peak: 1050, lastAt: "2026-12-22T10:00:00.000Z" } },
+      bests: {},
+      weekly: {},
+      recent: [],
+    };
+    const result = migratePayload(4, { ...v1Payload(), profile: { ...v1Payload().profile, arena } });
+    expect(result.ok && result.payload.profile.arena).toEqual(arena);
+    const v3 = migratePayload(3, v1Payload());
+    expect(v3.ok && v3.payload.profile.arena).toBeUndefined();
   });
 
   it("drops fields it does not know rather than storing them", () => {
