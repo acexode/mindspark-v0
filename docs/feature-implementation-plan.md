@@ -1213,9 +1213,12 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **A teacher should read these first:** Bearings and Angles of Elevation, Construction with Ruler and Compasses, Sine, Cosine and Tangent, Proportion and Compound Interest, Stress and Intonation, Consonant Sounds, Reported Speech, and the three literature lessons with their original poems and scene. Nothing here has been read by a teacher (`verified: false`).
 - [ ] **A JSS3 student starts at JSS1 work.** Topics hold all three years and unlock in order, so a new JSS3 student is first sent to Place Value. They can clear a topic with 50% in its practice. A short placement test, or starting at the student's own class, would be kinder.
 - [ ] **JSS3 no longer sees senior topics** (number and numeration, sets, parts of speech, punctuation were tagged JSS3 and SS1). Their own lessons replace them, except sets, which the junior schemes of work we used do not list.
-- [ ] **Subject and topic descriptions are written for seniors.** A JSS1 student reads "trigonometry, longitude and latitude" under Mathematics, and the constructions shelf says "WAEC and NECO". Let `subject.json` carry a description per band.
+- [x] **Subject descriptions were written for seniors.** A junior student now reads the names of their own topics, sees NERDC only, and the constructions shelf no longer names WAEC and NECO (`summaryFor`).
 - [ ] **No worked examples, revision cards, labs or challenges for JSS** in the new topics.
 - [ ] **Listening is tested by reading.** The listening questions print the announcement; they need recorded audio.
-- [ ] **Quiz review does not show the passage** beside a wrong answer (the quiz itself and the mistakes notebook do), and the homework, step-by-step and "welcome back" question pickers leave passage questions out.
+- [x] **Quiz review shows the passage again** ("Read … again").
+- [ ] **Homework, step-by-step and "welcome back" question pickers leave passage questions out.**
+- [x] **Mistake patterns mixed junior and senior work.** 43 of the 83 Mathematics patterns gained JSS questions but kept senior fix-it lessons. `fitToClass` (`lib/content/misconception-class.ts`) now fits a pattern to the student's class. JSS has no worked examples, so a junior fix-it page has no walkthrough.
+- [x] **The step-by-step maths list showed every class's problems.** It now follows the student's class.
 - [ ] **English Arena cities moved** when four topics were added: the light a student has won stays with its topic, but the topic may now be another city.
-- [ ] **`lib/server/secrets/sealed.test.ts` fails about 1 run in 64**: it "tampers" with a value by writing an A where there may already be an A. Flip the character instead.
+- [x] **`lib/server/secrets/sealed.test.ts` failed about 1 run in 64.** Fixed.

@@ -70,7 +70,7 @@ export function OtherSubjectList({ subjects }: { subjects: OtherSubject[] }) {
             <strong>{subject.name}</strong>
             <span className="library-others-summary">{subject.summary}</span>
             <small>
-              {subject.stats.topicCount} topics · {subject.stats.lessonCount} lessons ·{" "}
+              {subject.stats.topicCount} {subject.stats.topicCount === 1 ? "topic" : "topics"} · {subject.stats.lessonCount} lessons ·{" "}
               {subject.stats.questionCount.toLocaleString("en-NG")} questions
             </small>
           </Link>

@@ -6,6 +6,7 @@ import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { idSlug } from "@/lib/content/loader";
 import { resolvePath } from "@/lib/content/navigation";
 import { toPublicProblem } from "@/lib/domain/maths-workspace/problems";
+import { visibleSubtopicIds } from "@/lib/content/class-visibility";
 import { problemsForSubject, resolveProblem, workspaceHref } from "@/lib/server/maths-workspace/problems";
 import { readDraft } from "@/lib/server/maths-workspace/drafts";
 import { currentSessionId, readProfileOrDefault } from "@/lib/server/profile/store";
@@ -29,7 +30,8 @@ export default async function WorkspacePage({ params, searchParams }: { params: 
   const savedLines = await readDraft(await currentSessionId(), problem.ref);
 
   // The next problem in this topic, then in the subject, so a student can keep going.
-  const all = problemsForSubject(subject.id);
+  const visible = visibleSubtopicIds(subject, profile.classLevel);
+  const all = problemsForSubject(subject.id).filter((p) => p.ref === problem.ref || visible.has(p.subtopicId ?? ""));
   const here = all.findIndex((p) => p.ref === problem.ref);
   const next = all.slice(here + 1).find((p) => p.subtopicId?.startsWith(`${topic.id}.`)) ?? all[here + 1] ?? null;
   const nextHref = isExample ? null : next?.questionId ? workspaceHref(next.questionId) : null;

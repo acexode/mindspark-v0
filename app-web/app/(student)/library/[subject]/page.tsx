@@ -45,7 +45,8 @@ export default async function SubjectPage({
   const junior = !isUndergraduate && profile.classLevel.startsWith("JSS");
   const overview = buildSubjectOverview(raw, profile);
   const nextLocked = overview.topics.find((t) => t.status === "locked");
-  const stepByStep = problemsForSubject(raw.id).length > 0;
+  const visible = new Set(subject.topics.flatMap((t) => t.subtopics.map((s) => s.id)));
+  const stepByStep = problemsForSubject(raw.id).some((p) => visible.has(p.subtopicId ?? ""));
 
   const topics: OutlineTopic[] = subject.topics.map((topic) => {
     const readiness = isUndergraduate ? progression.readiness(topic.id) : null;
