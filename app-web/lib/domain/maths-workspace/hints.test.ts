@@ -105,3 +105,12 @@ describe("the tutor's hint", () => {
     expect(cleanHint(long).endsWith(".")).toBe(true);
   });
 });
+
+describe("a wrong factorisation", () => {
+  it("is sent back to multiply out and compare, not told how to expand", () => {
+    const problem = { ref: "q", kind: "rewrite", goal: "factorise", statement: "", start: "12a^2b-8ab^2" } as WorkspaceProblem;
+    const given = hint(problem, ["4ab(3a-b)"]);
+    expect(given.slip).toBe("expansion");
+    expect(given.text).toContain("compare it with the line before");
+  });
+});

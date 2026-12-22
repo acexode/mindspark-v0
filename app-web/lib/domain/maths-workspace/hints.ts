@@ -12,6 +12,9 @@ import { systemHint } from "./system";
  * The hint that works with no model: one nudge, chosen by code from the slip found or, when nothing is wrong, from
  * the shape of the latest line. Never the next line itself, and never a solution.
  */
+/** For a wrong factorisation the way to find the slip is to multiply back, not to multiply out. */
+const FACTORISE_CHECK = "Multiply your bracket back out, one term at a time, and compare it with the line before. The term that comes out different shows you where the slip is.";
+
 const SLIP_HINTS: Record<SlipKind, string> = {
   "sign-moved": "Moving a term across = is the same as taking it away from both sides (or adding it to both), so its sign changes. Fix that one term and keep the rest.",
   "dropped-term": "Copy every term into the new line, even the ones you are not working on yet.",
@@ -158,6 +161,7 @@ export function quickHint(problem: WorkspaceProblem, lines: readonly string[], c
     const bad = check.lines[check.firstProblem]!;
     if (bad.status === "unreadable") return { text: "Type the line again with the maths keyboard: fractions with the fraction key, powers with the $x^2$ key." };
     const kind = bad.slip?.kind ?? "unknown";
+    if (kind === "expansion" && problem.goal === "factorise") return { text: FACTORISE_CHECK, slip: kind, misconceptionId: bad.slip?.misconceptionId };
     return { text: SLIP_HINTS[kind], slip: kind, misconceptionId: bad.slip?.misconceptionId };
   }
   if (check.solved) return { text: "You have finished. Check the answer in the question if you like, then submit it." };
