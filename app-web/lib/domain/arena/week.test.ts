@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lagosWeek, setCode, weekLabel, weeklySeed, weeklySet, WEEKLY_SIZE, type WeeklyCandidate } from "./week";
+import { lagosWeek, pastWeeks, setCode, weekById, weekLabel, weeklySeed, weeklySet, WEEKLY_SIZE, type WeeklyCandidate } from "./week";
 
 const pool: WeeklyCandidate[] = Array.from({ length: 120 }, (_, i) => ({
   id: `sec.mathematics.t${i % 10}.s.q${String(i).padStart(3, "0")}`,
@@ -69,5 +69,18 @@ describe("set codes", () => {
     expect(setCode(ids)).toBe(setCode([...ids]));
     expect(setCode(ids)).not.toBe(setCode(["a", "c", "b"]));
     expect(setCode(ids)).not.toMatch(/[01OI]/);
+  });
+});
+
+describe("past weeks", () => {
+  it.each(["2026-W01", "2026-W52", "2026-W53", "2027-W01"])("finds %s again from its id", (id) => expect(weekById(id).id).toBe(id));
+
+  it("lists the weeks before this one, newest first, and never this one", () => {
+    const card = (week: string, subjectId: string, day: string) => ({ week, subjectId, at: `2026-12-${day}T10:00:00Z` });
+    const entries = Object.fromEntries([card("2026-W50", "a", "08"), card("2026-W51", "b", "16"), card("2026-W51", "a", "15"), card("2026-W52", "a", "22")].map((e) => [`${e.week}:${e.subjectId}`, e]));
+    const past = pastWeeks(entries, "2026-W52");
+    expect(past.map((w) => [w.week.id, w.cards.map((c) => c.subjectId)])).toEqual([["2026-W51", ["a", "b"]], ["2026-W50", ["a"]]]);
+    expect(pastWeeks(entries, "2026-W52", 1)).toHaveLength(1);
+    expect(pastWeeks({}, "2026-W52")).toEqual([]);
   });
 });

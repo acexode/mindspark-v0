@@ -121,3 +121,19 @@ export function weekLabel(week: LagosWeek): string {
   const from = sameMonth ? String(Number(week.start.slice(8))) : fmt(week.start, week.start.slice(0, 4) !== week.end.slice(0, 4));
   return `Week ${n} · ${from} to ${fmt(week.end, true)}`;
 }
+
+/** The week an id names: "2026-W52" back to its Monday and Sunday. */
+export function weekById(id: string): LagosWeek {
+  const [year, week] = [Number(id.slice(0, 4)), Number(id.slice(-2))];
+  const jan4 = isoParts(`${year}-01-04`).monday.getTime();
+  return lagosWeek(new Date(jan4 + (week - 1) * 7 * 86_400_000 + 12 * 3_600_000));
+}
+
+/** Finished weeks before this one, newest first, each with its cards in the order they were taken. */
+export function pastWeeks<E extends { week: string; at: string }>(entries: Record<string, E>, now: string, kept = 8): Array<{ week: LagosWeek; cards: E[] }> {
+  const past = Object.values(entries).filter((e) => e.week < now);
+  return [...new Set(past.map((e) => e.week))]
+    .sort((a, b) => b.localeCompare(a))
+    .slice(0, kept)
+    .map((id) => ({ week: weekById(id), cards: past.filter((e) => e.week === id).sort((a, b) => a.at.localeCompare(b.at)) }));
+}

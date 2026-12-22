@@ -84,4 +84,6 @@ export interface ReportData {
   patterns?: PatternsReport | null;
   /** One line from the GPA or term results page (entered by the student), or null when nothing is entered. */
   schoolResults?: string | null;
+  /** One line on viva or interview practice, added by the page; missing when there has been none. */
+  vivas?: string | null;
 }
