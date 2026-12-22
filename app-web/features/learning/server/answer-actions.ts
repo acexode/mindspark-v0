@@ -1,7 +1,7 @@
 "use server";
 
 import { getQuestionById } from "@/lib/content/loader";
-import { labForQuestion, labHref } from "@/lib/content/labs";
+import { experimentFor } from "@/lib/content/labs";
 import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
@@ -33,7 +33,7 @@ export interface AnswerResult {
   confidenceNote?: { tone: "guess" | "surprise"; text: string };
   /** The mistake behind the chosen wrong option, when the question maps it. Only ever sent after grading. */
   misconception?: MisconceptionNote;
-  /** A virtual practical about this question's experiment (WAEC/NECO only): "Try this experiment". */
+  /** A virtual practical about this question's experiment (exam-board questions only): "Try this experiment". */
   experiment?: { title: string; href: string };
 }
 
@@ -66,8 +66,7 @@ export async function submitAnswer(
   if (!question) return { error: "Question not found" };
 
   const grade = gradeAnswer(question, answer);
-  const lab = labForQuestion(question);
-  const experiment = lab ? { title: lab.title, href: labHref(lab) } : undefined;
+  const experiment = experimentFor(question);
 
   if (grade.requiresManualReview) {
     const currentRecord = getRecord((await readProfileOrDefault()).mastery, question.subtopicId);

@@ -7,6 +7,7 @@ import { cleanCount, parseLines, parseRef } from "@/lib/domain/maths-workspace/i
 import { tutorEventMode } from "@/lib/domain/learning-memory/strategy";
 import { logEvidence } from "@/lib/server/evidence/store";
 import { workspaceHint, type WorkspaceHint } from "@/lib/server/maths-workspace/hint";
+import { saveDraft } from "@/lib/server/maths-workspace/drafts";
 import { resolveProblem } from "@/lib/server/maths-workspace/problems";
 import { currentSessionId } from "@/lib/server/profile/store";
 import { submitAnswer, type AnswerResult } from "@/features/learning/server/answer-actions";
@@ -75,5 +76,19 @@ export async function submitWorkspaceAnswer(
     ms: typeof context.ms === "number" && Number.isFinite(context.ms) ? context.ms : undefined,
   });
   if ("error" in result) return { ok: false, message: result.error };
+  const profileId = await currentSessionId();
+  if (profileId) await saveDraft(profileId, input.problem.ref, []);
   return { ok: true, result };
+}
+
+/**
+ * Keeps the lines typed so far on a problem, so a reload picks up where the student was (an empty list clears it).
+ * Scratch work only: nothing is graded or recorded. Without a profile there is nowhere to keep it, which is fine.
+ */
+export async function saveWorkspaceDraft(ref: string, lines: string[]): Promise<{ ok: boolean }> {
+  const input = inputs(ref, lines);
+  const profileId = await currentSessionId();
+  if (!input.problem || !input.lines || !profileId) return { ok: false };
+  await saveDraft(profileId, input.problem.ref, input.lines);
+  return { ok: true };
 }

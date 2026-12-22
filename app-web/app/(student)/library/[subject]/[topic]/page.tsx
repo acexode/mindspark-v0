@@ -18,6 +18,8 @@ import { problemsForTopic } from "@/lib/server/maths-workspace/problems";
 import { getLabsForTopic } from "@/lib/content/labs";
 import { labStateOf } from "@/lib/domain/labs/state";
 import { LabsSection } from "@/features/labs/components/labs-section";
+import { walkedExampleIds } from "@/lib/server/worked-examples/walked";
+import { walkedLabel } from "@/lib/domain/worked-examples/walked";
 
 export default async function TopicPage({
   params,
@@ -59,6 +61,7 @@ export default async function TopicPage({
 
   const needsModel = topic.subtopics.some((s) => !getLesson(s.id)?.teachBack);
   const modelAvailable = needsModel ? await teachBackModelAvailable() : false;
+  const walked = topic.subtopics.some((s) => getWorkedExamples(s.id).length > 0) ? await walkedExampleIds(subject.id) : new Set<string>();
   const items: LessonListItem[] = topic.subtopics.map((subtopic) => {
     const subtopicSlug = idSlug(subtopic.id);
     const questionCount = getQuestions(subtopic.id).length;
@@ -78,7 +81,10 @@ export default async function TopicPage({
       suggestion: unlocked ? null : lockReason(profile.mastery, subtopic.prerequisites, (id) => nameById.get(id) ?? id),
       teachBack: teachBackLink(subtopic.id, `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}/teach-back`),
       stuckHref: isStuck(record) ? `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}/stuck` : null,
-      examples: examples.length > 0 ? { count: examples.length, href: examplesHref(subtopic.id, subtopicSlug, examples[0].id) } : null,
+      examples:
+        examples.length > 0
+          ? { count: examples.length, href: examplesHref(subtopic.id, subtopicSlug, examples[0].id), walked: walkedLabel(examples.map((e) => e.id), walked) }
+          : null,
     };
   });
   /** The lesson's examples section when there is a lesson, otherwise the first walkthrough. */

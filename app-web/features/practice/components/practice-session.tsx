@@ -13,7 +13,7 @@ import { signedDelta } from "@/lib/domain/mastery/describe";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import { QuestionCard } from "./question-card";
 import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
-import { StuckLinks } from "./stuck-links";
+import { StuckOffers } from "@/features/knowledge-graph/components/stuck-offers";
 
 interface PracticeSessionProps {
   title: string;
@@ -33,8 +33,6 @@ interface PracticeSessionProps {
   revisiting?: boolean;
   /** Question id → its step-by-step workspace, for questions that can be worked line by line. */
   workspaceHrefs?: Record<string, string>;
-  /** Subtopic id → its Why am I stuck? page, offered on the summary when the session left it weak. */
-  stuckLinks?: Record<string, { name: string; href: string }>;
 }
 
 export function PracticeSession({
@@ -50,7 +48,6 @@ export function PracticeSession({
   coverage,
   revisiting = false,
   workspaceHrefs,
-  stuckLinks,
 }: PracticeSessionProps) {
   const total = Math.min(sessionLength, questions.length);
   // Shuffled after mount: a different random order on the server and the client would break hydration.
@@ -61,8 +58,8 @@ export function PracticeSession({
   useEffect(() => setPool((prev) => prev ?? shuffle(questions)), [questions]);
   const [state, setState] = useState(() => initialSelectionState(1));
   const [results, setResults] = useState<AnswerResult[]>([]);
-  /** Each subtopic's mastery after its latest answer this session. */
-  const [latest, setLatest] = useState<Record<string, number>>({});
+  /** Subtopics answered (and marked) this session: the summary offers Why am I stuck? for the ones left low. */
+  const [touched, setTouched] = useState<string[]>([]);
   const [answeredCurrent, setAnsweredCurrent] = useState(false);
   const [checkpoint, setCheckpoint] = useState<TopicPracticeRecordResult | null>(null);
 
@@ -90,7 +87,7 @@ export function PracticeSession({
 
   function handleAnswered(result: AnswerResult) {
     setResults((prev) => [...prev, result]);
-    if (current && !result.pendingReview) setLatest((prev) => ({ ...prev, [current.subtopicId]: result.masteryScore }));
+    if (current && !result.pendingReview) setTouched((prev) => (prev.includes(current.subtopicId) ? prev : [...prev, current.subtopicId]));
     setAnsweredCurrent(true);
   }
 
@@ -160,7 +157,7 @@ export function PracticeSession({
         )}
 
         <PatternCheckCard />
-        <StuckLinks latest={latest} links={stuckLinks} />
+        <StuckOffers subtopicIds={touched} />
 
         <div className="summary-actions">
           <Link className="primary-action" href={backHref as Route}>

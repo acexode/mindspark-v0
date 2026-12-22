@@ -67,6 +67,14 @@ describe("unsound steps are caught and named", () => {
     // the wrong inverse operation
     ["2x=6", "x=4", "wrong-inverse"],
     ["x+3=7", "x=\\frac{7}{3}", "wrong-inverse"],
+    ["\\frac{x}{2}=6", "x=3", "wrong-inverse"],
+    ["x\\div 4=3", "x=-1", "wrong-inverse"],
+    // cancelling across a fraction
+    ["\\frac{x+6}{3}=4", "x+2=4", "fraction-cancel"],
+    ["\\frac{2x+4}{2}=7", "2x+2=7", "fraction-cancel"],
+    // log of a sum
+    ["\\log(x+3)=1", "\\log x+\\log3=1", "log-of-sum"],
+    ["\\log x+\\log 4=2", "\\log(x+4)=2", "log-of-sum"],
     // a bracket multiplied out with the minus on the first term only
     ["-3(x-2)=9", "-3x-6=9", "bracket-sign"],
     ["10-(x+2)=5", "10-x+2=5", "bracket-sign"],
@@ -97,6 +105,8 @@ describe("unsound steps are caught and named", () => {
   it("points the classic slips at the misconception catalogue", () => {
     expect(step("2x+3=7", "2x=7+3").slip?.misconceptionId).toBe("sec.mathematics.mc.sign-not-changed-when-moving-terms");
     expect(step("(x+3)^2=25", "x^2+9=25").slip?.misconceptionId).toBe("sec.mathematics.mc.square-of-sum-as-sum-of-squares");
+    expect(step("\\frac{x}{2}=6", "x=3").slip?.misconceptionId).toBe("sec.mathematics.mc.wrong-inverse-operation-when-rearranging");
+    expect(step("\\log(x+3)=1", "\\log x+\\log3=1").slip?.misconceptionId).toBe("sec.mathematics.mc.log-laws-applied-to-the-numbers");
   });
 
   it("never gives away a lost solution", () => {
@@ -187,6 +197,9 @@ describe("evaluate problems", () => {
     expect(checkWork(evaluate("3-5"), ["2"]).lines[0]!.slip?.kind).toBe("sign-flip");
     expect(checkWork(evaluate("(\\sqrt5+\\sqrt2)^2"), ["7"]).lines[0]!.slip?.kind).toBe("square-of-sum");
     expect(checkWork(evaluate("16^{\\frac34}"), ["12"]).lines[0]!.slip?.kind).toBe("index-law");
+    expect(checkWork(evaluate("\\frac{6+4}{2}"), ["8"]).lines[0]!.slip?.kind).toBe("fraction-cancel");
+    expect(checkWork(evaluate("\\frac{3+5}{3+7}"), ["\\frac57"]).lines[0]!.slip?.kind).toBe("fraction-cancel");
+    expect(checkWork(evaluate("\\log 8+\\log 125"), ["\\log 133"]).lines[0]!.slip?.kind).toBe("log-of-sum");
   });
 });
 

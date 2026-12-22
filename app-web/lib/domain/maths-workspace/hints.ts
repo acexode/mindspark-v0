@@ -18,6 +18,8 @@ const SLIP_HINTS: Record<SlipKind, string> = {
   "wrong-inverse": "Undo each operation with its opposite: adding with taking away, multiplying with dividing.",
   "bracket-sign": "Multiply the number in front by each term inside the bracket, sign and all: $-3 \\times -2 = +6$.",
   "square-of-sum": "Write the square as two brackets, $(a+b)(a+b)$, and multiply out all four products.",
+  "fraction-cancel": "Split the fraction into one fraction per term on top, for example $\\frac{a+b}{c} = \\frac{a}{c} + \\frac{b}{c}$, then simplify each one.",
+  "log-of-sum": "Work the sum inside the log out first. Only a product or a quotient inside a log splits into separate logs.",
   expansion: "Multiply the term in front by every term inside the bracket, one at a time.",
   "divided-by-variable": "Bring every term to one side so it equals 0, take the common factor out, then set each factor equal to 0.",
   "lost-negative-root": "Write $\\pm$ when you take the square root, then split it into two equations.",

@@ -7,6 +7,7 @@ import type { AnswerResult } from "@/features/learning/server/answer-actions";
 import { QuestionCard } from "@/features/practice/components/question-card";
 import type { ReviewQuestion } from "@/lib/server/mistakes/view";
 import { PassagePanel } from "./passage-panel";
+import { StuckOffers } from "@/features/knowledge-graph/components/stuck-offers";
 import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 
 /**
@@ -18,7 +19,7 @@ export function MistakeReview({ items }: { items: ReviewQuestion[] }) {
   const [results, setResults] = useState<AnswerResult[]>([]);
   const answeredCurrent = results.length > index;
 
-  if (index >= items.length) return <ReviewSummary results={results} />;
+  if (index >= items.length) return <ReviewSummary results={results} subtopicIds={items.slice(0, results.length).map((i) => i.question.subtopicId)} />;
 
   const current = items[index];
   const last = index + 1 >= items.length;
@@ -65,7 +66,7 @@ export function MistakeReview({ items }: { items: ReviewQuestion[] }) {
   );
 }
 
-function ReviewSummary({ results }: { results: AnswerResult[] }) {
+function ReviewSummary({ results, subtopicIds }: { results: AnswerResult[]; subtopicIds: string[] }) {
   const count = (outcome: AnswerResult["notebookOutcome"]) => results.filter((r) => r.notebookOutcome === outcome).length;
   const cleared = count("cleared");
   const progressed = count("progressed");
@@ -101,6 +102,7 @@ function ReviewSummary({ results }: { results: AnswerResult[] }) {
         </div>
       </dl>
       <PatternCheckCard />
+      <StuckOffers subtopicIds={subtopicIds} />
       <div className="summary-actions">
         <Link className="primary-action" href="/mistakes">
           Back to the notebook

@@ -23,6 +23,8 @@ interface Props {
   pace: number;
   open: Open;
   grade: Grade;
+  /** Records the finished drill so the study plan knows (finishUtmeDrill / finishSsceDrill). */
+  finish: (subjectId: string, seconds: number) => Promise<{ ok: boolean }>;
   backHref: string;
   backLabel: string;
 }
@@ -31,7 +33,7 @@ interface Props {
  * The coach's timed drill: ten questions, each with a clock that counts down from the pace. Running over is shown,
  * never punished: the answer is graded like any practice answer. Times stay in the browser, for the end screen only.
  */
-export function TimedDrill({ subjectId, subjectName, accent, pace, open, grade, backHref, backLabel }: Props) {
+export function TimedDrill({ subjectId, subjectName, accent, pace, open, grade, finish, backHref, backLabel }: Props) {
   const [set, setSet] = useState<ObjectiveSet | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -55,6 +57,13 @@ export function TimedDrill({ subjectId, subjectName, accent, pace, open, grade, 
   const { feedback, next } = answer;
   useEffect(() => setElapsed(0), [question]);
   const running = Boolean(question) && !feedback && !answer.waitingForRating;
+  const done = Boolean(set) && !question && results.length > 0;
+  const recorded = useRef(-1);
+  useEffect(() => {
+    if (!done || recorded.current === round) return;
+    recorded.current = round;
+    void finish(subjectId, pace);
+  }, [done, finish, pace, round, subjectId]);
   useEffect(() => {
     if (!running) return;
     const t = window.setInterval(() => setElapsed((e) => e + 1), 1000);

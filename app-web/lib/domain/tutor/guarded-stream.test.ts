@@ -27,6 +27,17 @@ describe("guardedStream", () => {
     expect(await readAll(stream)).toBe("Hello, world");
   });
 
+  it("tells the caller when the reader cancels mid-reply, so the model request can be stopped", async () => {
+    const onCancel = vi.fn();
+    const onEnd = vi.fn();
+    const stream = guardedStream("Hello", iteratorOf([", ", "world"]), { idleMs: 1000, onCancel, onEnd });
+    const reader = stream.getReader();
+    await reader.read();
+    await reader.cancel();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
   it("labels a reply that hit the token cap", async () => {
     const stream = guardedStream("Half an", iteratorOf([" answer"]), { idleMs: 1000, finishReason: Promise.resolve("length") });
     expect(await readAll(stream)).toBe(`Half an answer${TRUNCATION_NOTICE}`);

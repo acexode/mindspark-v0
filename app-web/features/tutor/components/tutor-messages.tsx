@@ -10,6 +10,8 @@ import { SelectionQuote, SkillOfflineCard, SkillStartRow, SocraticLabel, Socrati
 import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import type { TutorSource } from "./stream-reply";
 import { TutorReply } from "./tutor-reply";
+import { TutorAsideLinks } from "./tutor-aside-links";
+import type { TutorAsideLink } from "@/lib/domain/tutor/aside-links";
 
 export interface TutorMessage extends TutorTurn {
   source?: TutorSource;
@@ -28,6 +30,8 @@ export interface TutorMessage extends TutorTurn {
   turn?: number;
   /** Fell back because today's tutor time was used up; the panel says so once, below the conversation. */
   limited?: LimitKind;
+  /** Links chosen by code under a reply: Why am I stuck?, a worked example. */
+  links?: TutorAsideLink[];
 }
 
 interface TutorMessagesProps {
@@ -81,6 +85,7 @@ export function TutorMessages({ messages, pending, empty, showSpeaker = false, o
                 </span>
               )}
               {message.source === "cloud" && <span className="tutor-source">Online model</span>}
+              {message.role === "tutor" && message.links && <TutorAsideLinks links={message.links} />}
             </div>
           </div>
         );

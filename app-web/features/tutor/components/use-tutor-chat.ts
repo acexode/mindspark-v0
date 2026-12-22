@@ -7,6 +7,7 @@ import { defaultModeFor } from "@/lib/domain/tutor/prompt";
 import { dialogueSkill } from "@/lib/domain/skills/dialogue";
 import type { SkillDefinition } from "@/lib/domain/skills/types";
 import type { SelectionInput } from "@/lib/domain/skills/selection";
+import { freshLinks } from "@/lib/domain/tutor/aside-links";
 import { streamReply } from "./stream-reply";
 import type { TutorMessage } from "./tutor-messages";
 import type { AskTutorScope } from "./ask-tutor-panel";
@@ -70,7 +71,7 @@ export function useTutorChat(scope: AskTutorScope, onReply: (turns: Array<{ role
       let replyStarted = false;
       let finalText = "";
       let note: string | undefined;
-      const { source, skillState, limited } = await streamReply(
+      const { source, skillState, limited, links } = await streamReply(
         {
           subjectName: scope.subjectName,
           subtopicId: scope.subtopicId,
@@ -98,7 +99,11 @@ export function useTutorChat(scope: AskTutorScope, onReply: (turns: Array<{ role
           note = value;
         },
       );
-      setMessages((m) => [...m.slice(0, -1), { ...m[m.length - 1], source, note, limited, skill: skill?.id, skillState, turn: skill ? turn + 1 : undefined }]);
+      setMessages((m) => {
+        const shown = new Set(m.flatMap((msg) => msg.links ?? []).map((l) => l.href));
+        const fresh = freshLinks(links ?? [], shown);
+        return [...m.slice(0, -1), { ...m[m.length - 1], source, note, limited, skill: skill?.id, skillState, turn: skill ? turn + 1 : undefined, links: fresh.length > 0 ? fresh : undefined }];
+      });
       if (skill) {
         skillTurnRef.current = turn + 1;
         if (skill.dialogue.span === "once" && activeSkillRef.current === skill.id) setSkill(null);

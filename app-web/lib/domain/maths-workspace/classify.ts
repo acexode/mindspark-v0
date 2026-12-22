@@ -5,6 +5,8 @@ import { missingFrom, type SolutionSet } from "./solutions";
 import {
   bracketSignSlips,
   dependsOn,
+  fractionCancelSlips,
+  logSumSlips,
   fnOf,
   hasBrackets,
   headOf,
@@ -32,6 +34,8 @@ export type SlipKind =
   | "wrong-inverse"
   | "bracket-sign"
   | "square-of-sum"
+  | "fraction-cancel"
+  | "log-of-sum"
   | "expansion"
   | "divided-by-variable"
   | "lost-negative-root"
@@ -56,6 +60,7 @@ export const SLIP_MISCONCEPTIONS: Partial<Record<SlipKind, string>> = {
   "square-of-sum": `${MC}square-of-sum-as-sum-of-squares`,
   "wrong-inverse": `${MC}wrong-inverse-operation-when-rearranging`,
   "index-law": `${MC}index-laws-misapplied`,
+  "log-of-sum": `${MC}log-laws-applied-to-the-numbers`,
 };
 
 const slip = (kind: SlipKind, detail: string): Slip => ({ kind, detail, misconceptionId: SLIP_MISCONCEPTIONS[kind] });
@@ -82,6 +87,9 @@ function sideSlip(before: MathJson, after: MathJson, side: "left" | "right", oth
   if (squared && same(g, fnOf(squared, variable))) {
     return slip("square-of-sum", "A squared bracket is not the squares of its terms: $(a+b)^2 = a^2 + 2ab + b^2$.");
   }
+  const cancelled = fractionCancelSlips(before).find((c) => same(g, fnOf(c.slipped, variable)));
+  if (cancelled) return slip("fraction-cancel", cancelText(cancelled.fraction));
+  if (logSumSlips(before).some((l) => same(g, fnOf(l, variable)))) return slip("log-of-sum", LOG_TEXT);
   const terms = termsOf(before);
   if (terms.length > 1) {
     for (const term of terms) {
@@ -102,6 +110,13 @@ function sideSlip(before: MathJson, after: MathJson, side: "left" | "right", oth
   return slip("arithmetic", `The ${side} side doesn't simplify to that. Check your working on that side.`);
 }
 
+const LOG_TEXT = "The log laws work on products and quotients, not sums: $\\log a + \\log b = \\log(ab)$, and $\\log(a+b)$ does not split.";
+
+function cancelText(fraction: MathJson): string {
+  const [, , bottom] = fraction as [string, MathJson, MathJson];
+  return `In ${tex(fraction)} you can only cancel a factor of the whole top and the whole bottom. Divide every term on top by ${tex(bottom)}, or none.`;
+}
+
 /** 2x = 6 → x = 6 − 2, or x + 3 = 7 → x = 7 ÷ 3: the right letter, the wrong undoing. */
 function wrongInverse(prev: Equation, next: Equation, variable: string): Slip | null {
   if (next.lhs !== variable || dependsOn(next.rhs, variable) || dependsOn(prev.rhs, variable)) return null;
@@ -114,6 +129,12 @@ function wrongInverse(prev: Equation, next: Equation, variable: string): Slip | 
     const a = evaluate(p[0]!);
     if (sameNumber(value, r - a) || sameNumber(value, r + a) || sameNumber(value, r * a)) {
       return slip("wrong-inverse", `${tex(lhs)} means ${plainNumber(a)} times ${variable}, so undo it by dividing both sides by ${plainNumber(a)}.`);
+    }
+  }
+  if (h === "Divide" && p.length === 2 && p[0] === variable && !dependsOn(p[1]!, variable)) {
+    const d = evaluate(p[1]!);
+    if (sameNumber(value, r / d) || sameNumber(value, r - d) || sameNumber(value, r + d)) {
+      return slip("wrong-inverse", `${tex(lhs)} means ${variable} divided by ${plainNumber(d)}, so undo it by multiplying both sides by ${plainNumber(d)}.`);
     }
   }
   if ((h === "Add" || h === "Subtract") && p.length === 2 && p[0] === variable && !dependsOn(p[1]!, variable)) {
@@ -216,6 +237,9 @@ export function classifyValueStep(prev: MathJson, expected: number, got: number)
   if (squared && sameNumber(evaluate(squared), got)) {
     return slip("square-of-sum", "A squared bracket is not the squares of its terms: $(a+b)^2 = a^2 + 2ab + b^2$.");
   }
+  const cancelled = fractionCancelSlips(prev).find((c) => sameNumber(evaluate(c.slipped), got));
+  if (cancelled) return slip("fraction-cancel", cancelText(cancelled.fraction));
+  if (logSumSlips(prev).some((l) => sameNumber(evaluate(l), got))) return slip("log-of-sum", LOG_TEXT);
   if (/"(Power|Root)"/.test(JSON.stringify(prev))) {
     return slip("index-law", "Check the index law you used. For example $a^{\\frac{m}{n}}$ is the $n$th root of $a$, raised to the power $m$.");
   }

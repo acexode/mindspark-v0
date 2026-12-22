@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Route } from "next";
-import { ArrowRight, Footprints, Lightbulb } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, CheckCircle, Footprints, Lightbulb } from "@phosphor-icons/react/dist/ssr";
 import { MathText } from "@/components/ui/math-text";
 import type { WorkedExample } from "@/lib/content/examples-schema";
 
@@ -12,10 +12,12 @@ export interface ExampleCard {
   steps: number;
   predicts: number;
   href: string;
+  /** Walked through to the end before. */
+  walked: boolean;
 }
 
 /** Server-side summary of an example for a card: no step, option or answer leaves the server here. */
-export function exampleCard(example: WorkedExample, href: string): ExampleCard {
+export function exampleCard(example: WorkedExample, href: string, walked = false): ExampleCard {
   return {
     id: example.id,
     title: example.title,
@@ -24,6 +26,7 @@ export function exampleCard(example: WorkedExample, href: string): ExampleCard {
     steps: example.steps.length,
     predicts: example.steps.filter((s) => s.predict).length,
     href,
+    walked,
   };
 }
 
@@ -46,10 +49,17 @@ export function ExamplesSection({ subtopicName, cards }: { subtopicName: string;
       <ol className="we-cards">
         {cards.map((card, i) => (
           <li key={card.id}>
-            <Link className="we-card" href={card.href as Route}>
+            <Link className={`we-card${card.walked ? " is-walked" : ""}`} href={card.href as Route}>
               <span className="we-card__top">
                 <span className="we-card__num">Example {i + 1}</span>
-                <span className={`we-chip is-${card.difficulty}`}>{DIFFICULTY_LABEL[card.difficulty]}</span>
+                <span className="we-card__chips">
+                  {card.walked && (
+                    <span className="we-chip is-walked">
+                      <CheckCircle size={14} weight="fill" aria-hidden /> Walked through
+                    </span>
+                  )}
+                  <span className={`we-chip is-${card.difficulty}`}>{DIFFICULTY_LABEL[card.difficulty]}</span>
+                </span>
               </span>
               <span className="we-card__title">
                 <MathText text={card.title} />
@@ -64,7 +74,7 @@ export function ExamplesSection({ subtopicName, cards }: { subtopicName: string;
                   <Lightbulb size={14} weight="duotone" aria-hidden /> {card.predicts === 1 ? "1 to predict" : `${card.predicts} to predict`}
                 </span>
                 <span className="we-card__go">
-                  Walk through it <ArrowRight size={16} weight="bold" aria-hidden />
+                  {card.walked ? "Walk through again" : "Walk through it"} <ArrowRight size={16} weight="bold" aria-hidden />
                 </span>
               </span>
             </Link>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import type { MasteryRecord } from "@/lib/domain/mastery/mastery";
-import { Footprints, Lifebuoy, SealCheck } from "@phosphor-icons/react/dist/ssr";
+import { CheckCircle, Footprints, Lifebuoy, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import { MasteryBadge } from "@/components/ui/mastery-badge";
 
 export interface LessonListItem {
@@ -19,8 +19,8 @@ export interface LessonListItem {
   suggestion: string | null;
   /** Teach Me Back, offered once the student has reached the lesson. */
   teachBack?: { href: string; best?: number; badge: boolean } | null;
-  /** Worked examples for this subtopic: how many, and the first one's walkthrough. */
-  examples?: { count: number; href: string } | null;
+  /** Worked examples for this subtopic: how many, the first one's walkthrough, and "1 of 2 walked through". */
+  examples?: { count: number; href: string; walked?: string | null } | null;
   /** Why am I stuck? for a low-mastery subtopic. */
   stuckHref?: string | null;
 }
@@ -49,6 +49,11 @@ export function LessonList({ items }: { items: LessonListItem[] }) {
               <Link className="lesson-row-examples" href={item.examples.href as Route}>
                 <Footprints size={16} weight="duotone" aria-hidden />
                 {item.examples.count === 1 ? "1 worked example" : `${item.examples.count} worked examples`}
+                {item.examples.walked && (
+                  <span className="lesson-row-examples__done">
+                    <CheckCircle size={14} weight="fill" aria-hidden /> {item.examples.walked}
+                  </span>
+                )}
               </Link>
             )}
             {item.suggestion && <p className="readiness-note">{item.suggestion}</p>}

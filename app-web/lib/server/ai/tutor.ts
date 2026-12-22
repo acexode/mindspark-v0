@@ -212,6 +212,8 @@ export async function streamTutorTurn(context: TutorContext): Promise<TutorStrea
         finishReason: result.finishReason,
         onStall: () => controller.abort(),
         onEnd: () => clearTimeout(ceilingTimer),
+        // Aborting the request ends the metered stream, which then records what was streamed (metered-model.ts).
+        onCancel: () => controller.abort(),
       });
 
       const promptVersion = promptVersionFor(context);

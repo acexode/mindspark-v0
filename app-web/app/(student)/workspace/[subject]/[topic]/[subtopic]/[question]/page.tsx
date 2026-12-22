@@ -7,7 +7,8 @@ import { idSlug } from "@/lib/content/loader";
 import { resolvePath } from "@/lib/content/navigation";
 import { toPublicProblem } from "@/lib/domain/maths-workspace/problems";
 import { problemsForSubject, resolveProblem, workspaceHref } from "@/lib/server/maths-workspace/problems";
-import { readProfileOrDefault } from "@/lib/server/profile/store";
+import { readDraft } from "@/lib/server/maths-workspace/drafts";
+import { currentSessionId, readProfileOrDefault } from "@/lib/server/profile/store";
 import { Workspace } from "@/features/maths-workspace/components/workspace";
 
 export const metadata: Metadata = { title: "Step by step" };
@@ -25,6 +26,7 @@ export default async function WorkspacePage({ params, searchParams }: { params: 
   const isExample = /^we\d+$/.test(slugs.question);
   const problem = resolveProblem(`${isExample ? "ex" : "q"}:${subtopic.id}.${slugs.question}`);
   if (!problem) notFound();
+  const savedLines = await readDraft(await currentSessionId(), problem.ref);
 
   // The next problem in this topic, then in the subject, so a student can keep going.
   const all = problemsForSubject(subject.id);
@@ -70,6 +72,7 @@ export default async function WorkspacePage({ params, searchParams }: { params: 
         backHref={backHref}
         backLabel={backLabel}
         nextHref={nextHref && fromPractice ? `${nextHref}?from=practice` : nextHref}
+        initialLines={savedLines}
       />
     </div>
   );

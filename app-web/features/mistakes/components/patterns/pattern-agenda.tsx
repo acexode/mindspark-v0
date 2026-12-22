@@ -4,15 +4,16 @@ import { ArrowRight, Path } from "@phosphor-icons/react/dist/ssr";
 import { MathText } from "@/components/ui/math-text";
 import type { agendaFor } from "@/lib/server/misconceptions/service";
 import { agendaLabel } from "./labels";
+import { HomeAlsoLine, type HomeAlso } from "@/features/home/components/home-also";
 
 type Agenda = ReturnType<typeof agendaFor>;
 
 /** Home: the single most urgent pattern item, in the same strip shape as the notebook's. Nothing when there is none. */
-export function PatternStrip({ items }: { items: Agenda }) {
+export function PatternStrip({ items, also }: { items: Agenda; also?: HomeAlso }) {
   const item = items[0];
   if (!item) return null;
   const label = agendaLabel(item.kind);
-  return (
+  const strip = (
     <Link className="mk-strip pt-strip" href={label.href(item.id) as Route}>
       <span className="mk-strip__icon" aria-hidden>
         <Path size={20} weight="duotone" />
@@ -30,6 +31,13 @@ export function PatternStrip({ items }: { items: Agenda }) {
         {label.action} <ArrowRight size={16} weight="bold" aria-hidden />
       </span>
     </Link>
+  );
+  if (!also) return strip;
+  return (
+    <div className="home-focus">
+      {strip}
+      <HomeAlsoLine also={also} />
+    </div>
   );
 }
 

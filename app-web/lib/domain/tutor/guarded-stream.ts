@@ -21,6 +21,8 @@ export interface GuardOptions {
   onStall?: () => void;
   /** Called once when the stream ends for any reason, to release timers. */
   onEnd?: () => void;
+  /** Called when the reader goes away mid-reply (the student pressed Stop or left), so the model request stops too. */
+  onCancel?: () => void;
 }
 
 type Outcome = { kind: "chunk"; value: string } | { kind: "done" } | { kind: "stalled" } | { kind: "error" };
@@ -84,6 +86,7 @@ export function guardedStream(first: string, rest: AsyncIterator<string>, option
       if (!ended) {
         ended = true;
         options.onEnd?.();
+        options.onCancel?.();
       }
       void rest.return?.();
     },

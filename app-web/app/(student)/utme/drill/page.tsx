@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { TimedDrill } from "@/features/exam-coach/components/timed-drill";
-import { openUtmeDrill } from "@/features/exam-coach/server/drill-actions";
+import { finishUtmeDrill, openUtmeDrill } from "@/features/exam-coach/server/drill-actions";
 import { answerPractice } from "@/features/utme/server/practice-actions";
 import { drillPace } from "@/lib/domain/exam-analytics/drill";
 import { utmeAccess } from "@/lib/server/utme/access";
@@ -20,7 +20,7 @@ export default async function UtmeDrillPage({ searchParams }: { searchParams: Pr
 
   return (
     <section className="page utme">
-      <TimedDrill subjectId={meta.subjectId} subjectName={meta.name} accent={meta.accent} pace={drillPace(pace, EXAM_PACE)} open={openUtmeDrill} grade={answerPractice} backHref="/utme" backLabel="Back to UTME" />
+      <TimedDrill subjectId={meta.subjectId} subjectName={meta.name} accent={meta.accent} pace={drillPace(pace, EXAM_PACE)} open={openUtmeDrill} grade={answerPractice} finish={finishUtmeDrill} backHref="/utme" backLabel="Back to UTME" />
     </section>
   );
 }

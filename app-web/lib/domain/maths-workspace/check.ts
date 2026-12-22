@@ -119,10 +119,12 @@ function checkEvaluate(problem: CheckableProblem, lines: readonly string[]): Lin
   const start = readLine(problem.start);
   if (start.kind !== "expression") return lines.map(() => ({ status: "unchecked", message: TRUSTED }));
   const startJson = start.parts[start.parts.length - 1]!;
+  // The line as written, for naming a slip: (6 + 4)/2 stays a fraction rather than becoming 5.
+  const asWritten = (line: Line & { kind: "expression" }) => line.raw?.[line.raw.length - 1] ?? line.parts[line.parts.length - 1]!;
   const variable = [...freeSymbols(startJson)][0];
   const target = valueOf(startJson, variable);
 
-  let prevJson = startJson;
+  let prevJson = asWritten(start);
   let prevIndex = -1;
   const out: LineCheck[] = [];
   for (let i = 0; i < lines.length; i++) {
@@ -140,7 +142,7 @@ function checkEvaluate(problem: CheckableProblem, lines: readonly string[]): Lin
     }
     if (!Number.isFinite(target(0.37))) out.push({ status: "unchecked", message: TRUSTED });
     else out.push({ status: "ok", final: !variable && isPlainValue(lines[i]!) });
-    prevJson = parts[parts.length - 1]!;
+    prevJson = line.kind === "expression" ? asWritten(line) : parts[parts.length - 1]!;
     prevIndex = i;
   }
   return out;

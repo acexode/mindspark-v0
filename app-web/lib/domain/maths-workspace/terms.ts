@@ -164,3 +164,64 @@ export function hasBrackets(json: MathJson): boolean {
   }
   return false;
 }
+
+const LOGS = new Set(["Log", "Ln", "Lg", "Lb"]);
+const key = (json: MathJson) => JSON.stringify(unwrap(json));
+
+/**
+ * Cancelling across a fraction: (x + 6)/3 written as x + 2 (only one term divided), or (x + 3)/(x + 5) written as
+ * 3/5 (a term struck out of the top and the bottom). Returns each slipped tree; the fraction is named in the hint.
+ */
+export function fractionCancelSlips(json: MathJson): Array<{ fraction: MathJson; slipped: MathJson }> {
+  const found: Array<{ fraction: MathJson; slipped: MathJson }> = [];
+  for (const { node, replace } of nodes(json)) {
+    if (headOf(node) !== "Divide" || (node as MathJson[]).length !== 3) continue;
+    const [, top, bottom] = node as [string, MathJson, MathJson];
+    if (!isSum(top)) continue;
+    const terms = termsOf(top);
+    if (!isSum(bottom)) {
+      terms.forEach((_, i) => {
+        found.push({ fraction: node, slipped: replace(["Add", ...terms.map((t, j): MathJson => (j === i ? ["Divide", t, bottom] : t))]) });
+      });
+      continue;
+    }
+    const below = termsOf(bottom);
+    for (const t of terms) {
+      const at = below.findIndex((b) => key(b) === key(t));
+      if (at === -1) continue;
+      const restTop = terms.filter((x) => x !== t);
+      const restBottom = below.filter((_, j) => j !== at);
+      if (restTop.length === 0 || restBottom.length === 0) continue;
+      const sum = (xs: MathJson[]): MathJson => (xs.length === 1 ? xs[0]! : ["Add", ...xs]);
+      found.push({ fraction: node, slipped: replace(["Divide", sum(restTop), sum(restBottom)]) });
+    }
+  }
+  return found;
+}
+
+/**
+ * Log laws applied to the numbers: log(a + b) as log a + log b, and back again (log a + log b as log(a + b)); the
+ * same for a difference and for log(ab) as log a × log b.
+ */
+export function logSumSlips(json: MathJson): MathJson[] {
+  const found: MathJson[] = [];
+  for (const { node, replace } of nodes(json)) {
+    const h = headOf(node);
+    if (h && LOGS.has(h) && (node as MathJson[]).length === 2) {
+      const inner = unwrap((node as MathJson[])[1]!);
+      const ih = headOf(inner);
+      const args = Array.isArray(inner) ? inner.slice(1) : [];
+      const logOf = (x: MathJson): MathJson => [h, x];
+      if (ih === "Add") found.push(replace(["Add", ...args.map(logOf)]));
+      if (ih === "Subtract" && args.length === 2) found.push(replace(["Subtract", logOf(args[0]!), logOf(args[1]!)]));
+      if ((ih === "Multiply" || ih === "InvisibleOperator") && args.length === 2) found.push(replace(["Multiply", logOf(args[0]!), logOf(args[1]!)]));
+      continue;
+    }
+    if (h !== "Add" && h !== "Subtract") continue;
+    const parts = (node as MathJson[]).slice(1);
+    const head = headOf(parts[0]!);
+    if (parts.length < 2 || !head || !LOGS.has(head) || !parts.every((p) => headOf(p) === head)) continue;
+    found.push(replace([head, [h, ...parts.map((p) => (p as MathJson[])[1]!)]]));
+  }
+  return found;
+}

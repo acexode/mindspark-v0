@@ -1,3 +1,4 @@
+import type { DrillRecord } from "@/lib/domain/exam-analytics/drill";
 import type { LineStats } from "@/lib/domain/utme/types";
 
 /** Shapes for WAEC/NECO prep. Framework-free: plain data in, plain data out. */
@@ -35,6 +36,8 @@ export interface SsceState {
   mocks: SsceMockSummary[];
   /** Newest first. */
   theory: TheoryAttempt[];
+  /** Timed drills finished, newest first (the coach's drill; see exam-analytics/drill.ts). */
+  drills?: DrillRecord[];
 }
 
 /** A grade band from content/exams/ssce/exam.json, highest first. */
