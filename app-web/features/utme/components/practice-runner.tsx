@@ -4,10 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
+import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { MathText } from "@/components/ui/math-text";
 import { answerPractice, openToday, type PracticeFeedback, type TodayPayload } from "@/features/utme/server/practice-actions";
 import type { UtmeSubjectMeta } from "@/lib/server/utme/service";
 import { QuestionView } from "./exam/question-view";
+
+/** Shown in the empty calculator: this one does more than the one on the day. */
+const JAMB_CALCULATOR = "In the JAMB exam the calculator is a simple one, with no sin, cos or log. Use this one to check your working.";
 
 const PACE = 40;
 const KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
@@ -152,6 +156,7 @@ export function PracticeRunner({ subjects }: { subjects: UtmeSubjectMeta[] }) {
           onSelect={submit}
           reveal={feedback ? { correctOptionId: feedback.correctOptionId } : null}
         />
+        <QuestionTools question={question} calculatorNote={JAMB_CALCULATOR} />
         {feedback && (
           <div className="practice__feedback" data-correct={feedback.correct || undefined} role="status">
             <div className="practice__verdict">

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import type { CSSProperties } from "react";
 import { ArrowRight, Sparkle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
+import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import type { InlineMedia, Passage } from "@/lib/content/schema";
 import type { AiMarking } from "@/lib/domain/ssce/ai-marking";
@@ -144,6 +145,7 @@ export function TheoryWorkspace({
           <MathText text={question.stem} />
         </div>
         {question.media && <QuestionFigure media={question.media} />}
+        <QuestionTools question={{ stem: question.stem, passageId: passage?.id }} />
         <p className="theory__fine">
           {question.board}-style practice question, written by Mindspark. Not
           from a real paper.

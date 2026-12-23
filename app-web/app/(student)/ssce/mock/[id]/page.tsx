@@ -33,6 +33,7 @@ export default async function SsceMockPage({ params }: { params: Promise<{ id: s
       examName="WAEC or NECO objective papers"
       save={saveSsceMockProgress}
       submit={submitSsceMock}
+      calculator="scientific"
       reviewHref={`/ssce/mock/${id}/review`}
       candidate={access.profile.preferredName}
       sections={sections}

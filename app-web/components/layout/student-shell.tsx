@@ -3,6 +3,7 @@ import { Sidebar, type AcademicSummary } from "./sidebar";
 import { MobileNav } from "./mobile-nav";
 import type { NavItem } from "@/lib/domain/student/experience";
 import { TutorLevelProvider } from "@/features/tutor/components/tutor-tone";
+import { CalculatorHost } from "@/features/calculator/components/calculator-host";
 import type { EducationLevel } from "@/lib/domain/student/types";
 
 interface StudentShellProps {
@@ -26,6 +27,7 @@ export function StudentShell({ children, level, nav, name, xp, streak, summary }
           <TutorLevelProvider level={level}>{children}</TutorLevelProvider>
         </main>
       </div>
+      <CalculatorHost />
     </div>
   );
 }

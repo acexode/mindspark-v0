@@ -19,6 +19,8 @@ import "@/src/read-aloud.css";
 import "@/src/planner.css";
 import "@/src/ssce.css";
 import "@/src/report.css";
+import "@/src/calculator.css";
+import "@/src/calculator-modes.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";

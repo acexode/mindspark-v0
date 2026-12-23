@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
+import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { QuestionView } from "@/features/utme/components/exam/question-view";
 import { answerObjective, openObjectiveSet, type ObjectiveFeedback, type ObjectiveSet } from "@/features/ssce/server/practice-actions";
 
@@ -147,6 +148,7 @@ export function ObjectiveRunner({ subjectId, subjectName, accent, slug, lineId, 
           onSelect={submit}
           reveal={feedback ? { correctOptionId: feedback.correctOptionId } : null}
         />
+        <QuestionTools question={question} />
         {feedback && (
           <div className="practice__feedback" data-correct={feedback.correct || undefined} role="status">
             <div className="practice__verdict">

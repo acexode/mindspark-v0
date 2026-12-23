@@ -12,6 +12,7 @@ import { ScoreCelebration } from "@/components/ui/score-celebration";
 import { submitQuiz, type QuizReviewItem } from "@/features/quiz/server/actions";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { WithPassage } from "@/features/practice/components/with-passage";
+import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 
 interface QuizSessionProps {
@@ -151,6 +152,8 @@ export function QuizSession({
             />
           </label>
         )}
+
+        <QuestionTools question={question} />
       </div>
       </WithPassage>
 

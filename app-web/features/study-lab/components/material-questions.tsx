@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { CheckCircle, Quotes, XCircle } from "@phosphor-icons/react";
+import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { MathText } from "@/components/ui/math-text";
 import type { PublicMaterialQuestion } from "@/lib/domain/materials/questions";
 import { checkMaterialAnswer, type CheckResult } from "@/features/study-lab/server/actions";
@@ -88,6 +89,7 @@ export function MaterialQuestions({ materialId, questions, earlier }: Props) {
                 })}
               </div>
 
+              {!result && <QuestionTools question={{ stem: question.stem, options: question.options.map((text) => ({ text })) }} />}
               {!result ? (
                 <button type="button" className="btn btn--primary btn--sm material-question__check" disabled={chosen[question.id] === undefined || pending} onClick={() => check(question)}>
                   {pending ? "Checking…" : "Check answer"}

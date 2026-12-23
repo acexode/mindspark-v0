@@ -7,6 +7,7 @@ import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { submitAnswer, type AnswerResult } from "@/features/learning/server/actions";
+import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 
 interface QuestionCardProps {
@@ -113,6 +114,8 @@ export function QuestionCard({
           />
         </label>
       )}
+
+      {!deferFeedback && <QuestionTools question={question} />}
 
       {!deferFeedback && !answered && (
         <button
