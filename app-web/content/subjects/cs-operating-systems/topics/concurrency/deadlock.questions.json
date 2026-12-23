@@ -56,7 +56,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "In a resource allocation graph, what indicates the presence of a deadlock?",
+      "stem": "In a resource allocation graph where every resource has a single instance, what shows that there is a deadlock?",
       "options": [
         {
           "id": "a",
@@ -76,7 +76,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "A cycle in a resource allocation graph indicates the presence of a deadlock. This is because a cycle represents a set of processes each waiting for a resource held by another process in the cycle, creating a situation where none can proceed. A process with no outgoing edges simply means it is not currently requesting any resources, which does not imply deadlock.",
+      "explanation": "With one instance of each resource, a cycle means every process in it waits for a resource held by the next, so none can continue. With several instances, a cycle does not prove deadlock.",
+      "distractorRationale": {
+        "b": "A process with no outgoing edges is not waiting for anything.",
+        "c": "A resource that no process is requesting cannot be part of a deadlock.",
+        "d": "This only shows that the process holds several resources."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -280,7 +285,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The condition for deadlock that can be broken by allowing preemption of resources is 'No Preemption.' By allowing resources to be preempted, the system can forcibly take resources away from a process, thus breaking the hold and wait condition and preventing deadlocks. 'Hold and Wait' is tempting but incorrect because preemption directly addresses the 'No Preemption' condition.",
+      "explanation": "No preemption means a resource is released only when its holder gives it up. If the system may take resources away, this condition no longer holds, so deadlock cannot occur.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -307,10 +312,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "In a system with 5 processes and 3 resources, if each process holds one resource and requests another, how many processes need to be involved in a cycle to cause a deadlock? (Enter a number)",
-      "correctValue": 3,
-      "tolerance": 0.015,
-      "explanation": "A cycle involving at least 3 processes is needed to satisfy the circular wait condition for deadlock.",
+      "stem": "Processes use resources that each have a single instance. No process requests a resource it already holds. What is the smallest number of processes that can form a deadlock cycle?",
+      "correctValue": 2,
+      "tolerance": 0.01,
+      "explanation": "One process cannot wait for itself here. Two processes can each hold one resource and request the other, so the smallest number is 2.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -339,11 +344,12 @@
       "difficulty": 2,
       "stem": "Discuss the advantages and disadvantages of deadlock avoidance strategies.",
       "markingGuide": [
-        "Advantages: Can prevent deadlocks by making informed decisions.",
-        "Disadvantages: Requires knowledge of future requests, which may not be feasible.",
-        "Trade-off between system complexity and safety from deadlocks."
+        "Avoidance grants a request only if the system stays in a safe state, as in the Banker's Algorithm.",
+        "It allows more concurrency than prevention, which forbids one of the four conditions outright.",
+        "Processes must declare their maximum resource needs in advance.",
+        "Checking safety on each request adds overhead, and some safe requests are delayed, lowering utilisation."
       ],
-      "explanation": "Deadlock avoidance strategies use algorithms like the Banker's Algorithm to prevent deadlocks by making informed decisions about resource allocation. However, they require knowledge about future resource requests, which can complicate implementation and may not always be feasible.",
+      "explanation": "Deadlock avoidance, such as the Banker's Algorithm, grants a request only if the system remains in a safe state. It is less restrictive than prevention, so more processes can share resources. But each process must declare its maximum needs in advance, which is often unknown. The safety check costs time on every request, and a request may be refused even though it would not have led to deadlock.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

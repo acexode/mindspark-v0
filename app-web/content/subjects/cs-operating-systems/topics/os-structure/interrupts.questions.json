@@ -129,7 +129,7 @@
         },
         {
           "id": "d",
-          "text": "An exception is a type of interrupt."
+          "text": "An exception is raised only by an input or output device."
         }
       ],
       "correctOptionId": "a",
@@ -137,7 +137,7 @@
       "distractorRationale": {
         "b": "Exceptions are synchronous, unlike interrupts which can be asynchronous.",
         "c": "Exceptions can arise from software errors, not just hardware failures.",
-        "d": "Exceptions are distinct from interrupts, though both require handling."
+        "d": "Devices raise interrupts. Exceptions come from the instruction being executed."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -165,10 +165,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "A CPU takes 5 microseconds to handle an interrupt. If a system experiences 2000 interrupts per second, what percentage of CPU time is spent handling interrupts? Provide your answer as a percentage to two decimal places.",
-      "correctValue": 10,
-      "tolerance": 0.05,
-      "explanation": "Calculate the total time spent on interrupts per second: 2000 interrupts/second * 5 microseconds/interrupt = 10000 microseconds = 10 milliseconds. Since there are 1000 milliseconds in a second, the CPU spends 10% of its time handling interrupts.",
+      "stem": "A CPU takes 5 microseconds to handle an interrupt and receives 2000 interrupts per second. What percentage of CPU time is spent handling interrupts?",
+      "correctValue": 1,
+      "tolerance": 0.01,
+      "explanation": "Each second, $2000 \\times 5 = 10\\,000$ microseconds, or 10 ms, goes on interrupts. One second is 1000 ms, so this is $10/1000 = 1\\%$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -314,13 +314,12 @@
       "difficulty": 3,
       "stem": "Discuss why it is important for an operating system to differentiate between interrupts and exceptions.",
       "markingGuide": [
-        "Interrupts and exceptions have different origins and handling requirements.",
-        "Interrupts are asynchronous and can occur at any time, requiring immediate attention.",
-        "Exceptions are synchronous and result from program execution errors.",
-        "Differentiating allows the OS to apply appropriate handling strategies.",
-        "Efficient handling ensures system stability and performance."
+        "Interrupts come from devices or timers outside the running instruction and are asynchronous.",
+        "Exceptions are caused by the current instruction and are synchronous, for example a page fault or division by zero.",
+        "After an interrupt the interrupted program resumes where it was.",
+        "After an exception the kernel may rerun the instruction (page fault) or end the process (illegal access)."
       ],
-      "explanation": "Differentiating between interrupts and exceptions allows the operating system to apply the correct handling strategy for each type of event, ensuring that asynchronous hardware signals and synchronous program errors are managed effectively to maintain system stability.",
+      "explanation": "An interrupt comes from a device or timer and can arrive at any time, so it has no link to the running instruction. An exception is caused by the instruction itself, such as a page fault, a breakpoint or division by zero. The OS must treat them differently. After an interrupt it serves the device and resumes the program. After an exception it may fix the cause and rerun the instruction, signal the process, or end it, and it knows which process is responsible.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

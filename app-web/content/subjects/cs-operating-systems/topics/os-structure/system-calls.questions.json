@@ -113,10 +113,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a read system call reads 256 bytes from a file, and the kernel buffer is 512 bytes, how many bytes remain in the kernel buffer? Provide your answer in bytes.",
+      "stem": "A kernel buffer holds 512 bytes of file data. A `read` call copies 256 of those bytes to the user program. How many of the bytes in the buffer have not yet been read? Give your answer in bytes.",
       "correctValue": 256,
-      "tolerance": 1,
-      "explanation": "The kernel buffer initially holds 512 bytes. After reading 256 bytes, the remaining bytes in the buffer are 512 - 256 = 256 bytes.",
+      "tolerance": 0.01,
+      "explanation": "The buffer held 512 bytes of data and 256 were copied out, so $512 - 256 = 256$ bytes are still unread.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -145,13 +145,13 @@
       "difficulty": 3,
       "stem": "Describe the steps involved in handling a write system call in an operating system.",
       "markingGuide": [
-        "The program issues a write system call with a file descriptor and data buffer.",
-        "The system call handler switches the CPU to kernel mode.",
-        "The kernel checks the file descriptor's validity and permissions.",
-        "The kernel writes data from the user buffer to the file.",
-        "The kernel returns the number of bytes written to the user program."
+        "The program calls `write` with a file descriptor, a buffer and a byte count.",
+        "A trap instruction switches the CPU to kernel mode and jumps to the system call handler.",
+        "The kernel checks the file descriptor, the permissions and the buffer address.",
+        "The kernel copies the data from the user buffer, usually into a kernel cache, to be written to the file.",
+        "The kernel returns the number of bytes written, or an error, and switches back to user mode."
       ],
-      "explanation": "Handling a write system call involves transitioning to kernel mode, verifying permissions, performing the write operation, and returning control to the user program.",
+      "explanation": "The program calls `write` with a file descriptor, a buffer and a byte count. A trap instruction switches the CPU to kernel mode and jumps to the system call handler. The kernel checks that the descriptor is valid, that the file is open for writing and that the buffer lies in the process's memory. It copies the data, usually into a kernel cache, from where it is written to the disk. It returns the number of bytes written, or an error, and switches back to user mode.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -202,7 +202,7 @@
       "distractorRationale": {
         "a": "System calls require a switch to kernel mode, not continued execution in user mode.",
         "c": "Direct hardware access is not permitted for user programs.",
-        "d": "System calls do not result in program termination; they facilitate controlled operations."
+        "d": "A system call does not by itself end the program. Only particular calls, such as `exit`, ask the operating system to do that."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -232,7 +232,7 @@
       "difficulty": 2,
       "stem": "A program issues a read system call and receives 128 bytes of data. If the file contains 512 bytes, how many bytes remain unread? Provide your answer in bytes.",
       "correctValue": 384,
-      "tolerance": 1,
+      "tolerance": 0.01,
       "explanation": "The file initially has 512 bytes. After reading 128 bytes, the remaining unread bytes are 512 - 128 = 384 bytes.",
       "misconceptionTags": [],
       "examMeta": {
@@ -314,12 +314,12 @@
       "difficulty": 3,
       "stem": "Explain how the operating system ensures that a system call does not compromise system security.",
       "markingGuide": [
-        "System calls are executed in kernel mode, isolating them from user programs.",
-        "The kernel verifies permissions before executing the requested operation.",
-        "The operating system uses traps to control the transition to kernel mode.",
-        "Data is carefully copied between user space and kernel space to prevent unauthorized access."
+        "A trap enters the kernel only at fixed entry points that the kernel has set up.",
+        "The kernel runs in privileged mode, and user code cannot change it.",
+        "The kernel checks the arguments and the caller's permissions before acting.",
+        "Data is copied between user and kernel space, after checking that the user addresses are valid."
       ],
-      "explanation": "The operating system uses privilege separation and controlled transitions to kernel mode to ensure that system calls do not compromise system security. Permissions are checked, and data is handled securely.",
+      "explanation": "A user program can enter the kernel only through a trap, which jumps to a fixed entry point chosen by the kernel. The kernel runs in privileged mode and its memory is protected from user code. It checks each argument and the caller's permissions before acting. It checks that user addresses belong to the process and copies data into kernel space, so the program cannot change it after the check. Then it returns to user mode.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

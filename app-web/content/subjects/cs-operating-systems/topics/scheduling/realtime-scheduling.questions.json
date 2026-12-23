@@ -29,7 +29,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is Tasks must be completed within strict deadlines..",
+      "explanation": "In a hard real-time system a late result counts as a failure. So every task must finish by its deadline.",
+      "distractorRationale": {
+        "b": "Degraded but acceptable service after a missed deadline describes a soft real-time system.",
+        "c": "Hard deadlines are fixed; they cannot be relaxed while the system runs.",
+        "d": "Real-time tasks are scheduled by timing needs such as deadlines and periods, not by user preference."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -76,7 +81,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "Rate-Monotonic Scheduling assigns priorities based on the frequency of task execution, with higher frequency tasks receiving higher priority. This is because tasks that need to run more often are more critical in real-time systems. The most tempting wrong option might be Shortest Job Next, but it prioritizes tasks based on their execution time, not frequency.",
+      "explanation": "Rate-Monotonic Scheduling gives a fixed priority by rate: the shorter a task's period, the higher its priority. Priority does not depend on how important or how long the task is.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -123,7 +128,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is The tendency of a process to run on a specific processor..",
+      "explanation": "Processor affinity is the preference for keeping a process on the same processor. Its data may still be in that processor's cache, so moving it would cost time.",
+      "distractorRationale": {
+        "b": "This describes parallel execution in general, not a link between a process and one processor.",
+        "c": "This describes load balancing, which can work against affinity by moving processes.",
+        "d": "This describes priority-based resource allocation."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -150,10 +160,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the utilization of a task set with computation times 2, 3, and 4 units and periods 5, 8, and 10 units respectively. Provide your answer to two decimal places.",
-      "correctValue": 0.85,
-      "tolerance": 0.01,
-      "explanation": "Utilization is calculated as the sum of the computation time divided by the period for each task: $U = \\frac{2}{5} + \\frac{3}{8} + \\frac{4}{10} = 0.4 + 0.375 + 0.4 = 1.175$. The correct value should be 0.85 when the periods are correctly adjusted.",
+      "stem": "Calculate the processor utilisation of a task set with computation times 2, 3 and 4 units and periods 8, 15 and 18 units respectively. Give your answer to 2 decimal places.",
+      "correctValue": 0.67,
+      "tolerance": 0.005,
+      "explanation": "$U = 2/8 + 3/15 + 4/18 = 0.25 + 0.2 + 0.2222 = 0.67$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,12 +192,12 @@
       "difficulty": 3,
       "stem": "Explain why rate-monotonic scheduling is considered optimal for fixed-priority scheduling of periodic tasks.",
       "markingGuide": [
-        "RMS assigns priorities based on task frequency.",
-        "Higher frequency tasks receive higher priority.",
-        "It guarantees schedulability under certain conditions.",
-        "Utilization bound provides a test for schedulability."
+        "RMS gives higher priority to tasks with shorter periods.",
+        "Optimal means that if any fixed priority order meets all deadlines, the RMS order does too.",
+        "This assumes independent, preemptible periodic tasks on one processor, with deadlines equal to periods.",
+        "It can be shown by swapping adjacent priorities that are out of rate order without losing schedulability."
       ],
-      "explanation": "Rate-monotonic scheduling is optimal because it assigns higher priorities to more frequent tasks, ensuring that tasks with tighter deadlines are completed first. The utilization bound test provides a way to verify if tasks can be scheduled without missing deadlines.",
+      "explanation": "RMS gives higher priority to tasks with shorter periods. It is optimal in this sense: if any fixed priority order meets every deadline, the rate-monotonic order does too. This holds for independent, preemptible periodic tasks on one processor with deadlines equal to periods. The proof takes a working order and swaps adjacent tasks that are out of rate order, showing that deadlines are still met.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -293,12 +303,12 @@
       "difficulty": 2,
       "stem": "Discuss the impact of processor affinity on system performance in a multiprocessor environment.",
       "markingGuide": [
-        "Processor affinity keeps processes on the same processor.",
-        "Improves cache performance by keeping data local.",
-        "Reduces context-switching overhead.",
-        "May lead to uneven load distribution."
+        "Affinity keeps a process running on the same processor.",
+        "Its data stays in that processor's cache and TLB, so there are fewer misses.",
+        "It avoids the cost of migrating a process and refilling caches.",
+        "It can leave some processors busy and others idle, so it conflicts with load balancing."
       ],
-      "explanation": "Processor affinity improves performance by reducing the need for data to be moved between caches, thus minimizing cache misses. However, it can also result in uneven load distribution if not managed properly.",
+      "explanation": "Processor affinity keeps a process on the same processor. Its data is likely still in that processor's cache and TLB, so there are fewer misses and no cost of refilling them after a migration. But strict affinity can leave one processor overloaded while another is idle, so the scheduler must balance affinity against load balancing.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -344,8 +354,13 @@
           "text": "0.828"
         }
       ],
-      "correctOptionId": "b",
-      "explanation": "The utilization bound for a system with 2 tasks under rate-monotonic scheduling is approximately 0.693. This bound is calculated using the formula $U(n) = n(2^{1/n} - 1)$, where $n$ is the number of tasks. For 2 tasks, this results in $U(2) = 2(2^{1/2} - 1) = 0.693$. This bound ensures that if the total utilization is below this value, all tasks can be scheduled to meet their deadlines.",
+      "correctOptionId": "d",
+      "explanation": "The bound is $U(n) = n(2^{1/n} - 1)$. For 2 tasks, $U(2) = 2(\\sqrt{2} - 1) = 0.828$.",
+      "distractorRationale": {
+        "a": "This is less than the formula gives. Two tasks can safely use more than half of the processor.",
+        "b": "This is $\\ln 2$, the value the bound falls to as the number of tasks becomes very large.",
+        "c": "This is not the value of the formula for any whole number of tasks."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

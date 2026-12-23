@@ -42,7 +42,7 @@
           "text": "Thread 1 increments the counter and unlocks the mutex."
         },
         {
-          "text": "Thread 2 attempts to lock the mutex, waits if it's locked, then increments the counter once unlocked."
+          "text": "Thread 2 attempts to lock the mutex, waits if it is locked, then increments the counter and unlocks the mutex."
         }
       ],
       "answer": "By using a mutex, only one thread can increment the counter at a time, preventing race conditions and ensuring the final counter value is correct."
@@ -63,13 +63,13 @@
       "prompt": "Demonstrate how semaphores can be used to solve a producer-consumer problem with a buffer size of 5.",
       "steps": [
         {
-          "text": "Initialize a semaphore `empty` to 5 (buffer size) and `full` to 0."
+          "text": "Initialise a semaphore `empty` to 5 (buffer size), `full` to 0, and a mutex to protect the buffer."
         },
         {
-          "text": "Producer waits on `empty`, produces an item, adds it to the buffer, and signals `full`."
+          "text": "Producer produces an item, waits on `empty`, locks the mutex, adds the item to the buffer, unlocks the mutex and signals `full`."
         },
         {
-          "text": "Consumer waits on `full`, removes an item from the buffer, and signals `empty`."
+          "text": "Consumer waits on `full`, locks the mutex, removes an item, unlocks the mutex and signals `empty`."
         }
       ],
       "answer": "By using semaphores, the producer and consumer coordinate access to the buffer, ensuring it never overflows or underflows."

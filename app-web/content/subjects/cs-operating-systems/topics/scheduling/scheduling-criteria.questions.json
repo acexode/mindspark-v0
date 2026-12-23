@@ -165,10 +165,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Calculate the average waiting time for three processes with burst times of 4ms, 3ms, and 5ms, scheduled using First-Come, First-Served (FCFS). Provide your answer in milliseconds (ms).",
-      "correctValue": 4.67,
-      "tolerance": 0.05,
-      "explanation": "In FCFS, processes are scheduled in the order they arrive. The waiting times are 0ms, 4ms, and 7ms. The average waiting time is (0 + 4 + 7) / 3 = 3.67ms.",
+      "stem": "Three processes arrive at time 0 in the order given, with burst times of 4 ms, 3 ms and 5 ms. Using First-Come, First-Served, what is the average waiting time? Give your answer in ms, to 2 decimal places.",
+      "correctValue": 3.67,
+      "tolerance": 0.005,
+      "explanation": "The waiting times are 0, 4 and 7 ms. The average is $11/3 = 3.67$ ms.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -197,11 +197,12 @@
       "difficulty": 2,
       "stem": "Discuss the trade-offs involved in optimizing for turnaround time versus waiting time in CPU scheduling.",
       "markingGuide": [
-        "Turnaround time includes both waiting and execution time.",
-        "Optimizing turnaround time may reduce waiting time but can increase response time.",
-        "Balancing these criteria is crucial for efficient scheduling."
+        "Turnaround time is waiting time plus execution time (ignoring I/O).",
+        "Burst times are fixed, so lowering average waiting time lowers average turnaround time equally; they do not conflict.",
+        "Shortest Job First minimises both averages when all jobs are ready together.",
+        "The real cost is that long jobs may wait very long and response time may be poor."
       ],
-      "explanation": "Turnaround time encompasses the entire duration from submission to completion, while waiting time is just the queue time. Improving turnaround time often involves reducing waiting time, but this can lead to increased response times if processes are frequently preempted.",
+      "explanation": "Turnaround time is waiting time plus execution time, ignoring I/O. The burst times are fixed, so lowering the average waiting time lowers the average turnaround time by the same amount. The two do not conflict. Shortest Job First minimises both when all jobs are ready together. The trade-off is with other goals: long jobs may wait a very long time, and interactive users may get poor response time.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -312,11 +313,12 @@
       "difficulty": 3,
       "stem": "Explain why a high throughput might lead to increased waiting times in a scheduling system.",
       "markingGuide": [
-        "High throughput focuses on completing many processes quickly.",
-        "Processes may be queued longer, increasing waiting time.",
-        "Trade-offs between maximizing throughput and minimizing waiting time."
+        "Throughput is the number of processes completed per unit time.",
+        "To raise it, a scheduler may run short jobs first, so more finish early.",
+        "Long processes are then pushed back and wait much longer, and may starve.",
+        "Long time slices reduce switching overhead but make ready processes wait longer for their first turn."
       ],
-      "explanation": "High throughput aims to complete as many processes as possible in a given time, which can lead to longer queues and increased waiting times as processes wait for their turn to execute.",
+      "explanation": "Throughput is the number of processes completed per unit time. A scheduler can raise it in the short term by running short jobs first, but long jobs are then pushed back and may starve. It can also use long time slices to cut switching overhead, but then ready processes wait longer for their turn. Note that Shortest Job First lowers average waiting time, so the longer waits fall on particular processes.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

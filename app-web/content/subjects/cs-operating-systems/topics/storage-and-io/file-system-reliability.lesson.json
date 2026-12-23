@@ -29,8 +29,8 @@
     },
     {
       "type": "math",
-      "latex": "Consistency = \\text{All operations are atomic and durable}",
-      "caption": "Formal definition of consistency in file systems."
+      "latex": "\\text{Consistent state: the on-disk structures agree with one another after recovery}",
+      "caption": "What crash consistency means."
     },
     {
       "type": "worked_example",
@@ -68,7 +68,7 @@
       "prompt": "Consider the same scenario as before, but now with a journalling file system.",
       "steps": [
         {
-          "text": "Step 1: The update operation is recorded in the journal."
+          "text": "Step 1: The new contents of Block A and Block B are written to the journal and marked as committed."
         },
         {
           "text": "Step 2: Block A is written to the disk."
@@ -90,7 +90,7 @@
       "type": "callout",
       "variant": "key-point",
       "title": "Trade-off: Write Caching vs. Durability",
-      "text": "Write caching improves performance by delaying writes to disk, but it risks data loss during a crash. Journalling mitigates this risk by ensuring changes are logged before being applied."
+      "text": "Write caching improves performance by delaying writes to disk, but data still only in the cache is lost in a crash. Journalling keeps the file system consistent; it does not save data that never reached the disk. Flushing the cache makes data durable."
     },
     {
       "type": "summary",
