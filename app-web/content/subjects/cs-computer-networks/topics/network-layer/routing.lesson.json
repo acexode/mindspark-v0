@@ -30,10 +30,10 @@
     {
       "type": "worked_example",
       "title": "Longest Prefix Match",
-      "prompt": "Determine the next hop for the destination IP address 192.168.1.45 using the following forwarding table:",
+      "prompt": "Determine the next hop for the destination IP address 192.168.1.45 using this forwarding table:\n\n- 192.168.1.0/24 via Next Hop A\n- 192.168.0.0/16 via Next Hop B\n- 0.0.0.0/0 via Next Hop C",
       "steps": [
         {
-          "text": "1. Examine the forwarding table entries: \n- 192.168.1.0/24 via Next Hop A \n- 192.168.0.0/16 via Next Hop B \n- 0.0.0.0/0 via Next Hop C"
+          "text": "1. Check which entries match 192.168.1.45. The /24 matches (first three octets), the /16 matches (first two octets) and 0.0.0.0/0 matches every address."
         },
         {
           "text": "2. Compare the destination IP 192.168.1.45 with each entry to find the longest prefix match.",
@@ -72,13 +72,13 @@
       "rows": [
         [
           "Distance Vector",
-          "Distance to neighbors",
+          "Its distances to all destinations, sent to neighbours",
           "Slow",
           "Limited"
         ],
         [
           "Link State",
-          "Complete network topology",
+          "State of its own links, flooded to all routers",
           "Fast",
           "Scalable"
         ]
@@ -88,22 +88,22 @@
     {
       "type": "worked_example",
       "title": "Convergence of Distance Vector Protocol",
-      "prompt": "Trace the convergence of a distance vector protocol after a link failure between Router A and Router B.",
+      "prompt": "Three routers are linked: A to B (cost 1), B to C (cost 1) and A to C (cost 5). They use distance vector routing with poisoned reverse. Trace how they converge after the link between A and B fails.",
       "steps": [
         {
-          "text": "1. Router A detects the link failure and updates its distance vector, setting the distance to Router B as infinity."
+          "text": "1. Before the failure: A reaches B at cost 1 and C at cost 2 (via B). C reaches A at cost 2 (via B). Because C routes to A through B, it tells B that its distance to A is infinity (poisoned reverse)."
         },
         {
-          "text": "2. Router A shares its updated distance vector with its neighbors."
+          "text": "2. The A to B link fails. A can now try B through C: $5 + 1 = 6$. It reaches C directly at cost 5. B has no usable route to A yet, so sets it to infinity."
         },
         {
-          "text": "3. Neighbors update their distance vectors based on the new information and share with their neighbors."
+          "text": "3. B tells C that A is unreachable. C switches to its direct link, so its distance to A becomes 5."
         },
         {
-          "text": "4. This process continues until all routers have updated their distance vectors, reflecting the new topology."
+          "text": "4. C tells B that it reaches A at cost 5. B updates its route to A: $1 + 5 = 6$, via C."
         }
       ],
-      "answer": "The network converges when all routers have updated their distance vectors to reflect the link failure."
+      "answer": "After convergence: A reaches B at cost 6 (via C) and C at cost 5. B reaches A at cost 6 (via C). C reaches A at cost 5 and B at cost 1."
     },
     {
       "type": "callout",

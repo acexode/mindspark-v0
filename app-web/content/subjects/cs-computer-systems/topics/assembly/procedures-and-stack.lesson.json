@@ -29,8 +29,8 @@
     },
     {
       "type": "math",
-      "latex": "\\text{Stack Frame Layout:} \\begin{array}{|c|} \\hline \\text{Return Address} \\\\ \\hline \\text{Arguments} \\\\ \\hline \\text{Local Variables} \\\\ \\hline \\end{array}",
-      "caption": "Typical layout of a stack frame during a procedure call."
+      "latex": "\\begin{array}{|c|} \\hline \\text{Arguments (higher addresses)} \\\\ \\hline \\text{Return address} \\\\ \\hline \\text{Local variables (top of stack)} \\\\ \\hline \\end{array}",
+      "caption": "Typical stack frame when arguments are passed on the stack. The stack grows downwards."
     },
     {
       "type": "worked_example",
@@ -38,16 +38,16 @@
       "prompt": "Consider a procedure call in a simple assembly program. The procedure takes two arguments and has one local variable. Describe the stack frame layout.",
       "steps": [
         {
-          "text": "First, the return address is pushed onto the stack. This address points to the instruction following the call."
+          "text": "First, the caller pushes the two arguments onto the stack."
         },
         {
-          "text": "Next, the arguments are pushed onto the stack. In this case, two arguments are pushed."
+          "text": "Next, the call instruction pushes the return address, which points to the instruction after the call."
         },
         {
-          "text": "Finally, space is allocated on the stack for the local variable."
+          "text": "Finally, the procedure makes space on the stack for its local variable."
         }
       ],
-      "answer": "The stack frame consists of the return address at the top, followed by the two arguments, and finally the space for the local variable."
+      "answer": "From the top of the stack: the local variable, then the return address, then the two arguments."
     },
     {
       "type": "text",
@@ -100,8 +100,8 @@
         ],
         [
           "Stack Cleanup",
-          "Remove arguments after call",
-          "Optional, depending on convention"
+          "Remove arguments after the call (caller clean-up conventions)",
+          "Free its local variables (and the arguments in callee clean-up conventions)"
         ]
       ],
       "caption": "Responsibilities in a typical calling convention."
@@ -110,7 +110,7 @@
       "type": "callout",
       "variant": "warning",
       "title": "Stack Overflow",
-      "text": "Improper management of the stack, such as missing a return address or incorrect stack cleanup, can lead to a stack overflow or program crash."
+      "text": "Calls nested too deeply (for example endless recursion) or very large local arrays can overflow the stack. A damaged return address or wrong clean-up can crash the program."
     },
     {
       "type": "summary",

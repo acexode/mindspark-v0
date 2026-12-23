@@ -62,29 +62,29 @@
     },
     {
       "type": "text",
-      "markdown": "The clock period in a sequential circuit is crucial. It must be long enough to allow signals to propagate through the longest combinational path between flip-flops. This ensures that data is stable and correctly captured at each clock edge."
+      "markdown": "The clock period in a sequential circuit is crucial. After a clock edge the flip-flop takes its clock-to-output delay to change, the signal then passes through the combinational path, and it must arrive one setup time before the next edge. The period must cover all three."
     },
     {
       "type": "callout",
       "variant": "key-point",
       "title": "Clock Period",
-      "text": "The clock period must be greater than the propagation delay of the longest combinational path to ensure reliable operation."
+      "text": "The clock period must be at least the clock-to-output delay, plus the longest combinational path delay, plus the setup time."
     },
     {
       "type": "worked_example",
       "title": "Calculating Clock Period",
-      "prompt": "A sequential circuit has a longest combinational path delay of 10 ns. What is the minimum clock period required for reliable operation?",
+      "prompt": "A sequential circuit has a longest combinational path delay of 10 ns. Ignoring the flip-flop's clock-to-output delay and setup time, what is the minimum clock period?",
       "steps": [
         {
           "text": "Identify the longest combinational path delay.",
           "latex": "10 \\text{ ns}"
         },
         {
-          "text": "The clock period must be greater than this delay.",
-          "latex": "T_{clock} > 10 \\text{ ns}"
+          "text": "With the other delays ignored, the period must be at least this delay.",
+          "latex": "T_{clock} \\geq 10 \\text{ ns}"
         }
       ],
-      "answer": "The minimum clock period required is greater than 10 ns."
+      "answer": "The minimum clock period is 10 ns (longer in a real circuit, because of clock-to-output delay and setup time)."
     },
     {
       "type": "table",
@@ -112,7 +112,7 @@
       "points": [
         "Combinational logic depends only on current inputs, while sequential logic depends on current inputs and past states.",
         "A D flip-flop stores a bit by capturing the D input at a clock edge.",
-        "The clock period must exceed the longest combinational path delay for reliable operation."
+        "The clock period must cover the clock-to-output delay, the longest combinational path and the setup time."
       ]
     },
     {

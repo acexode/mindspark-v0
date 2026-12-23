@@ -29,7 +29,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is The smallest unit of data that can be transferred between cache and main memory..",
+      "explanation": "A cache line (block) is a fixed-size group of neighbouring bytes that is copied between main memory and the cache as one unit.",
+      "distractorRationale": {
+        "b": "Cache organisations are direct-mapped, set-associative and fully associative.",
+        "c": "The total size of the cache is its capacity, made of many lines.",
+        "d": "Speed is described by hit time, latency or bandwidth."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -103,27 +108,32 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "How does increasing the cache line size affect spatial locality?",
+      "stem": "What is the main effect of a larger cache line on spatial locality?",
       "options": [
         {
           "id": "a",
-          "text": "It decreases spatial locality."
+          "text": "It reduces the locality present in the program."
         },
         {
           "id": "b",
-          "text": "It has no effect on spatial locality."
+          "text": "It has no effect on how well the cache uses locality."
         },
         {
           "id": "c",
-          "text": "It increases spatial locality."
+          "text": "Each miss brings in more neighbouring data, so the cache can exploit more of it."
         },
         {
           "id": "d",
-          "text": "It makes the cache slower."
+          "text": "It makes each miss transfer less data."
         }
       ],
       "correctOptionId": "c",
-      "explanation": "Increasing the cache line size enhances spatial locality because it allows more contiguous data to be loaded into the cache at once. This means that when a program accesses data sequentially, the likelihood of the next piece of data being in the cache is higher. The option 'it decreases spatial locality' is incorrect because larger cache lines capture more of the surrounding data, improving spatial locality.",
+      "explanation": "A miss loads a whole line. A longer line holds more neighbouring addresses, which later nearby accesses can hit.",
+      "distractorRationale": {
+        "a": "Locality is a property of the access pattern, which the cache does not change.",
+        "b": "Line size decides how many neighbours are loaded together.",
+        "d": "A larger line transfers more data on each miss."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -150,10 +160,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "A direct-mapped cache has 8 lines. Given the access sequence: 0, 8, 16, 0, 8, 16, 24, calculate the cache hit rate. Express your answer as a percentage.",
-      "correctValue": 57.14,
-      "tolerance": 0.1,
-      "explanation": "Each memory address maps to a specific cache line using the formula `index = address % number_of_lines`. Hits occur when the data is already in the cache line. Calculate the hit rate by dividing the number of hits by the total accesses.",
+      "stem": "A direct-mapped cache has 8 lines and starts empty. The memory block numbers accessed are 0, 8, 16, 0, 8, 16, 24. What is the hit rate as a percentage?",
+      "correctValue": 0,
+      "tolerance": 0.01,
+      "explanation": "Every block number is a multiple of 8, so all map to line 0 and each replaces the last. All 7 accesses miss.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -308,10 +318,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "A set-associative cache has 4 sets with 2 lines each. Given the access sequence: 0, 4, 8, 0, 4, 8, 12, calculate the cache hit rate. Express your answer as a percentage.",
-      "correctValue": 71.43,
-      "tolerance": 0.1,
-      "explanation": "In a set-associative cache, each block can map to any line within a set. Calculate the index using `index = address % number_of_sets`. Track hits and misses, then compute the hit rate as the number of hits divided by total accesses.",
+      "stem": "A set-associative cache has 4 sets of 2 lines, uses LRU replacement and starts empty. The memory block numbers accessed are 0, 4, 0, 8, 0, 4, 12. What is the hit rate as a percentage? Give your answer to 2 decimal places.",
+      "correctValue": 28.57,
+      "tolerance": 0.006,
+      "explanation": "All these blocks map to set 0, which holds two of them. 0 and 4 miss, 0 hits, 8 misses and replaces 4, 0 hits, 4 misses and replaces 8, and 12 misses. That is 2 hits in 7 accesses: $2/7 = 28.57\\%$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

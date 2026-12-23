@@ -15,7 +15,7 @@
     },
     {
       "type": "text",
-      "markdown": "In computer networks, reliable data transfer is crucial for ensuring that data sent from one process to another arrives correctly and in the proper sequence. This is especially important for applications like file transfers and video streaming, where data integrity and order are paramount."
+      "markdown": "In computer networks, reliable data transfer is crucial for ensuring that data sent from one process to another arrives correctly and in the proper sequence. This is especially important for applications like file transfers and web browsing, where data integrity and order are paramount."
     },
     {
       "type": "callout",
@@ -50,22 +50,22 @@
     {
       "type": "worked_example",
       "title": "Sequence Numbers and Acknowledgements",
-      "prompt": "Consider a sender transmitting a message split into three packets with sequence numbers 100, 200, and 300. The receiver successfully receives the first and third packets but not the second. How does the receiver use ACKs to inform the sender?",
+      "prompt": "Consider a sender transmitting a message split into three TCP segments of 100 bytes each, with sequence numbers 100, 200 and 300. The receiver successfully receives the first and third packets but not the second. How does the receiver use ACKs to inform the sender?",
       "steps": [
         {
-          "text": "The receiver sends an ACK for the first packet, indicating it has received up to byte 199."
+          "text": "The receiver gets the first segment (bytes 100 to 199) and sends ACK 200, the next byte it expects."
         },
         {
           "text": "The receiver does not send an ACK for the second packet, as it was not received."
         },
         {
-          "text": "Upon receiving the third packet, the receiver sends an ACK for the first packet again, indicating it is still expecting the second packet."
+          "text": "The third segment arrives out of order. The receiver keeps it and sends ACK 200 again, because byte 200 is still the next one it needs."
         },
         {
-          "text": "The sender, upon receiving duplicate ACKs for the first packet, retransmits the second packet."
+          "text": "The sender has seen only one duplicate ACK. Fast retransmit needs three, so it resends the second segment when its retransmission timer expires."
         }
       ],
-      "answer": "The receiver sends duplicate ACKs for the first packet, prompting the sender to retransmit the second packet."
+      "answer": "The receiver sends ACK 200 twice. One duplicate is not enough for fast retransmit, so the sender resends the second segment after a timeout."
     },
     {
       "type": "callout",
@@ -112,12 +112,12 @@
         [
           "Sequence Numbers",
           "Order data correctly",
-          "Ensures data integrity"
+          "No direct effect; lets the receiver reorder data and spot gaps"
         ],
         [
           "Acknowledgements",
           "Confirm receipt",
-          "Triggers retransmissions"
+          "A missing ACK causes retransmission, which uses extra capacity"
         ],
         [
           "Sliding Window",
@@ -148,7 +148,7 @@
     {
       "type": "summary",
       "points": [
-        "Reliable data transfer uses sequence numbers, acknowledgements, and sliding windows to ensure data integrity and order.",
+        "Reliable data transfer uses checksums for integrity, sequence numbers for order, and acknowledgements with retransmission for delivery.",
         "The sliding window protocol improves throughput by allowing multiple packets to be sent before receiving an ACK.",
         "TCP uses a three-way handshake for connection establishment and a four-step process for termination."
       ]

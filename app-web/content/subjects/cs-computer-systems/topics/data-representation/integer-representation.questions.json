@@ -58,7 +58,7 @@
       "difficulty": 1,
       "stem": "What is the maximum positive value that can be represented by a 10-bit two's complement integer? Provide your answer as a decimal integer.",
       "correctValue": 511,
-      "tolerance": 2.555,
+      "tolerance": 0.01,
       "explanation": "The range for a 10-bit two's complement integer is from $-2^9$ to $2^9 - 1$. The maximum positive value is $2^9 - 1 = 511$.",
       "misconceptionTags": [],
       "examMeta": {
@@ -98,7 +98,7 @@
         },
         {
           "id": "c",
-          "text": "The result is positive when both operands are negative."
+          "text": "The result is negative when both operands are negative."
         },
         {
           "id": "d",
@@ -106,7 +106,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "In two's complement, overflow occurs when adding two positive numbers results in a negative value or when adding two negative numbers results in a positive value.",
+      "explanation": "Adding two positive numbers cannot really give a negative number. A negative result shows the sum passed 127.",
+      "distractorRationale": {
+        "a": "255 is the unsigned limit. Two's complement in 8 bits runs from -128 to 127.",
+        "c": "A negative sum of two negative numbers is what is expected.",
+        "d": "Zero is a normal result, for example from adding 5 and -5."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,12 +140,11 @@
       "difficulty": 1,
       "stem": "Explain why the range of an n-bit two's complement integer is asymmetric. Include the implications of this asymmetry.",
       "markingGuide": [
-        "The range is asymmetric because it includes one more negative number than positive numbers.",
-        "For n bits, the range is from $-2^{n-1}$ to $2^{n-1} - 1$.",
-        "The asymmetry arises because zero is included in the positive range.",
-        "This affects how overflow is detected and managed in arithmetic operations."
+        "For $n$ bits the range is $-2^{n-1}$ to $2^{n-1}-1$, one more negative value than positive.",
+        "Zero takes one of the patterns with sign bit 0, leaving one fewer pattern for positive numbers.",
+        "The most negative value has no positive counterpart, so negating it overflows and gives itself."
       ],
-      "explanation": "The two's complement range is asymmetric due to the inclusion of zero in the positive range, resulting in one more negative number. This affects arithmetic operations, particularly in detecting overflow.",
+      "explanation": "With $n$ bits the range is $-2^{n-1}$ to $2^{n-1}-1$. Half the patterns have sign bit 0 and half sign bit 1. Zero uses one of the first half, so there is one fewer positive value than negative. As a result the most negative value, such as -128 in 8 bits, cannot be negated: the operation overflows and returns -128.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -356,7 +360,7 @@
       "difficulty": 1,
       "stem": "If an 8-bit two's complement number is 01111111, what is its decimal equivalent?",
       "correctValue": 127,
-      "tolerance": 0.635,
+      "tolerance": 0.01,
       "explanation": "The MSB is 0, indicating a positive number. The binary 01111111 is directly converted to the decimal 127, which is the maximum positive value for an 8-bit two's complement number.",
       "misconceptionTags": [],
       "examMeta": {
