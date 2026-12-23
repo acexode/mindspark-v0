@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is To efficiently select the vertex with the smallest tentative distance..",
+      "explanation": "At each step Dijkstra's algorithm must take the unfinished vertex with the smallest tentative distance. A priority queue finds and removes it quickly, without scanning every vertex.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -46,6 +46,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The graph is stored separately, for example in adjacency lists.",
+        "c": "Finished vertices are recorded in a set or array, not by the queue.",
+        "d": "Paths are rebuilt from a record of each vertex's predecessor."
       }
     },
     {
@@ -76,7 +81,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is It assumes once a vertex's shortest path is found, it cannot be improved..",
+      "explanation": "Once a vertex is taken from the queue, its distance is treated as final. A negative edge found later could give a shorter route to it, which the algorithm does not use correctly.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +98,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Dijkstra's algorithm handles cycles when the weights are non-negative.",
+        "c": "Edges may have different non-negative weights.",
+        "d": "It works on both directed and undirected graphs."
       }
     },
     {
@@ -211,12 +221,10 @@
       "objectiveIds": [
         "ug.cs-data-structures-algorithms.graphs.shortest-paths.o3"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 2,
-      "stem": "In a graph with 5 vertices and 7 edges, what is the time complexity of Dijkstra's algorithm using a priority queue implemented with a binary heap? Provide your answer in Big O notation.",
-      "correctValue": 28,
-      "tolerance": 0.14,
-      "explanation": "The time complexity of Dijkstra's algorithm with a binary heap is $O((V + E) \\log V)$. For 5 vertices and 7 edges, this evaluates to $O((5 + 7) \\log 5) = O(12 \\log 5)$.",
+      "stem": "What is the time complexity of Dijkstra's algorithm on a graph with $V$ vertices and $E$ edges, using a binary heap as the priority queue?",
+      "explanation": "Each vertex is removed from the heap once and each edge may cause one update. Each of these heap operations takes $O(\\log V)$, which gives $O((V + E) \\log V)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -233,6 +241,30 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "$O(V + E)$"
+        },
+        {
+          "id": "b",
+          "text": "$O((V + E) \\log V)$"
+        },
+        {
+          "id": "c",
+          "text": "$O(V \\cdot E)$"
+        },
+        {
+          "id": "d",
+          "text": "$O(V^3)$"
+        }
+      ],
+      "correctOptionId": "b",
+      "distractorRationale": {
+        "a": "This is breadth-first search, which needs no heap. The heap operations add a factor $\\log V$.",
+        "c": "This is the Bellman-Ford algorithm, which can handle negative weights.",
+        "d": "This is Floyd-Warshall, which finds the shortest paths between all pairs."
       }
     },
     {
@@ -243,13 +275,14 @@
       ],
       "type": "theory",
       "difficulty": 3,
-      "stem": "Explain why a priority queue is essential in Dijkstra's algorithm. Discuss its impact on the algorithm's efficiency.",
+      "stem": "Explain why Dijkstra's algorithm is usually written with a priority queue, and how this affects its running time.",
       "markingGuide": [
-        "Describe the role of the priority queue in selecting the next vertex to process.",
-        "Explain how it maintains the efficiency of the algorithm.",
-        "Discuss the impact on time complexity."
+        "At each step the algorithm must choose the unfinished vertex with the smallest known distance.",
+        "Without a queue, this means scanning all the vertices each time, which gives $O(V^2)$ in total.",
+        "With a binary heap, each removal or update takes $O(\\log V)$, which gives $O((V + E) \\log V)$.",
+        "This is much faster for sparse graphs; for dense graphs the simple scan can be as good or better."
       ],
-      "explanation": "The priority queue is essential for efficiently selecting the vertex with the smallest tentative distance, which is crucial for the algorithm's greedy approach. It maintains the algorithm's efficiency by ensuring that each vertex is processed in the correct order, thus optimizing the time complexity to $O((V + E) \\log V)$.",
+      "explanation": "Dijkstra's algorithm always finishes the nearest unfinished vertex next. It is correct even if that vertex is found by scanning a list, but the scans cost $O(V)$ each, or $O(V^2)$ in total. A binary heap finds it in $O(\\log V)$ and updates distances in $O(\\log V)$, so the total is $O((V + E) \\log V)$. For a sparse graph this is a large saving.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -296,7 +329,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is The algorithm may fail to find the correct shortest paths..",
+      "explanation": "The algorithm fixes each vertex's distance when it takes it from the queue. A negative edge can later offer a cheaper route, so some answers may be wrong.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -313,6 +346,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "It may happen to be right for some graphs, but this is not guaranteed.",
+        "c": "Each vertex is still finished once, so the standard algorithm stops.",
+        "d": "It still examines negative edges; it just may not give correct distances."
       }
     },
     {

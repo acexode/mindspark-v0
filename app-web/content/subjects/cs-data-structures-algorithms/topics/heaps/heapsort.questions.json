@@ -103,10 +103,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the number of swaps required to sort the array [4, 10, 3, 5, 1] using heapsort. Provide your answer as an integer.",
-      "correctValue": 7,
-      "tolerance": 0.035,
-      "explanation": "The heapsort process involves building a max-heap and then repeatedly extracting the maximum element. The array undergoes several swaps during these operations, totaling 7 swaps.",
+      "stem": "The array [4, 10, 3, 5, 1] is made into a max-heap by sifting down from the last parent to the root. How many swaps are made?",
+      "correctValue": 2,
+      "tolerance": 0.01,
+      "explanation": "The node 10 (index 1) is already larger than its children 5 and 1. The root 4 swaps with 10, and then with 5, giving [10, 5, 3, 4, 1]. That is 2 swaps.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -166,15 +166,15 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "In heapsort, what is the role of the heapify operation?",
+      "stem": "In heapsort, the largest element is swapped with the last element of the heap. What does the sift-down step do next?",
       "options": [
         {
           "id": "a",
-          "text": "To build the initial heap."
+          "text": "It builds the whole heap again from the start."
         },
         {
           "id": "b",
-          "text": "To maintain the heap property after extracting the maximum element."
+          "text": "It moves the new root down until the remaining elements form a heap again."
         },
         {
           "id": "c",
@@ -186,7 +186,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The heapify operation is used to maintain the heap property by restructuring the heap after the maximum element is extracted and replaced with the last element.",
+      "explanation": "After the swap only the root may be smaller than its children. Moving it down past its larger child, level by level, repairs the heap in $O(\\log n)$ time.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -203,6 +203,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Only the root is out of place, so one path down the tree is enough.",
+        "c": "The sorting comes from repeating the swap; one sift-down only repairs the heap.",
+        "d": "There is only one heap."
       }
     },
     {
@@ -217,7 +222,7 @@
       "options": [
         {
           "id": "a",
-          "text": "[10, 5, 3, 2, 4]"
+          "text": "[10, 5, 3, 6, 4]"
         },
         {
           "id": "b",
@@ -233,7 +238,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "In a max-heap, each parent node is greater than or equal to its child nodes. Option C satisfies this condition, whereas the others do not.",
+      "explanation": "Every parent must be at least as large as its children at $2i + 1$ and $2i + 2$. In [10, 4, 5, 2, 3], 10 is above 4 and 5, and 4 is above 2 and 3.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -250,6 +255,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "5 (index 1) is smaller than its child 6 (index 3).",
+        "b": "The root 5 is smaller than its child 10.",
+        "d": "The root 3 is smaller than its child 5."
       }
     },
     {
@@ -260,10 +270,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "If heapsort is applied to an array of 15 elements, what is the maximum number of comparisons needed to build the heap? Provide your answer as an integer.",
-      "correctValue": 30,
-      "tolerance": 1,
-      "explanation": "Building a heap involves heapifying each node starting from the last non-leaf node. The number of comparisons depends on the height of the heap and the number of nodes, resulting in a maximum of approximately 30 comparisons for 15 elements.",
+      "stem": "A heap of 15 elements is built by sifting down from the last parent to the root. Each step down compares the two children and then compares the larger child with the parent (2 comparisons). What is the maximum number of comparisons?",
+      "correctValue": 22,
+      "tolerance": 0.1,
+      "explanation": "The root can move down 3 levels, its 2 children 2 levels each, and the 4 nodes below them 1 level each: $3 + 4 + 4 = 11$ steps. At 2 comparisons a step, this is 22. The work is $O(n)$, not $O(n \\log n)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

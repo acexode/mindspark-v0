@@ -106,7 +106,7 @@
       "stem": "If a priority queue implemented with a heap contains 15 elements, what is the maximum number of comparisons needed to insert a new element? Provide your answer as an integer.",
       "correctValue": 4,
       "tolerance": 0.02,
-      "explanation": "In a binary heap, the height is $\\lfloor \\log_2 n \\rfloor$. For 15 elements, the height is 3. Inserting a new element requires at most one comparison per level, resulting in a maximum of 4 comparisons.",
+      "explanation": "The new element becomes the 16th node, which is at depth $\\lfloor \\log_2 16 \\rfloor = 4$. It is compared with its parent at each step up, so there are at most 4 comparisons.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -234,7 +234,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "A sorted list allows $O(1)$ access to the entire sorted order, making it preferable when such access is frequent. However, insertion and removal are less efficient compared to a heap.",
+      "explanation": "A sorted list is always in order, so all items can be read in order in $O(n)$ time without removing anything. With a heap this takes $O(n \\log n)$ time, although the heap is better at insertion.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -261,10 +261,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "In a simulation, events are scheduled at times 3, 7, 2, and 5. Using a priority queue, in what order (by time) will the events be processed? Provide your answer as a comma-separated list of times.",
-      "correctValue": 2,
+      "stem": "In a simulation, events are scheduled at times 3, 7, 2 and 5 and put into a priority queue that gives the earliest time first. The event at time 2 is processed and adds a new event at time 4. At what time is the third event processed?",
+      "correctValue": 4,
       "tolerance": 0.01,
-      "explanation": "The events will be processed in the order of their times: 2, 3, 5, 7. A priority queue processes elements based on priority, which in this case is the event time.",
+      "explanation": "The queue gives 2 first. It then holds 3, 4, 5 and 7, so the second event is at time 3 and the third is at time 4. New events take their place by time, not by when they were added.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -293,12 +293,12 @@
       "difficulty": 3,
       "stem": "Discuss the trade-offs between using a heap and a sorted list for implementing a priority queue in an event-driven simulation.",
       "markingGuide": [
-        "Heap: Efficient for insertion and removal ($O(\\log n)$).",
-        "Sorted List: Efficient for accessing sorted order ($O(1)$).",
-        "Heap: Inefficient for accessing all elements in order ($O(n)$).",
-        "Sorted List: Inefficient for insertion ($O(n)$)."
+        "Heap: inserting an event and removing the earliest one each take $O(\\log n)$.",
+        "Sorted list: inserting takes $O(n)$ because the right place must be found and made.",
+        "Sorted list: the next event is at the end or front, so removing it takes $O(1)$, and the events can be read in order in $O(n)$.",
+        "A simulation keeps adding events while it runs, so the heap is usually the better choice; a sorted list suits a small or fixed set of events."
       ],
-      "explanation": "Using a heap allows efficient insertion and removal, which is beneficial when events are dynamically added and removed. A sorted list, however, allows quick access to the entire sorted order, which is useful if the order needs to be frequently accessed.",
+      "explanation": "A heap inserts and removes in $O(\\log n)$, but only the earliest event is easy to see: listing all of them in order takes $O(n \\log n)$. A sorted list gives the next event in $O(1)$ and can be read in order in $O(n)$, but each insertion takes $O(n)$. An event-driven simulation adds new events all the time, so the heap is normally better.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

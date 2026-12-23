@@ -103,10 +103,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the maximum height of a balanced binary search tree with 31 nodes. Provide your answer as an integer.",
-      "correctValue": 5,
-      "tolerance": 0.025,
-      "explanation": "For a balanced binary search tree, the height is approximately $\\log_2(n)$. For 31 nodes, $\\log_2(31) \\approx 4.95$. The maximum height is the ceiling of this value, which is 5.",
+      "stem": "What is the smallest possible height, counted in edges, of a binary search tree with 31 nodes?",
+      "correctValue": 4,
+      "tolerance": 0.01,
+      "explanation": "A tree of height $h$ has at most $2^{h+1} - 1$ nodes. Height 3 allows only 15 nodes, while height 4 allows 31, so the smallest height is 4.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -214,27 +214,27 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "After inserting a new node into a balanced binary search tree, which of the following might be necessary to maintain balance?",
+      "stem": "A new key is inserted into the left subtree of the left child of a node in an AVL tree, and that node becomes unbalanced. What restores the balance?",
       "options": [
         {
           "id": "a",
-          "text": "A left rotation"
+          "text": "A left rotation at that node"
         },
         {
           "id": "b",
-          "text": "A right rotation"
+          "text": "A right rotation at that node"
         },
         {
           "id": "c",
-          "text": "Either a left or right rotation"
+          "text": "Deleting the new key"
         },
         {
           "id": "d",
-          "text": "Rehashing"
+          "text": "A left rotation at the left child, then a right rotation at the node"
         }
       ],
-      "correctOptionId": "c",
-      "explanation": "To maintain balance after inserting a new node, either a left or right rotation might be necessary, depending on the structure of the tree. Rehashing is not applicable to binary search trees.",
+      "correctOptionId": "b",
+      "explanation": "This is the left-left case: the left side is too tall because of its outer branch. One right rotation lifts the left child into the node's place and levels the two sides.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -251,6 +251,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "This would lower the left side even further and make the imbalance worse.",
+        "c": "The key must stay in the tree; a rotation changes the shape without losing any key.",
+        "d": "This double rotation is for the left-right case, where the new key is in the right subtree of the left child."
       }
     },
     {
@@ -261,7 +266,7 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "If a balanced binary search tree has a height of 6, what is the minimum number of nodes it could contain? Provide your answer as an integer.",
+      "stem": "In an AVL tree the heights of the two subtrees of any node differ by at most 1. What is the minimum number of nodes in an AVL tree of height 6, counted in edges?",
       "correctValue": 33,
       "tolerance": 0.165,
       "explanation": "The minimum number of nodes in a balanced binary search tree of height $h$ is given by the recurrence relation $N(h) = N(h-1) + N(h-2) + 1$, where $N(0) = 1$ and $N(1) = 2$. Calculating this for $h = 6$ gives $N(6) = 33$.",

@@ -60,7 +60,7 @@
       "options": [
         {
           "id": "a",
-          "text": "To ensure the target can be found at all."
+          "text": "To make sure every element is different"
         },
         {
           "id": "b",
@@ -76,7 +76,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is To maintain the loop invariant that the target is within bounds..",
+      "explanation": "Binary search discards half of the array after each comparison. Only sorted order guarantees that the target cannot be in the discarded half, so it stays within the search bounds if it is present.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +93,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Binary search also works when values repeat; it needs order, not different values.",
+        "c": "Binary search on a sorted array takes $O(\\log n)$ time, not $O(n)$.",
+        "d": "The bounds shrink at every step even on unsorted data, so the loop still ends."
       }
     },
     {
@@ -103,10 +108,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a sorted array has 1024 elements, how many comparisons are needed in the worst case to find a target using binary search?",
-      "correctValue": 10,
-      "tolerance": 1,
-      "explanation": "Binary search reduces the search space by half each time. For 1024 elements, $\\log_2(1024) = 10$ comparisons are needed in the worst case.",
+      "stem": "A sorted array has 1024 elements. Each step of binary search compares the target with one middle element. How many of these comparisons are needed in the worst case?",
+      "correctValue": 11,
+      "tolerance": 0.1,
+      "explanation": "Each comparison leaves at most half of the elements: 1024, 512, ..., 2, 1. That is 10 halvings and then one last comparison with the single element left, so $\\lfloor \\log_2 1024 \\rfloor + 1 = 11$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -137,11 +142,11 @@
       "options": [
         {
           "id": "a",
-          "text": "The array remains sorted."
+          "text": "The target is at the middle index."
         },
         {
           "id": "b",
-          "text": "The target value is always within the current bounds."
+          "text": "If the target is in the array, it is between `low` and `high`."
         },
         {
           "id": "c",
@@ -153,7 +158,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is The target value is always within the current bounds..",
+      "explanation": "Each step throws away only elements that cannot be the target, because the array is sorted. So if the target is present, it is always still inside the bounds. When the bounds are empty, it is not in the array.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -170,6 +175,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The middle element is only a guess that each step checks.",
+        "c": "The interval gets smaller at each step, by about half.",
+        "d": "Stopping follows from the interval getting smaller. The invariant is about where the target can be."
       }
     },
     {
@@ -262,9 +272,9 @@
       "type": "numeric",
       "difficulty": 2,
       "stem": "Given a sorted array of 2048 elements, what is the maximum number of iterations needed to find a target using binary search?",
-      "correctValue": 11,
-      "tolerance": 1,
-      "explanation": "The maximum number of iterations is $\\log_2(2048) = 11$, as each iteration halves the search space.",
+      "correctValue": 12,
+      "tolerance": 0.1,
+      "explanation": "The number of elements left goes 2048, 1024, ..., 2, 1. That is 11 halvings and one last check of the single element, so $\\lfloor \\log_2 2048 \\rfloor + 1 = 12$ iterations.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -372,7 +382,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "In a binary search implementation, what should be the initial value of `high`?",
+      "stem": "A binary search uses the loop `while (low <= high)`, so `high` is the index of the last element still being considered. What should `high` be at the start?",
       "options": [
         {
           "id": "a",
@@ -409,6 +419,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Then only the first element would be searched.",
+        "c": "This index is one past the end, so the program could read outside the array. It is right only for a loop written `while (low < high)`.",
+        "d": "Then the second half would never be searched."
       }
     }
   ]

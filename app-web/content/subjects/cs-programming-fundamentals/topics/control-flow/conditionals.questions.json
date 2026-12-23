@@ -103,10 +103,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Given the following code, what value of `temperature` will result in the output 'Heating on'? Provide your answer as an integer.\n```c\nif (temperature > 30) {\n    printf(\"Air conditioning on\\n\");\n} else if (temperature < 15) {\n    printf(\"Heating on\\n\");\n} else {\n    printf(\"Do nothing\\n\");\n}\n```",
-      "correctValue": 10,
-      "tolerance": 0.05,
-      "explanation": "The output 'Heating on' occurs when the `temperature` is less than 15. Any integer value less than 15 will satisfy this condition, such as 10.",
+      "stem": "Given the following code, what is the largest whole-number value of `temperature` that prints 'Heating on'?\n```c\nif (temperature > 30) {\n    printf(\"Air conditioning on\\n\");\n} else if (temperature < 15) {\n    printf(\"Heating on\\n\");\n} else {\n    printf(\"Do nothing\\n\");\n}\n```",
+      "correctValue": 14,
+      "tolerance": 0.01,
+      "explanation": "'Heating on' needs `temperature < 15`. 15 itself is not less than 15, so the largest whole number is 14.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,12 +182,12 @@
       "difficulty": 3,
       "stem": "Explain how you would refactor a nested conditional structure into a flat `if-else-if` chain. Discuss the advantages of doing so.",
       "markingGuide": [
-        "Identify the nested conditional structure.",
-        "Combine conditions using logical operators.",
-        "Explain the improved readability and maintainability.",
-        "Discuss potential performance benefits."
+        "Identify the nested structure and the condition under which each branch runs.",
+        "Join the outer and inner conditions with logical operators such as `&&`, so each branch has one complete condition.",
+        "Put the tests in an order that keeps the same behaviour, because the first true condition wins.",
+        "Advantage: less indentation, and each case can be read and changed on its own."
       ],
-      "explanation": "Refactoring nested conditionals involves combining conditions using logical operators like `&&` and `||` to create a single `if-else-if` chain. This approach improves readability by reducing indentation and clarifying the decision-making process. It also enhances maintainability, as changes to conditions are easier to manage in a flat structure. Performance can be slightly improved by reducing the number of conditional checks.",
+      "explanation": "Take each inner branch and write down everything that must be true to reach it. Joining these with `&&` gives one full condition per branch, which become the arms of an `if-else-if` chain. Order matters, because only the first true arm runs. The flat form has less indentation and each case can be read on its own. It is not faster, since some tests may be repeated.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

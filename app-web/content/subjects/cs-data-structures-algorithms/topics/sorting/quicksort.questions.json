@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is Choosing the largest or smallest element as the pivot..",
+      "explanation": "If the pivot is always the largest or smallest element, one part is empty and the other has $n - 1$ elements. The work is then $n + (n-1) + \\dots + 1$, which is $O(n^2)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -46,6 +46,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "b": "A random pivot makes repeated bad splits very unlikely.",
+        "c": "A median pivot splits the elements evenly and gives $O(n \\log n)$.",
+        "d": "A fixed position is only bad for some inputs, when it keeps picking an extreme value."
       }
     },
     {
@@ -76,7 +81,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Quicksort's average-case time complexity is $O(n \\\\log n)$ because, on average, the partitioning process divides the array into two roughly equal halves, leading to a balanced recursion tree. This results in a logarithmic number of levels, each requiring linear work to partition, hence $O(n \\\\log n)$. The most tempting wrong option, $O(n^2)$, represents the worst-case scenario, not the average case.",
+      "explanation": "On average the partitions are balanced enough for the recursion depth to be $O(\\log n)$. Each level does $O(n)$ work, so the average time is $O(n \\log n)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -103,10 +108,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Given an array of 1000 elements, what is the expected number of comparisons in quicksort in the average case? Provide your answer as an integer.",
-      "correctValue": 10000,
-      "tolerance": 500,
-      "explanation": "The average number of comparisons in quicksort is approximately $C(n) = 2n \\log n$. For $n = 1000$, $C(1000) \\approx 2 \\times 1000 \\times 10 = 20000$ comparisons.",
+      "stem": "The average number of comparisons in quicksort is about $1.39\\, n \\log_2 n$. Taking $\\log_2 1024 = 10$, about how many comparisons is this for 1024 elements? Give your answer to the nearest hundred.",
+      "correctValue": 14200,
+      "tolerance": 60,
+      "explanation": "$1.39 \\times 1024 \\times 10 = 14234$, which is 14200 to the nearest hundred. The worst case would be about $\\frac{n^2}{2} = 524000$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -133,14 +138,14 @@
       ],
       "type": "theory",
       "difficulty": 3,
-      "stem": "Explain why no comparison-based sorting algorithm can have a better average-case complexity than $O(n \\log n)$.",
+      "stem": "Explain why every comparison-based sorting algorithm needs at least about $n \\log n$ comparisons in the worst case.",
       "markingGuide": [
-        "Mention the decision tree model of sorting.",
-        "Explain that each comparison divides the set of permutations.",
-        "State that the height of the decision tree is $\\log(n!)$.",
-        "Conclude that $\\log(n!)$ is $\\Theta(n \\log n)$."
+        "Any comparison sort can be drawn as a decision tree, where each internal node compares two elements.",
+        "There are $n!$ possible orders of the input, and each needs its own leaf.",
+        "A binary tree of height $h$ has at most $2^h$ leaves, so $2^h \\geq n!$ and $h \\geq \\log_2(n!)$.",
+        "$\\log_2(n!) = \\Theta(n \\log n)$, and the height is the worst-case number of comparisons."
       ],
-      "explanation": "The decision tree model shows that each comparison divides the permutations of the array. The height of the decision tree, which determines the minimum number of comparisons, is $\\log(n!)$. This is $\\Theta(n \\log n)$, setting a lower bound for comparison-based sorting.",
+      "explanation": "Each comparison has two results, so the algorithm follows a path down a binary decision tree. It must be able to finish differently for each of the $n!$ input orders, so the tree has at least $n!$ leaves. A binary tree of height $h$ has at most $2^h$ leaves, so $h \\geq \\log_2(n!)$, which is $\\Theta(n \\log n)$. The height is the number of comparisons in the worst case.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -167,27 +172,27 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Which pivot choice strategy can help maintain $O(n \\log n)$ performance in quicksort?",
+      "stem": "An array may already be sorted. Which way of choosing the pivot makes quicksort's $O(n^2)$ worst case very unlikely, at almost no extra cost?",
       "options": [
         {
           "id": "a",
-          "text": "Always choose the first element."
+          "text": "Always take the first element"
         },
         {
           "id": "b",
-          "text": "Always choose the last element."
+          "text": "Always take the last element"
         },
         {
           "id": "c",
-          "text": "Choose a random element."
+          "text": "Take a random element"
         },
         {
           "id": "d",
-          "text": "Choose the median of the array."
+          "text": "Always take the smallest element"
         }
       ],
-      "correctOptionId": "d",
-      "explanation": "Choosing the median of the array as the pivot helps maintain $O(n \\\\log n)$ performance in quicksort because it ensures that the partitioning step divides the array into two equal halves. This balanced division minimizes the depth of the recursion tree, leading to optimal performance. Choosing the first or last element can lead to unbalanced partitions, especially in sorted or nearly sorted arrays, degrading performance to $O(n^2)$.",
+      "correctOptionId": "c",
+      "explanation": "With a random pivot no particular input is bad, so very uneven splits again and again are very unlikely. The expected time is $O(n \\log n)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -204,6 +209,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "On a sorted array the first element is the smallest, so one part is always empty: $O(n^2)$.",
+        "b": "On a sorted array the last element is the largest, so one part is always empty: $O(n^2)$.",
+        "d": "The smallest element always leaves one part empty, which is the worst case itself."
       }
     },
     {
@@ -234,7 +244,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The worst-case time complexity of quicksort is $O(n^2)$, which occurs when the pivot choice results in highly unbalanced partitions, such as when the smallest or largest element is consistently chosen as the pivot. This leads to a recursion tree with $n$ levels, each requiring linear work, hence $O(n^2)$. The option $O(n \\\\log n)$ is incorrect for the worst case, as it represents the average-case complexity.",
+      "explanation": "If every pivot is the smallest or largest element, the recursion is $n$ levels deep. The partitioning work is $n + (n-1) + \\dots + 1$, which is $O(n^2)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -261,10 +271,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Calculate the height of a decision tree for sorting 8 elements using comparisons. Provide your answer as an integer.",
-      "correctValue": 21,
-      "tolerance": 1,
-      "explanation": "The height of the decision tree is $\\log(8!)$. Since $8! = 40320$, $\\log_2(40320) \\approx 15.3$. Rounding up, the height is 21 levels.",
+      "stem": "Any algorithm that sorts 8 elements by comparing pairs needs at least $\\lceil \\log_2(8!) \\rceil$ comparisons in the worst case. Calculate this number.",
+      "correctValue": 16,
+      "tolerance": 0.01,
+      "explanation": "$8! = 40320$ and $\\log_2(40320) = 15.3$. A number of comparisons is whole, so at least 16 are needed.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -297,7 +307,7 @@
         "Explain how elements are rearranged around the pivot.",
         "Provide a step-by-step example."
       ],
-      "explanation": "The partitioning process involves selecting a pivot and rearranging elements so that those less than the pivot are on the left, and those greater are on the right. For example, with the array [4, 5, 3, 7, 2], choosing 4 as the pivot results in [3, 2, 4, 7, 5].",
+      "explanation": "Take [4, 5, 3, 7, 2] with 4 as the pivot. Keep a boundary after the elements known to be smaller than 4, and look at the others in turn. 5 is larger, so leave it. 3 is smaller, so swap it with 5: [4, 3, 5, 7, 2]. 7 is larger. 2 is smaller, so swap it with 5: [4, 3, 2, 7, 5]. Finally swap the pivot with the last smaller element: [2, 3, 4, 7, 5]. Now 4 is in its final place, and the two sides are sorted in the same way.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -344,7 +354,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is It has a lower constant factor and good cache performance..",
+      "explanation": "Quicksort's inner loop is very simple and scans neighbouring memory locations, which suits the cache. This gives it a smaller constant factor than many other $O(n \\log n)$ sorts.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -361,6 +371,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "b": "Quicksort does use less extra memory, but its speed comes mainly from its tight inner loop and cache use.",
+        "c": "It does not always choose the best pivot; poor pivots give $O(n^2)$.",
+        "d": "Quicksort is normally written with recursion."
       }
     },
     {
@@ -383,7 +398,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The statement is true because quicksort's average-case complexity is $O(n \\\\log n)$, which is more efficient than its worst-case complexity of $O(n^2)$. In the average case, the pivot choice leads to balanced partitions, while in the worst case, poor pivot choices result in unbalanced partitions, increasing the number of comparisons needed.",
+      "explanation": "Quicksort takes $O(n \\log n)$ time on average but $O(n^2)$ in the worst case. $n \\log n$ grows much more slowly than $n^2$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

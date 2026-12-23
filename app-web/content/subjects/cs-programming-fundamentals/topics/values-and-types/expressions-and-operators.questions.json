@@ -21,7 +21,7 @@
         },
         {
           "id": "c",
-          "text": "Exponentiation (^)"
+          "text": "Exponentiation (`^`)"
         },
         {
           "id": "d",
@@ -111,7 +111,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The AND operator has higher precedence than OR, so `false && false` is evaluated first, resulting in false. However, due to short-circuit evaluation, `true || false` results in true because OR only needs one true operand.",
+      "explanation": "`&&` binds more tightly than `||`, so the expression means `true || (false && false)`. Since the left side of `||` is `true`, the result is `true` and the right side is not even evaluated.",
       "distractorRationale": {
         "b": "The AND operator has higher precedence than OR, but the OR operator short-circuits because the first operand is true.",
         "c": "Expressions in programming do not evaluate to undefined unless explicitly stated.",
@@ -145,11 +145,11 @@
       "difficulty": 3,
       "stem": "Explain how short-circuit evaluation affects the execution of logical expressions in programming.",
       "markingGuide": [
-        "Defines short-circuit evaluation correctly.",
-        "Explains that it prevents unnecessary evaluation of the second operand.",
-        "Provides an example where short-circuit evaluation changes the program behavior."
+        "In short-circuit evaluation the second operand of `&&` or `||` is evaluated only if the first does not already decide the result.",
+        "`false && x` is false and `true || x` is true, so `x` is skipped.",
+        "Gives an example where skipping changes what the program does, such as `n != 0 && total / n > 5`, which avoids dividing by zero."
       ],
-      "explanation": "Short-circuit evaluation means that in a logical expression, the second operand is not evaluated if the first operand is sufficient to determine the result. For instance, in `false && (x > 0)`, the condition `(x > 0)` is not evaluated because the result is already false. This can prevent errors or improve performance by avoiding unnecessary calculations.",
+      "explanation": "With `&&`, if the first operand is false the result must be false, so the second is not evaluated. With `||`, the same happens when the first is true. This matters when the second operand could fail or has a side effect: in `n != 0 && total / n > 5` the division never happens when `n` is 0, so there is no error.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -177,7 +177,7 @@
       "type": "numeric",
       "difficulty": 2,
       "stem": "Calculate the value of the expression $10 - 2^3 + 4 \\times 2$.",
-      "correctValue": 14,
+      "correctValue": 10,
       "tolerance": 0.1,
       "explanation": "First, evaluate the exponentiation: $2^3 = 8$. Then, multiplication: $4 \\times 2 = 8$. Finally, evaluate the expression from left to right: $10 - 8 + 8 = 10$.",
       "misconceptionTags": [],
@@ -210,7 +210,7 @@
       "options": [
         {
           "id": "a",
-          "text": "Exponentiation (^)"
+          "text": "Exponentiation (`^`)"
         },
         {
           "id": "b",
@@ -229,7 +229,7 @@
       "explanation": "Addition is left-associative, meaning expressions like $a + b + c$ are evaluated from left to right as $(a + b) + c$.",
       "distractorRationale": {
         "a": "Exponentiation is typically right-associative, not left-associative.",
-        "c": "Logical NOT is a unary operator and does not have associativity.",
+        "c": "Logical NOT is a unary prefix operator, and these group from right to left: `!!x` means `!(!x)`.",
         "d": "Addition is indeed left-associative, so this option is incorrect."
       },
       "misconceptionTags": [],
@@ -385,7 +385,7 @@
         },
         {
           "id": "c",
-          "text": "`!(6 < 7)`"
+          "text": "`!(6 > 7)`"
         },
         {
           "id": "d",
@@ -395,9 +395,9 @@
       "correctOptionId": "a",
       "explanation": "The AND operator requires both conditions to be true. In `(3 == 3) && (4 > 5)`, the first condition is true, but the second is false, making the entire expression false.",
       "distractorRationale": {
-        "b": "The OR operator results in true because the first condition is true.",
-        "c": "The NOT operator makes the true condition false, but the expression is true.",
-        "d": "The OR operator results in true because the second condition is true."
+        "b": "`5 <= 5` is true, and one true operand makes `||` true.",
+        "c": "`6 > 7` is false, so `!` makes it true.",
+        "d": "`3 < 4` is true, and one true operand makes `||` true."
       },
       "misconceptionTags": [],
       "examMeta": {

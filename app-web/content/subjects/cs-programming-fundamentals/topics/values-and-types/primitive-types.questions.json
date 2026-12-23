@@ -61,7 +61,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "What is the result of adding 1 to the maximum value of a 32-bit signed integer?",
+      "stem": "In Java, an `int` is a 32-bit signed integer. What is the result of adding 1 to its maximum value, 2,147,483,647?",
       "options": [
         {
           "id": "a",
@@ -81,11 +81,11 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "Adding 1 to the maximum value of a 32-bit signed integer causes overflow, resulting in the minimum value, -2,147,483,648.",
+      "explanation": "The result does not fit in 32 bits, so it wraps round to the smallest value, -2,147,483,648. Java gives no error. (Python integers grow instead, and in C signed overflow is undefined.)",
       "distractorRationale": {
-        "a": "0 is incorrect; it would be the result if the integer were unsigned and wrapped around.",
-        "b": "1 is incorrect; it would be the result if there were no overflow.",
-        "d": "2,147,483,648 is incorrect; it exceeds the range of a 32-bit signed integer."
+        "a": "Wrapping to 0 is what happens to an unsigned integer at its maximum.",
+        "b": "Overflow wraps to the most negative value, not to 1.",
+        "d": "This number needs more than 32 signed bits, so an `int` cannot hold it."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -111,12 +111,10 @@
       "objectiveIds": [
         "ug.cs-programming-fundamentals.values-and-types.primitive-types.o3"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 2,
-      "stem": "Calculate the result of 0.1 + 0.2 using floating-point arithmetic. Provide your answer to 16 decimal places.",
-      "correctValue": 0.30000000000000004,
-      "tolerance": 1e-16,
-      "explanation": "Due to the precision limitations of floating-point arithmetic, 0.1 + 0.2 does not exactly equal 0.3, but instead approximately 0.30000000000000004.",
+      "stem": "In most languages, what does `0.1 + 0.2 == 0.3` give when the numbers are 64-bit floating-point values?",
+      "explanation": "0.1 and 0.2 have no exact binary form, so each is stored with a tiny error. Their sum is 0.30000000000000004, which is not the stored value of 0.3. Compare with a small tolerance instead.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -133,6 +131,30 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "`true`, because both sides equal 0.3"
+        },
+        {
+          "id": "b",
+          "text": "`false`, because 0.1 and 0.2 cannot be stored exactly in binary"
+        },
+        {
+          "id": "c",
+          "text": "`false`, because decimal numbers are rounded to whole numbers"
+        },
+        {
+          "id": "d",
+          "text": "An error, because floating-point numbers cannot be compared"
+        }
+      ],
+      "correctOptionId": "b",
+      "distractorRationale": {
+        "a": "This is true in ordinary arithmetic, but the stored values carry small rounding errors.",
+        "c": "Floating-point numbers keep about 16 significant digits; they are not rounded to whole numbers.",
+        "d": "The comparison is allowed. It just compares the stored values exactly."
       }
     },
     {
