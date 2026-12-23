@@ -9,6 +9,9 @@ import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { useAsksConfidence } from "@/features/learning/components/confidence-context";
 import type { Confidence } from "@/lib/domain/confidence/confidence";
 import { submitQuiz, type QuizReviewItem } from "@/features/quiz/server/actions";
+import { SketchIt } from "@/features/board/components/sketch-it";
+import { sketchHelps } from "@/lib/domain/board/sketchable";
+import { QuestionFigure } from "@/components/ui/question-figure";
 import { WithPassage } from "@/features/practice/components/with-passage";
 import { QuizReview, type QuizAnswers } from "./quiz-review";
 
@@ -133,6 +136,8 @@ export function QuizSession({
             <MathText text={question.stem} />
           </p>
 
+          {question.media && <QuestionFigure media={question.media} />}
+
           {question.options?.length ? (
             <div className="option-list" role="radiogroup" aria-label="Answer options">
               {question.options.map((option, optionIndex) => (
@@ -160,6 +165,12 @@ export function QuizSession({
                 placeholder="Type your answer"
               />
             </label>
+          )}
+
+          {sketchHelps(question) && (
+            <div className="qc-aids">
+              <SketchIt key={question.id} link={{ kind: "question", ref: question.id }} />
+            </div>
           )}
 
           {asks && (

@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useState, useTransition } from "react";
 import { ArrowRight, BookOpenText, CaretDown, Compass } from "@phosphor-icons/react";
+import { SketchIt } from "@/features/board/components/sketch-it";
+import { sketchHelps } from "@/lib/domain/board/sketchable";
 import { MathText } from "@/components/ui/math-text";
 import type { ItemView, SessionView } from "@/lib/server/homework/view";
 import { chooseHomeworkSubtopic } from "../server/actions";
@@ -33,6 +35,11 @@ export function QuestionHead({ sessionId, view, index, onView }: { sessionId: st
       <div className="hw-question__text">
         <MathText text={item.text} />
       </div>
+      {sketchHelps({ stem: item.text }) && (
+        <div className="qc-aids">
+          <SketchIt key={item.id} link={{ kind: "homework", ref: `${sessionId}:${item.id}` }} />
+        </div>
+      )}
 
       <div className="hw-map">
         {subtopic ? (

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAsksConfidence } from "@/features/learning/components/confidence-context";
 import type { Confidence } from "@/lib/domain/confidence/confidence";
+import { sketchIsOpen } from "@/lib/utils/sketch-open";
 import type { PublicPaperQuestion } from "@/lib/server/utme/bank";
 
 const KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
@@ -13,7 +14,7 @@ type Grade<F> = (questionId: string, optionId: string, confidence?: Confidence) 
  * One untimed exam-prep practice question (UTME today's set, WAEC/NECO objective sets): pick, optionally say how
  * sure, then the server grades. About one question in five asks how sure, as in course practice; picking an option
  * then only selects it and a rating checks it. Keys A to D pick, 1 to 3 rate (in the chips), Enter or N moves on.
- * The pace clock should stop while `waitingForRating`: rating is not answering time.
+ * The keys rest while a sketch is open beside the question. The pace clock should stop while `waitingForRating`: rating is not answering time.
  */
 export function usePracticeAnswer<F extends { correct: boolean }>(
   question: PublicPaperQuestion | undefined,
@@ -64,7 +65,7 @@ export function usePracticeAnswer<F extends { correct: boolean }>(
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || !question) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || !question || sketchIsOpen()) return;
       const k = e.key.toLowerCase();
       if (!feedback && k in KEYS && question.options?.[KEYS[k]]) pick(question.options[KEYS[k]].id);
       else if (feedback && (e.key === "Enter" || k === "n")) next();

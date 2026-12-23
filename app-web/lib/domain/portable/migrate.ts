@@ -31,6 +31,9 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  * Version 7 added the profile's `placement`: where the JSS2/JSS3 placement check started the student in each subject.
  * Optional: an older file has none, and the student may be offered the check. A new version for the same reason as 5: an
  * older app would leave it out without a word, and send the student back to the first lesson.
+ *
+ * Version 8 added sketches kept with a homework question (a `boards` link of kind "homework"). An older app does not know
+ * that kind and would call the whole file damaged; now it says the file is from a newer Mindspark.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {
@@ -41,6 +44,7 @@ const STEPS: Record<number, Step> = {
   4: (v4) => v4,
   5: (v5) => v5,
   6: (v6) => v6,
+  7: (v7) => v7,
 };
 
 /** Version 3 to 4: an empty homework list (homework did not exist before). */

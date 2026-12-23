@@ -57,7 +57,7 @@ export const boardDocSchema = z
   })
   .refine((doc) => JSON.stringify(doc).length <= MAX_DOC_BYTES, "too big") as unknown as z.ZodType<BoardDoc, z.ZodTypeDef, unknown>;
 
-export const boardLinkSchema = z.object({ kind: z.enum(["question", "workspace", "construction"]), ref: z.string().regex(/^[a-z0-9:.-]{3,220}$/i) });
+export const boardLinkSchema = z.object({ kind: z.enum(["question", "workspace", "construction", "homework"]), ref: z.string().regex(/^[a-z0-9:.-]{3,220}$/i) });
 
 export const BOARD_ID = /^[bk]-[a-z0-9]{8,32}$/;
 

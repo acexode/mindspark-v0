@@ -118,7 +118,7 @@ export function BoardRoom({ start, readings, backHref, tutor }: Props) {
           </button>
         </div>
         {panel === "tutor" && (
-          <AskTutor board={board} boardId={start.id} readiness={tutor} withQuestion={Boolean(start.link && start.link.kind !== "construction")} placed={placed} open={note} onNotes={(n) => { setPlaced(n); setNote(null); }} onOpen={setNote} />
+          <AskTutor board={board} boardId={start.id} readiness={tutor} withQuestion={start.link?.kind === "question" || start.link?.kind === "workspace"} placed={placed} open={note} onNotes={(n) => { setPlaced(n); setNote(null); }} onOpen={setNote} />
         )}
         {panel === "list" && mode === "graph" && <GraphPanel board={board} />}
         {panel === "list" && mode === "geometry" && <GeometryForm board={board} allowed={null} />}
