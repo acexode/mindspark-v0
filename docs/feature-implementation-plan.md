@@ -1253,3 +1253,4 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **Full JSS3 revision cards print on two pages**, and a long section can split across them.
 - [ ] **Lessons with code** (about 21 files) now show it as a code block; look over the ones outside the six courses.
 - [ ] **Screen readers miss formulas outside questions.** KaTeX output is hidden from them. Question stems, options and explanations in practice, quizzes and timed papers now carry the words (`components/ui/spoken-maths.tsx`); lessons, worked examples, the tutor, the Arena and review pages do not yet.
+- [ ] **The "topic is locked" card on a phone**: its button sits off centre to the right when the topic name is long.
