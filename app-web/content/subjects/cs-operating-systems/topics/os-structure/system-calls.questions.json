@@ -35,6 +35,10 @@
         "c": "User programs do not execute in kernel mode; they request services that do.",
         "d": "System calls are unrelated to graphical user interfaces."
       },
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged",
+        "c": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -86,6 +90,9 @@
         "a": "Privilege separation is primarily about security, not execution speed.",
         "b": "Privilege separation prevents user programs from executing kernel code directly.",
         "d": "While multitasking is a feature of operating systems, it is not directly related to privilege separation."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged"
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -203,6 +210,10 @@
         "a": "System calls require a switch to kernel mode, not continued execution in user mode.",
         "c": "Direct hardware access is not permitted for user programs.",
         "d": "A system call does not by itself end the program. Only particular calls, such as `exit`, ask the operating system to do that."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged",
+        "c": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged"
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -372,6 +383,10 @@
         "c": "User code is not executed in kernel space; only system calls are.",
         "d": "Direct hardware access is not provided; operations are mediated by the kernel."
       },
+      "optionMisconceptions": {
+        "c": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged",
+        "d": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -388,6 +403,109 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.os-structure.system-calls.q010",
+      "subtopicId": "ug.cs-operating-systems.os-structure.system-calls",
+      "objectiveIds": [
+        "ug.cs-operating-systems.os-structure.system-calls.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A program calls `write` to save data. Which code drives the disk?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The program’s code, now in kernel mode"
+        },
+        {
+          "id": "b",
+          "text": "Kernel code, running in kernel mode"
+        },
+        {
+          "id": "c",
+          "text": "The program’s code, still in user mode"
+        },
+        {
+          "id": "d",
+          "text": "Compiler code added to the program"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The trap hands control to the kernel. Its own code does the privileged work and then returns.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged",
+        "c": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.os-structure.system-calls.q011",
+      "subtopicId": "ug.cs-operating-systems.os-structure.system-calls",
+      "objectiveIds": [
+        "ug.cs-operating-systems.os-structure.system-calls.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "After a system call returns, in which mode does the calling program continue?",
+      "options": [
+        {
+          "id": "a",
+          "text": "User mode, as it was before the call"
+        },
+        {
+          "id": "b",
+          "text": "Kernel mode, until the program ends"
+        },
+        {
+          "id": "c",
+          "text": "Kernel mode, for the next call as well"
+        },
+        {
+          "id": "d",
+          "text": "Whichever mode the program asks for"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The return from the trap restores user mode. Privilege lasts only while the kernel is running.",
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged",
+        "c": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged",
+        "d": "ug.cs-operating-systems.mc.system-call-runs-user-code-privileged"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

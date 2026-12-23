@@ -77,6 +77,9 @@
       ],
       "correctOptionId": "b",
       "explanation": "Undo operations are used to revert changes made by incomplete transactions after a crash, ensuring that the database returns to a consistent state.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.redo-and-undo-swapped"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -107,23 +110,26 @@
       "options": [
         {
           "id": "a",
-          "text": "All database updates are complete."
+          "text": "Its data pages are all written to disk."
         },
         {
           "id": "b",
-          "text": "All log records are written to stable storage."
+          "text": "Its log records are on stable storage."
         },
         {
           "id": "c",
-          "text": "All users are notified."
+          "text": "Its users have all been sent a notice."
         },
         {
           "id": "d",
-          "text": "All transactions are rolled back."
+          "text": "Its locks have all been released already."
         }
       ],
       "correctOptionId": "b",
       "explanation": "Durability requires that all log records associated with a transaction are written to stable storage before the transaction is acknowledged as committed, ensuring recovery is possible after a crash.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.commit-means-pages-written"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -201,6 +207,9 @@
       ],
       "correctOptionId": "b",
       "explanation": "Redo operations are used to reapply changes from committed transactions after a crash, ensuring that all committed changes are reflected in the database.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.redo-and-undo-swapped"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -362,6 +371,368 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-databases.transactions.recovery.q010",
+      "subtopicId": "ug.cs-databases.transactions.recovery",
+      "objectiveIds": [
+        "ug.cs-databases.transactions.recovery.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A commit record is safely in the log, but the changed page is still only in memory. Has the transaction committed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes, the log is enough to redo the change later"
+        },
+        {
+          "id": "b",
+          "text": "No, not until the data page reaches disk"
+        },
+        {
+          "id": "c",
+          "text": "No, not until the buffer pool is emptied"
+        },
+        {
+          "id": "d",
+          "text": "Yes, but the change is lost if power fails"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "With write-ahead logging, a transaction is committed once its log records are on stable storage. The page can be written later.",
+      "optionMisconceptions": {
+        "b": "ug.cs-databases.mc.commit-means-pages-written",
+        "c": "ug.cs-databases.mc.commit-means-pages-written",
+        "d": "ug.cs-databases.mc.commit-means-pages-written"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.transactions.recovery.q011",
+      "subtopicId": "ug.cs-databases.transactions.recovery",
+      "objectiveIds": [
+        "ug.cs-databases.transactions.recovery.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which must be forced to stable storage at the moment of commit under write-ahead logging with redo and undo?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Every data page the transaction changed"
+        },
+        {
+          "id": "b",
+          "text": "Every dirty page held in the buffer pool"
+        },
+        {
+          "id": "c",
+          "text": "A full copy of each table that was changed"
+        },
+        {
+          "id": "d",
+          "text": "The log records up to the commit record"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Only the log has to be forced. It holds enough to redo the changes if the data pages were not written.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.commit-means-pages-written",
+        "b": "ug.cs-databases.mc.commit-means-pages-written",
+        "c": "ug.cs-databases.mc.commit-means-pages-written"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.transactions.recovery.q012",
+      "subtopicId": "ug.cs-databases.transactions.recovery",
+      "objectiveIds": [
+        "ug.cs-databases.transactions.recovery.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A database commits 500 small transactions a second. Why does write-ahead logging let it avoid writing a data page at every commit?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Pages are written first, so the log can wait"
+        },
+        {
+          "id": "b",
+          "text": "Flushed log records can redo any lost page"
+        },
+        {
+          "id": "c",
+          "text": "Commits are only promised once pages are saved"
+        },
+        {
+          "id": "d",
+          "text": "Lost pages can be rebuilt from the buffer pool"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Appending to the log is enough to make a commit durable. Changed pages can be written later, many changes at a time.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.commit-means-pages-written",
+        "c": "ug.cs-databases.mc.commit-means-pages-written"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.transactions.recovery.q013",
+      "subtopicId": "ug.cs-databases.transactions.recovery",
+      "objectiveIds": [
+        "ug.cs-databases.transactions.recovery.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "After a crash, the log shows that T1 committed and T2 did not. What should recovery do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Undo T1 and redo T2"
+        },
+        {
+          "id": "b",
+          "text": "Redo T1 and undo T2"
+        },
+        {
+          "id": "c",
+          "text": "Redo both T1 and T2"
+        },
+        {
+          "id": "d",
+          "text": "Undo both T1 and T2"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Committed work must be present and unfinished work must be removed.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.redo-and-undo-swapped",
+        "c": "ug.cs-databases.mc.redo-and-undo-swapped",
+        "d": "ug.cs-databases.mc.redo-and-undo-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.transactions.recovery.q014",
+      "subtopicId": "ug.cs-databases.transactions.recovery",
+      "objectiveIds": [
+        "ug.cs-databases.transactions.recovery.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A transaction that had not committed had already written a new value to disk when the system crashed. What happens in recovery?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Redo keeps the new value as it is already saved"
+        },
+        {
+          "id": "b",
+          "text": "Nothing, as a written page counts as committed"
+        },
+        {
+          "id": "c",
+          "text": "Undo puts back the old value that is recorded in the log"
+        },
+        {
+          "id": "d",
+          "text": "Redo writes the new value once more for safety"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Without a commit record the transaction is incomplete, so its change is reversed using the old value in the log.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.redo-and-undo-swapped",
+        "b": "ug.cs-databases.mc.commit-means-pages-written",
+        "d": "ug.cs-databases.mc.redo-and-undo-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.transactions.recovery.q015",
+      "subtopicId": "ug.cs-databases.transactions.recovery",
+      "objectiveIds": [
+        "ug.cs-databases.transactions.recovery.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "T commits, then the system crashes before its data page is flushed. Which action repairs the page?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Redo, using the new values in the log"
+        },
+        {
+          "id": "b",
+          "text": "Undo, using the old values in the log"
+        },
+        {
+          "id": "c",
+          "text": "None, as a commit means the page is on disk"
+        },
+        {
+          "id": "d",
+          "text": "Restarting T so that the user enters it again"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The commit is durable because the log holds the new values. Recovery reapplies them to the page.",
+      "optionMisconceptions": {
+        "b": "ug.cs-databases.mc.redo-and-undo-swapped",
+        "c": "ug.cs-databases.mc.commit-means-pages-written",
+        "d": "ug.cs-databases.mc.commit-means-pages-written"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.transactions.recovery.q016",
+      "subtopicId": "ug.cs-databases.transactions.recovery",
+      "objectiveIds": [
+        "ug.cs-databases.transactions.recovery.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "After recovery, whose changes does redo make sure are still present?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Those still running when the crash happened"
+        },
+        {
+          "id": "b",
+          "text": "Those that were rolled back before the crash"
+        },
+        {
+          "id": "c",
+          "text": "Those that had not yet written a log record"
+        },
+        {
+          "id": "d",
+          "text": "Those that committed before the crash"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Redo ensures committed changes are present. The changes of unfinished transactions are removed by undo.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.redo-and-undo-swapped",
+        "b": "ug.cs-databases.mc.redo-and-undo-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

@@ -13,19 +13,19 @@
       "options": [
         {
           "id": "a",
-          "text": "A situation where two threads access shared data simultaneously, leading to unpredictable results."
+          "text": "A result that depends on the timing of threads"
         },
         {
           "id": "b",
-          "text": "A condition where a program runs slower due to multiple threads."
+          "text": "A program that slows down because of threads"
         },
         {
           "id": "c",
-          "text": "A scenario where threads are executed in a predetermined order."
+          "text": "Threads that always run in one fixed order"
         },
         {
           "id": "d",
-          "text": "A situation where a single thread executes a task without interruption."
+          "text": "A single thread that runs without any break"
         }
       ],
       "correctOptionId": "a",
@@ -147,19 +147,19 @@
       "options": [
         {
           "id": "a",
-          "text": "It involves multiple steps: read, increment, and write."
+          "text": "It is a read, an add and then a write."
         },
         {
           "id": "b",
-          "text": "It is executed in a single CPU cycle."
+          "text": "It runs in one indivisible CPU cycle."
         },
         {
           "id": "c",
-          "text": "It does not require any synchronization."
+          "text": "It never touches any shared memory."
         },
         {
           "id": "d",
-          "text": "It is always executed without interruption."
+          "text": "It always runs with interrupts turned off."
         }
       ],
       "correctOptionId": "a",
@@ -168,6 +168,11 @@
         "b": "The operation is not executed in a single CPU cycle; it involves multiple steps.",
         "c": "Synchronization is required to ensure atomicity, which `x++` lacks.",
         "d": "The operation can be interrupted, leading to race conditions."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.increment-is-atomic",
+        "c": "ug.cs-operating-systems.mc.increment-is-atomic",
+        "d": "ug.cs-operating-systems.mc.increment-is-atomic"
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -347,19 +352,19 @@
       "options": [
         {
           "id": "a",
-          "text": "A limit on the number of threads that can enter the critical section simultaneously."
+          "text": "A limit on how many threads may be inside at one time."
         },
         {
           "id": "b",
-          "text": "A limit on the number of times other threads can enter the critical section after a thread has requested access."
+          "text": "A limit on how often others may enter while one waits."
         },
         {
           "id": "c",
-          "text": "A limit on the time a thread can spend in the critical section."
+          "text": "A limit on how long a thread may stay once it is inside."
         },
         {
           "id": "d",
-          "text": "A limit on the number of threads that can request access to the critical section."
+          "text": "A limit on how many threads may ask to enter at one time."
         }
       ],
       "correctOptionId": "b",
@@ -418,6 +423,260 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.concurrency.race-conditions.q011",
+      "subtopicId": "ug.cs-operating-systems.concurrency.race-conditions",
+      "objectiveIds": [
+        "ug.cs-operating-systems.concurrency.race-conditions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Two threads each run `total += 5` once, without a lock, with total starting at 0. Which final values are possible?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Only 10"
+        },
+        {
+          "id": "b",
+          "text": "Only 5"
+        },
+        {
+          "id": "c",
+          "text": "5 or 10"
+        },
+        {
+          "id": "d",
+          "text": "0, 5 or 10"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Each thread reads, adds and writes. If both read 0 before either writes, one update is lost and the result is 5; otherwise it is 10.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.increment-is-atomic"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.concurrency.race-conditions.q012",
+      "subtopicId": "ug.cs-operating-systems.concurrency.race-conditions",
+      "objectiveIds": [
+        "ug.cs-operating-systems.concurrency.race-conditions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A thread runs `if (balance >= 100) balance -= 100;` while another does the same. What can go wrong with no lock?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Both pass the test before either subtracts"
+        },
+        {
+          "id": "b",
+          "text": "Nothing, as each line runs as one step"
+        },
+        {
+          "id": "c",
+          "text": "Nothing, as the test makes the update safe"
+        },
+        {
+          "id": "d",
+          "text": "Both block for ever on the shared balance"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The test and the subtraction are separate steps. Both threads may see enough money and both may withdraw.",
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.increment-is-atomic",
+        "c": "ug.cs-operating-systems.mc.increment-is-atomic"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.concurrency.race-conditions.q013",
+      "subtopicId": "ug.cs-operating-systems.concurrency.race-conditions",
+      "objectiveIds": [
+        "ug.cs-operating-systems.concurrency.race-conditions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A shared counter is updated with the single C statement `count++;`. Why can it still lose updates?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It cannot, as one statement is one step"
+        },
+        {
+          "id": "b",
+          "text": "It cannot, as integers are updated atomically"
+        },
+        {
+          "id": "c",
+          "text": "It is only safe when threads use one core each"
+        },
+        {
+          "id": "d",
+          "text": "It compiles into several machine instructions"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The statement usually becomes a load, an add and a store. A switch between them lets another thread use the old value.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.increment-is-atomic",
+        "b": "ug.cs-operating-systems.mc.increment-is-atomic"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.concurrency.race-conditions.q014",
+      "subtopicId": "ug.cs-operating-systems.concurrency.race-conditions",
+      "objectiveIds": [
+        "ug.cs-operating-systems.concurrency.race-conditions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "On a single CPU core, can two threads still race on `x = x + 1`?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No, as one core runs one line at a time"
+        },
+        {
+          "id": "b",
+          "text": "Yes, a switch can fall between its steps"
+        },
+        {
+          "id": "c",
+          "text": "No, as a statement cannot be interrupted"
+        },
+        {
+          "id": "d",
+          "text": "Yes, but only if the value of x is large"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The scheduler may switch threads after the read and before the write, so one core does not prevent the race.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.increment-is-atomic",
+        "c": "ug.cs-operating-systems.mc.increment-is-atomic"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.concurrency.race-conditions.q015",
+      "subtopicId": "ug.cs-operating-systems.concurrency.race-conditions",
+      "objectiveIds": [
+        "ug.cs-operating-systems.concurrency.race-conditions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which of these keeps a shared counter correct when many threads add to it?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Writing the increment on one line"
+        },
+        {
+          "id": "b",
+          "text": "Using `++x` in place of `x++`"
+        },
+        {
+          "id": "c",
+          "text": "An atomic increment or a lock around it"
+        },
+        {
+          "id": "d",
+          "text": "Giving the variable a longer name"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Only hardware atomic operations or mutual exclusion make the read, add and write happen as one unit.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.increment-is-atomic",
+        "b": "ug.cs-operating-systems.mc.increment-is-atomic"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

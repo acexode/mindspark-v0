@@ -35,6 +35,9 @@
         "c": "Page replacement algorithms are essential for managing virtual memory.",
         "d": "Virtual memory primarily manages memory, not CPU speed."
       },
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.virtual-memory-adds-ram"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -218,7 +221,7 @@
         },
         {
           "id": "c",
-          "text": "Optimal Replacement"
+          "text": "Optimal"
         },
         {
           "id": "d",
@@ -284,6 +287,9 @@
         "c": "FIFO is simple to implement.",
         "d": "While not optimal, it doesn't always result in the highest faults."
       },
+      "optionMisconceptions": {
+        "d": "ug.cs-operating-systems.mc.replacement-results-guaranteed"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -325,6 +331,9 @@
       "explanation": "LRU usually causes fewer faults than FIFO, but not always. With 3 frames and the reference string 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5, LRU has 10 faults and FIFO has 9.",
       "distractorRationale": {
         "a": "LRU does better on most programs, but some reference strings give it more faults than FIFO."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.replacement-results-guaranteed"
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -406,6 +415,465 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.virtual-memory.q011",
+      "subtopicId": "ug.cs-operating-systems.memory-management.virtual-memory",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.virtual-memory.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A program uses FIFO replacement. Its process is given one more frame. What can be said about its page faults?",
+      "options": [
+        {
+          "id": "a",
+          "text": "They must fall or stay the same"
+        },
+        {
+          "id": "b",
+          "text": "They must fall by exactly one"
+        },
+        {
+          "id": "c",
+          "text": "They may fall, stay the same or even rise"
+        },
+        {
+          "id": "d",
+          "text": "They must rise, as FIFO ignores use"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "FIFO can show Belady’s anomaly: for some reference strings, more frames give more faults.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.replacement-results-guaranteed",
+        "b": "ug.cs-operating-systems.mc.replacement-results-guaranteed"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.virtual-memory.q012",
+      "subtopicId": "ug.cs-operating-systems.memory-management.virtual-memory",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.virtual-memory.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which of these algorithms can never fault more when given more frames?",
+      "options": [
+        {
+          "id": "a",
+          "text": "LRU"
+        },
+        {
+          "id": "b",
+          "text": "FIFO"
+        },
+        {
+          "id": "c",
+          "text": "Any of them"
+        },
+        {
+          "id": "d",
+          "text": "None of them"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "LRU is a stack algorithm: the pages held with n frames are always among those held with n + 1.",
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.replacement-results-guaranteed",
+        "c": "ug.cs-operating-systems.mc.replacement-results-guaranteed"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.virtual-memory.q013",
+      "subtopicId": "ug.cs-operating-systems.memory-management.virtual-memory",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.virtual-memory.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A loop touches pages 1, 2, 3, 4 over and over, with 3 frames. How does LRU do compared with keeping pages 1 and 2 fixed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "LRU must do better, as it uses recency"
+        },
+        {
+          "id": "b",
+          "text": "LRU faults every time, so it does worse"
+        },
+        {
+          "id": "c",
+          "text": "LRU matches the best possible choice"
+        },
+        {
+          "id": "d",
+          "text": "LRU faults only on the first four accesses"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "LRU always evicts the page needed next in this loop, so every access faults. Keeping two pages resident would give some hits.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.replacement-results-guaranteed",
+        "c": "ug.cs-operating-systems.mc.replacement-results-guaranteed"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.virtual-memory.q014",
+      "subtopicId": "ug.cs-operating-systems.memory-management.virtual-memory",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.virtual-memory.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A team doubles the frames of a process that uses FIFO and sees more page faults. What explains this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A bug, as more frames cannot add faults"
+        },
+        {
+          "id": "b",
+          "text": "A fault counter that has overflowed"
+        },
+        {
+          "id": "c",
+          "text": "Thrashing caused by too much free memory"
+        },
+        {
+          "id": "d",
+          "text": "FIFO can suffer Belady’s anomaly"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Because FIFO evicts by load time, a larger memory can keep a worse set of pages for some reference strings.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.replacement-results-guaranteed"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.virtual-memory.q015",
+      "subtopicId": "ug.cs-operating-systems.memory-management.virtual-memory",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.virtual-memory.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A machine with 4 GB of RAM runs programs whose address spaces total 12 GB. What makes this possible?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Virtual memory turns the RAM into 12 GB"
+        },
+        {
+          "id": "b",
+          "text": "The CPU packs three pages into one frame"
+        },
+        {
+          "id": "c",
+          "text": "Only the pages in use need to be in RAM"
+        },
+        {
+          "id": "d",
+          "text": "Disk runs as fast as RAM once it is mapped"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Demand paging keeps active pages in RAM and the others on disk or not yet loaded.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.virtual-memory-adds-ram",
+        "d": "ug.cs-operating-systems.mc.virtual-memory-adds-ram"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.virtual-memory.q016",
+      "subtopicId": "ug.cs-operating-systems.memory-management.virtual-memory",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.virtual-memory.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does enlarging the swap area do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Gives more room for pages moved out of RAM"
+        },
+        {
+          "id": "b",
+          "text": "Increases the amount of physical memory"
+        },
+        {
+          "id": "c",
+          "text": "Makes every memory access run faster"
+        },
+        {
+          "id": "d",
+          "text": "Removes the need for any page tables"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Swap space is disk storage for evicted pages. The amount of RAM is unchanged.",
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.virtual-memory-adds-ram",
+        "c": "ug.cs-operating-systems.mc.virtual-memory-adds-ram"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.virtual-memory.q017",
+      "subtopicId": "ug.cs-operating-systems.memory-management.virtual-memory",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.virtual-memory.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A program thrashes on a small machine. Why does a larger virtual address space not help?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It helps, as it adds more physical frames"
+        },
+        {
+          "id": "b",
+          "text": "The shortage is of physical frames"
+        },
+        {
+          "id": "c",
+          "text": "The address space is stored in the CPU"
+        },
+        {
+          "id": "d",
+          "text": "It helps, as disk then behaves like RAM"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Thrashing happens when the pages in active use do not fit in RAM. More addresses give no more frames.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.virtual-memory-adds-ram",
+        "d": "ug.cs-operating-systems.mc.virtual-memory-adds-ram"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.virtual-memory.q018",
+      "subtopicId": "ug.cs-operating-systems.memory-management.virtual-memory",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.virtual-memory.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which of these is a benefit of virtual memory?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The computer gains extra RAM chips"
+        },
+        {
+          "id": "b",
+          "text": "Reading memory becomes quicker than before"
+        },
+        {
+          "id": "c",
+          "text": "Programs never wait for the disk again"
+        },
+        {
+          "id": "d",
+          "text": "Each process gets its own address space"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Separate address spaces simplify programs and protect processes from one another.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.virtual-memory-adds-ram",
+        "b": "ug.cs-operating-systems.mc.virtual-memory-adds-ram",
+        "c": "ug.cs-operating-systems.mc.virtual-memory-adds-ram"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.virtual-memory.q019",
+      "subtopicId": "ug.cs-operating-systems.memory-management.virtual-memory",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.virtual-memory.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A 32-bit process has a 4 GB address space on a PC with 2 GB of RAM. How much of the RAM does the space itself create?",
+      "options": [
+        {
+          "id": "a",
+          "text": "None, as it is only a range of addresses"
+        },
+        {
+          "id": "b",
+          "text": "4 GB, taken in place of the existing RAM"
+        },
+        {
+          "id": "c",
+          "text": "2 GB, added to what is already fitted"
+        },
+        {
+          "id": "d",
+          "text": "2 GB, borrowed from the CPU cache"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "A virtual address space is a set of addresses. Physical frames are given only to pages that are used.",
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.virtual-memory-adds-ram",
+        "c": "ug.cs-operating-systems.mc.virtual-memory-adds-ram"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

@@ -30,6 +30,11 @@
       ],
       "correctOptionId": "b",
       "explanation": "Routers use the longest prefix match to select the most specific route for a packet. This ensures that the packet is forwarded along the most appropriate path based on the destination IP address.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "c": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "d": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -60,19 +65,19 @@
       "options": [
         {
           "id": "a",
-          "text": "Routers have complete knowledge of the network topology."
+          "text": "Every router holds a full map of the whole network."
         },
         {
           "id": "b",
-          "text": "Routers learn about distant networks only from what their neighbours tell them."
+          "text": "Routers learn routes from what neighbours report."
         },
         {
           "id": "c",
-          "text": "Convergence is fast due to frequent updates."
+          "text": "It converges fast because updates are sent often."
         },
         {
           "id": "d",
-          "text": "It requires high computational resources."
+          "text": "It needs far more computing power than link state."
         }
       ],
       "correctOptionId": "b",
@@ -81,6 +86,9 @@
         "a": "Complete topology knowledge belongs to link state routing.",
         "c": "Distance vector routing often converges slowly.",
         "d": "It needs little processing and memory."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.distance-vector-and-link-state-swapped"
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -112,7 +120,7 @@
       "options": [
         {
           "id": "a",
-          "text": "The state and cost of their own links to neighbours"
+          "text": "The state and cost of their own links"
         },
         {
           "id": "b",
@@ -120,11 +128,11 @@
         },
         {
           "id": "c",
-          "text": "Routing table entries"
+          "text": "Copies of their whole routing tables"
         },
         {
           "id": "d",
-          "text": "Hop count to destination"
+          "text": "Only their hop counts to each host"
         }
       ],
       "correctOptionId": "a",
@@ -133,6 +141,10 @@
         "b": "ARP caches are local and play no part in routing updates.",
         "c": "Exchanging routing table entries is how distance vector routing works.",
         "d": "Hop counts to destinations are what distance vector protocols such as RIP send."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-computer-networks.mc.distance-vector-and-link-state-swapped",
+        "d": "ug.cs-computer-networks.mc.distance-vector-and-link-state-swapped"
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -292,6 +304,9 @@
       ],
       "correctOptionId": "b",
       "explanation": "Distance Vector routing protocols can suffer from slow convergence because updates are propagated incrementally between routers, which can delay the network's adaptation to changes.",
+      "optionMisconceptions": {
+        "c": "ug.cs-computer-networks.mc.distance-vector-and-link-state-swapped"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -403,6 +418,9 @@
       ],
       "correctOptionId": "b",
       "explanation": "Link State routing protocols require routers to maintain a complete map of the network topology, allowing them to independently compute the shortest path to every destination.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.distance-vector-and-link-state-swapped"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -419,6 +437,365 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.network-layer.routing.q011",
+      "subtopicId": "ug.cs-computer-networks.network-layer.routing",
+      "objectiveIds": [
+        "ug.cs-computer-networks.network-layer.routing.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A table has 10.0.0.0/8 to port 1 and 10.1.0.0/16 to port 2. Where does a packet for 10.1.2.3 go?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Port 1"
+        },
+        {
+          "id": "b",
+          "text": "Port 2"
+        },
+        {
+          "id": "c",
+          "text": "Both ports"
+        },
+        {
+          "id": "d",
+          "text": "Neither port"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Both entries match, and /16 is longer than /8, so port 2 is used.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "c": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.network-layer.routing.q012",
+      "subtopicId": "ug.cs-computer-networks.network-layer.routing",
+      "objectiveIds": [
+        "ug.cs-computer-networks.network-layer.routing.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "The entries are 0.0.0.0/0 (first), 192.168.0.0/16 and 192.168.5.0/24 (last). Which forwards 192.168.5.9?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The /0 entry, as it is listed first"
+        },
+        {
+          "id": "b",
+          "text": "The /16 entry, as it covers more hosts"
+        },
+        {
+          "id": "c",
+          "text": "The /24 entry"
+        },
+        {
+          "id": "d",
+          "text": "The /0 entry, as it matches all"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "The longest matching prefix wins, wherever it sits in the table.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "b": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "d": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.network-layer.routing.q013",
+      "subtopicId": "ug.cs-computer-networks.network-layer.routing",
+      "objectiveIds": [
+        "ug.cs-computer-networks.network-layer.routing.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A /24 route uses a slow link and a matching /16 route uses a fast one. Which is used for a matching packet?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The /24 route"
+        },
+        {
+          "id": "b",
+          "text": "The /16 route, as its link is faster"
+        },
+        {
+          "id": "c",
+          "text": "Both routes, sharing the load"
+        },
+        {
+          "id": "d",
+          "text": "The /16 route, as it is more general"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Forwarding picks the most specific prefix. Link speed does not override it.",
+      "optionMisconceptions": {
+        "b": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "c": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "d": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.network-layer.routing.q014",
+      "subtopicId": "ug.cs-computer-networks.network-layer.routing",
+      "objectiveIds": [
+        "ug.cs-computer-networks.network-layer.routing.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Routes exist for 172.16.0.0/12 and 0.0.0.0/0. Which carries a packet for 8.8.8.8?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The /12, as it is the longer prefix"
+        },
+        {
+          "id": "b",
+          "text": "The /12, as it is listed before /0"
+        },
+        {
+          "id": "c",
+          "text": "Neither, so the packet is dropped"
+        },
+        {
+          "id": "d",
+          "text": "The default route, 0.0.0.0/0"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "8.8.8.8 is not inside 172.16.0.0/12, so only the default route matches. Length counts only among matching entries.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "b": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.network-layer.routing.q015",
+      "subtopicId": "ug.cs-computer-networks.network-layer.routing",
+      "objectiveIds": [
+        "ug.cs-computer-networks.network-layer.routing.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A router has a one-hop route for 10.0.0.0/8 and a five-hop route for 10.2.0.0/16. Which does it use for 10.2.0.1?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The /16 route"
+        },
+        {
+          "id": "b",
+          "text": "The /8 route, as it has fewer hops"
+        },
+        {
+          "id": "c",
+          "text": "The /8 route, as it covers more hosts"
+        },
+        {
+          "id": "d",
+          "text": "Either route, chosen in turn"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Among routes already in the forwarding table, the longest matching prefix is chosen. Hop counts only compare routes to the same prefix.",
+      "optionMisconceptions": {
+        "b": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "c": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored",
+        "d": "ug.cs-computer-networks.mc.longest-prefix-rule-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.network-layer.routing.q016",
+      "subtopicId": "ug.cs-computer-networks.network-layer.routing",
+      "objectiveIds": [
+        "ug.cs-computer-networks.network-layer.routing.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A router floods the cost of its own links to every router, which then runs Dijkstra’s algorithm. Which style is this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Distance vector"
+        },
+        {
+          "id": "b",
+          "text": "Link state"
+        },
+        {
+          "id": "c",
+          "text": "Static routing"
+        },
+        {
+          "id": "d",
+          "text": "Flooding only"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Each router builds the same map from flooded link facts and computes its own shortest paths.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.distance-vector-and-link-state-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.network-layer.routing.q017",
+      "subtopicId": "ug.cs-computer-networks.network-layer.routing",
+      "objectiveIds": [
+        "ug.cs-computer-networks.network-layer.routing.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does a distance vector router send, and to whom?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Its link states, flooded to all routers"
+        },
+        {
+          "id": "b",
+          "text": "Its network map, to each neighbour"
+        },
+        {
+          "id": "c",
+          "text": "Its distance estimates, to its neighbours"
+        },
+        {
+          "id": "d",
+          "text": "Each packet’s route, to the destination"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Distance vector routers share their current distances only with directly connected neighbours.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.distance-vector-and-link-state-swapped",
+        "b": "ug.cs-computer-networks.mc.distance-vector-and-link-state-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

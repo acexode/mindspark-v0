@@ -15,6 +15,7 @@ You are given a course (for example `mbbs-gross-anatomy-1` or `mce-machine-dynam
 ## What to check, in priority order
 1. **Factual errors** (category `factual`). Anatomy, physiology, pharmacology, mechanisms, equations, units, typical values. If you are not sure something is wrong, say it is unverified and recommend a source check rather than asserting it is wrong.
 2. **Answer-key errors** (`answer-key`). For every question: work the answer yourself first, then compare with the key. Numeric questions: recompute and check the tolerance and unit. MCQ: exactly one option must be correct, and the marked key must be it. Theory: the marking guide must be correct and complete.
+   The right option must not stand out as the longest or most detailed one: list any question where it does (`npm run content:options <course id>`) as `clarity`.
 3. **Explanations** (`explanation`). Must justify the key and not contradict it or the lesson.
 4. **Patient safety** (`safety`) for medical courses: any dose or treatment stated as advice, outdated or dangerous guidance, or a vignette whose findings do not fit the stated diagnosis.
 5. **Level and scope** (`level`): content beyond the year level or unrelated to the unit's objectives; objectives not covered by the lesson or questions.

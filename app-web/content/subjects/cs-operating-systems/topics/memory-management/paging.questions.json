@@ -128,15 +128,15 @@
       "options": [
         {
           "id": "a",
-          "text": "The CPU must perform a page table lookup."
+          "text": "The page table is looked up."
         },
         {
           "id": "b",
-          "text": "The process is terminated."
+          "text": "The process is terminated at once."
         },
         {
           "id": "c",
-          "text": "The system crashes."
+          "text": "The operating system restarts."
         },
         {
           "id": "d",
@@ -149,6 +149,9 @@
         "b": "A TLB miss does not terminate the process.",
         "c": "A TLB miss does not cause a system crash.",
         "d": "Swapping occurs when there is insufficient physical memory, not due to a TLB miss."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault"
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -360,6 +363,9 @@
       "distractorRationale": {
         "a": "A TLB miss does not necessarily result in a page fault; it only requires a page table lookup."
       },
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -406,6 +412,210 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.paging.q011",
+      "subtopicId": "ug.cs-operating-systems.memory-management.paging",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.paging.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A TLB miss occurs, and the page table shows the page is resident. What happens next?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The translation is cached and access goes on"
+        },
+        {
+          "id": "b",
+          "text": "A page fault loads the page from disk again"
+        },
+        {
+          "id": "c",
+          "text": "The process waits while a frame is freed"
+        },
+        {
+          "id": "d",
+          "text": "The page is moved into the TLB as a whole"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The page is already in memory. Only the page table entry is read and placed in the TLB.",
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault",
+        "c": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.paging.q012",
+      "subtopicId": "ug.cs-operating-systems.memory-management.paging",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.paging.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which event needs the page to be read from disk?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Every TLB miss on any resident page"
+        },
+        {
+          "id": "b",
+          "text": "The first TLB miss in each time slice"
+        },
+        {
+          "id": "c",
+          "text": "A page fault on a page not in memory"
+        },
+        {
+          "id": "d",
+          "text": "A TLB hit on a page used long ago"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Disk is involved only when the page is not resident. A TLB miss by itself is settled from the page table.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault",
+        "b": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.paging.q013",
+      "subtopicId": "ug.cs-operating-systems.memory-management.paging",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.paging.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A process switch empties the TLB. The new process’s pages are all in memory. What follows?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A page fault for each page used"
+        },
+        {
+          "id": "b",
+          "text": "TLB misses, but no page faults"
+        },
+        {
+          "id": "c",
+          "text": "TLB hits, as the pages are resident"
+        },
+        {
+          "id": "d",
+          "text": "Page faults until the TLB is full"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Each first access must walk the page table, which is a TLB miss. The pages are present, so there is no fault.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault",
+        "d": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.memory-management.paging.q014",
+      "subtopicId": "ug.cs-operating-systems.memory-management.paging",
+      "objectiveIds": [
+        "ug.cs-operating-systems.memory-management.paging.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A program touches 100 resident pages with a 64-entry TLB. Why are there TLB misses but no page faults?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The extra pages have been written to disk"
+        },
+        {
+          "id": "b",
+          "text": "Each miss is a fault that the OS hides"
+        },
+        {
+          "id": "c",
+          "text": "The page table holds only 64 of the pages"
+        },
+        {
+          "id": "d",
+          "text": "The TLB holds fewer entries than pages in use"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The TLB is a small cache of translations. Pages whose entries are not cached are still in memory.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault",
+        "b": "ug.cs-operating-systems.mc.tlb-miss-is-page-fault"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

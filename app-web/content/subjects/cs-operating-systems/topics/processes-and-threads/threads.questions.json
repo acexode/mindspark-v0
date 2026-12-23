@@ -35,6 +35,11 @@
         "b": "File descriptors are shared among threads in the same process.",
         "d": "Global variables are shared among threads in the same process."
       },
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything",
+        "b": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything",
+        "d": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -86,6 +91,9 @@
         "a": "Threads typically require less memory than processes because they share resources.",
         "b": "Threads share resources within a process, which is a key advantage.",
         "d": "Threads can be managed at both user and kernel levels, not just by the kernel."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything"
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -338,19 +346,19 @@
       "options": [
         {
           "id": "a",
-          "text": "A situation where threads execute without synchronization."
+          "text": "Threads run with no synchronisation at all"
         },
         {
           "id": "b",
-          "text": "A condition where threads are waiting indefinitely for resources held by each other."
+          "text": "Threads wait forever for each other’s resources"
         },
         {
           "id": "c",
-          "text": "A scenario where threads complete tasks faster than expected."
+          "text": "Threads finish their work sooner than expected"
         },
         {
           "id": "d",
-          "text": "A state where threads share resources without contention."
+          "text": "Threads share resources with no contention at all"
         }
       ],
       "correctOptionId": "b",
@@ -411,6 +419,213 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.processes-and-threads.threads.q010",
+      "subtopicId": "ug.cs-operating-systems.processes-and-threads.threads",
+      "objectiveIds": [
+        "ug.cs-operating-systems.processes-and-threads.threads.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Thread A writes to a global variable. Thread B of the same process reads it later. What does B see?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The new value, as they share memory"
+        },
+        {
+          "id": "b",
+          "text": "The old value, as B has its own copy"
+        },
+        {
+          "id": "c",
+          "text": "Nothing, as A’s memory is private"
+        },
+        {
+          "id": "d",
+          "text": "An error, as globals belong to one thread"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Threads of one process share its address space, including global variables and the heap.",
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything",
+        "c": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything",
+        "d": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.processes-and-threads.threads.q011",
+      "subtopicId": "ug.cs-operating-systems.processes-and-threads.threads",
+      "objectiveIds": [
+        "ug.cs-operating-systems.processes-and-threads.threads.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which of these does each thread have to itself?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A heap and a set of open files"
+        },
+        {
+          "id": "b",
+          "text": "A code segment and global data"
+        },
+        {
+          "id": "c",
+          "text": "A stack and a set of registers"
+        },
+        {
+          "id": "d",
+          "text": "An address space of its own"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Each thread needs its own stack and register values to follow its own path of execution.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything",
+        "b": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything",
+        "d": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.processes-and-threads.threads.q012",
+      "subtopicId": "ug.cs-operating-systems.processes-and-threads.threads",
+      "objectiveIds": [
+        "ug.cs-operating-systems.processes-and-threads.threads.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "One thread of a server opens a file. Can another thread of the same process read it?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No, each thread has its own file table"
+        },
+        {
+          "id": "b",
+          "text": "Yes, open files belong to the process"
+        },
+        {
+          "id": "c",
+          "text": "No, unless the file is copied across"
+        },
+        {
+          "id": "d",
+          "text": "Yes, but only after that thread has ended"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "File descriptors are a resource of the process and are shared by its threads.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything",
+        "c": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.processes-and-threads.threads.q013",
+      "subtopicId": "ug.cs-operating-systems.processes-and-threads.threads",
+      "objectiveIds": [
+        "ug.cs-operating-systems.processes-and-threads.threads.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Two threads call the same function at once. Why do their local variables not clash?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Each thread has its own heap"
+        },
+        {
+          "id": "b",
+          "text": "Each thread has its own globals"
+        },
+        {
+          "id": "c",
+          "text": "Threads cannot run the same code"
+        },
+        {
+          "id": "d",
+          "text": "Each thread has its own stack"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Local variables live on the stack, and every thread has a separate one.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything",
+        "b": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything",
+        "c": "ug.cs-operating-systems.mc.threads-share-nothing-or-everything"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

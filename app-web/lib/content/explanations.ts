@@ -16,6 +16,14 @@ export function isPlaceholderExplanation(explanation: string): boolean {
 const MIN_EXPLANATION_CHARS = 60;
 const MAX_EXPLANATION_CHARS = 900;
 
+/**
+ * True when a text points at an option by its letter. Options are mixed on screen, so "option b" may be any of them.
+ * "Answer a charge" and "a choice a buyer makes" are plain English: those two words need a bracket or a capital.
+ */
+export function namesOptionLetter(text: string): boolean {
+  return /\b[Oo]ptions?\s+\(?[a-hA-H]\)?(?=[\s.,;:)]|$)/.test(text) || /\b(?:[Cc]hoice|[Aa]nswer)\s+(?:\([a-hA-H]\)|[A-H](?=[\s.,;:)]|$))/.test(text);
+}
+
 /** Why a candidate explanation is not good enough to store, or null when it is fine. */
 export function explanationProblem(explanation: unknown): string | null {
   if (typeof explanation !== "string") return "not a string";
@@ -27,7 +35,6 @@ export function explanationProblem(explanation: unknown): string | null {
   if (/\bundefined\b|\[object Object\]/.test(text)) return "contains a leaked programming value";
   // MathText treats "$" as a maths delimiter, so an odd count breaks the rest of the paragraph.
   if ((text.match(/\$/g) ?? []).length % 2 !== 0) return 'unpaired "$" (write currency in words)';
-  // Option letters move when a quiz shuffles its choices, so an explanation must not rely on them.
-  if (/\b(?:option|choice|answer)\s+\(?[a-h]\)?(?=[\s.,;:)])/i.test(text)) return "refers to an option by letter";
+  if (namesOptionLetter(text)) return "refers to an option by letter";
   return null;
 }

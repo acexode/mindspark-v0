@@ -35,6 +35,8 @@ No database or auth setup is required for local development — the student prof
 | `npm run content:validate:tiers` | As above, plus per-subject coverage targets |
 | `npm run content:report` | Coverage table and gap list |
 | `npm run ai:check` | Real, paid model calls on cases with known answers (never in the test suite) |
+| `npm run content:options` | Questions whose right answer is plainly the longest option |
+| `npm run content:db:fix` | Make the corrections in `content/db-fixes/` in `data/content.db` |
 | `npm run content:index` | Write the generated content manifest |
 
 Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts` (add `E2E_CHANNEL=msedge` when Playwright's own Chromium is not installed; the e2e server runs with no model keys). When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
@@ -400,6 +402,8 @@ Full contract: [docs/content-authoring-guide.md](docs/content-authoring-guide.md
 - ID grammar is strict and regex-enforced: `{level}.{subject}.{topic}.{subtopic}` etc., where `level` is `sec` or `ug`. See `docs/content-authoring-guide.md` §4 for the full table.
 - Write `subject.json` (full topic/subtopic tree) before any lesson file, so the app stays browsable.
 - Every question needs a real `explanation` (validator-enforced, not a restatement of the answer).
+- **The right answer must never stand out as the longest option.** Same form and similar length for all options; reasons go in the explanation; wrong options get believable detail. Put this rule in the brief of every agent that writes or edits questions, and `OPTION_LENGTH_RULE` (`lib/content/option-length.ts`) in every prompt that asks a model for them. Run `npm run content:options` afterwards. The guard test's ceilings only go down: never raise one to make it pass. Guide: "Option length".
+- Medical and mechanical courses live in `data/content.db`, which is not in git. Never edit it by hand: write the change (old and new words) in a file in `content/db-fixes/` and run `npm run content:db:fix`, so every copy gets it.
 - Misconceptions: `<subject>/misconceptions.json` (ids `{level}.{subject}.mc.{slug}`, schema `lib/content/misconception-schema.ts`, guide §8c). Questions map wrong options to them with `optionMisconceptions`, an answer-key field stripped by `toPublicQuestion()`. Mathematics is the pilot; the free-text `misconceptionTags` are not used for detection.
 - Prerequisites may cross subjects at the same level, never levels; cycles fail validation, and a later subtopic with none is a warning (coverage in `content:report`). Reasons live in the unloaded sidecar `<subject>/prerequisites.review.json`.
 - After writing content, run `npm run content:validate` and fix errors immediately.

@@ -16,6 +16,7 @@ import { lessonSchema, questionFileSchema, type Lesson, type Question, type Ques
 import { TIER_REQUIREMENTS } from "../lib/content/validate";
 import { buildContentIndex, idSlug } from "../lib/content/loader";
 import { isPlaceholderExplanation } from "../lib/content/explanations";
+import { OPTION_LENGTH_RULE } from "../lib/content/option-length";
 import { argValue, chatJson, hasFlag, loadEnvLocal, mapPool, usageTotals } from "./lib/openai";
 import { dbPath, openContentDb, upsertDoc } from "../lib/content/db";
 import { listPendingRequests, markRequest } from "../lib/content/generation-requests";
@@ -177,6 +178,7 @@ const STRUCTURAL_RULES = `- Return ONE JSON object with keys: lessonTitle, estim
 - Every mcq needs correctOptionId, correctOptionText and distractorRationale for every wrong option.
 - correctOptionText MUST be the exact text of the correct option, copied verbatim from your own options array. Work out the answer FIRST, then find which option holds it, then write both the letter and that option's text. The letter, the text and the value your explanation derives must all agree.
 - Distractors must be plausible mistakes a real student would make, never jokes or filler.
+- ${OPTION_LENGTH_RULE}
 - Every question MUST include an explanation of at least two sentences that teaches the reasoning.
 - No duplicate stems.
 - Do not invent IDs except questionId "q001" on the check block.`;

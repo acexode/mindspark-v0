@@ -1242,7 +1242,7 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [x] **The other JAMB past papers.** 6,050 multiple-choice ones were not checked. English is the one worth doing (2,195 left, about 90 likely to have two right answers); at least 19 pairs repeat between the 2012 and 2019 papers. *English done in round 14 (`reports/answer-check-round14-english.md`). The other five subjects were only sampled in round 13, with no wrong key.*
 - [ ] **A teacher should settle** the list at the end of `reports/answer-check-round13.md`, and read a sample of the 127 rewritten theory guides. The set novel's notes still need a person with the book.
 - [ ] **A lecturer should read** the 98 university mistake patterns, the 589 new questions and the 684 prerequisite links.
-- [ ] **Mistake patterns for the other 20 university courses**, and a map of a whole programme now that courses link to each other.
+- [ ] **Mistake patterns for the other 14 university courses on disk** (six more were done in round 15), the medical and mechanical ones, and a map of a whole programme now that courses link to each other.
 - [ ] **Few old wrong options were worth mapping** in the university banks, so spotting a pattern relies on the new questions.
 - [ ] **A JSS worked example for "cancelling terms, not factors"**, and mistake patterns for fraction slips, place value and constructions, which have none.
 - [ ] **Placement with a passage** places a JSS3 student two classes behind slightly less well (87% against 96%, simulated) and asks a strong JSS2 student to repeat one or two more lessons.
@@ -1257,12 +1257,22 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 
 ### From round 14: answer checks
 
-- [ ] **The longest option is too often the right one** (chance is 25%; real past papers 17%): medical 67%, Government 54%, mechanical 53%, marketing 47%, Economics 44%. Agreed for round 15, starting with medical, mechanical, Government and Economics. The answers stay the same.
-- [ ] **Medical and mechanical lessons:** 3 of 30 sampled had a wrong or doubtful fact. Fix those and check more in round 15. `content.db` is not in git, so first decide how fixes to it are kept and shared. 24 explanations there name an option letter. Postmenopausal ovarian cyst risk score: 250 is used where RCOG prefers 200; a doctor should confirm.
+- [x] **The longest option is too often the right one** (chance is 25%; real past papers 17%): medical 67%, Government 54%, mechanical 53%, marketing 47%, Economics 44%. Agreed for round 15, starting with medical, mechanical, Government and Economics. The answers stay the same. *Done in round 15 in every subject: about 3,900 questions. A guard test and the authoring guide keep it that way.*
+- [x] **Medical and mechanical lessons:** 3 of 30 sampled had a wrong or doubtful fact. Fix those and check more in round 15. `content.db` is not in git, so first decide how fixes to it are kept and shared. 24 explanations there name an option letter. Postmenopausal ovarian cyst risk score: 250 is used where RCOG prefers 200; a doctor should confirm. *Round 15 checked 120 medical and 60 mechanical lessons (`reports/answer-check-round15-medicine-mechanical.md`). Corrections to `content.db` are kept in git in `app-web/content/db-fixes/`.*
 - [ ] **Which design code civil engineering follows.** Structural design now mostly uses Eurocodes 2 and 3, but the slab lesson still has a BS 8110 example; BS 8110 and BS 5950 are still common in Nigeria. A lecturer should decide. Some coefficients and section properties are quoted from memory.
 - [ ] **Lesson objectives nothing teaches**, such as Bayes' theorem, specific gravity and slab distribution steel. They need new lesson blocks.
 - [ ] **About 1,200 English past questions** have notes that only say an option "does not fit".
 - [ ] **For an English teacher:** nine points at the end of the English report, first the seven changed keys. Two of our own pronoun questions disagree ("his or her" against "their" after "everyone").
 - [ ] **For a lecturer or engineer:** the lists at the end of the two university reports.
 - [ ] **Long formulas on phones** are cut at the edge and slide sideways, with nothing to show that they do. Give them a visible cue (round 16, phone fixes).
-- [ ] **The `free` branch** still has the old mistakes in its university lessons, and round 14's question corrections. Its lesson captions also show raw maths.
+- [x] **The `free` branch** still has the old mistakes in its university lessons, and round 14's question corrections. Its lesson captions also show raw maths. *Lessons, questions and captions brought over in round 14.*
+
+### From round 15: options, medical lessons and more mistake patterns
+
+- [ ] **A doctor should settle** the dozen points at the end of `reports/answer-check-round15-medicine-mechanical.md` before medical students rely on these lessons, first malaria prevention in pregnancy and live vaccines given together. Several corrections rest on extracts of guidelines, not the pages themselves.
+- [ ] **465 medical and 384 mechanical lessons have not had the full check.** The medical ones checked first were those quoting most doses and thresholds; the common fault is guidance that has since changed.
+- [ ] **Medical lessons follow UK practice.** Where Nigeria differs (abortion law, malaria in fever, measles vaccine at 9 months, capacity law) the lessons should say so.
+- [ ] **A lecturer should read** the 94 new mistake patterns and 404 new questions (databases, operating systems, networks, soil mechanics, fluid mechanics, structural design), and the six points for a mechanical lecturer.
+- [ ] **The structural cover table and two-way slab coefficients** are still BS 8110. Part of the design code decision above.
+- [ ] **Old copies of the course database** (student laptops, other machines) need `npm run content:db:fix` after updating.
+- [ ] **The `free` branch** does not have round 15's rewritten options or corrected facts.
