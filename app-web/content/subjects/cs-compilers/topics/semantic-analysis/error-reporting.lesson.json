@@ -45,12 +45,10 @@
       "prompt": "Consider the following code snippet written in a C-like language:\n\n```c\nint main() {\n    int x = 10\n    printf(\"Value: %d\", x);\n    return 0;\n}\n```\nIdentify the type of error present.",
       "steps": [
         {
-          "text": "Observe the line `int x = 10`.",
-          "latex": "There is a missing semicolon at the end of this statement."
+          "text": "Observe the line `int x = 10`. There is a missing semicolon at the end of this statement."
         },
         {
-          "text": "Determine the type of error.",
-          "latex": "This is a syntactic error because the syntax rules of C require a semicolon at the end of statements."
+          "text": "Determine the type of error. This is a syntactic error because the syntax rules of C require a semicolon at the end of this declaration."
         }
       ],
       "answer": "The error is a syntactic error due to the missing semicolon."
@@ -68,18 +66,19 @@
     {
       "type": "worked_example",
       "title": "Error Recovery Strategy",
-      "prompt": "Given a parser using panic mode recovery, how would it handle the following erroneous code snippet?\n\n```c\nint main() {\n    int x = 10\n    if (x > 5) {\n        printf(\"x is greater than 5\");\n    \n    printf(\"End of program\");\n}\n```",
+      "prompt": "Given a parser using panic mode recovery, how would it handle the following erroneous code snippet?\n\n```c\nint main() {\n    int x = 10 20;\n    if (x > 5) {\n        printf(\"x is greater than 5\");\n    }\n    printf(\"End of program\");\n}\n```",
       "steps": [
         {
-          "text": "Identify the error in the code.",
-          "latex": "The error is a missing closing brace for the `if` statement block."
+          "text": "Identify the error. In `int x = 10 20;` the parser expects `;` or `,` after `10` but finds `20`."
         },
         {
-          "text": "Apply panic mode recovery.",
-          "latex": "The parser would discard tokens until it finds a semicolon or closing brace, allowing it to continue parsing from the `printf(\"End of program\");` statement."
+          "text": "Apply panic mode recovery. The parser reports the error and discards tokens until it finds a synchronising token, here the `;` after `20`."
+        },
+        {
+          "text": "Parsing continues normally from the `if` statement, so later errors could still be found."
         }
       ],
-      "answer": "The parser would resume parsing at `printf(\"End of program\");` after discarding tokens following the missing brace."
+      "answer": "The parser reports one error, skips up to the semicolon and resumes parsing at the `if` statement."
     },
     {
       "type": "table",
@@ -91,7 +90,7 @@
       "rows": [
         [
           "Lexical",
-          "Invalid token sequence",
+          "Characters that do not form a valid token",
           "int 123abc;"
         ],
         [
@@ -101,7 +100,7 @@
         ],
         [
           "Semantic",
-          "Logical inconsistency",
+          "Breaks a meaning rule, such as a type or declaration rule",
           "int x = \"hello\";"
         ]
       ],

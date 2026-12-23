@@ -61,11 +61,11 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "Which of the following is true about Monte Carlo algorithms?",
+      "stem": "Which statement best describes a typical Monte Carlo algorithm?",
       "options": [
         {
           "id": "a",
-          "text": "They have a deterministic running time."
+          "text": "Its running time is bounded in advance, but it may give a wrong answer"
         },
         {
           "id": "b",
@@ -73,7 +73,7 @@
         },
         {
           "id": "c",
-          "text": "Their running time is a random variable."
+          "text": "Its answer is always correct, but its running time is random"
         },
         {
           "id": "d",
@@ -81,11 +81,11 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Monte Carlo algorithms are characterized by having a deterministic running time, but they may produce incorrect results with a certain probability due to their use of randomness.",
+      "explanation": "A Monte Carlo algorithm stops within a fixed amount of work, but its random choices may lead to a wrong answer with some small probability. A Las Vegas algorithm is the other way round: always right, but with a random running time.",
       "distractorRationale": {
-        "b": "Monte Carlo algorithms may produce incorrect results with some probability.",
-        "c": "Monte Carlo algorithms have a fixed running time, not a random one.",
-        "d": "Monte Carlo algorithms do use randomness in their process."
+        "b": "A Monte Carlo algorithm may return a wrong answer with some probability.",
+        "c": "This describes a Las Vegas algorithm.",
+        "d": "It relies on random choices."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -113,10 +113,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the expected running time of Randomised Quicksort for an array of size 8. Provide your answer in $O$ notation.",
-      "correctValue": 24,
-      "tolerance": 2,
-      "explanation": "The expected running time of Randomised Quicksort is $O(n \\log n)$. For an array of size 8, this evaluates to $O(8 \\log 8) = O(24)$.",
+      "stem": "The expected number of comparisons made by randomised quicksort on $n$ distinct elements is $2(n+1)H_n - 4n$, where $H_n = 1 + \\frac{1}{2} + \\dots + \\frac{1}{n}$. Calculate it for $n = 8$. Give your answer to two decimal places.",
+      "correctValue": 16.92,
+      "tolerance": 0.005,
+      "explanation": "$H_8 = 761/280 \\approx 2.7179$. So the expected number is $2 \\times 9 \\times 2.7179 - 32 \\approx 16.92$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -145,12 +145,12 @@
       "difficulty": 3,
       "stem": "Discuss how randomisation in algorithms can help defeat adversarial worst-case inputs.",
       "markingGuide": [
-        "Explains the concept of adversarial inputs.",
-        "Describes how deterministic algorithms can be exploited by adversaries.",
-        "Explains how randomisation introduces unpredictability.",
-        "Discusses how unpredictability prevents consistent worst-case scenarios."
+        "An adversarial input is one chosen to force the worst-case behaviour.",
+        "A deterministic algorithm makes predictable choices, so such an input can be built, for example sorted data for first-pivot quicksort.",
+        "Random choices cannot be known in advance by whoever picks the input.",
+        "So the expected cost is good on every input, though an unlucky run is still possible."
       ],
-      "explanation": "Adversarial inputs are crafted to exploit weaknesses in deterministic algorithms, leading to worst-case scenarios. Randomisation introduces unpredictability, making it difficult for adversaries to consistently force worst-case inputs, thus improving average performance.",
+      "explanation": "An adversarial input is one chosen to make an algorithm do its worst. A deterministic algorithm always behaves the same way, so someone who knows it can build such an input. For example, sorted data forces $O(n^2)$ time in quicksort with a first element pivot. With random pivots, the adversary cannot know the choices in advance. The expected time is then $O(n \\log n)$ on every input of distinct keys. An unlucky run is still possible, but it is very unlikely.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -181,7 +181,7 @@
       "options": [
         {
           "id": "a",
-          "text": "It avoids the worst-case $O(n^2)$ scenario by randomising pivot selection."
+          "text": "No fixed input can reliably force the $O(n^2)$ case, because pivots are chosen at random."
         },
         {
           "id": "b",
@@ -197,7 +197,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "By randomising the pivot selection, Randomised Quicksort avoids predictable patterns that can lead to the worst-case $O(n^2)$ running time, thus typically achieving better performance than deterministic Quicksort.",
+      "explanation": "Randomised quicksort can still take $O(n^2)$ time, but this is very unlikely. Its expected time is $O(n \\log n)$ on every input, so no particular input is bad for it.",
       "distractorRationale": {
         "b": "Randomised Quicksort does not sort in $O(n)$ time; its expected time is $O(n \\log n)$.",
         "c": "Randomised Quicksort does use a pivot for partitioning, but it selects it randomly.",
@@ -283,7 +283,7 @@
       "difficulty": 3,
       "stem": "If the probability of a Monte Carlo algorithm producing an incorrect result is 0.01, what is the probability of it producing a correct result?",
       "correctValue": 0.99,
-      "tolerance": 0.01,
+      "tolerance": 0.001,
       "explanation": "The probability of a Monte Carlo algorithm producing a correct result is the complement of the probability of producing an incorrect result. Therefore, it is $1 - 0.01 = 0.99$.",
       "misconceptionTags": [],
       "examMeta": {
@@ -313,12 +313,12 @@
       "difficulty": 2,
       "stem": "Explain the trade-offs between using a Las Vegas algorithm and a Monte Carlo algorithm.",
       "markingGuide": [
-        "Discusses the correctness guarantee of Las Vegas algorithms.",
-        "Mentions the variable running time of Las Vegas algorithms.",
-        "Explains the fixed running time of Monte Carlo algorithms.",
-        "Describes the probability of error in Monte Carlo algorithms."
+        "A Las Vegas algorithm always returns a correct answer.",
+        "Its running time is random and may sometimes be long.",
+        "A Monte Carlo algorithm has a bounded running time but may be wrong with some probability.",
+        "Repeating a Monte Carlo algorithm reduces the error probability but takes more time."
       ],
-      "explanation": "Las Vegas algorithms guarantee correctness but have variable running times, which can be a disadvantage if time constraints are strict. Monte Carlo algorithms have fixed running times, making them predictable in terms of performance, but they may produce incorrect results with a certain probability, introducing a trade-off between accuracy and predictability.",
+      "explanation": "A Las Vegas algorithm always gives a correct answer, but its running time is random. A Monte Carlo algorithm has a bounded running time, but it may give a wrong answer with some probability. Repeating a Monte Carlo algorithm lowers the error at the cost of more time. Choose Las Vegas when errors are not acceptable and Monte Carlo when a strict time limit matters.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -367,7 +367,7 @@
       "correctOptionId": "a",
       "explanation": "Randomised algorithms can avoid worst-case scenarios by introducing unpredictability, which prevents adversaries from consistently exploiting deterministic patterns.",
       "distractorRationale": {
-        "b": "Randomised algorithms do not always run faster; their performance depends on the input distribution.",
+        "b": "A deterministic algorithm can be faster on many inputs. Randomness does not make every run quicker.",
         "c": "Randomised algorithms inherently require random input to function.",
         "d": "They do not guarantee the fastest possible running time; they aim to improve average performance."
       },

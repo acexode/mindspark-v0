@@ -73,19 +73,19 @@
         },
         {
           "id": "c",
-          "text": "$(z > 3 \\implies z > 3) \\land (z \\leq 3 \\implies z > 5)$"
+          "text": "$(z > 3 \\implies z > 3) \\land (z \\leq 3 \\implies z > 1)$"
         },
         {
           "id": "d",
-          "text": "$(z > 3 \\implies z > 1) \\land (z \\leq 3 \\implies z > 7)$"
+          "text": "$(z > 3 \\implies z > 7) \\land (z \\leq 3 \\implies z > 3)$"
         }
       ],
       "correctOptionId": "a",
       "explanation": "For the true branch \\( z := z + 2 \\), the precondition is \\( z > 3 \\). For the false branch \\( z := z - 2 \\), the precondition is \\( z > 7 \\). Combining gives \\((z > 3 \\implies z > 3) \\land (z \\leq 3 \\implies z > 7)\\).",
       "distractorRationale": {
         "b": "This incorrectly assumes the postcondition for the true branch.",
-        "c": "This fails the postcondition for the false branch.",
-        "d": "This incorrectly assumes the postcondition for the true branch."
+        "c": "The else branch subtracts 2, so it needs z > 7, not z > 1.",
+        "d": "Each branch has been given the wrong condition."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -113,10 +113,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Compute the weakest precondition for the assignment \\( a := a + 3 \\) with the postcondition \\( a > 10 \\). Provide your answer as a numeric value for \\( a \\).",
+      "stem": "The weakest precondition of \\( a := a + 3 \\) for the postcondition \\( a > 10 \\) has the form \\( a > k \\). What is \\(k\\)?",
       "correctValue": 7,
-      "tolerance": 0.1,
-      "explanation": "Substitute \\( a \\) with \\( a + 3 \\) in the postcondition \\( a > 10 \\), resulting in \\( a + 3 > 10 \\). Solving for \\( a \\) gives \\( a > 7 \\).",
+      "tolerance": 0.01,
+      "explanation": "Replace \\(a\\) by \\(a + 3\\) in the postcondition: \\(a + 3 > 10\\), so \\(a > 7\\) and \\(k = 7\\).",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -166,8 +166,8 @@
       "explanation": "Weakest preconditions are designed to ensure that the given postcondition holds after the program execution, making them a tool for proving correctness.",
       "distractorRationale": {
         "a": "Weakest preconditions are not necessarily stronger; they are sufficient conditions.",
-        "b": "They are not weaker; they are the least restrictive sufficient conditions.",
-        "c": "They are not equivalent; they are conditions before execution."
+        "b": "A weakest precondition can be weaker or stronger than the postcondition. It depends on the command.",
+        "c": "They are equivalent only in special cases, such as a command that changes nothing in the condition."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -195,10 +195,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "For the statement \\( \\text{if } b > 2 \\text{ then } b := b + 4 \\text{ else } b := b - 4 \\), compute the weakest precondition for the postcondition \\( b > 8 \\). Provide your answer as a numeric value for \\( b \\) when \\( b \\leq 2 \\).",
+      "stem": "Consider \\( \\text{if } b > 20 \\text{ then } b := b + 4 \\text{ else } b := b - 4 \\) with postcondition \\( b > 8 \\). In the else branch, where \\( b \\leq 20 \\), the weakest precondition needs \\( b > k \\). What is \\(k\\)?",
       "correctValue": 12,
-      "tolerance": 0.1,
-      "explanation": "For the false branch \\( b := b - 4 \\), the precondition is \\( b > 12 \\) to ensure \\( b > 8 \\) after execution. Solving \\( b - 4 > 8 \\) gives \\( b > 12 \\).",
+      "tolerance": 0.01,
+      "explanation": "In the else branch the new value is \\(b - 4\\). We need \\(b - 4 > 8\\), so \\(b > 12\\) and \\(k = 12\\).",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -351,7 +351,7 @@
         },
         {
           "id": "b",
-          "text": "$(d < 5 \\implies d > 7) \\land (d \\geq 5 \\implies d > 10)$"
+          "text": "$(d < 5 \\implies d > 4) \\land (d \\geq 5 \\implies d > 4)$"
         },
         {
           "id": "c",
@@ -365,9 +365,9 @@
       "correctOptionId": "a",
       "explanation": "For the true branch \\( d := d + 3 \\), the precondition is \\( d > 4 \\). For the false branch \\( d := d - 3 \\), the precondition is \\( d > 10 \\). Combining gives \\((d < 5 \\implies d > 4) \\land (d \\geq 5 \\implies d > 10)\\).",
       "distractorRationale": {
-        "b": "This incorrectly assumes the postcondition for the true branch.",
-        "c": "This fails the postcondition for the false branch.",
-        "d": "This incorrectly assumes the postcondition for both branches."
+        "b": "The else branch subtracts 3, so it needs d > 10, not d > 4.",
+        "c": "The else branch subtracts 3, so $d > 7$ after it needs $d > 10$ before it.",
+        "d": "The conditions for the two branches have been swapped."
       },
       "misconceptionTags": [],
       "examMeta": {

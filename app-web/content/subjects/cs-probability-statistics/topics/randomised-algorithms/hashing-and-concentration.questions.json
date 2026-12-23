@@ -9,11 +9,11 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "What is the expected number of collisions in a hash table with 8 keys and 4 slots using a universal hash function?",
+      "stem": "8 distinct keys are hashed into 4 slots. Each pair of keys collides with probability $1/4$. What is the expected number of colliding pairs?",
       "options": [
         {
           "id": "a",
-          "text": "4"
+          "text": "7"
         },
         {
           "id": "b",
@@ -29,11 +29,11 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Using the formula $E[C] = \\frac{n(n-1)}{2m}$, we have $n = 8$ and $m = 4$, so $E[C] = \\frac{8(8-1)}{2 \\times 4} = 4$.",
+      "explanation": "There are $\\binom{8}{2} = 28$ pairs of keys. Each collides with probability $1/4$. The expected number of colliding pairs is $28/4 = 7$.",
       "distractorRationale": {
-        "b": "This assumes each key collides with every other key, which is incorrect.",
-        "c": "This is a miscalculation of the expected collisions formula.",
-        "d": "This underestimates the number of collisions for the given parameters."
+        "b": "This is the number of keys, not the expected number of pairs.",
+        "c": "There are 28 pairs, and $28/4$ is not 6.",
+        "d": "This is the load factor $8/4$."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -61,7 +61,7 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "A random variable $X$ has an expected value of 15. Using Markov's inequality, find the upper bound for $P(X \\geq 30)$. Provide your answer to two decimal places.",
+      "stem": "A non-negative random variable $X$ has an expected value of 15. Using Markov's inequality, find the upper bound for $P(X \\geq 30)$. Give your answer to two decimal places.",
       "correctValue": 0.5,
       "tolerance": 0.01,
       "explanation": "Markov's inequality states $P(X \\geq a) \\leq \\frac{E[X]}{a}$. Here, $E[X] = 15$ and $a = 30$, so $P(X \\geq 30) \\leq \\frac{15}{30} = 0.50$.",
@@ -93,11 +93,12 @@
       "difficulty": 3,
       "stem": "Explain the relevance of the birthday paradox to hashing. Include an example to illustrate your point.",
       "markingGuide": [
-        "Defines the birthday paradox and its probability implications.",
-        "Explains how the paradox relates to hash collisions.",
-        "Provides an example of a hash table where the paradox is relevant."
+        "Among 23 people, the chance that two share a birthday is just over 50%.",
+        "Keys act like people and slots like birthdays, so a shared birthday is a collision.",
+        "Example: 23 random keys in a 365-slot table collide with probability over 50%.",
+        "Collisions become likely at about $\\sqrt{m}$ keys, so tables need a way to handle them."
       ],
-      "explanation": "The birthday paradox shows that in a group of 23 people, there's over a 50% chance of two people sharing a birthday. This is relevant to hashing because it highlights that even with a seemingly large number of hash slots, collisions can occur more frequently than expected. For example, in a hash table with 365 slots, inserting 23 keys could result in a collision with a probability over 50%.",
+      "explanation": "The birthday paradox is that among 23 people, the chance that two share a birthday is just over 50%. In hashing, keys are like people and slots are like birthdays. So a table with 365 slots and only 23 random keys probably has a collision. In general, collisions become likely after about $\\sqrt{m}$ keys for $m$ slots, so a hash table must handle them.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -229,7 +230,7 @@
       "explanation": "Universal hashing involves selecting a hash function randomly from a family of functions, which helps to minimize the probability of collisions.",
       "distractorRationale": {
         "a": "Universal hashing involves randomness, not determinism.",
-        "c": "No method can guarantee no collisions, especially with a finite number of slots.",
+        "c": "Universal hashing does not promise that there will be no collisions. It only makes each collision unlikely.",
         "d": "While related, universal hashing does not directly use the birthday paradox."
       },
       "misconceptionTags": [],
@@ -260,11 +261,12 @@
       "difficulty": 3,
       "stem": "Describe how Markov's inequality can be used to provide a bound on tail probabilities in the context of algorithm performance analysis.",
       "markingGuide": [
-        "Defines Markov's inequality and its application to non-negative random variables.",
-        "Explains how it provides an upper bound on tail probabilities.",
-        "Discusses its use in bounding the probability of extreme algorithm performance."
+        "$P(X \\ge a) \\le E[X]/a$ for $a > 0$.",
+        "It requires $X$ to be non-negative.",
+        "Only the expected value is needed, for example the expected running time.",
+        "Example: the chance of running at least 10 times the expected time is at most $1/10$."
       ],
-      "explanation": "Markov's inequality provides an upper bound on the probability that a non-negative random variable is at least as large as a specified value. In algorithm performance analysis, it can be used to bound the probability that the running time or resource usage of an algorithm exceeds a certain threshold, helping to assess worst-case scenarios.",
+      "explanation": "For a non-negative random variable $X$ and $a > 0$, $P(X \\ge a) \\le E[X]/a$. If $X$ is the running time of a randomised algorithm, only its expected value is needed. For example, the chance of taking at least 10 times the expected time is at most $1/10$. The bound is often loose.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -291,7 +293,7 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "In a hash table with 6 keys and 3 slots, what is the expected number of collisions using a universal hash function?",
+      "stem": "6 distinct keys are hashed into 3 slots. Each pair of keys collides with probability $1/3$. What is the expected number of colliding pairs?",
       "options": [
         {
           "id": "a",
@@ -310,12 +312,12 @@
           "text": "4"
         }
       ],
-      "correctOptionId": "b",
-      "explanation": "Using the formula $E[C] = \\frac{n(n-1)}{2m}$, we have $n = 6$ and $m = 3$, so $E[C] = \\frac{6(6-1)}{2 \\times 3} = 3$.",
+      "correctOptionId": "c",
+      "explanation": "There are $\\binom{6}{2} = 15$ pairs of keys. Each collides with probability $1/3$, so the expected number of colliding pairs is $15/3 = 5$.",
       "distractorRationale": {
-        "a": "This assumes maximum collisions, which is not expected.",
-        "c": "This is a miscalculation of the expected collisions formula.",
-        "d": "This overestimates the expected number of collisions."
+        "a": "This is the number of keys, not the expected number of colliding pairs.",
+        "b": "This is the number of slots. The 15 pairs must be divided by 3.",
+        "d": "There are 15 pairs, and $15/3$ is 5, not 4."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -343,10 +345,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the expected number of collisions in a hash table with 12 keys and 6 slots. Provide your answer as an integer.",
+      "stem": "12 distinct keys are hashed into 6 slots. Each pair of keys collides with probability $1/6$. What is the expected number of colliding pairs?",
       "correctValue": 11,
-      "tolerance": 0.055,
-      "explanation": "Using the formula $E[C] = \\frac{n(n-1)}{2m}$, we have $n = 12$ and $m = 6$, so $E[C] = \\frac{12(12-1)}{2 \\times 6} = 11$.",
+      "tolerance": 0.01,
+      "explanation": "There are $\\binom{12}{2} = 66$ pairs. Each collides with probability $1/6$, so the expected number is $66/6 = 11$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

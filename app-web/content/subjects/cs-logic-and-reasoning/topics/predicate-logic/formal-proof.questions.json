@@ -29,11 +29,11 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Universal instantiation allows us to take a universally quantified statement and apply it to a specific instance. Option (a) correctly demonstrates this by inferring \\( P(a) \\) from \\( \\forall x \\, P(x) \\).",
+      "explanation": "Universal instantiation applies a statement about every element to one particular element. So from $\\forall x \\, P(x)$ we may infer $P(a)$.",
       "distractorRationale": {
         "b": "This is an example of existential generalisation.",
         "c": "This is incorrect because it assumes a specific instance from an existential statement.",
-        "d": "This is an application of modus ponens, not universal instantiation."
+        "d": "This is not valid: modus ponens would also need $P(a)$. It is not universal instantiation either, as there is no quantifier."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -69,7 +69,7 @@
         },
         {
           "id": "b",
-          "text": "\\( \\exists x \\, Q(x) \\)"
+          "text": "\\( \\forall x \\, P(x) \\)"
         },
         {
           "id": "c",
@@ -77,15 +77,15 @@
         },
         {
           "id": "d",
-          "text": "\\( P(c) \\land Q(c) \\)"
+          "text": "\\( P(c) \\land \\lnot Q(c) \\)"
         }
       ],
       "correctOptionId": "a",
       "explanation": "By applying universal instantiation to \\( \\forall x \\, (P(x) \\rightarrow Q(x)) \\), we get \\( P(c) \\rightarrow Q(c) \\). Given \\( P(c) \\), we can use modus ponens to conclude \\( Q(c) \\).",
       "distractorRationale": {
-        "b": "This conclusion is not directly supported by the premises.",
+        "b": "Knowing P for one individual says nothing about all individuals.",
         "c": "This is an overgeneralization; the premises do not support a universal conclusion.",
-        "d": "The premises do not provide enough information to conclude both \\( P(c) \\) and \\( Q(c) \\)."
+        "d": "The premises give Q(c), so they cannot give its negation."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -113,10 +113,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If \\( \\forall x \\, (P(x) \\rightarrow R(x)) \\) and \\( \\exists x \\, (P(x) \\land \\neg R(x)) \\), how many individuals can satisfy both premises simultaneously? Provide your answer as an integer.",
+      "stem": "Suppose \\( \\forall x \\, (P(x) \\rightarrow R(x)) \\) is true in a model. How many individuals in that model can satisfy \\( P(x) \\land \\lnot R(x) \\)? Give your answer as a whole number.",
       "correctValue": 0,
-      "tolerance": 1e-9,
-      "explanation": "The first premise states that for all individuals, if \\( P(x) \\) is true, then \\( R(x) \\) must also be true. The second premise claims there exists an individual for which \\( P(x) \\) is true and \\( R(x) \\) is false. These premises are contradictory, so no individual can satisfy both simultaneously.",
+      "tolerance": 0.01,
+      "explanation": "The premise says every individual with P also has R. So no individual has P without R. The answer is 0, which also shows that \\( \\exists x \\, (P(x) \\land \\lnot R(x)) \\) contradicts the premise.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -195,14 +195,14 @@
       ],
       "type": "theory",
       "difficulty": 3,
-      "stem": "Explain why the following proof is invalid: Given \\( \\forall x \\, (P(x) \\rightarrow Q(x)) \\) and \\( \\exists x \\, \\neg Q(x) \\), conclude \\( \\exists x \\, \\neg P(x) \\).",
+      "stem": "Explain why the following argument is invalid: given \\( \\forall x \\, (P(x) \\rightarrow Q(x)) \\) and \\( \\exists x \\, \\lnot P(x) \\), conclude \\( \\exists x \\, \\lnot Q(x) \\).",
       "markingGuide": [
-        "Identify that \\( \\forall x \\, (P(x) \\rightarrow Q(x)) \\) implies \\( P(x) \\) leads to \\( Q(x) \\) for all \\( x \\).",
-        "Recognize that \\( \\exists x \\, \\neg Q(x) \\) suggests there is at least one \\( x \\) for which \\( Q(x) \\) is false.",
-        "Explain that \\( \\exists x \\, \\neg P(x) \\) cannot be concluded because \\( \\neg Q(x) \\) does not imply \\( \\neg P(x) \\).",
-        "Conclude that the proof incorrectly assumes \\( \\neg Q(x) \\) implies \\( \\neg P(x) \\)."
+        "The premise $\\forall x (P(x) \\rightarrow Q(x))$ says nothing about $Q$ when $P$ is false.",
+        "Knowing $\\lnot P(a)$ does not give $\\lnot Q(a)$; this is the error of denying the antecedent.",
+        "Countermodel: domain {a} with $P(a)$ false and $Q(a)$ true.",
+        "In it both premises are true but $\\exists x \\, \\lnot Q(x)$ is false."
       ],
-      "explanation": "The proof is invalid because it incorrectly assumes that if \\( Q(x) \\) is false for some \\( x \\), then \\( P(x) \\) must also be false. However, \\( \\forall x \\, (P(x) \\rightarrow Q(x)) \\) only states that if \\( P(x) \\) is true, then \\( Q(x) \\) must be true. It does not provide information about \\( P(x) \\) when \\( Q(x) \\) is false.",
+      "explanation": "The premise $\\forall x (P(x) \\rightarrow Q(x))$ only says what happens when $P$ holds. From $\\lnot P(a)$ we cannot get $\\lnot Q(a)$: that is denying the antecedent. Take the domain {a} with $P(a)$ false and $Q(a)$ true. Both premises are true, but $\\exists x \\, \\lnot Q(x)$ is false, so the argument is invalid.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -237,7 +237,7 @@
         },
         {
           "id": "b",
-          "text": "\\( \\exists x \\, P(x) \\)"
+          "text": "\\( \\exists x \\, \\lnot P(x) \\)"
         },
         {
           "id": "c",
@@ -251,7 +251,7 @@
       "correctOptionId": "a",
       "explanation": "If \\( \\forall x \\, P(x) \\) is true, then \\( P(x) \\) holds for every individual \\( x \\). Therefore, \\( P(a) \\) must be true for any specific \\( a \\).",
       "distractorRationale": {
-        "b": "While \\( \\exists x \\, P(x) \\) is true, it is not the strongest conclusion from \\( \\forall x \\, P(x) \\).",
+        "b": "This says some individual lacks P, which contradicts the premise.",
         "c": "This contradicts \\( \\forall x \\, P(x) \\).",
         "d": "This is the negation of \\( \\forall x \\, P(x) \\)."
       },
@@ -333,7 +333,7 @@
       "correctOptionId": "a",
       "explanation": "The negation of a universal quantifier \\( \\forall x \\, P(x) \\) is equivalent to the existence of an \\( x \\) for which \\( P(x) \\) is false, i.e., \\( \\exists x \\, \\neg P(x) \\).",
       "distractorRationale": {
-        "b": "This is the negation of \\( \\forall x \\, P(x) \\), not equivalent to \\( \\neg \\forall x \\, P(x) \\).",
+        "b": "This says $P(x)$ fails for every $x$. $\\neg \\forall x \\, P(x)$ only says that it fails for at least one.",
         "c": "This is the negation of \\( \\exists x \\, P(x) \\), not equivalent to \\( \\neg \\forall x \\, P(x) \\).",
         "d": "This does not capture the negation of the universal quantifier."
       },
@@ -365,12 +365,12 @@
       "difficulty": 3,
       "stem": "Construct a formal proof to show that from \\( \\forall x \\, (P(x) \\rightarrow Q(x)) \\) and \\( \\exists x \\, P(x) \\), it follows that \\( \\exists x \\, Q(x) \\).",
       "markingGuide": [
-        "Apply universal instantiation to \\( \\forall x \\, (P(x) \\rightarrow Q(x)) \\) to obtain \\( P(a) \\rightarrow Q(a) \\) for some \\( a \\).",
-        "Use the existential premise \\( \\exists x \\, P(x) \\) to assert \\( P(a) \\) for some \\( a \\).",
-        "Apply modus ponens to conclude \\( Q(a) \\).",
-        "Use existential generalisation to conclude \\( \\exists x \\, Q(x) \\)."
+        "From $\\exists x \\, P(x)$, assume $P(a)$ for a new name $a$ (existential elimination).",
+        "Instantiate the universal premise with that $a$: $P(a) \\rightarrow Q(a)$.",
+        "Apply modus ponens to get $Q(a)$.",
+        "Use existential generalisation to get $\\exists x \\, Q(x)$, which no longer mentions $a$, so the assumption can be discharged."
       ],
-      "explanation": "To prove \\( \\exists x \\, Q(x) \\), we start by applying universal instantiation to \\( \\forall x \\, (P(x) \\rightarrow Q(x)) \\), giving us \\( P(a) \\rightarrow Q(a) \\) for some \\( a \\). From \\( \\exists x \\, P(x) \\), we know \\( P(a) \\) is true for some \\( a \\). Using modus ponens, we conclude \\( Q(a) \\). Finally, by existential generalisation, we conclude \\( \\exists x \\, Q(x) \\).",
+      "explanation": "From $\\exists x \\, P(x)$, assume $P(a)$ where $a$ is a new name. By universal instantiation on the first premise, $P(a) \\rightarrow Q(a)$. By modus ponens, $Q(a)$. By existential generalisation, $\\exists x \\, Q(x)$. This does not mention $a$, so existential elimination gives $\\exists x \\, Q(x)$ from the premises.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

@@ -106,7 +106,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is It does not account for instruction count and CPI..",
+      "explanation": "CPU time is instruction count $\\times$ CPI $\\div$ clock rate. A faster clock can still be slower if the program needs more instructions or more cycles for each.",
+      "distractorRationale": {
+        "b": "Clock rate is not a lower or upper figure for performance; it is only one term in CPU time.",
+        "c": "Clock rate is easy to measure and is usually published.",
+        "d": "Clock speed can change with temperature, but that is not why it is a poor measure."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -165,11 +170,11 @@
       "difficulty": 2,
       "stem": "Explain how CPI affects CPU performance and why it is important to consider alongside clock rate.",
       "markingGuide": [
-        "CPI represents the average number of cycles per instruction.",
-        "A higher CPI means more cycles are needed per instruction, increasing CPU time.",
-        "Considering CPI alongside clock rate provides a more comprehensive measure of performance."
+        "CPI is the average number of clock cycles per instruction.",
+        "CPU time is instruction count times CPI divided by clock rate, so a higher CPI means more time.",
+        "A processor with a higher clock rate can still be slower if its CPI is much higher."
       ],
-      "explanation": "CPI is crucial because it directly impacts the number of cycles required to execute instructions. A low CPI indicates efficient execution, while a high CPI suggests more cycles are needed, potentially reducing performance.",
+      "explanation": "CPI is the average number of clock cycles per instruction. CPU time is instruction count times CPI divided by clock rate. Clock rate alone can mislead: with the same program, 3 GHz at CPI 3 gives 1 billion instructions per second, while 2 GHz at CPI 1 gives 2 billion.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -196,7 +201,7 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "If two processors have the same clock rate, which factor will determine which one is faster?",
+      "stem": "Two processors with the same clock rate run the same compiled program, so they execute the same instructions. Which quantity decides which one finishes first?",
       "options": [
         {
           "id": "a",
@@ -204,11 +209,11 @@
         },
         {
           "id": "b",
-          "text": "Cache Size"
+          "text": "Transistor count"
         },
         {
           "id": "c",
-          "text": "Instruction Set"
+          "text": "Physical chip size"
         },
         {
           "id": "d",
@@ -216,7 +221,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "When two processors have the same clock rate, the factor that determines which one is faster is the CPI (Cycles Per Instruction). A lower CPI means that fewer cycles are needed per instruction, leading to faster execution. Cache size, instruction set, and power consumption do not directly determine speed in this context, although they can influence performance indirectly.",
+      "explanation": "CPU time is instruction count times CPI divided by clock rate. Only CPI can differ here.",
+      "distractorRationale": {
+        "b": "More transistors help only if they lower the cycles needed.",
+        "c": "Chip size does not appear in the CPU time formula.",
+        "d": "Power use does not give execution time."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -244,9 +254,9 @@
       "type": "numeric",
       "difficulty": 2,
       "stem": "A CPU with a clock rate of 4 GHz and a CPI of 1.2 executes 1.5 million instructions. What is the CPU time in microseconds?",
-      "correctValue": 0.45,
+      "correctValue": 450,
       "tolerance": 0.01,
-      "explanation": "Calculate the CPU time: \\( \\text{CPU Time} = \\frac{1.5 \\times 10^6 \\times 1.2}{4 \\times 10^9} = 0.45 \\times 10^{-6} \\) seconds, which is 0.45 microseconds.",
+      "explanation": "CPU time is $\\frac{1.5 \\times 10^6 \\times 1.2}{4 \\times 10^9} = 4.5 \\times 10^{-4}$ seconds. One second is $10^6$ microseconds, so this is 450 microseconds.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -275,11 +285,12 @@
       "difficulty": 3,
       "stem": "Discuss the trade-offs between increasing clock rate and reducing CPI in CPU design.",
       "markingGuide": [
-        "Increasing clock rate can lead to higher power consumption and heat.",
-        "Reducing CPI often involves architectural improvements, which can be complex.",
-        "Balancing both can optimize performance without excessive power use."
+        "Raising the clock rate increases power use and heat.",
+        "A faster clock often needs deeper pipelines, which raises branch and hazard penalties and so CPI.",
+        "Lowering CPI, for example with more parallel execution units or better caches, needs more complex hardware.",
+        "The design should minimise CPI divided by clock rate, the time per instruction, not either one alone."
       ],
-      "explanation": "Increasing clock rate can improve performance but may increase power consumption and heat. Reducing CPI can enhance efficiency but requires architectural changes. A balanced approach can achieve optimal performance.",
+      "explanation": "A higher clock rate raises power use and heat, and often needs a deeper pipeline, which increases hazard penalties and CPI. Lowering CPI, for example with more execution units or better caches, needs more complex hardware that may limit the clock. What matters is the time per instruction, CPI divided by clock rate, within the power budget.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -353,10 +364,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "A processor with a clock rate of 3.2 GHz and a CPI of 1.8 executes 2.5 million instructions. Calculate the CPU time in nanoseconds.",
-      "correctValue": 1.40625,
-      "tolerance": 0.01,
-      "explanation": "Calculate the CPU time: \\( \\text{CPU Time} = \\frac{2.5 \\times 10^6 \\times 1.8}{3.2 \\times 10^9} = 1.40625 \\times 10^{-9} \\) seconds, which is 1.40625 nanoseconds.",
+      "stem": "A processor with a clock rate of 3.2 GHz and a CPI of 1.8 executes 2.5 million instructions. Calculate the CPU time in milliseconds. Give your answer to 2 decimal places.",
+      "correctValue": 1.41,
+      "tolerance": 0.005,
+      "explanation": "CPU time is $\\frac{2.5 \\times 10^6 \\times 1.8}{3.2 \\times 10^9} = 1.40625 \\times 10^{-3}$ seconds, which is 1.41 milliseconds to 2 decimal places.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

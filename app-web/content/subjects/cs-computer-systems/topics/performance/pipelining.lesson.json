@@ -30,7 +30,7 @@
     {
       "type": "math",
       "latex": "T_{pipeline} = \\frac{T_{non-pipeline}}{k} + \\text{pipeline overhead}",
-      "caption": "Time per instruction in a k-stage pipeline."
+      "caption": "Ideal time between completed instructions in a balanced k-stage pipeline with no stalls. One instruction still takes at least as long as before."
     },
     {
       "type": "worked_example",
@@ -94,8 +94,8 @@
       "prompt": "Given the instruction sequence: 1) LOAD R1, 0(R2) 2) ADD R3, R1, R4 3) STORE R3, 0(R5), identify any hazards.",
       "steps": [
         {
-          "text": "Identify data hazards by checking dependencies between instructions.",
-          "latex": "ADD R3, R1, R4 \\text{ depends on } LOAD R1, 0(R2)"
+          "text": "1. Check dependencies: ADD reads R1, which LOAD writes, and STORE reads R3, which ADD writes.",
+          "latex": "\\text{LOAD} \\xrightarrow{R1} \\text{ADD} \\xrightarrow{R3} \\text{STORE}"
         },
         {
           "text": "Check for control hazards (none in this sequence)."
@@ -104,7 +104,7 @@
           "text": "Check for structural hazards (assume sufficient resources)."
         }
       ],
-      "answer": "There is a data hazard between the LOAD and ADD instructions."
+      "answer": "There are two data hazards: LOAD to ADD (on R1) and ADD to STORE (on R3). With forwarding, the first still needs one stall in a classic 5-stage pipeline; the second needs none."
     },
     {
       "type": "callout",

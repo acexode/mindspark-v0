@@ -29,7 +29,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is A graph showing the remaining capacities for flow..",
+      "explanation": "The residual graph records how much more flow can be pushed along each edge, $c(u,v) - f(u,v)$, plus reverse edges that allow flow already sent to be cancelled.",
+      "distractorRationale": {
+        "b": "It describes what can still change for the current flow, which need not be maximum.",
+        "c": "It normally has many edges, including reverse ones.",
+        "d": "It contains reverse edges, but also forward edges with spare capacity. Reversing every edge gives the transpose graph."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -57,9 +62,9 @@
       "type": "numeric",
       "difficulty": 2,
       "stem": "Calculate the maximum flow in a network with edges: $(s, a, 8)$, $(s, b, 7)$, $(a, b, 5)$, $(a, t, 10)$, $(b, t, 5)$. Provide your answer in units of flow.",
-      "correctValue": 12,
-      "tolerance": 0.5,
-      "explanation": "Using the Ford-Fulkerson method, find augmenting paths such as $s \\to a \\to t$ (flow 8) and $s \\to b \\to t$ (flow 4). The total maximum flow is 12.",
+      "correctValue": 13,
+      "tolerance": 0.01,
+      "explanation": "Send 8 along $s \\to a \\to t$ and 5 along $s \\to b \\to t$, a total of 13. No more is possible: the cut formed by the edges $(s, a)$ and $(b, t)$ has capacity $8 + 5 = 13$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -88,11 +93,12 @@
       "difficulty": 2,
       "stem": "Explain how the max-flow min-cut theorem is applied in network flow problems.",
       "markingGuide": [
-        "State the max-flow min-cut theorem.",
-        "Explain that the maximum flow equals the capacity of the minimum cut.",
-        "Describe how identifying a minimum cut can help verify maximum flow."
+        "The maximum flow value equals the capacity of a minimum source-sink cut.",
+        "No flow can exceed the capacity of any cut.",
+        "A flow equal to some cut's capacity is therefore proved maximum.",
+        "The vertices reachable from the source in the final residual graph give a minimum cut."
       ],
-      "explanation": "The max-flow min-cut theorem states that the maximum flow in a network equals the capacity of the minimum cut. This theorem helps verify that a computed flow is indeed maximum by identifying a cut with the same capacity as the flow.",
+      "explanation": "The max-flow min-cut theorem says that the value of a maximum flow equals the capacity of a minimum cut separating the source from the sink. Any flow is at most the capacity of any cut. So if we find a flow and a cut with the same value, the flow is maximum. The cut is found from the vertices reachable from the source in the final residual graph.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -168,7 +174,7 @@
       "difficulty": 3,
       "stem": "For a network with edges: $(s, a, 10)$, $(s, b, 5)$, $(a, b, 15)$, $(a, t, 10)$, $(b, t, 10)$, what is the capacity of the minimum cut? Provide your answer in units of flow.",
       "correctValue": 15,
-      "tolerance": 0.5,
+      "tolerance": 0.01,
       "explanation": "The minimum cut separates the source from the sink with edges $(s, a)$ and $(s, b)$. The total capacity of these edges is 15, which matches the maximum flow.",
       "misconceptionTags": [],
       "examMeta": {
@@ -198,11 +204,13 @@
       "difficulty": 2,
       "stem": "Describe how a matching problem can be modeled as a flow network.",
       "markingGuide": [
-        "Define a matching problem.",
-        "Explain how nodes represent elements to be matched.",
-        "Describe how edges represent possible matches with capacities of 1."
+        "Each item in the two sets becomes a node, with a directed edge for each possible pair.",
+        "Add a source joined to every node of one set.",
+        "Join every node of the other set to a sink.",
+        "Every edge has capacity 1, so each item is matched at most once.",
+        "The maximum flow equals the size of the maximum matching."
       ],
-      "explanation": "A matching problem involves pairing elements from two sets. In a flow network, nodes represent elements, and edges with capacity 1 represent possible matches. The goal is to find a maximum matching, analogous to finding maximum flow.",
+      "explanation": "Take a bipartite matching, such as students to projects. Add a source with an edge to every student and a sink with an edge from every project. Direct an edge from each student to each project they can take. Give every edge capacity 1, so each student and project is used at most once. The maximum flow equals the size of a maximum matching.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -249,7 +257,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is The total flow into a node equals the total flow out of the node..",
+      "explanation": "At every node except the source and the sink, nothing is stored or created, so the total flow in equals the total flow out.",
+      "distractorRationale": {
+        "b": "Edges can carry positive flow; otherwise nothing would reach the sink.",
+        "c": "Flow may never exceed an edge's capacity.",
+        "d": "An edge may carry less than its capacity. Only saturated edges are full."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -277,9 +290,9 @@
       "type": "numeric",
       "difficulty": 3,
       "stem": "If a flow network has edges: $(s, a, 6)$, $(s, b, 4)$, $(a, b, 3)$, $(a, t, 5)$, $(b, t, 7)$, what is the maximum flow? Provide your answer in units of flow.",
-      "correctValue": 9,
-      "tolerance": 0.5,
-      "explanation": "Using augmenting paths $s \\to a \\to t$ (flow 5) and $s \\to b \\to t$ (flow 4), the total maximum flow is 9.",
+      "correctValue": 10,
+      "tolerance": 0.01,
+      "explanation": "Send 5 along $s \\to a \\to t$, 1 along $s \\to a \\to b \\to t$ and 4 along $s \\to b \\to t$, a total of 10. The edges out of $s$ have capacity $6 + 4 = 10$, so no more is possible.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -308,11 +321,13 @@
       "difficulty": 3,
       "stem": "Explain how the Ford-Fulkerson method finds the maximum flow in a network.",
       "markingGuide": [
-        "Describe the initialization of flow to zero.",
-        "Explain finding augmenting paths in the residual graph.",
-        "Detail updating flows and residual capacities until no more paths exist."
+        "It starts with zero flow.",
+        "It finds an augmenting path from source to sink in the residual graph.",
+        "It increases the flow by the smallest residual capacity on the path.",
+        "It updates the forward and backward residual capacities.",
+        "It stops when no augmenting path remains, and the flow is then maximum."
       ],
-      "explanation": "Ford-Fulkerson starts with zero flow and uses the residual graph to find augmenting paths. It increases flow along these paths and updates residual capacities until no more augmenting paths can be found, achieving maximum flow.",
+      "explanation": "Ford-Fulkerson starts with zero flow on every edge. It looks for a path from source to sink in the residual graph. It pushes the smallest residual capacity on that path, reduces the forward residual capacities and increases the backward ones. It repeats until there is no augmenting path, and the flow is then maximum.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

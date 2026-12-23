@@ -103,10 +103,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Using memoisation, what is the time complexity of computing the Fibonacci sequence up to $F(10)$? Provide your answer as a whole number.",
-      "correctValue": 10,
-      "tolerance": 0.05,
-      "explanation": "With memoisation, each subproblem is solved only once, leading to a time complexity of $O(n)$. For $F(10)$, this means 10 operations.",
+      "stem": "A memoised program computes $F(10)$, where $F(0) = 0$ and $F(1) = 1$. How many distinct subproblems does it solve, counting the base cases?",
+      "correctValue": 11,
+      "tolerance": 0.01,
+      "explanation": "The subproblems are $F(0)$ to $F(10)$. Each is solved once, so there are 11.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,11 +135,12 @@
       "difficulty": 3,
       "stem": "Explain how bottom-up tabulation differs from memoisation in dynamic programming and provide an example.",
       "markingGuide": [
-        "Explanation of bottom-up tabulation as an iterative approach.",
-        "Comparison with memoisation as a recursive approach.",
-        "Example of bottom-up tabulation, such as computing Fibonacci numbers iteratively."
+        "Tabulation is iterative and fills a table from the base cases upwards.",
+        "Memoisation is recursive, works top-down and stores each answer when first computed.",
+        "Memoisation solves only the subproblems needed; tabulation usually fills the whole table.",
+        "Example: compute Fibonacci numbers in a loop from $F(0)$ and $F(1)$ up to $F(n)$."
       ],
-      "explanation": "Bottom-up tabulation builds solutions iteratively from base cases, often reducing space complexity. In contrast, memoisation uses recursion and stores results. An example is computing Fibonacci numbers iteratively, storing only the last two values.",
+      "explanation": "Tabulation is iterative: it fills a table from the base cases upwards. Memoisation is recursive: it starts from the large problem and stores each answer the first time it is computed, so it only solves the subproblems it needs. Tabulation avoids recursion overhead and stack overflow. For Fibonacci, tabulation sets $F(0) = 0$ and $F(1) = 1$, then loops up to $F(n)$, keeping only the last two values.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -233,7 +234,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is By storing intermediate results to avoid redundant calculations..",
+      "explanation": "Memoisation saves each result the first time it is computed. Later calls with the same input look it up, so for Fibonacci the work falls from exponential to $O(n)$.",
+      "distractorRationale": {
+        "a": "A memoised solution is still usually recursive.",
+        "c": "Recursive calls already use the call stack. That gives no saving.",
+        "d": "Memoisation saves time by reusing results, not by running subproblems in parallel."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,10 +266,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the space complexity of a memoised Fibonacci sequence computation for $n = 15$. Provide your answer as a whole number.",
-      "correctValue": 15,
-      "tolerance": 0.075,
-      "explanation": "The space complexity of a memoised Fibonacci sequence is $O(n)$ due to the storage of results for each subproblem. For $n = 15$, this requires space for 15 entries.",
+      "stem": "A memoised program computes $F(15)$ and stores one value for each distinct argument, including $F(0)$ and $F(1)$. How many values are stored?",
+      "correctValue": 16,
+      "tolerance": 0.01,
+      "explanation": "One value is stored for each argument from 0 to 15, which is 16 values.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -292,11 +298,12 @@
       "difficulty": 3,
       "stem": "Describe a scenario where bottom-up tabulation might be preferred over memoisation.",
       "markingGuide": [
-        "Scenario where iterative solutions are more efficient.",
-        "Consideration of space complexity reduction.",
-        "Example of a problem where tabulation is advantageous, such as when memory usage is a constraint."
+        "A concrete case, such as computing a very large Fibonacci number.",
+        "Memoisation would recurse very deeply and could overflow the stack.",
+        "Tabulation uses a loop, so it has no function call overhead.",
+        "It can keep only the values still needed, for example the last two, saving memory."
       ],
-      "explanation": "Bottom-up tabulation is preferred when iterative solutions offer reduced space complexity and when memory usage is a constraint. An example is when computing large Fibonacci numbers where only the last two values are needed.",
+      "explanation": "Tabulation is preferred when recursion would go very deep or memory is tight. To compute $F(1000000)$, memoisation needs about a million nested calls and may overflow the stack. A loop has no recursion and only needs the last two values, so it uses $O(1)$ stored values.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -390,7 +397,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Bottom-up tabulation often uses less memory than memoisation because it typically only requires storage for the current and previous states, rather than storing all intermediate results. This can lead to more efficient memory usage, especially in problems where the state space is large. The option about faster execution is misleading, as both approaches can have similar time complexities depending on the problem.",
+      "explanation": "Tabulation needs no recursion stack, and when each state depends only on a few recent ones it can discard the older ones. Bottom-up Fibonacci, for example, keeps just two values.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

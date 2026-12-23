@@ -150,11 +150,11 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the speedup of a 4-stage pipeline if the non-pipelined processor takes 8 ns per instruction and each pipeline stage takes 2 ns. Provide your answer to two decimal places.",
+      "stem": "A non-pipelined processor takes 8 ns per instruction. A 4-stage pipelined version takes 2 ns per stage and runs with no stalls. What is the speedup for a very long run of instructions?",
       "options": [],
-      "correctValue": 2,
+      "correctValue": 4,
       "tolerance": 0.01,
-      "explanation": "The non-pipelined processor takes 8 ns per instruction. In a 4-stage pipeline, each stage takes 2 ns, so the pipelined processor takes 2 ns per instruction. The speedup is calculated as the ratio of non-pipelined time to pipelined time: $\\frac{8 \\text{ ns}}{2 \\text{ ns}} = 4.00$.",
+      "explanation": "Once the pipeline is full, one instruction finishes every 2 ns instead of every 8 ns. The speedup is $8 / 2 = 4$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -181,11 +181,11 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Given a 5-stage pipeline with each stage taking 1.5 ns, calculate the effective throughput (in instructions per second) assuming no stalls and a continuous flow of instructions.",
+      "stem": "A 5-stage pipeline has a stage time of 1.5 ns and runs with no stalls. What is its steady throughput in millions of instructions per second? Give your answer to 2 decimal places.",
       "options": [],
-      "correctValue": 666666666.67,
-      "tolerance": 1000000,
-      "explanation": "The time per instruction in the pipeline is equal to the time of one stage since stages are overlapped. Thus, it takes 1.5 ns per instruction. The throughput is the inverse of the time per instruction: $\\frac{1}{1.5 \\times 10^{-9}} \\approx 666,666,666.67$ instructions per second.",
+      "correctValue": 666.67,
+      "tolerance": 0.005,
+      "explanation": "One instruction finishes every 1.5 ns, so throughput is $1/(1.5\\times 10^{-9})$, about 666.67 million per second.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -249,11 +249,12 @@
       "stem": "Discuss the impact of pipeline stalls on processor performance and suggest methods to mitigate these stalls.",
       "options": [],
       "markingGuide": [
-        "Pipeline stalls reduce the effective throughput by introducing delays.",
-        "Stalls can occur due to data, control, or structural hazards.",
-        "Mitigation techniques include forwarding, branch prediction, and increasing hardware resources."
+        "Stalls add idle cycles, raising CPI and lowering throughput.",
+        "They are caused by data, control and structural hazards.",
+        "Forwarding reduces data hazard stalls and branch prediction reduces control hazard stalls.",
+        "Extra hardware, such as separate instruction and data caches, removes structural hazards."
       ],
-      "explanation": "Pipeline stalls occur when hazards prevent the next instruction from executing in its designated clock cycle, reducing throughput. Techniques such as forwarding and branch prediction can help reduce the frequency and impact of stalls by resolving hazards more efficiently.",
+      "explanation": "A stall adds an idle cycle, which raises CPI and lowers throughput. Stalls come from data, control and structural hazards. Forwarding and instruction reordering reduce data stalls. Branch prediction reduces control stalls. Extra hardware, such as separate instruction and data caches, removes structural conflicts.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

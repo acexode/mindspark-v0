@@ -52,7 +52,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "What is the result of the expression `\"10\" + 5` in a language that supports implicit coercion?",
+      "stem": "What is the result of the expression `\"10\" + 5` in JavaScript, which coerces types implicitly?",
       "options": [
         {
           "id": "a",
@@ -68,7 +68,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "In languages that support implicit coercion, the expression `\"10\" + 5` results in the string \"105\". This is because the number 5 is implicitly converted to a string and concatenated with \"10\". The option resulting in 15 is tempting, but it would require both operands to be numeric for arithmetic addition.",
+      "explanation": "In JavaScript, `+` with a string joins text. The number 5 is converted to the string \"5\", so the result is \"105\". Some other languages, such as PHP, add the numbers instead.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -95,9 +95,9 @@
       ],
       "type": "short_answer",
       "difficulty": 2,
-      "stem": "If a variable `x` is of type `float` and `y` is of type `int`, what is the type of the expression `x * y` in a statically typed language? Provide the type as a string.",
+      "stem": "In Java, `x` is of type `float` and `y` is of type `int`. What is the type of the expression `x * y`? Give the type name.",
       "correctValue": "float",
-      "explanation": "In most statically typed languages, multiplying a float by an int results in a float, as the integer is implicitly converted to a float to maintain precision.",
+      "explanation": "Java converts the `int` to `float` before it multiplies, so the result is a `float`.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -126,11 +126,12 @@
       "difficulty": 3,
       "stem": "Explain why implicit coercion can lead to bugs in a program. Provide an example to illustrate your explanation.",
       "markingGuide": [
-        "Implicit coercion can cause unexpected behavior if the programmer is not aware of the conversions.",
-        "Example of a language where `\"5\" + 3` results in \"53\" instead of 8.",
-        "Explanation of how this can lead to logical errors in calculations or data processing."
+        "The language converts types without the programmer asking.",
+        "An example, such as `\"5\" + 3` giving `\"53\"` in JavaScript.",
+        "No error is raised, so the wrong value spreads silently.",
+        "A real effect, such as a total being joined as text and not added."
       ],
-      "explanation": "Implicit coercion automatically converts types, which can lead to unexpected results if the programmer assumes a different type. For instance, adding a string and a number might concatenate them instead of performing arithmetic, leading to logical errors.",
+      "explanation": "Implicit coercion converts a value to another type without being asked. In JavaScript `\"5\" + 3` gives `\"53\"`, not 8. If a price read from a form is a string, adding a charge joins the text instead of adding numbers. No error is raised, so the wrong value can travel far before anyone notices.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -200,9 +201,9 @@
       ],
       "type": "short_answer",
       "difficulty": 2,
-      "stem": "In a statically typed language, what is the type of the expression `true + 1`? Provide the type as a string.",
-      "correctValue": "error",
-      "explanation": "In statically typed languages, adding a boolean and an integer is typically not allowed, resulting in a type error.",
+      "stem": "In C++, what is the type of the expression `true + 1`? Give the type name.",
+      "correctValue": "int",
+      "explanation": "C++ promotes the `bool` value `true` to the `int` value 1 before adding. The result is an `int` with value 2. In Java the same expression is a type error.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -231,12 +232,12 @@
       "difficulty": 3,
       "stem": "Discuss the trade-offs between static and dynamic type checking. Include at least two advantages and disadvantages of each.",
       "markingGuide": [
-        "Static: Early error detection, optimized performance.",
-        "Static: Less flexibility, more verbose code.",
-        "Dynamic: Greater flexibility, easier to write code.",
-        "Dynamic: Runtime errors, potential performance overhead."
+        "Static: errors are found before running, and code can be faster.",
+        "Static: less flexible, and often needs more declarations.",
+        "Dynamic: more flexible, and quicker to write.",
+        "Dynamic: type errors appear only at run time, and checks add overhead."
       ],
-      "explanation": "Static type checking catches errors early and can optimize performance, but it is less flexible. Dynamic type checking allows for more flexible code but can introduce runtime errors and performance issues.",
+      "explanation": "Static checking finds type errors before the program runs, and lets the compiler produce faster code without run-time type tests. But it rejects some programs that would run correctly, and often needs more type declarations. Dynamic checking is flexible and quick to write, with fewer declarations. But type errors appear only when the faulty line runs, and the run-time checks slow the program.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -279,7 +280,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "In a statically typed language, assigning an integer to a variable declared as a string results in a type error at compile time. This is because static typing enforces strict type rules, and such an assignment violates the type constraints. Implicit conversion would only occur in a dynamically typed language or if explicitly allowed.",
+      "explanation": "A static type checker compares the declared type with the type of the value before the program runs. With no permitted conversion from integer to string, it reports a type error at compile time.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -345,11 +346,11 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Which of the following expressions is type-correct in a statically typed language?",
+      "stem": "In Java, which of these expressions is type-correct?",
       "options": [
         {
           "id": "a",
-          "text": "\"Hello\" + 5"
+          "text": "\"Hello\" * 5"
         },
         {
           "id": "b",
@@ -361,7 +362,11 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The expression `5 + 3.2` is type-correct in a statically typed language because both operands are numeric types (integer and floating-point), and most statically typed languages allow arithmetic operations between these types. The other options involve operations between incompatible types, such as string and number, or boolean and number.",
+      "explanation": "Java converts the `int` 5 to a `double` and adds, so `5 + 3.2` has type `double`.",
+      "distractorRationale": {
+        "a": "Java has no `*` operator for a String and an int.",
+        "c": "In Java `&&` needs two boolean operands, and `1` is an int."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

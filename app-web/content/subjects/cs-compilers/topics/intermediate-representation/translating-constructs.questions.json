@@ -29,7 +29,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is Each instruction contains at most three operands..",
+      "explanation": "Three-address code allows at most three addresses in an instruction, typically two operands and one result, as in `t1 = b * c`.",
+      "distractorRationale": {
+        "b": "It is an intermediate form, not binary.",
+        "c": "It must still be translated into machine instructions.",
+        "d": "Many source languages can be translated into it."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -58,7 +63,7 @@
       "difficulty": 2,
       "stem": "Compute the address of `a[i]` given `base_address = 1000`, `i = 3`, and `element_size = 4`. Provide your answer in bytes.",
       "correctValue": 1012,
-      "tolerance": 0.5,
+      "tolerance": 0.01,
       "explanation": "The address is computed using the formula: `base_address + i * element_size`. Substituting the values, we get `1000 + 3 * 4 = 1012` bytes.",
       "misconceptionTags": [],
       "examMeta": {
@@ -88,12 +93,13 @@
       "difficulty": 3,
       "stem": "Describe how a `for` loop can be translated into three-address code. Use a specific example to illustrate your explanation.",
       "markingGuide": [
-        "Identify initialization, condition, and update components of the loop.",
-        "Translate each component into three-address code.",
-        "Use labels to manage the flow of the loop.",
-        "Provide a specific example demonstrating the translation."
+        "The initialisation is emitted once, before the loop label.",
+        "A label marks the test, with a conditional jump out of the loop.",
+        "The body comes next, followed by the update.",
+        "An unconditional `goto` returns to the test, and a second label marks the exit.",
+        "A correct worked example."
       ],
-      "explanation": "A `for` loop typically consists of initialization, condition, and update components. Each component is translated into three-address code, and labels are used to manage the loop's flow. For example, `for (i = 0; i < 10; i++)` can be translated as: `i = 0; L1: t1 = i < 10; if not t1 goto L2; ...; i = i + 1; goto L1; L2:`.",
+      "explanation": "Translate `for (i = 0; i < 10; i++) s = s + i;` as follows. First `i = 0`. Then label `L1:` and `if i >= 10 goto L2`. The body is `t1 = s + i` and `s = t1`. The update is `t2 = i + 1` and `i = t2`. Then `goto L1`, followed by label `L2:`.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -169,7 +175,7 @@
       "difficulty": 2,
       "stem": "Given the three-address code: `t1 = i * 4; t2 = base + t1`, if `i = 5` and `base = 2000`, what is the computed address? Provide your answer in bytes.",
       "correctValue": 2020,
-      "tolerance": 0.5,
+      "tolerance": 0.01,
       "explanation": "The address is computed by first calculating the offset `t1 = i * 4 = 5 * 4 = 20`. Then, `t2 = base + t1 = 2000 + 20 = 2020` bytes.",
       "misconceptionTags": [],
       "examMeta": {
@@ -246,11 +252,12 @@
       "difficulty": 3,
       "stem": "Explain how procedure calls are handled in three-address code, including argument passing and return values.",
       "markingGuide": [
-        "Discuss the evaluation and storage of arguments in temporary variables.",
-        "Explain the use of the `call` instruction.",
-        "Describe how return values are managed in three-address code."
+        "Arguments are evaluated first, into temporaries if needed.",
+        "Each argument is passed with a `param` instruction.",
+        "`call f, n` transfers control to f with n arguments.",
+        "`return x` sends a value back, received as `t = call f, n`."
       ],
-      "explanation": "In three-address code, arguments for a procedure call are evaluated and stored in temporary variables. The `call` instruction is then used to invoke the procedure with these arguments. Return values are typically managed by storing them in a designated location, such as a specific temporary variable or register.",
+      "explanation": "Each argument is first evaluated, using temporaries if needed. It is passed with a `param` instruction. The instruction `call f, n` calls f with n arguments. A returning function ends with `return x`, and the caller receives the value with `t = call f, n`. For example, `y = f(a + b, c)` becomes `t1 = a + b`, `param t1`, `param c`, `t2 = call f, 2`, `y = t2`.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -297,7 +304,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Translating an array access `a[i]` in three-address code involves computing the address using the base address of the array and the index. This requires calculating the offset from the base address by multiplying the index by the size of each element and adding it to the base address. The option about directly using `a[i]` is incorrect because three-address code does not support direct array indexing; it requires explicit address computation.",
+      "explanation": "The position of `a[i]` is found from the base address and the index times the element size. Three-address code computes that offset and then loads from or stores to that place.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -326,7 +333,7 @@
       "difficulty": 1,
       "stem": "If the base address of an array is 500 and each element is 2 bytes, what is the address of the element `a[4]`? Provide your answer in bytes.",
       "correctValue": 508,
-      "tolerance": 0.5,
+      "tolerance": 0.01,
       "explanation": "The address is computed as `base_address + index * element_size = 500 + 4 * 2 = 508` bytes.",
       "misconceptionTags": [],
       "examMeta": {
@@ -374,7 +381,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is It facilitates easier analysis and optimization..",
+      "explanation": "An intermediate representation is simpler and more regular than source code and not tied to one machine, so analysis and optimisation are easier.",
+      "distractorRationale": {
+        "a": "It is meant for the compiler, not for human readers.",
+        "c": "It does not change the source file.",
+        "d": "Machine code is produced later by the back end."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

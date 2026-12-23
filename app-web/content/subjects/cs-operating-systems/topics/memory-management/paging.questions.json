@@ -61,10 +61,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "In a system with a page size of 4 KB, what is the physical address for the virtual address 0x1234, given that the page table maps virtual page 1 to physical frame 3? Provide your answer in bytes.",
-      "correctValue": 13364,
-      "tolerance": 1,
-      "explanation": "First, convert the virtual address 0x1234 to binary and determine the page number and offset. With a page size of 4 KB (4096 bytes), the offset is the lower 12 bits: 0x234 (564 in decimal). The page number is the remaining bits: 0x1 (1 in decimal). The page table maps virtual page 1 to physical frame 3. Calculate the physical address: Physical Address = 3 * 4096 + 564 = 13364 bytes.",
+      "stem": "A system has a page size of 4 KB (4096 bytes). The page table maps virtual page 1 to physical frame 3. What is the physical address for the virtual address 0x1234? Give your answer as a decimal number.",
+      "correctValue": 12852,
+      "tolerance": 0.01,
+      "explanation": "The last 12 bits are the offset: 0x234, which is 564. The rest is the page number, 1, which maps to frame 3. The physical address is $3 \\times 4096 + 564 = 12852$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -178,7 +178,7 @@
       "difficulty": 2,
       "stem": "Calculate the number of entries in a single-level page table for a 32-bit address space with a page size of 4 KB.",
       "correctValue": 1048576,
-      "tolerance": 5242.88,
+      "tolerance": 0.01,
       "explanation": "A 32-bit address space with a page size of 4 KB (4096 bytes) means there are $2^{32} / 2^{12} = 2^{20} = 1048576$ entries in the page table.",
       "misconceptionTags": [],
       "examMeta": {
@@ -208,11 +208,12 @@
       "difficulty": 3,
       "stem": "Discuss why multi-level page tables are preferred over single-level page tables in modern operating systems.",
       "markingGuide": [
-        "Multi-level page tables reduce memory overhead by loading only necessary parts.",
-        "They improve efficiency in large address spaces by avoiding the need to store the entire page table in memory.",
-        "They allow for more flexible and scalable memory management."
+        "A single-level table needs an entry for every virtual page, even unused ones, and is very large.",
+        "A multi-level table creates inner tables only for the parts of the address space in use.",
+        "The table is split into page-sized pieces, so it need not be one contiguous block.",
+        "The cost is more memory accesses on a TLB miss."
       ],
-      "explanation": "Multi-level page tables are preferred because they reduce memory overhead by loading only the necessary parts of the page table into memory. This is particularly beneficial in large address spaces, where storing the entire page table would be inefficient. Multi-level page tables provide a more flexible and scalable approach to memory management.",
+      "explanation": "A single-level table needs one entry for every virtual page and must be contiguous, so in a large address space it is huge. A multi-level table splits it into page-sized pieces and creates inner tables only for regions in use, which saves much memory. The cost is that a TLB miss needs several memory accesses, one per level.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

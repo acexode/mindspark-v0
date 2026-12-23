@@ -12,7 +12,7 @@
   "blocks": [
     {
       "type": "hook",
-      "text": "Sorting a million examination records with an $O(n^2)$ algorithm needs about $10^{12}$ operations — several days on a laptop. An $O(n \\log n)$ algorithm needs about $2 \\times 10^7$ — under a second. Same machine, same data, same problem. This is the single most convincing demonstration in the whole of computer science that algorithm choice dominates everything else."
+      "text": "Sorting a million examination records with an $O(n^2)$ algorithm needs about $10^{12}$ operations — about a quarter of an hour even at a billion operations a second. An $O(n \\log n)$ algorithm needs about $2 \\times 10^7$ — under a second. Same machine, same data, same problem. This is the single most convincing demonstration in the whole of computer science that algorithm choice dominates everything else."
     },
     {
       "type": "text",
@@ -39,7 +39,7 @@
     },
     {
       "type": "text",
-      "markdown": "### Quicksort — divide and conquer the other way round\n\nQuicksort does the hard work *before* recursing. Choose a pivot and **partition** the range so that everything $\\le$ the pivot precedes it and everything $>$ precedes nothing before it; the pivot is then in its final position, and the two sides are sorted recursively with no combine step at all.\n\nThe partition's postcondition is weak but sufficient: the pivot is final, the left side is all $\\le$ pivot, the right side all $>$ pivot. Neither side is itself sorted.\n\nOn balanced partitions the recurrence is $T(n) = 2T(n/2) + \\Theta(n) = \\Theta(n \\log n)$. On maximally unbalanced ones it is $T(n) = T(n-1) + \\Theta(n) = \\Theta(n^2)$, and the recursion depth becomes $n$. Choosing the last element as pivot makes *already sorted* input hit exactly that case — a catastrophic pairing, since real data is often sorted. The standard defences are a randomised pivot, median-of-three, or introsort's fallback to heapsort once the depth exceeds $2\\log_2 n$.\n\nDespite the worse worst case, quicksort usually beats merge sort in measured time: it sorts in place, its inner loop is a tight sequential scan with excellent cache behaviour, and it needs no scratch buffer."
+      "markdown": "### Quicksort — divide and conquer the other way round\n\nQuicksort does the hard work *before* recursing. Choose a pivot and **partition** the range so that everything $\\le$ the pivot comes before it and everything $>$ the pivot comes after it; the pivot is then in its final position, and the two sides are sorted recursively with no combine step at all.\n\nThe partition's postcondition is weak but sufficient: the pivot is final, the left side is all $\\le$ pivot, the right side all $>$ pivot. Neither side is itself sorted.\n\nOn balanced partitions the recurrence is $T(n) = 2T(n/2) + \\Theta(n) = \\Theta(n \\log n)$. On maximally unbalanced ones it is $T(n) = T(n-1) + \\Theta(n) = \\Theta(n^2)$, and the recursion depth becomes $n$. Choosing the last element as pivot makes *already sorted* input hit exactly that case — a catastrophic pairing, since real data is often sorted. The standard defences are a randomised pivot, median-of-three, or introsort's fallback to heapsort once the depth exceeds $2\\log_2 n$.\n\nDespite the worse worst case, quicksort usually beats merge sort in measured time: it sorts in place, its inner loop is a tight sequential scan with excellent cache behaviour, and it needs no scratch buffer."
     },
     {
       "type": "worked_example",
@@ -93,7 +93,7 @@
         "**Small $n$, or nearly sorted data** — insertion sort. Its adaptivity and tiny constant beat any $\\Theta(n \\log n)$ algorithm below a few dozen elements.",
         "**General purpose, in place, speed matters** — quicksort with a randomised or median-of-three pivot, ideally as introsort with a heapsort fallback.",
         "**Stability required, or worst case must be guaranteed** — merge sort, accepting the $\\Theta(n)$ scratch buffer.",
-        "**Sorting a linked list** — merge sort, which needs only $O(1)$ extra space there.",
+        "**Sorting a linked list** — merge sort. A bottom-up version needs only $O(1)$ extra space there (the recursive version still uses $O(\\log n)$ stack).",
         "**Guaranteed bound with no extra space** — heapsort, at the cost of poor locality and no stability.",
         "**Small integer keys in a bounded range** — counting or radix sort, which escape the comparison bound entirely.",
         "**Only the $k$ smallest needed** — do not sort at all; use a bounded heap in $O(n \\log k)$ or quickselect in $O(n)$ expected time."
@@ -119,6 +119,6 @@
       { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

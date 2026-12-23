@@ -88,11 +88,12 @@
       "difficulty": 3,
       "stem": "Explain how a monitor differs from a semaphore in terms of synchronization.",
       "markingGuide": [
-        "Monitors provide a higher-level abstraction than semaphores.",
-        "Monitors include mutual exclusion and condition variables.",
-        "Semaphores are lower-level and require careful management of counting."
+        "A monitor bundles shared data with the procedures that use it, and lets only one thread run inside at a time.",
+        "Condition variables let a thread inside a monitor sleep until signalled.",
+        "A semaphore is a counter with `wait` and `signal` operations, which the programmer must place correctly.",
+        "A `signal` on a semaphore is remembered in its count, but a signal on a condition variable with no waiter is lost."
       ],
-      "explanation": "Monitors encapsulate shared variables and provide mutual exclusion through condition variables, offering a higher-level abstraction. Semaphores, on the other hand, are simpler and require manual counting management.",
+      "explanation": "A monitor is a language construct that bundles shared data with its procedures. Only one thread can be active inside it, so mutual exclusion is automatic. Condition variables let a thread inside sleep until it is signalled. A semaphore is a lower level counter with `wait` and `signal`, which the programmer must place correctly. A semaphore remembers a signal in its count, while a condition variable signal with no waiter is lost.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -119,11 +120,11 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Which synchronization primitive would you use to solve a producer-consumer problem?",
+      "stem": "Which primitive can, by itself, count the free and filled slots in a producer-consumer buffer?",
       "options": [
         {
           "id": "a",
-          "text": "Mutex"
+          "text": "A mutex"
         },
         {
           "id": "b",
@@ -131,14 +132,14 @@
         },
         {
           "id": "c",
-          "text": "Monitor"
+          "text": "A spinlock"
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Semaphores are ideal for managing access to resource pools, such as the buffer in a producer-consumer problem, by controlling the number of available resources.",
+      "explanation": "A counting semaphore holds a number. One semaphore counts the free slots and another counts the filled slots.",
       "distractorRationale": {
-        "a": "A mutex is used for mutual exclusion, not resource management.",
-        "c": "A monitor can be used, but semaphores are more commonly applied to producer-consumer problems."
+        "a": "A mutex is only locked or unlocked, so it cannot count slots.",
+        "c": "A spinlock only guards a critical section and keeps no count."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -245,11 +246,11 @@
       "difficulty": 3,
       "stem": "Describe a scenario where using a monitor would be more advantageous than using a semaphore.",
       "markingGuide": [
-        "Scenarios involving complex condition synchronization.",
-        "Monitors provide encapsulation of shared data and synchronization.",
-        "Easier management of complex wait conditions with condition variables."
+        "Scenario: a bounded buffer where producers wait while it is full and consumers wait while it is empty.",
+        "The monitor locks the buffer automatically, so no caller can forget to lock or unlock it.",
+        "Named condition variables such as `notFull` and `notEmpty` express each wait condition clearly."
       ],
-      "explanation": "Monitors are beneficial in scenarios requiring complex condition synchronization, as they encapsulate shared data and provide condition variables for managing wait conditions, making them easier to handle than semaphores.",
+      "explanation": "Take a bounded buffer shared by many producers and consumers. With a monitor, the buffer and its operations are kept together and locked automatically. A producer waits on `notFull` and a consumer on `notEmpty`, and each signals the other. With semaphores, every caller must make the `wait` and `signal` calls in the right order, and a mistake can cause deadlock or corrupt the buffer.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -292,7 +293,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Monitors provide a combination of mutual exclusion and condition variables, allowing for more complex synchronization than semaphores or mutexes alone.",
+      "explanation": "A monitor combines automatic mutual exclusion on its procedures with condition variables for waiting. This makes synchronisation easier to write correctly.",
       "distractorRationale": {
         "a": "This describes a semaphore, not a monitor.",
         "c": "Monitors ensure mutual exclusion, so only one thread can enter a critical section at a time."
@@ -323,7 +324,7 @@
       ],
       "type": "true_false",
       "difficulty": 1,
-      "stem": "True or False: A mutex can be used to solve a producer-consumer problem.",
+      "stem": "A mutex on its own lets a producer sleep until the buffer has a free slot.",
       "options": [
         {
           "id": "a",
@@ -335,7 +336,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "A mutex provides mutual exclusion but does not manage the availability of resources, which is essential in a producer-consumer problem. Semaphores are more suitable for this task.",
+      "explanation": "A mutex only gives mutual exclusion. To sleep until a slot is free, the producer also needs a semaphore or a condition variable.",
       "distractorRationale": {
         "a": "While a mutex ensures mutual exclusion, it does not manage resource availability like semaphores do."
       },

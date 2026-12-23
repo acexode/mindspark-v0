@@ -103,10 +103,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a cache hit occurs 90% of the time and the cache access time is 2 ns, while main memory access time is 20 ns, what is the average memory access time? Provide your answer in nanoseconds.",
-      "correctValue": 3.8,
-      "tolerance": 0.1,
-      "explanation": "The average memory access time is calculated as: $0.9 \\times 2 + 0.1 \\times 20 = 1.8 + 2 = 3.8 \\text{ ns}$.",
+      "stem": "A cache has a 2 ns access time and a 90% hit rate. On a miss, a further 20 ns is spent reading main memory after the cache check. What is the average memory access time in ns?",
+      "correctValue": 4,
+      "tolerance": 0.01,
+      "explanation": "Every access takes 2 ns and 10% add 20 ns: $2+0.1\\times 20=4$ ns.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -229,11 +229,11 @@
       "difficulty": 3,
       "stem": "Explain how spatial locality can improve the performance of a program that processes an array sequentially.",
       "markingGuide": [
-        "Define spatial locality.",
-        "Describe how accessing consecutive memory locations benefits from spatial locality.",
-        "Explain how caches exploit spatial locality to improve performance."
+        "Spatial locality means addresses near a recently used one are likely to be used soon.",
+        "A cache miss loads a whole block, so neighbouring array elements arrive together.",
+        "Sequential access then hits on the other elements in the block, lowering average access time."
       ],
-      "explanation": "Spatial locality refers to accessing memory locations close to each other. When a program processes an array sequentially, it accesses consecutive memory locations. Caches can load entire blocks of memory, so accessing one element brings nearby elements into the cache, reducing future access times.",
+      "explanation": "Spatial locality means that addresses near a recently used one are likely to be used soon. On a miss the cache loads a whole block, so neighbouring array elements arrive together. A sequential scan then hits on the rest of the block. With 64-byte lines and 4-byte integers, only about 1 access in 16 misses.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,10 +260,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "A system has a cache hit rate of 95% and a cache access time of 1 ns. If the main memory access time is 50 ns, what is the average memory access time in nanoseconds?",
-      "correctValue": 3.45,
-      "tolerance": 0.1,
-      "explanation": "The average memory access time is calculated as: $0.95 \\times 1 + 0.05 \\times 50 = 0.95 + 2.5 = 3.45 \\text{ ns}$.",
+      "stem": "A cache has a 1 ns access time and a 95% hit rate. On a miss, a further 50 ns is spent reading main memory after the cache check. What is the average memory access time in ns?",
+      "correctValue": 3.5,
+      "tolerance": 0.01,
+      "explanation": "$1+0.05\\times 50=3.5$ ns.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -357,7 +357,12 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The correct answer is Improved access speed by exploiting different locality levels.",
+      "explanation": "A small, very fast first-level cache serves most accesses, and larger, slower levels catch many of its misses. This lowers the average access time.",
+      "distractorRationale": {
+        "a": "Caches hold copies of main memory, so they add no usable memory.",
+        "b": "Extra cache levels add cost.",
+        "d": "More levels make the memory system more complex to manage."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -386,11 +391,11 @@
       "difficulty": 3,
       "stem": "Discuss the trade-offs between using SRAM and DRAM in a computer system.",
       "markingGuide": [
-        "Discuss the speed difference between SRAM and DRAM.",
-        "Explain the cost implications of using SRAM versus DRAM.",
-        "Describe the typical use cases for each memory type."
+        "SRAM is faster than DRAM and needs no refresh.",
+        "SRAM uses about six transistors per bit against one transistor and a capacitor for DRAM, so it is dearer and less dense.",
+        "SRAM is used for CPU caches and DRAM for main memory."
       ],
-      "explanation": "SRAM is faster but more expensive, making it suitable for cache memory. DRAM is slower but cheaper, allowing for larger capacities in main memory. The choice depends on the need for speed versus capacity and cost.",
+      "explanation": "SRAM is faster and needs no refresh, but uses about six transistors per bit, so it is dearer and less dense. DRAM uses one transistor and one capacitor per bit, which is cheap and dense but slower and needs refreshing. SRAM is therefore used for caches and DRAM for main memory.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

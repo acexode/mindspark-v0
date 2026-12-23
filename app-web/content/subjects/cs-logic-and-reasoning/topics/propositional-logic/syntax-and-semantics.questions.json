@@ -13,7 +13,7 @@
       "options": [
         {
           "id": "a",
-          "text": "\\( p \\land q \\lor \\lnot r \\)"
+          "text": "\\( p \\land \\lor q \\lnot r \\)"
         },
         {
           "id": "b",
@@ -29,11 +29,11 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "A well-formed formula must use parentheses to indicate the order of operations. Option \\( (p \\land (q \\lor \\lnot r)) \\) correctly uses parentheses to group the operations.",
+      "explanation": "In a well-formed formula each binary connective stands between two formulas and every bracket is matched. \\( (p \\land (q \\lor \\lnot r)) \\) is built up in this way. The others have a connective with a missing or misplaced operand.",
       "distractorRationale": {
-        "a": "This lacks parentheses to group operations correctly.",
-        "c": "The connective \\( \\land \\) is not used with two operands.",
-        "d": "The formula is not properly grouped with parentheses."
+        "a": "Two binary connectives stand next to each other, so no formula can be read from it.",
+        "c": "The connective \\( \\land \\) stands in front of its operands instead of between them.",
+        "d": "The connective \\( \\lor \\) has nothing on its right inside the bracket."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -95,7 +95,7 @@
       "options": [
         {
           "id": "a",
-          "text": "It is true under at least one valuation."
+          "text": "It is true under some valuations and false under others."
         },
         {
           "id": "b",
@@ -111,9 +111,9 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "A valid formula is one that is true under every possible valuation, which is the definition given in option b.",
+      "explanation": "A valid formula is true under every possible valuation. An example is \\( p \\lor \\lnot p \\).",
       "distractorRationale": {
-        "a": "This describes a satisfiable formula, not a valid one.",
+        "a": "A valid formula has no valuation that makes it false.",
         "c": "This describes an unsatisfiable formula.",
         "d": "This contradicts the definition of a valid formula."
       },
@@ -146,10 +146,11 @@
       "stem": "Explain the difference between a satisfiable formula and a valid formula in propositional logic.",
       "markingGuide": [
         "A satisfiable formula is true under at least one valuation.",
-        "A valid formula is true under all possible valuations.",
-        "Examples of each type of formula."
+        "A valid formula is true under every valuation.",
+        "$p \\land q$ is satisfiable but not valid: it is true only when both are true.",
+        "$p \\lor \\lnot p$ is valid, because it is true whether $p$ is true or false."
       ],
-      "explanation": "A satisfiable formula is one that can be true for some valuations, whereas a valid formula is true for every valuation. For example, \\( p \\lor \\lnot p \\) is valid as it is always true, while \\( p \\land q \\) is satisfiable if both \\( p \\) and \\( q \\) are true.",
+      "explanation": "A formula is satisfiable if at least one valuation makes it true. It is valid if every valuation makes it true. $p \\land q$ is satisfiable but not valid, since it is true only when $p$ and $q$ are both true. $p \\lor \\lnot p$ is valid, since it is true whether $p$ is true or false.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -176,10 +177,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Given the formula \\( (p \\land q) \\lor r \\), how many valuations make it true if \\( p \\) and \\( q \\) are both true?",
-      "correctValue": 4,
-      "tolerance": 0.02,
-      "explanation": "If \\( p \\) and \\( q \\) are both true, \\( (p \\land q) \\) is true. Therefore, \\( (p \\land q) \\lor r \\) is true regardless of the truth value of \\( r \\), leading to 4 possible valuations for \\( r \\).",
+      "stem": "Consider the valuations of \\( p \\), \\( q \\) and \\( r \\) in which \\( p \\) and \\( q \\) are both true. How many of them make the formula \\( (p \\land q) \\lor r \\) true?",
+      "correctValue": 2,
+      "tolerance": 0.01,
+      "explanation": "With \\( p \\) and \\( q \\) true, \\( p \\land q \\) is true, so the formula is true whatever \\( r \\) is. Only \\( r \\) can still vary, and it has 2 values.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,11 +261,12 @@
       "difficulty": 3,
       "stem": "Describe how you would determine if the formula \\( (p \\rightarrow q) \\land (q \\rightarrow r) \\) is valid.",
       "markingGuide": [
-        "Identify the possible valuations of \\( p, q, \\) and \\( r \\).",
-        "Evaluate the formula under each valuation.",
-        "Conclude that the formula is valid if it is true under all valuations."
+        "Three variables give $2^3 = 8$ valuations to check.",
+        "Under each valuation, evaluate $p \\to q$ and $q \\to r$, then take their conjunction.",
+        "The formula is valid only if it is true in all 8 cases.",
+        "It is not valid: with $p$ true and $q$ false, $p \\to q$ is false, so the whole formula is false."
       ],
-      "explanation": "To determine if the formula is valid, evaluate it under all possible valuations of \\( p, q, \\) and \\( r \\). If the formula is true in all cases, it is valid. Otherwise, it is not valid.",
+      "explanation": "There are $2^3 = 8$ valuations of $p$, $q$ and $r$. For each one, evaluate $p \\to q$ and $q \\to r$ and take their conjunction. The formula is valid only if every row is true. It is not valid: with $p$ true and $q$ false, $p \\to q$ is false, so the conjunction is false.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

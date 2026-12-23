@@ -49,13 +49,16 @@
       "prompt": "Analyze the expected running time of Randomised Quicksort for an array of size $n$.",
       "steps": [
         {
-          "text": "Randomised Quicksort selects a pivot randomly, partitioning the array into two subarrays."
+          "text": "Randomised Quicksort picks a pivot at random. Partitioning costs about $n$ comparisons, and each left-part size $k$ from $0$ to $n-1$ has probability $1/n$."
         },
         {
-          "text": "The expected number of comparisons in Randomised Quicksort is given by the recurrence relation: $T(n) = n + \\frac{1}{n} \\sum_{k=0}^{n-1} (T(k) + T(n-k-1))$."
+          "text": "So the expected cost satisfies $T(n) = n + \\frac{1}{n} \\sum_{k=0}^{n-1} (T(k) + T(n-k-1)) = n + \\frac{2}{n} \\sum_{k=0}^{n-1} T(k)$."
         },
         {
-          "text": "Solving this recurrence relation, we find that the expected running time is $O(n \\log n)$."
+          "text": "Multiply by $n$ and subtract the same equation for $n-1$: $nT(n) = (n+1)T(n-1) + 2n - 1$."
+        },
+        {
+          "text": "Divide by $n(n+1)$: $\\frac{T(n)}{n+1} \\le \\frac{T(n-1)}{n} + \\frac{2}{n+1}$. Adding these up gives a harmonic sum, about $2 \\ln n$, so $T(n) = O(n \\log n)$."
         }
       ],
       "answer": "The expected running time of Randomised Quicksort is $O(n \\log n)$."
@@ -79,7 +82,7 @@
           "text": "By selecting the pivot randomly, the adversary cannot predict the pivot, thus making it unlikely to consistently force the worst-case scenario."
         }
       ],
-      "answer": "Randomisation prevents adversaries from predicting and exploiting deterministic behavior, thus avoiding worst-case scenarios."
+      "answer": "With random pivots no single input is bad every time, so an adversary cannot force the worst case. The $O(n^2)$ case can still happen, but only with very small probability."
     },
     {
       "type": "callout",
@@ -92,7 +95,7 @@
       "points": [
         "Las Vegas algorithms guarantee correct results but have variable running times.",
         "Monte Carlo algorithms have fixed running times but may produce incorrect results with some probability.",
-        "Randomisation helps algorithms avoid worst-case inputs and improve average performance."
+        "Randomisation helps algorithms so that no particular input is always bad (the worst case becomes unlikely, not impossible)."
       ]
     },
     {

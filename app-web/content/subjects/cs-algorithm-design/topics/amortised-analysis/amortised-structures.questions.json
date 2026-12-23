@@ -76,7 +76,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is Amortised analysis averages over a sequence of operations, while average-case analysis averages over all possible inputs..",
+      "explanation": "Amortised analysis bounds the total cost of any sequence of operations in the worst case and shares it over the operations, with no probability. Average-case analysis takes the expected cost over a distribution of inputs.",
+      "distractorRationale": {
+        "b": "It bounds a whole worst-case sequence and shares the cost, rather than looking only at the worst single operation.",
+        "c": "Neither is always more pessimistic by definition; they answer different questions.",
+        "d": "It assumes nothing about the input distribution."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -104,9 +109,9 @@
       "type": "numeric",
       "difficulty": 2,
       "stem": "Calculate the total number of bit flips when incrementing a binary counter from 0 to 15. Provide your answer as an integer.",
-      "correctValue": 32,
-      "tolerance": 0.16,
-      "explanation": "Each bit in a binary counter flips every $2^i$ increments, where $i$ is the bit position. The total flips for a 4-bit counter is $2 \\times 4 = 8$ flips per bit, resulting in $32$ flips.",
+      "correctValue": 26,
+      "tolerance": 0.01,
+      "explanation": "In 15 increments the lowest bit flips 15 times, the next $\\lfloor 15/2 \\rfloor = 7$ times, then $\\lfloor 15/4 \\rfloor = 3$ times and $\\lfloor 15/8 \\rfloor = 1$ time. The total is $15 + 7 + 3 + 1 = 26$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,11 +140,12 @@
       "difficulty": 3,
       "stem": "Explain why the amortised cost of incrementing a binary counter is $O(1)$.",
       "markingGuide": [
-        "Identify that each bit flips every $2^i$ increments.",
-        "Calculate the total number of flips for n increments.",
-        "Explain that the total flips is $O(n)$, leading to an amortised cost of $O(1)$ per increment."
+        "Bit $i$ flips once every $2^i$ increments.",
+        "In $n$ increments the total is the sum of $\\lfloor n/2^i \\rfloor$.",
+        "This sum is less than $2n$.",
+        "Dividing $O(n)$ total cost by $n$ gives $O(1)$ per increment."
       ],
-      "explanation": "Each bit in a binary counter flips every $2^i$ increments. The total number of flips is $O(n)$ for n increments, resulting in an amortised cost of $O(1)$ per increment.",
+      "explanation": "Number the bits from 0 at the right. Bit $i$ flips once every $2^i$ increments, so in $n$ increments it flips $\\lfloor n/2^i \\rfloor$ times. The total is less than $n(1 + 1/2 + 1/4 + \\dots) = 2n$. So the total cost is $O(n)$ and the amortised cost of one increment is $O(1)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -186,7 +192,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is The array is resized, typically doubled in size, and all elements are copied to the new array..",
+      "explanation": "A full dynamic array allocates a larger block, typically twice the size, copies the elements across and then adds the new one. Doubling keeps appends $O(1)$ amortised.",
+      "distractorRationale": {
+        "b": "A dynamic array keeps all its elements; dropping the oldest is how a ring buffer behaves.",
+        "c": "Growing when full is what makes the array dynamic, so the append succeeds.",
+        "d": "Halving would make the array too small to hold the elements."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -245,11 +256,13 @@
       "difficulty": 3,
       "stem": "Discuss the implications of amortised analysis for real-world applications of dynamic arrays.",
       "markingGuide": [
-        "Explain how amortised analysis provides a realistic performance measure.",
-        "Discuss scenarios where worst-case performance is less relevant.",
-        "Consider the impact on system resources and user experience."
+        "Appends are $O(1)$ amortised, so long runs of appends are fast overall.",
+        "One append can still cost $O(n)$ when a resize happens.",
+        "That delay can matter in real-time or interactive systems.",
+        "Doubling leaves unused space and needs both arrays during the copy.",
+        "Reserving capacity in advance avoids resizes when the size is known."
       ],
-      "explanation": "Amortised analysis offers a realistic view of performance by averaging costs over many operations, which is often more relevant than worst-case analysis in real-world applications. This approach helps in understanding resource allocation and user experience better.",
+      "explanation": "Appending to a doubling array is $O(1)$ amortised, so a long run of appends is fast overall. A single append can still take $O(n)$ when the array is resized. That pause can matter in real-time systems or games. Resizing also needs the old and new arrays at once, and some capacity stays unused. Reserving capacity in advance avoids these costs when the size is known.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -296,7 +309,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is $O(1)$ per pop, $O(k)$ for k pops in a single operation..",
+      "explanation": "One multipop of $k$ items costs $O(k)$, but each element can be popped only once after being pushed. So over any sequence the total is linear and each operation is $O(1)$ amortised.",
+      "distractorRationale": {
+        "b": "One pop removes one item in constant time.",
+        "c": "A stack pop involves no searching or halving, so there is no logarithm.",
+        "d": "Popping $k$ items costs time proportional to $k$, not $n^2$."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

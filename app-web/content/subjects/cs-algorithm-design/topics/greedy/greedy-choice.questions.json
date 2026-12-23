@@ -182,10 +182,12 @@
       "difficulty": 3,
       "stem": "Explain why Kruskal's algorithm for finding a minimum spanning tree (MST) is a valid greedy algorithm.",
       "markingGuide": [
-        "Kruskal's algorithm exhibits the greedy-choice property by selecting the smallest edge that does not form a cycle.",
-        "It has optimal substructure because each step maintains a valid MST for the subgraph considered."
+        "It takes edges in increasing order of weight and adds each one that does not form a cycle.",
+        "The chosen edge is a lightest edge crossing a cut between one component and the rest of the graph.",
+        "By the cut property that edge belongs to an MST containing the edges already chosen.",
+        "Optimal substructure: merging the two joined components leaves a smaller MST problem."
       ],
-      "explanation": "Kruskal's algorithm works by repeatedly adding the smallest edge that does not create a cycle, which is a greedy choice. This process maintains the optimal substructure as each addition preserves the MST property.",
+      "explanation": "Kruskal's algorithm takes edges in order of weight and adds each one that does not form a cycle. The edge added is a lightest edge crossing the cut around one of the two components it joins. By the cut property, such an edge belongs to some MST that contains the edges already chosen, so the greedy choice is safe. After the choice, the two components can be merged into one vertex and the rest is a smaller MST problem. After $V - 1$ edges the result spans the graph.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -232,7 +234,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "To prove a greedy algorithm's correctness, one must show that the problem has optimal substructure. This ensures that the locally optimal choices lead to a globally optimal solution.",
+      "explanation": "A correctness proof shows two things: the greedy choice is part of some optimal solution, and the problem has optimal substructure, so solving what is left optimally completes it. Optimal substructure alone is not enough, as coin change with coins 1, 3 and 4 shows.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -306,10 +308,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "In an activity selection problem with 5 activities, what is the maximum number of non-overlapping activities that can be selected if their finish times are 2, 4, 6, 8, and 10? Provide your answer as a number.",
-      "correctValue": 5,
-      "tolerance": 0.025,
-      "explanation": "By selecting activities based on the earliest finish time, all 5 activities can be selected as they do not overlap. This illustrates the greedy-choice property in action.",
+      "stem": "Five activities, written as (start, finish), are (1, 2), (1, 4), (3, 6), (5, 8) and (7, 10). What is the largest number of non-overlapping activities that can be selected?",
+      "correctValue": 3,
+      "tolerance": 0.01,
+      "explanation": "Take activities in order of finish time. Choose (1, 2), skip (1, 4) because it overlaps, choose (3, 6), skip (5, 8), then choose (7, 10). That gives 3 activities.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -338,10 +340,12 @@
       "difficulty": 2,
       "stem": "Describe a scenario where a greedy algorithm might fail to find an optimal solution.",
       "markingGuide": [
-        "Identify a problem where the greedy-choice property does not hold.",
-        "Explain how the greedy choice leads to a suboptimal solution."
+        "A valid example, such as making 6 with coins 1, 3 and 4.",
+        "The greedy method takes 4, 1 and 1, which is 3 coins.",
+        "The optimal solution is 3 and 3, which is 2 coins.",
+        "It fails because the greedy-choice property does not hold: the locally best coin is not in an optimal solution."
       ],
-      "explanation": "One scenario is the coin change problem with denominations that do not allow a greedy choice to lead to an optimal solution. For example, with denominations 1, 3, and 4, a greedy choice might lead to more coins than necessary.",
+      "explanation": "Make 6 units with coins of 1, 3 and 4. A greedy method takes the largest coin first: 4, then 1, then 1, which is 3 coins. The best answer is 3 and 3, which is 2 coins. The greedy method fails because taking the 4 is not part of any optimal solution, so the greedy-choice property does not hold.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

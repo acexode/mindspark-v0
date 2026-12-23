@@ -76,7 +76,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Variables are nodes, and edges indicate interference..",
+      "explanation": "Each variable is a node and two variables live at the same time are joined by an edge. Colouring the graph, with one colour per register, keeps joined variables apart.",
+      "distractorRationale": {
+        "a": "It is the other way round: variables are nodes and registers are colours.",
+        "c": "Edges show interference between variables, not registers.",
+        "d": "Graph colouring is a standard method of register allocation."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -123,7 +128,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Storing variables in memory due to insufficient registers.",
+      "explanation": "When there are more live variables than registers, some are kept in memory and loaded when needed. This is spilling.",
+      "distractorRationale": {
+        "a": "A compiler cannot create extra registers.",
+        "c": "No more registers can be allocated than the machine has.",
+        "d": "Spilling usually adds load and store instructions."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -150,10 +160,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a program has 5 variables and only 3 registers are available, how many variables must be spilled? Assume no optimization is possible. Provide your answer as a whole number.",
+      "stem": "All 5 variables of a program are live at the same time and only 3 registers are available. What is the minimum number of variables that must be spilled?",
       "correctValue": 2,
       "tolerance": 0.01,
-      "explanation": "With 5 variables and only 3 registers, 2 variables must be spilled to memory because there are not enough registers.",
+      "explanation": "Only 3 of the 5 live variables can be in registers, so at least $5 - 3 = 2$ are spilled.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,11 +192,12 @@
       "difficulty": 3,
       "stem": "Explain how instruction selection can impact the performance of generated code.",
       "markingGuide": [
-        "Correctly identifying the role of instruction selection in mapping IR to machine instructions.",
-        "Discussing how choosing efficient instructions can improve performance.",
-        "Mentioning the impact on code size and execution speed."
+        "It maps IR operations to the target machine's instructions.",
+        "Different instruction sequences can do the same work at different costs.",
+        "An example, such as a shift for a multiplication by a power of two.",
+        "Good choices reduce execution time and code size."
       ],
-      "explanation": "Instruction selection impacts performance by determining which machine instructions are used. Efficient instruction choices can reduce code size and increase execution speed.",
+      "explanation": "Instruction selection maps IR operations to target instructions. Different sequences can do the same work at different costs. For example, one multiply-add or a complex addressing mode can replace several instructions, and a shift can replace a multiplication by 4. Cheaper choices give faster and often smaller code.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -339,11 +350,13 @@
       "difficulty": 3,
       "stem": "Discuss the trade-offs involved in instruction selection when targeting different architectures.",
       "markingGuide": [
-        "Identifying how different architectures may have different instruction sets.",
-        "Explaining how instruction selection can affect performance and code size.",
-        "Discussing the balance between portability and optimization."
+        "CISC targets offer complex instructions that cover several IR operations.",
+        "RISC targets use simple instructions: easier selection but often longer code.",
+        "The smallest code is not always the fastest.",
+        "A more thorough search gives better code but slower compilation.",
+        "A portable, general selector may miss target-specific instructions."
       ],
-      "explanation": "Different architectures offer different instruction sets, affecting performance and code size. Instruction selection must balance portability with optimization for specific architectures.",
+      "explanation": "A CISC machine such as x86 has complex instructions and addressing modes, so one instruction can do several IR operations. A RISC machine has simple instructions, so selection is easier but code may be longer. The shortest code is not always the fastest. Searching harder for the best match makes compilation slower. A portable selector driven by machine descriptions may miss special instructions.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -390,7 +403,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Instruction selection is the process that involves converting IR code into machine code instructions. This step is crucial in the compilation process as it determines the specific machine instructions that will be used to perform the operations described by the IR. Register allocation and memory management are separate processes that occur after instruction selection.",
+      "explanation": "Instruction selection picks the machine instructions that carry out each IR operation. Register allocation then, or around the same time, decides which registers they use.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

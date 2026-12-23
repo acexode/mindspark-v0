@@ -31,7 +31,7 @@
       "type": "callout",
       "variant": "key-point",
       "title": "Front End",
-      "text": "The front end of a compiler is responsible for syntax analysis, semantic analysis, and intermediate code generation."
+      "text": "The front end of a compiler is responsible for lexical analysis, syntax analysis, semantic analysis and intermediate code generation."
     },
     {
       "type": "text",
@@ -60,28 +60,28 @@
     {
       "type": "worked_example",
       "title": "Example: Compilation Process",
-      "prompt": "Consider a simple C program that adds two numbers. Describe the compilation phases and their outputs.",
+      "prompt": "Consider the C statement `int c = a + b;`, where `a` and `b` are `int` variables. Describe the compilation phases and their outputs.",
       "steps": [
         {
-          "text": "Lexical Analysis: Converts the C code into tokens such as keywords, identifiers, and operators."
+          "text": "Lexical analysis gives the tokens `int`, `c`, `=`, `a`, `+`, `b`, `;`."
         },
         {
-          "text": "Syntax Analysis: Constructs a syntax tree representing the program structure."
+          "text": "Syntax analysis builds a tree for a declaration of `c` whose initial value is the sum of `a` and `b`."
         },
         {
-          "text": "Semantic Analysis: Ensures variables are declared before use and types are consistent."
+          "text": "Semantic analysis checks that `a` and `b` are declared and that adding two `int` values gives an `int`, which matches the type of `c`."
         },
         {
-          "text": "Intermediate Code Generation: Produces intermediate code, often in three-address code form."
+          "text": "Intermediate code generation gives `t1 = a + b` followed by `c = t1`."
         },
         {
-          "text": "Optimization: Refines the intermediate code to reduce execution time or memory usage."
+          "text": "Optimisation removes the temporary, leaving `c = a + b`."
         },
         {
-          "text": "Code Generation: Converts the optimized intermediate code into machine code specific to the target CPU."
+          "text": "Code generation produces instructions such as `LOAD R1, a`, `LOAD R2, b`, `ADD R1, R1, R2`, `STORE c, R1`."
         },
         {
-          "text": "Machine-Specific Optimizations: Applies further optimizations based on the target architecture."
+          "text": "Machine-specific optimisation may, for example, reuse values already held in registers so that some loads are not needed."
         }
       ],
       "answer": "The compilation process transforms the C program through several phases, each producing a specific output, ultimately resulting in executable machine code."
@@ -148,23 +148,23 @@
       "prompt": "Explain how a compiler differs from an interpreter using an example.",
       "steps": [
         {
-          "text": "A compiler translates the entire source code into machine code before execution."
+          "text": "A compiler translates the entire source program into another form, often machine code, before it is run."
         },
         {
-          "text": "An interpreter translates and executes the source code line-by-line."
+          "text": "An interpreter runs the program itself, without first producing a separate machine code program."
         },
         {
-          "text": "Example: Consider a Python script. A compiler would convert the entire script to machine code, while an interpreter would execute each line as it reads it."
+          "text": "Example: CPython first compiles the whole Python file to bytecode, then carries out the bytecode one instruction at a time. So a syntax error on the last line stops the script before any line runs."
         }
       ],
-      "answer": "A compiler processes the entire program to produce machine code, whereas an interpreter executes the program line-by-line, translating as it goes."
+      "answer": "A compiler produces a translated program that is run later, whereas an interpreter carries out the program itself. Many interpreters compile to bytecode first."
     },
     {
       "type": "summary",
       "points": [
         "A compiler consists of the front end, middle end, and back end, each responsible for different phases of compilation.",
         "The separation of the front end from the back end allows for modularity and flexibility in targeting different architectures.",
-        "A compiler translates source code into machine code, while an interpreter executes code line-by-line."
+        "A compiler translates source code into a lower-level program, while an interpreter executes the program itself."
       ]
     },
     {

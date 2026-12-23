@@ -64,7 +64,7 @@
         },
         {
           "id": "b",
-          "text": "CSMA/CA avoids the hidden node problem."
+          "text": "A wireless station cannot reliably detect a collision while it is transmitting."
         },
         {
           "id": "c",
@@ -76,7 +76,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Wireless networks use CSMA/CA because it avoids the hidden node problem, which is a significant issue in wireless communication. CSMA/CD is not effective in wireless networks due to the difficulty in detecting collisions.",
+      "explanation": "A station's own signal drowns out other signals while it transmits, so it cannot detect collisions. CSMA/CA therefore tries to avoid them and uses acknowledgements to confirm delivery.",
+      "distractorRationale": {
+        "a": "Cost is not the reason for the choice.",
+        "c": "CSMA/CA is not faster. Its waiting and acknowledgements add overhead.",
+        "d": "Saving power is not why it is used."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -103,10 +108,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Calculate the effective throughput of a network with a data rate of 20 Mbps and a collision probability of 0.15. Provide your answer in Mbps.",
+      "stem": "A link has a data rate of 20 Mbps. A fraction 0.15 of the transmission time is wasted by collisions and the rest carries data at the full rate. Ignore all other overhead. What is the effective throughput in Mbps?",
       "correctValue": 17,
-      "tolerance": 0.1,
-      "explanation": "The effective throughput can be calculated using the formula: Throughput = Data Rate × (1 - Collision Probability). Substituting the given values, Throughput = 20 × (1 - 0.15) = 17 Mbps.",
+      "tolerance": 0.01,
+      "explanation": "The useful fraction is $1-0.15$, so the throughput is $20\\times(1-0.15)=17$ Mbps.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -217,23 +222,28 @@
       "options": [
         {
           "id": "a",
-          "text": "Using a token."
+          "text": "Passing a token between stations"
         },
         {
           "id": "b",
-          "text": "Listening to the channel."
+          "text": "Waiting a random number of time slots after the channel becomes idle"
         },
         {
           "id": "c",
-          "text": "Using acknowledgments and time slots."
+          "text": "Stopping as soon as a collision is sensed during sending"
         },
         {
           "id": "d",
-          "text": "Increasing the transmission power."
+          "text": "Increasing the transmission power"
         }
       ],
-      "correctOptionId": "c",
-      "explanation": "CSMA/CA uses acknowledgments and time slots to avoid collisions. This approach helps coordinate transmissions and prevent data packets from colliding.",
+      "correctOptionId": "b",
+      "explanation": "In CSMA/CA a station waits for an idle channel and then counts down a random backoff. This makes it unlikely that two stations start together.",
+      "distractorRationale": {
+        "a": "Token passing is a different access method.",
+        "c": "This is collision detection, which wireless stations cannot do reliably.",
+        "d": "More power does not stop two stations sending at once."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,10 +270,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "A network has a collision probability of 0.2 and operates at a data rate of 50 Mbps. What is the effective throughput? Provide your answer in Mbps.",
+      "stem": "A link has a data rate of 50 Mbps. A fraction 0.2 of the transmission time is wasted by collisions and the rest carries data at the full rate. Ignore all other overhead. What is the effective throughput in Mbps?",
       "correctValue": 40,
-      "tolerance": 0.1,
-      "explanation": "The effective throughput is calculated as: Throughput = Data Rate × (1 - Collision Probability). Substituting the given values, Throughput = 50 × (1 - 0.2) = 40 Mbps.",
+      "tolerance": 0.01,
+      "explanation": "The useful fraction is $1-0.2$, so the throughput is $50\\times(1-0.2)=40$ Mbps.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -292,11 +302,11 @@
       "difficulty": 3,
       "stem": "Discuss the limitations of CSMA/CD in wireless networks.",
       "markingGuide": [
-        "CSMA/CD struggles with the hidden node problem in wireless networks.",
-        "Collision detection is difficult due to weak signals and interference.",
-        "CSMA/CD requires full-duplex communication, which is not always available in wireless networks."
+        "A radio cannot reliably hear other signals while transmitting, because its own signal is far stronger.",
+        "Hidden stations cannot hear each other, so both may transmit to the same receiver.",
+        "A collision happens at the receiver, so the sender may sense nothing wrong."
       ],
-      "explanation": "CSMA/CD is limited in wireless networks due to the hidden node problem, where devices cannot detect each other, leading to collisions. Additionally, collision detection is challenging due to weak signals and interference, and CSMA/CD requires full-duplex communication, which is not always feasible in wireless environments.",
+      "explanation": "CSMA/CD relies on a sender hearing a collision while it transmits. A radio cannot do this reliably because its own signal is far stronger than any other. Hidden stations are out of range of each other and may both send to the same receiver. The collision then happens at the receiver and the senders do not notice it.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

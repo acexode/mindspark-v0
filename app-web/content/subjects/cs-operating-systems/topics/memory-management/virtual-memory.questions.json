@@ -143,10 +143,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Using LRU replacement, how many page faults occur with the reference string 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5 with 3 frames? Provide your answer as a number.",
-      "correctValue": 8,
-      "tolerance": 0.04,
-      "explanation": "Using LRU, the first three pages (1, 2, 3) cause faults. 4 replaces 1 (fault), then 1 and 2 are already present, 5 replaces 3 (fault), and so on, totaling 8 faults.",
+      "stem": "Using LRU replacement with 3 frames that start empty, how many page faults occur for the reference string 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5?",
+      "correctValue": 10,
+      "tolerance": 0.01,
+      "explanation": "The references 1, 2, 3, 4, 1, 2 and 5 all miss, which is 7 faults. Then 1 and 2 are hits, and 3, 4 and 5 miss again. The total is 10 faults.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -175,12 +175,11 @@
       "difficulty": 3,
       "stem": "Explain how the working set model helps to prevent thrashing in a virtual memory system.",
       "markingGuide": [
-        "Defines the working set as the set of pages a process is currently using.",
-        "Explains that the working set model keeps frequently accessed pages in memory.",
-        "Describes how this reduces page faults and prevents thrashing.",
-        "Mentions that the model can adjust the level of multiprogramming."
+        "The working set is the set of pages referenced in the last $\\Delta$ memory references.",
+        "A process is given enough frames to hold its working set, so it faults less.",
+        "If the working sets of all processes need more frames than exist, the OS suspends a process."
       ],
-      "explanation": "The working set model maintains a set of pages that a process is currently using, which helps keep frequently accessed pages in memory, reducing page faults. By ensuring that the working set fits in memory, the model helps prevent thrashing. Adjusting the level of multiprogramming can also control thrashing.",
+      "explanation": "The working set of a process is the set of pages it referenced in the last $\\Delta$ references, which estimates its current locality. The OS gives each process enough frames for its working set, so it faults rarely. If the total size of the working sets exceeds the number of frames, the OS suspends a process. When frames become free, it can be resumed. This stops thrashing.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -322,10 +321,10 @@
           "text": "False"
         }
       ],
-      "correctOptionId": "a",
-      "explanation": "LRU uses information about the recent past to make more informed decisions about which pages to replace, generally resulting in fewer page faults compared to FIFO.",
+      "correctOptionId": "b",
+      "explanation": "LRU usually causes fewer faults than FIFO, but not always. With 3 frames and the reference string 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5, LRU has 10 faults and FIFO has 9.",
       "distractorRationale": {
-        "b": "LRU typically results in fewer page faults than FIFO because it uses more information about page usage."
+        "a": "LRU does better on most programs, but some reference strings give it more faults than FIFO."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -355,12 +354,12 @@
       "difficulty": 3,
       "stem": "Discuss the impact of thrashing on system performance and how it can be detected.",
       "markingGuide": [
-        "Defines thrashing as excessive paging activity.",
-        "Explains that thrashing leads to high CPU usage with low useful output.",
-        "Describes how it can be detected by monitoring high page fault rates.",
-        "Mentions potential solutions like reducing the level of multiprogramming."
+        "Thrashing is when a system spends most of its time paging instead of running processes.",
+        "CPU utilisation and throughput fall sharply while the paging disk is very busy.",
+        "It is detected by a high page fault rate, especially with low CPU utilisation.",
+        "It is relieved by suspending processes, which lowers the degree of multiprogramming."
       ],
-      "explanation": "Thrashing occurs when a system spends more time swapping pages than executing processes, leading to high CPU usage with little productive work. It can be detected by observing high page fault rates and can be mitigated by reducing the level of multiprogramming or adjusting the working set size.",
+      "explanation": "Thrashing happens when processes have too few frames, so the system spends most of its time paging. CPU utilisation and throughput fall sharply while the paging disk is very busy. It can be detected by watching the page fault rate, together with low CPU utilisation. The OS relieves it by suspending some processes so that the rest have enough frames.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -387,10 +386,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Given a reference string 2, 3, 2, 1, 5, 2, 4, 5, 3, 2, 5, 2 and 3 frames, how many page faults occur using Optimal Replacement? Provide your answer as a number.",
-      "correctValue": 7,
-      "tolerance": 0.035,
-      "explanation": "Using Optimal Replacement, the first three pages (2, 3, 2) cause faults. 1 replaces 2 (fault), 5 replaces 3 (fault), 2 replaces 1 (fault), and so on, totaling 7 faults.",
+      "stem": "Using Optimal replacement with 3 frames that start empty, how many page faults occur for the reference string 2, 3, 2, 1, 5, 2, 4, 5, 3, 2, 5, 2?",
+      "correctValue": 6,
+      "tolerance": 0.01,
+      "explanation": "The first uses of 2, 3, 1, 5 and 4 are faults. 5 replaces 1, which is never used again, and 4 replaces 2, which is needed latest. When 2 is used again it is the sixth fault. All other references are hits.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

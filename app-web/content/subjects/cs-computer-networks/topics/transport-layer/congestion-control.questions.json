@@ -103,10 +103,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a TCP connection has a slow start threshold (ssthresh) of 10 MSS and the current congestion window (cwnd) is 5 MSS, what will the cwnd be after 2 RTTs assuming no packet loss? Provide your answer in MSS.",
-      "correctValue": 20,
-      "tolerance": 1,
-      "explanation": "The connection is in the slow start phase since cwnd < ssthresh. The cwnd doubles every RTT. Starting from 5 MSS, after 1 RTT, cwnd = 10 MSS, and after 2 RTTs, cwnd = 20 MSS.",
+      "stem": "A TCP connection has a slow start threshold (ssthresh) of 10 MSS and a congestion window (cwnd) of 5 MSS. Slow start doubles cwnd every RTT, and congestion avoidance begins when cwnd reaches ssthresh. What is cwnd after 2 RTTs with no packet loss? Give your answer in MSS.",
+      "correctValue": 11,
+      "tolerance": 0.01,
+      "explanation": "In the first RTT slow start doubles the window from 5 to 10 MSS, which is the threshold. In the second RTT congestion avoidance adds only 1 MSS, giving 11 MSS.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -180,7 +180,7 @@
       ],
       "type": "mcq",
       "difficulty": 3,
-      "stem": "What happens to the congestion window when TCP detects packet loss?",
+      "stem": "What happens to the congestion window when TCP Reno detects a loss through three duplicate ACKs?",
       "options": [
         {
           "id": "a",
@@ -200,7 +200,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "When TCP detects packet loss, it interprets this as a sign of congestion and reduces the congestion window to half of its current size to alleviate congestion.",
+      "explanation": "Three duplicate ACKs show that one segment was lost but later ones are still arriving, so TCP Reno cuts the window to about half and carries on. After a timeout it would cut further, to 1 MSS.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -227,10 +227,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "A TCP connection experiences packet loss when the congestion window is 16 MSS. What will the new congestion window be after the loss is detected? Provide your answer in MSS.",
+      "stem": "A TCP Reno connection has a congestion window of 16 MSS when it detects a loss through three duplicate ACKs. Ignoring the temporary inflation during fast recovery, what is the new congestion window in MSS?",
       "correctValue": 8,
-      "tolerance": 1,
-      "explanation": "Upon detecting packet loss, TCP reduces the congestion window to half of its current size. Therefore, if the window was 16 MSS, it will be reduced to 8 MSS.",
+      "tolerance": 0.01,
+      "explanation": "After three duplicate ACKs, Reno halves the window: $16/2=8$ MSS. A timeout would instead reset it to 1 MSS.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -259,11 +259,11 @@
       "difficulty": 2,
       "stem": "Explain the purpose of the slow start threshold (ssthresh) in TCP congestion control.",
       "markingGuide": [
-        "Defines the boundary between slow start and congestion avoidance.",
-        "When cwnd reaches ssthresh, TCP transitions from exponential to linear growth.",
-        "Helps prevent network congestion by controlling the growth rate of cwnd."
+        "ssthresh is the point where cwnd stops growing exponentially (slow start).",
+        "At or above ssthresh, cwnd grows by about 1 MSS per RTT (congestion avoidance).",
+        "After a loss, ssthresh is set to about half the amount of data in flight, so the sender slows growth before the level that caused loss."
       ],
-      "explanation": "The slow start threshold (ssthresh) is a critical parameter in TCP congestion control. It defines the point at which TCP transitions from the slow start phase, with exponential growth, to the congestion avoidance phase, with linear growth. This transition helps manage the rate of data flow and prevents congestion by avoiding excessive data injection into the network.",
+      "explanation": "ssthresh separates the two growth phases. Below it, cwnd doubles each round-trip time in slow start. At or above it, cwnd grows by about 1 MSS per round-trip time in congestion avoidance. After a loss it is set to about half the data in flight, so the sender probes gently near the level that caused trouble.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -339,11 +339,12 @@
       "difficulty": 3,
       "stem": "Discuss how TCP's congestion control algorithms contribute to network fairness.",
       "markingGuide": [
-        "TCP congestion control aims to share network resources fairly among connections.",
-        "Slow start and congestion avoidance adjust sending rates based on network conditions.",
-        "Packet loss detection and window size reduction prevent any single connection from dominating bandwidth."
+        "In congestion avoidance each connection increases its window additively, by about 1 MSS per RTT.",
+        "On loss each connection cuts its window multiplicatively, roughly in half, so larger flows give up more.",
+        "Repeating this moves competing flows with similar RTTs towards equal shares.",
+        "Fairness is imperfect: flows with shorter RTTs, many parallel connections or UDP can take more."
       ],
-      "explanation": "TCP's congestion control algorithms are designed to ensure fairness in network resource usage. By adjusting the sending rate based on network conditions through slow start and congestion avoidance, TCP prevents any single connection from monopolizing bandwidth. Additionally, the detection of packet loss and subsequent reduction of the congestion window size help maintain a balance, allowing multiple connections to coexist and share the network fairly.",
+      "explanation": "TCP uses additive increase, multiplicative decrease. Each connection raises its window by about 1 MSS per round-trip time and halves it on loss. Larger flows give up more at each cut while all gain equally, so flows with similar round-trip times move towards equal shares. Fairness is imperfect: short round-trip times, many parallel connections and UDP traffic can take a larger share.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

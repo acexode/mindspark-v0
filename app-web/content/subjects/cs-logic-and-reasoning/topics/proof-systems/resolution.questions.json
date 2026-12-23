@@ -197,12 +197,12 @@
       "difficulty": 3,
       "stem": "Explain how resolution can be used to prove that a set of clauses is unsatisfiable.",
       "markingGuide": [
-        "Convert all given formulae into CNF.",
-        "Apply the resolution rule to pairs of clauses.",
-        "Continue resolving until either a contradiction (empty clause) is found or no further resolution is possible.",
-        "Conclude unsatisfiability if a contradiction is found."
+        "Resolve two clauses that contain a literal and its negation, giving a new clause of the remaining literals.",
+        "Add each resolvent to the set and continue.",
+        "Deriving the empty clause shows the set is unsatisfiable.",
+        "Resolution is sound: each resolvent follows from its parents, so a satisfiable set can never yield the empty clause."
       ],
-      "explanation": "Resolution is used to derive contradictions from a set of clauses. By converting formulae into CNF and systematically applying the resolution rule, we can determine if a contradiction arises, indicating unsatisfiability.",
+      "explanation": "Pick two clauses, one containing a literal and the other its negation. Form the resolvent from the remaining literals and add it to the set. Repeat. If the empty clause appears, the set is unsatisfiable. This works because each resolvent follows from its parents, so any valuation satisfying the set would have to satisfy the empty clause, which is impossible.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -281,10 +281,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "How many steps are required to resolve the clauses \\( (A \\lor B) \\), \\( (\\neg A \\lor C) \\), and \\( (\\neg B \\lor \\neg C) \\) to derive a contradiction? Provide your answer as an integer.",
+      "stem": "What is the smallest number of resolution steps needed to derive the empty clause from \\( (A \\lor B) \\), \\( (\\lnot A \\lor C) \\), \\( (\\lnot B \\lor C) \\) and \\( (\\lnot C) \\)?",
       "correctValue": 3,
-      "tolerance": 0.015,
-      "explanation": "First, resolve \\( (A \\lor B) \\) and \\( (\\neg A \\lor C) \\) to get \\( (B \\lor C) \\). Then, resolve \\( (B \\lor C) \\) and \\( (\\neg B \\lor \\neg C) \\) to get \\( (C \\lor \\neg C) \\). Finally, resolve \\( (C \\lor \\neg C) \\) to derive a contradiction.",
+      "tolerance": 0.01,
+      "explanation": "Resolve \\(A \\lor B\\) with \\(\\lnot A \\lor C\\) to get \\(B \\lor C\\). Resolve that with \\(\\lnot B \\lor C\\) to get \\(C\\). Resolve \\(C\\) with \\(\\lnot C\\) to get the empty clause. All four clauses are needed, so at least 3 steps are required.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -315,7 +315,7 @@
       "options": [
         {
           "id": "a",
-          "text": "Resolution is complete for propositional logic."
+          "text": "Resolution is refutation-complete for propositional logic."
         },
         {
           "id": "b",
@@ -323,7 +323,7 @@
         },
         {
           "id": "c",
-          "text": "Resolution is used to find satisfiability of clauses."
+          "text": "Resolution can only show that a set of clauses is satisfiable."
         },
         {
           "id": "d",
@@ -331,10 +331,10 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Resolution is a complete method for propositional logic, meaning it can derive any logical consequence from a set of clauses.",
+      "explanation": "If a set of clauses is unsatisfiable, resolution can always derive the empty clause from it. This is what refutation-complete means. It cannot derive every logical consequence directly, for example \\( A \\lor B \\) from \\( A \\).",
       "distractorRationale": {
         "b": "Resolution is not limited to quantified formulae; it applies to propositional logic.",
-        "c": "Resolution is used to prove unsatisfiability, not satisfiability.",
+        "c": "Its usual use is the opposite: deriving the empty clause shows that the set is unsatisfiable.",
         "d": "Resolution requires formulae in CNF, not DNF."
       },
       "misconceptionTags": [],
@@ -365,12 +365,12 @@
       "difficulty": 3,
       "stem": "Discuss the limitations of using resolution for automated reasoning in first-order logic.",
       "markingGuide": [
-        "Resolution is not complete for first-order logic without additional mechanisms like unification.",
-        "Handling infinite domains can be problematic.",
-        "Resolution requires conversion to CNF, which can be complex for first-order logic.",
-        "The search space can be large, leading to inefficiency."
+        "Formulae must first be put into clause form, which needs Skolemisation and can enlarge them.",
+        "Variables need unification to find which literals can be resolved.",
+        "First-order logic is only semi-decidable: on a satisfiable set the search may never stop.",
+        "The number of resolvents can grow very fast, so strategies are needed to guide the search."
       ],
-      "explanation": "While resolution is complete for propositional logic, it faces challenges in first-order logic due to the need for unification, handling infinite domains, and the complexity of converting to CNF. These factors can lead to inefficiencies in automated reasoning.",
+      "explanation": "Formulae must first be put into clause form, using Skolemisation, and this can enlarge them. Unification is needed to match literals that contain variables. Resolution with factoring is refutation complete, but first-order logic is only semi-decidable, so on a satisfiable set the prover may run for ever. The number of resolvents also grows quickly, so search strategies are needed.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

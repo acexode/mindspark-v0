@@ -145,12 +145,12 @@
       "difficulty": 3,
       "stem": "Explain how a loop invariant and a variant work together to prove the correctness and termination of a loop.",
       "markingGuide": [
-        "A loop invariant ensures that a certain condition holds true before and after each iteration.",
-        "A variant is a function that decreases with each iteration and is non-negative.",
-        "The loop invariant proves correctness by maintaining a consistent state.",
-        "The variant proves termination by eventually reaching zero."
+        "The invariant is true before the loop and is preserved by each iteration.",
+        "When the loop ends, the invariant and the false guard together give the postcondition.",
+        "The variant is an integer that is bounded below while the loop runs.",
+        "The variant strictly decreases on each iteration, so there can be only finitely many iterations."
       ],
-      "explanation": "A loop invariant maintains the correctness of the loop by ensuring a condition is always true. A variant, on the other hand, is used to prove that the loop will terminate by showing that it decreases with each iteration and eventually reaches zero.",
+      "explanation": "The invariant is true on entry and each iteration preserves it. When the guard becomes false, the invariant together with the false guard implies the postcondition. The variant is an integer that stays non-negative while the loop runs and strictly decreases each time. It cannot decrease for ever, so the loop ends. It need not reach zero.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -261,11 +261,12 @@
       "difficulty": 3,
       "stem": "Describe a scenario where a loop invariant might not be sufficient to prove a loop's correctness.",
       "markingGuide": [
-        "A loop invariant alone cannot prove termination.",
-        "A loop invariant might not account for all possible states or inputs.",
-        "A loop invariant must be combined with a variant to ensure termination."
+        "Example: a loop `while i < n` whose body never changes `i`.",
+        "The invariant $i \\leq n$ is preserved by every iteration.",
+        "The loop never ends when `i < n` at the start, so total correctness fails.",
+        "A variant such as `n - i` that strictly decreases is also needed."
       ],
-      "explanation": "A loop invariant ensures correctness by maintaining a consistent state, but it does not guarantee termination. Without a variant, the loop might run indefinitely, even if the invariant holds.",
+      "explanation": "Consider `while i < n` with a body that never changes `i`. The invariant $i \\leq n$ holds before and after every iteration, yet if `i < n` at the start the loop never ends. So the invariant proves at most partial correctness. We also need a variant, such as `n - i`, that is bounded below and strictly decreases.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

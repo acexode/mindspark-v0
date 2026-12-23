@@ -111,7 +111,11 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Indexes need to be updated with each write operation..",
+      "explanation": "Every insert or delete, and every update of an indexed column, must also change the index, which adds writes.",
+      "distractorRationale": {
+        "a": "Extra disk space is a real cost, but it is not what mainly slows each write.",
+        "c": "An index does not change how complex the queries are."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -140,7 +144,7 @@
       "difficulty": 2,
       "stem": "If a table has 1,000,000 rows and a full table scan takes 0.1 ms per row, how long will the scan take in total? Give your answer in milliseconds.",
       "correctValue": 100000,
-      "tolerance": 500,
+      "tolerance": 0.01,
       "explanation": "A full table scan reads every row. With 1,000,000 rows at 0.1 ms per row, the total time is 1,000,000 * 0.1 ms = 100,000 ms.",
       "misconceptionTags": [],
       "examMeta": {
@@ -170,11 +174,11 @@
       "difficulty": 3,
       "stem": "Explain how an index can improve the performance of a query with a WHERE clause.",
       "markingGuide": [
-        "Identifies that an index allows the DBMS to quickly locate rows that match the WHERE clause.",
-        "Explains that an index reduces the need for a full table scan.",
-        "Mentions that an index can make lookups faster by providing a sorted order."
+        "The index is kept in order of the search column, usually as a B+ tree.",
+        "The DBMS goes straight to matching entries, which point to the rows, instead of scanning the whole table.",
+        "The gain is greatest when the condition matches only a small fraction of the rows."
       ],
-      "explanation": "Indexes improve performance by allowing the DBMS to quickly locate the rows that satisfy the WHERE clause, avoiding a full table scan. They provide a sorted order that speeds up lookups.",
+      "explanation": "An index keeps the search column in order, usually in a B+ tree. The DBMS walks down the tree to the matching entries and follows their pointers to the rows, instead of reading the whole table. The gain is greatest when only a small fraction of rows match.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -289,7 +293,7 @@
       "difficulty": 3,
       "stem": "A query plan shows an index scan taking 50 ms. If the table has 500,000 rows and the index is 10% selective, how many rows are scanned? Provide your answer as a whole number.",
       "correctValue": 50000,
-      "tolerance": 1000,
+      "tolerance": 0.01,
       "explanation": "An index with 10% selectivity means 10% of the rows are scanned. For 500,000 rows, 10% is 50,000 rows.",
       "misconceptionTags": [],
       "examMeta": {
@@ -319,11 +323,11 @@
       "difficulty": 2,
       "stem": "Describe a scenario where a full table scan might be preferable to using an index.",
       "markingGuide": [
-        "Identifies that a full table scan might be preferable when the table is small.",
-        "Explains that the overhead of using an index might outweigh the benefits for small datasets.",
-        "Mentions that if most rows are needed, a full table scan can be more efficient."
+        "A small table fits in a few pages, so reading it all costs no more than using an index.",
+        "If the query needs a large share of the rows, a scan is cheaper.",
+        "An index would cause many random page reads, while a scan reads pages in sequence."
       ],
-      "explanation": "A full table scan can be preferable for small tables where the overhead of using an index outweighs its benefits. If most rows are needed, scanning the entire table can be more efficient.",
+      "explanation": "A full scan is better for a small table that fits in a few pages. It is also better when a query needs a large share of a big table. Following index pointers then causes many random page reads, while a scan reads the pages once in sequence.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

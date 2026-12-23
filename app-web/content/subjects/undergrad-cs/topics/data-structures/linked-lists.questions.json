@@ -71,7 +71,7 @@
         { "id": "d", "text": "`q.next = p` then `p.next = q.next`" }
       ],
       "correctOptionId": "a",
-      "explanation": "The tail of the list beyond `p` is reachable only through `p.next`, so that reference must be copied into `q.next` *before* `p.next` is overwritten. Sequence a preserves it; the general rule for all pointer surgery is to establish the new node's outgoing links first, then redirect the incoming link last.",
+      "explanation": "The rest of the list after `p` is reachable only through `p.next`. So copy it into `q.next` first (`q.next = p.next`), then point `p.next` at `q`.",
       "distractorRationale": {
         "b": "Overwrites `p.next` first, so the subsequent read of `p.next` already yields `q` — `q.next = q` creates a self-loop and the rest of the list is leaked",
         "c": "Makes `q` point back at `p`, producing a two-node cycle and detaching the remainder of the list",
@@ -82,7 +82,7 @@
       "provenance": {
         "sources": [{ "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }],
         "reviewStatus": "published",
-        "verified": true
+        "verified": false
       }
     },
     {
@@ -91,26 +91,26 @@
       "objectiveIds": ["ug.computer-science.data-structures.linked-lists.o3"],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "You hold a reference to a node `x` in the middle of a **singly** linked list, but not to the head. What is the cost of removing `x` from the list?",
+      "stem": "You hold a reference to a node `x` in the middle of a **singly** linked list, and you also know the head of the list. What is the worst-case cost of unlinking the node `x` itself, without copying values between nodes?",
       "options": [
         { "id": "a", "text": "$O(1)$ — just set `x.next` to null" },
         { "id": "b", "text": "$O(n)$ — the predecessor of `x` must be found by traversing from the head" },
         { "id": "c", "text": "$O(\\log n)$ — bisect the list to find the predecessor" },
-        { "id": "d", "text": "Impossible without the head reference" }
+        { "id": "d", "text": "It cannot be done in a singly linked list" }
       ],
       "correctOptionId": "b",
       "explanation": "Removing `x` requires redirecting its predecessor's link past it, and a singly linked node offers no way to reach its predecessor, so it must be located by a linear scan from the head. In a **doubly** linked list the same removal is $O(1)$, because `x.prev` is available — this is exactly why LRU caches and intrusive kernel lists use doubly linked nodes.",
       "distractorRationale": {
-        "a": "Nulling `x.next` truncates the list after `x` and leaves `x` itself still linked in",
-        "c": "Bisection requires random access, which a linked list does not provide",
-        "d": "It is possible: the copy-successor-then-delete-successor trick even achieves $O(1)$, though it fails when `x` is the tail and invalidates any external reference to the successor node"
+        "a": "Setting `x.next` to null cuts off the rest of the list and leaves `x` itself still linked in.",
+        "c": "Bisection requires random access, which a linked list does not provide.",
+        "d": "Starting from the head you can reach the node before `x`, so it can be done."
       },
       "misconceptionTags": ["singly-vs-doubly-linked", "predecessor-access"],
       "examMeta": { "board": "internal", "style": "exam-pattern" },
       "provenance": {
         "sources": [{ "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }],
         "reviewStatus": "published",
-        "verified": true
+        "verified": false
       }
     },
     {

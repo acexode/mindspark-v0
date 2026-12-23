@@ -88,11 +88,12 @@
       "difficulty": 3,
       "stem": "Explain why the NAND gate is considered functionally complete.",
       "markingGuide": [
-        "NAND can be used to create NOT, AND, and OR gates.",
-        "Any Boolean function can be constructed using combinations of these gates.",
-        "Provide examples or logic diagrams to illustrate the construction."
+        "NOT is made from one NAND gate with both inputs joined.",
+        "AND is made from a NAND followed by a NAND used as NOT.",
+        "OR is made by inverting each input with a NAND and feeding both into a third NAND.",
+        "Every Boolean function can be written with AND, OR and NOT, so NAND alone can build any function."
       ],
-      "explanation": "A functionally complete gate can be used to implement any Boolean function. NAND gates can be combined to mimic NOT, AND, and OR gates, thus allowing the construction of any logic circuit.",
+      "explanation": "NOT is one NAND with both inputs joined: $\\overline{A \\cdot A}=\\overline{A}$. AND is a NAND followed by such an inverter. OR is $\\overline{\\overline{A} \\cdot \\overline{B}}=A+B$, using two inverters and a third NAND. Every Boolean function can be written with AND, OR and NOT, so NAND gates alone can build any function.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -138,8 +139,13 @@
           "text": "1"
         }
       ],
-      "correctOptionId": "b",
-      "explanation": "The expression $A + \\bar{A} \\cdot B$ simplifies to $A$ using the Absorption Law. According to this law, $A + A \\cdot B = A$. The term $\\bar{A} \\cdot B$ becomes irrelevant because if $A$ is true, the whole expression is true, and if $A$ is false, $\\bar{A} \\cdot B$ does not affect the outcome. The most tempting wrong option might be $A + B$, but it does not account for the simplification provided by the Absorption Law.",
+      "correctOptionId": "a",
+      "explanation": "By the distributive law, $A + \\overline{A} \\cdot B = (A + \\overline{A}) \\cdot (A + B) = 1 \\cdot (A + B) = A + B$. For example, with $A = 0$ and $B = 1$ the expression is 1.",
+      "distractorRationale": {
+        "b": "With $A = 0$ and $B = 1$ the expression is 1, but $A$ is 0.",
+        "c": "With $A = 1$ and $B = 0$ the expression is 1, but $B$ is 0.",
+        "d": "With $A = 0$ and $B = 0$ the expression is 0."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -196,7 +202,7 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "Which Boolean identity is used to simplify $A \\cdot (B + \\overline{B})$ to $A$?",
+      "stem": "Which Boolean law states that $B + \\overline{B} = 1$, the first step in simplifying $A \\cdot (B + \\overline{B})$?",
       "options": [
         {
           "id": "a",
@@ -216,7 +222,12 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The Complement Law is used here, which states that $B + \\bar{B} = 1$. Therefore, $A \\cdot (B + \\bar{B})$ simplifies to $A \\cdot 1$, which is just $A$. The most tempting wrong option might be the Identity Law, but it applies to expressions like $A + 0 = A$ or $A \\cdot 1 = A$, not to the complement relationship.",
+      "explanation": "The complement law says a variable ORed with its complement is 1. The identity law then gives $A \\cdot 1 = A$.",
+      "distractorRationale": {
+        "a": "The identity law gives the second step, $A \\cdot 1 = A$.",
+        "b": "The null law covers results such as $A \\cdot 0 = 0$.",
+        "d": "The distributive law expands the brackets but does not by itself give 1."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -288,7 +299,7 @@
         },
         {
           "id": "c",
-          "text": "$\\overline{A} \\cdot \\overline{B}$"
+          "text": "$\\overline{A \\cdot B}$"
         },
         {
           "id": "d",
@@ -296,7 +307,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The expression $\\bar{A + B}$ is equivalent to a NOR gate. A NOR gate outputs true only when both inputs are false, which matches the behavior of $\\bar{A + B}$. The most tempting wrong option might be $\\bar{A} \\cdot \\bar{B}$, which represents a NAND gate, not a NOR gate.",
+      "explanation": "NOR is OR followed by NOT, so it is $\\overline{A + B}$. It is 1 only when both inputs are 0.",
+      "distractorRationale": {
+        "b": "This is AND.",
+        "c": "This is NAND.",
+        "d": "This is 1 when A is 1, which NOR never is."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

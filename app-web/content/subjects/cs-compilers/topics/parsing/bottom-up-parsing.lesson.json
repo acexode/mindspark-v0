@@ -11,7 +11,7 @@
   "blocks": [
     {
       "type": "hook",
-      "text": "Imagine reading a sentence and trying to understand its structure by starting from the end. This is the essence of bottom-up parsing in compilers."
+      "text": "Imagine working out the structure of a sentence by first grouping neighbouring words, then grouping those groups. This is the essence of bottom-up parsing in compilers."
     },
     {
       "type": "text",
@@ -29,7 +29,7 @@
     },
     {
       "type": "math",
-      "latex": "\\text{Shift: } \\text{stack} \\rightarrow \\text{stack} + \\text{next token} \\\\text{Reduce: } \\text{stack} + \\text{production body} \\rightarrow \\text{stack} + \\text{production head}",
+      "latex": "\\begin{aligned} \\text{Shift: } & \\text{stack} \\rightarrow \\text{stack} + \\text{next token} \\\\ \\text{Reduce: } & \\text{stack} + \\text{production body} \\rightarrow \\text{stack} + \\text{production head} \\end{aligned}",
       "caption": "Shift and Reduce Operations"
     },
     {
@@ -62,7 +62,7 @@
           "latex": "Stack: [E, +, E] \\quad Input: [*, id]"
         },
         {
-          "text": "Shift '*' onto the stack.",
+          "text": "The grammar is ambiguous: here the parser could reduce $E + E$ or shift '*'. Since '*' has higher precedence, shift '*' onto the stack.",
           "latex": "Stack: [E, +, E, *] \\quad Input: [id]"
         },
         {
@@ -86,13 +86,13 @@
     },
     {
       "type": "text",
-      "markdown": "Shift-reduce parsers can be implemented using LR parsing techniques, which are more powerful than LL parsers. LR parsers can handle a larger class of grammars, including those with left recursion and certain types of ambiguity."
+      "markdown": "Shift-reduce parsers can be implemented using LR parsing techniques, which are more powerful than LL parsers. LR parsers can handle a larger class of grammars, including those with left recursion. An LR grammar is never ambiguous, but parser tools can use precedence rules to settle the conflicts of some ambiguous grammars."
     },
     {
       "type": "callout",
       "variant": "key-point",
       "title": "LR Parsing",
-      "text": "LR parsers are a type of bottom-up parser that can handle a wider range of context-free grammars than LL parsers. They are more powerful because they use a more sophisticated lookahead mechanism and can manage left recursion."
+      "text": "LR parsers are a type of bottom-up parser that can handle a wider range of context-free grammars than LL parsers. They are more powerful because they choose a production only after seeing its whole right-hand side (and the lookahead), and they can manage left recursion."
     },
     {
       "type": "text",
@@ -101,21 +101,21 @@
     {
       "type": "worked_example",
       "title": "Identifying a Shift-Reduce Conflict",
-      "prompt": "Consider the grammar: S → aS | b. Identify the shift-reduce conflict when parsing the string 'ab'.",
+      "prompt": "Consider the grammar: E → E + E | id. Identify the shift-reduce conflict when parsing the string 'id + id + id'.",
       "steps": [
         {
-          "text": "Initialize the stack and input buffer.",
-          "latex": "Stack: [] \\quad Input: [a, b]"
+          "text": "Initialise the stack and input buffer.",
+          "latex": "\\text{Stack: } [\\,] \\quad \\text{Input: } [id, +, id, +, id]"
         },
         {
-          "text": "Shift 'a' onto the stack.",
-          "latex": "Stack: [a] \\quad Input: [b]"
+          "text": "Shift 'id', reduce it to $E$, shift '+', shift 'id' and reduce it to $E$.",
+          "latex": "\\text{Stack: } [E, +, E] \\quad \\text{Input: } [+, id]"
         },
         {
-          "text": "At this point, we can either shift 'b' or reduce 'a' to 'S'. This is a shift-reduce conflict."
+          "text": "Now the parser can reduce $E + E$ to $E$, or shift the next '+'. This is a shift-reduce conflict. Reducing groups as $(id + id) + id$; shifting groups as $id + (id + id)$."
         }
       ],
-      "answer": "The conflict arises because the parser can both shift the next token 'b' or reduce 'a' to 'S'."
+      "answer": "With $E + E$ on the stack and '+' next, the parser can reduce or shift. Choosing to reduce makes '+' left-associative."
     },
     {
       "type": "table",
@@ -130,13 +130,13 @@
           "LL",
           "Predictive",
           "No",
-          "1"
+          "1 or more (usually 1)"
         ],
         [
           "LR",
           "Bottom-Up",
           "Yes",
-          "1 or more"
+          "0 or more (usually 1)"
         ]
       ],
       "caption": "Comparison of LL and LR Parsers"

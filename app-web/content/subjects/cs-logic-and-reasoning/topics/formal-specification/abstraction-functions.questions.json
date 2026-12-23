@@ -145,12 +145,12 @@
       "difficulty": 3,
       "stem": "Explain how the `pop` operation on a stack implemented with a list can preserve the representation invariant.",
       "markingGuide": [
-        "Identify the initial state of the stack as satisfying the representation invariant.",
-        "Describe the `pop` operation as removing the last element of the list.",
-        "Ensure the list remains non-null after the operation.",
-        "Verify that the remaining elements are still valid."
+        "State the invariant, for example: the list is not null and holds no null elements.",
+        "`pop` requires a non-empty stack and otherwise raises an error without changing the list.",
+        "`pop` removes only the top element, at the end of the list.",
+        "The remaining list is still not null and gains no null element, so the invariant holds."
       ],
-      "explanation": "To preserve the representation invariant, the `pop` operation must ensure that the list is not null after removing an element. If the list was valid before the operation, removing an element will not introduce invalid elements or nullify the list, thus preserving the invariant.",
+      "explanation": "Let the invariant be: the list is not null and holds no null elements. `pop` first checks that the list is not empty and raises an error, leaving it unchanged, if it is. Otherwise it removes and returns the last element. The list still exists and no element is added or altered, so it still holds no nulls and the invariant is preserved. An empty list is allowed.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -229,10 +229,10 @@
       ],
       "type": "numeric",
       "difficulty": 1,
-      "stem": "If a list representing a stack has 10 elements, what is the minimum number of elements it must have to still satisfy the representation invariant after a `pop` operation? Assume the invariant requires the list to be non-null.",
+      "stem": "A list that holds a stack has 10 elements. How many elements does it hold after one `pop`?",
       "correctValue": 9,
-      "tolerance": 0.045,
-      "explanation": "After a `pop` operation, one element is removed from the list. The list must still contain elements (i.e., be non-null) to satisfy the invariant. Thus, it must have at least 9 elements after the operation.",
+      "tolerance": 0.01,
+      "explanation": "`pop` removes exactly the top element, so 10 elements become 9. The list still exists, so the invariant still holds.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -261,11 +261,12 @@
       "difficulty": 2,
       "stem": "Define the abstraction function and representation invariant for a queue implemented using two stacks.",
       "markingGuide": [
-        "Describe the abstraction function mapping two stacks to a single sequence of elements.",
-        "Define the representation invariant for each stack.",
-        "Ensure the invariant covers the relationship between the two stacks."
+        "Name the stacks `in` (for new items) and `out` (for removals).",
+        "The queue, front to back, is `out` from top to bottom followed by `in` from bottom to top.",
+        "Both stacks exist and hold only valid elements.",
+        "Every element in `out` is older than every element in `in`."
       ],
-      "explanation": "The abstraction function for a queue using two stacks maps the combination of the two stacks to the sequence of elements in the queue. The representation invariant ensures each stack is valid and maintains the correct order of elements between the two stacks to represent the queue accurately.",
+      "explanation": "Use a stack `in` for enqueue and a stack `out` for dequeue. Abstraction function: the queue from front to back is the elements of `out` from top to bottom, followed by the elements of `in` from bottom to top. Representation invariant: both stacks exist and hold only valid elements, and every element in `out` arrived before every element in `in`. This holds if items move from `in` to `out` only when `out` is empty, and all of them move.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -376,11 +377,12 @@
       "difficulty": 3,
       "stem": "Discuss the importance of abstraction functions and representation invariants in the context of software maintenance.",
       "markingGuide": [
-        "Explain how abstraction functions help in understanding and verifying data structures.",
-        "Discuss the role of representation invariants in maintaining data integrity.",
-        "Highlight how these concepts aid in debugging and extending software."
+        "An abstraction function records what each concrete state means, so a maintainer knows what the code must preserve.",
+        "A representation invariant states which states are legal, and every operation must keep it.",
+        "Checking the invariant at run time finds a bug close to where it is caused.",
+        "The representation can be changed without affecting clients if the abstract behaviour stays the same."
       ],
-      "explanation": "Abstraction functions and representation invariants are crucial for software maintenance as they provide a clear understanding of how data structures relate to abstract concepts and ensure data integrity. They aid in debugging by identifying invariant violations and facilitate software extension by providing a foundation for understanding and modifying data structures safely.",
+      "explanation": "The abstraction function records what each concrete state means. The representation invariant states which concrete states are legal, and every operation must keep it. A maintainer adding an operation knows what to preserve. Checking the invariant at run time catches a bug near its cause. The representation can also be replaced without affecting clients, as long as the abstract behaviour is the same.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

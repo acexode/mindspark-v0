@@ -31,7 +31,7 @@
       "type": "callout",
       "variant": "definition",
       "title": "Direct-Mapped Cache",
-      "text": "In a direct-mapped cache, each block of main memory maps to exactly one cache line. The cache index is determined by the address modulo the number of cache lines."
+      "text": "In a direct-mapped cache, each block of main memory maps to exactly one cache line. The cache line used is the memory block number modulo the number of cache lines."
     },
     {
       "type": "callout",
@@ -42,22 +42,22 @@
     {
       "type": "worked_example",
       "title": "Calculating Cache Hit Rate",
-      "prompt": "Given a sequence of memory accesses and a cache configuration, calculate the cache hit rate.",
+      "prompt": "A direct-mapped cache has 4 lines and starts empty. The block numbers accessed, in order, are 0, 4, 8, 0, 4, 8, 12. Calculate the hit rate.",
       "steps": [
         {
-          "text": "Consider a direct-mapped cache with 4 lines and a sequence of memory accesses: 0, 4, 8, 0, 4, 8, 12."
+          "text": "The line used is `block number % 4`."
         },
         {
-          "text": "Determine the cache line for each access using the formula: `index = address % number_of_lines`."
+          "text": "0, 4, 8 and 12 all leave remainder 0, so every access uses line 0."
         },
         {
-          "text": "Track hits and misses. A hit occurs if the data is already in the cache line; otherwise, it's a miss."
+          "text": "Each access asks for a different block from the one line 0 holds at that moment (0, then 4, 8, 0, 4, 8, 12), so all seven are misses. These are conflict misses (apart from each first use), while three lines stay empty."
         },
         {
-          "text": "Calculate the hit rate as the number of hits divided by the total number of accesses."
+          "text": "Hit rate = hits / accesses = 0 / 7 = 0%."
         }
       ],
-      "answer": "The hit rate is 4/7 or approximately 57%."
+      "answer": "The hit rate is 0/7 = 0%: the blocks keep evicting each other from line 0."
     },
     {
       "type": "text",
@@ -87,7 +87,7 @@
     {
       "type": "worked_example",
       "title": "Effect of Cache Line Size on Spatial Locality",
-      "prompt": "Explain how increasing the cache line size affects spatial locality.",
+      "prompt": "Explain how increasing the cache line size affects how well a cache uses spatial locality.",
       "steps": [
         {
           "text": "Spatial locality refers to the tendency of a program to access data locations that are close to each other."
@@ -99,7 +99,7 @@
           "text": "However, larger lines may also increase the chance of loading unnecessary data, known as cache pollution."
         }
       ],
-      "answer": "Increasing cache line size can improve spatial locality by capturing more contiguous data, but may also lead to cache pollution."
+      "answer": "Increasing cache line size can make better use of spatial locality by bringing in more neighbouring data, but may also lead to cache pollution."
     },
     {
       "type": "callout",

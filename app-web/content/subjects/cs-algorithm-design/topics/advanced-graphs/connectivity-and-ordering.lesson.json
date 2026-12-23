@@ -36,22 +36,22 @@
     {
       "type": "worked_example",
       "title": "Finding SCCs using Kosaraju's Algorithm",
-      "prompt": "Given a directed graph, find its SCCs using Kosaraju's algorithm.",
+      "prompt": "Find the SCCs of the directed graph with vertices 1 to 5 and edges $1 \\to 2$, $2 \\to 3$, $3 \\to 1$, $3 \\to 4$, $4 \\to 5$, $5 \\to 4$, using Kosaraju's algorithm.",
       "steps": [
         {
-          "text": "Perform a depth-first search (DFS) on the graph and store vertices in a stack according to their finish times."
+          "text": "Run DFS from vertex 1. It visits 1, 2, 3, 4, 5 and finishes them in the order 5, 4, 3, 2, 1. Push each onto a stack as it finishes, so 1 is on top."
         },
         {
-          "text": "Transpose the graph by reversing all edges."
+          "text": "Reverse all edges: $2 \\to 1$, $3 \\to 2$, $1 \\to 3$, $4 \\to 3$, $5 \\to 4$, $4 \\to 5$."
         },
         {
-          "text": "Perform DFS on the transposed graph, using the stack from the first DFS to determine the order of exploration."
+          "text": "Pop vertex 1 and run DFS on the reversed graph. It reaches 3 and then 2, so the first tree is {1, 2, 3}."
         },
         {
-          "text": "Each DFS tree in the transposed graph represents a strongly connected component."
+          "text": "Vertices 2 and 3 are already visited. The next unvisited vertex on the stack is 4. DFS from 4 reaches 5, so the second tree is {4, 5}."
         }
       ],
-      "answer": "The SCCs are identified by the DFS trees in the transposed graph."
+      "answer": "The SCCs are {1, 2, 3} and {4, 5}."
     },
     {
       "type": "text",
@@ -60,19 +60,19 @@
     {
       "type": "worked_example",
       "title": "Topological Sorting using DFS",
-      "prompt": "Perform a topological sort on a given DAG using DFS.",
+      "prompt": "Use DFS to find a topological order of the DAG with vertices 1 to 5 and edges $1 \\to 2$, $1 \\to 3$, $2 \\to 4$, $3 \\to 4$, $4 \\to 5$.",
       "steps": [
         {
-          "text": "Initialize an empty stack to store the topological order."
+          "text": "Start an empty stack. Run DFS from vertex 1, visiting neighbours in number order: 1, then 2, then 4, then 5."
         },
         {
-          "text": "Perform DFS on the graph. For each vertex, once all its adjacent vertices are visited, push it onto the stack."
+          "text": "A vertex is pushed when all its neighbours are done. So 5 is pushed first, then 4, then 2. Next DFS visits 3 from 1; its neighbour 4 is done, so push 3, then push 1."
         },
         {
-          "text": "Pop vertices from the stack to get the topological order."
+          "text": "Pop the stack from the top: 1, 3, 2, 4, 5. Every edge goes from an earlier vertex to a later one."
         }
       ],
-      "answer": "The topological order is obtained by popping vertices from the stack."
+      "answer": "One topological order is 1, 3, 2, 4, 5."
     },
     {
       "type": "callout",

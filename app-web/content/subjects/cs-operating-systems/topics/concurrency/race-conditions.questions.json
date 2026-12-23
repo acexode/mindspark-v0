@@ -113,10 +113,10 @@
       ],
       "type": "numeric",
       "difficulty": 1,
-      "stem": "If a shared counter is incremented by two threads 1000 times each without synchronization, what is the minimum possible final value of the counter? Assume the initial value is 0.",
-      "correctValue": 1000,
-      "tolerance": 5,
-      "explanation": "Without synchronization, both threads could read the same value and increment it, leading to lost updates. The minimum value occurs when all increments from one thread are lost, resulting in only 1000 successful increments.",
+      "stem": "Two threads each increment a shared counter 1000 times without synchronisation. The counter starts at 0. Each increment is three separate steps: load the value, add 1, store the result. The threads can be interrupted between any two steps. What is the smallest possible final value?",
+      "correctValue": 2,
+      "tolerance": 0.01,
+      "explanation": "Thread A loads 0 and is paused. Thread B completes 999 increments. A then stores 1. B loads this 1 for its last increment and is paused while A finishes all its other increments. B then stores 2. The final value cannot be 1, because each thread's last store follows at least one earlier increment.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -197,10 +197,11 @@
       "difficulty": 1,
       "stem": "Explain the concept of mutual exclusion and why it is important in preventing race conditions.",
       "markingGuide": [
-        "Define mutual exclusion as allowing only one thread to execute in the critical section at a time.",
-        "Explain that mutual exclusion prevents race conditions by ensuring that shared resources are not accessed simultaneously by multiple threads."
+        "Mutual exclusion means only one thread at a time may be in the critical section.",
+        "A race condition occurs when the result depends on the order in which threads access shared data.",
+        "Mutual exclusion stops threads interleaving inside the critical section, for example two `x++` operations losing an update."
       ],
-      "explanation": "Mutual exclusion is a fundamental concept in concurrency control, ensuring that only one thread can access the critical section at any given time. This prevents race conditions by avoiding simultaneous access to shared resources, which can lead to inconsistent states and unpredictable results.",
+      "explanation": "Mutual exclusion means that only one thread at a time may run in the critical section. A race condition occurs when the result depends on how threads' accesses to shared data are interleaved. For example, two threads running `x++` can both read the same value and one update is lost. Mutual exclusion stops this interleaving.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -281,7 +282,7 @@
       "difficulty": 1,
       "stem": "A shared variable is accessed by three threads, each incrementing it 500 times. If no synchronization is used, what is the maximum possible final value of the variable? Assume the initial value is 0.",
       "correctValue": 1500,
-      "tolerance": 7.5,
+      "tolerance": 0.01,
       "explanation": "The maximum value occurs when all increments are successful without any lost updates. With three threads incrementing 500 times each, the maximum possible final value is 1500.",
       "misconceptionTags": [],
       "examMeta": {
@@ -311,10 +312,11 @@
       "difficulty": 1,
       "stem": "Discuss the importance of the progress condition in the critical section problem.",
       "markingGuide": [
-        "Define the progress condition as ensuring that if no thread is in the critical section, one of the waiting threads can enter.",
-        "Explain that progress prevents unnecessary delays and ensures efficient use of resources."
+        "If the critical section is free and some threads want to enter, one of them must be chosen.",
+        "Only threads that are not in their remainder section take part in the choice.",
+        "The choice cannot be postponed indefinitely, so the threads do not block each other for ever."
       ],
-      "explanation": "The progress condition is crucial in ensuring that the system does not waste time when the critical section is free. It guarantees that if no thread is currently executing in the critical section, one of the waiting threads will be allowed to enter, thus preventing unnecessary delays and improving system efficiency.",
+      "explanation": "Progress says that if no thread is in the critical section and some want to enter, one of them must be chosen. Only threads that are not in their remainder section take part in the choice, and it cannot be postponed indefinitely. This matters because a solution could give mutual exclusion simply by letting nobody in, or by forcing strict turns that wait for an uninterested thread.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -395,10 +397,11 @@
       "difficulty": 1,
       "stem": "Why is it important to ensure that operations on shared data are atomic in concurrent programming?",
       "markingGuide": [
-        "Define atomic operations as those that complete in a single step relative to other threads.",
-        "Explain that atomic operations prevent race conditions by ensuring that shared data is not accessed simultaneously by multiple threads."
+        "An atomic operation appears to happen in one step: no other thread sees it half done.",
+        "`x++` is really read, add and write, so threads can interleave between these steps.",
+        "Interleaving can lose updates or leave data inconsistent; atomic operations prevent this."
       ],
-      "explanation": "Atomic operations are crucial in concurrent programming because they ensure that operations on shared data are completed without interruption. This prevents race conditions by ensuring that no other thread can access the data until the operation is complete, maintaining data consistency and integrity.",
+      "explanation": "An atomic operation appears to happen in a single step, so no other thread sees it half done. An operation such as `x++` is really a read, an add and a write. If two threads interleave these steps, both may read the same old value and one update is lost. Making the operation atomic keeps shared data correct.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "d",
-      "explanation": "The greedy criterion for solving the interval scheduling problem is to select intervals with the earliest end time. This approach ensures that we leave as much room as possible for future intervals, maximizing the number of non-overlapping intervals that can be scheduled. Selecting intervals based on the earliest start time or shortest duration does not guarantee an optimal solution, as they may lead to overlapping intervals.",
+      "explanation": "Taking the interval that ends first leaves the most room for later ones. Choosing by earliest start or shortest length can block two intervals that could both have been chosen, so fewer are selected.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -76,7 +76,12 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The correct answer is It assigns shorter codes to more frequent symbols..",
+      "explanation": "Huffman repeatedly merges the two least frequent nodes, so rare symbols end up deep in the tree and frequent symbols near the root with short codes.",
+      "distractorRationale": {
+        "a": "It is the other way round: the most frequent symbols get the shortest codes.",
+        "b": "Huffman coding does give an optimal prefix code for the given symbol frequencies.",
+        "d": "Only the frequencies matter. ASCII values play no part."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -103,10 +108,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "For the intervals (1, 3), (2, 5), (4, 6), (6, 8), (7, 9), (9, 11), how many non-overlapping intervals can be selected using the greedy criterion? Provide your answer as an integer.",
+      "stem": "For the intervals (1, 3), (2, 5), (4, 6), (6, 8), (7, 9) and (9, 11), an interval may start exactly when another ends. How many non-overlapping intervals does the earliest-end-time greedy method select?",
       "correctValue": 4,
-      "tolerance": 0.02,
-      "explanation": "By sorting intervals by their end times and selecting non-overlapping intervals, we can choose (1, 3), (4, 6), (6, 8), and (9, 11), resulting in a total of 4 intervals.",
+      "tolerance": 0.01,
+      "explanation": "The method selects (1, 3), (4, 6), (6, 8) and (9, 11). The others each overlap a chosen interval.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,11 +140,12 @@
       "difficulty": 3,
       "stem": "Explain why Huffman coding is considered optimal for creating prefix codes.",
       "markingGuide": [
-        "Huffman coding minimizes the weighted path length of the code tree.",
-        "The algorithm assigns shorter codes to more frequent symbols.",
-        "It constructs the code tree in a bottom-up manner using a priority queue."
+        "An optimal code minimises the sum of frequency times code length.",
+        "Some optimal tree has the two least frequent symbols as siblings at the deepest level.",
+        "Exchange argument: moving rarer symbols deeper never increases the total cost.",
+        "Optimal substructure: an optimal tree for the merged alphabet expands into an optimal tree for the original."
       ],
-      "explanation": "Huffman coding is optimal because it minimizes the expected length of the encoded data by assigning shorter codes to more frequent symbols. This is achieved by constructing the code tree in a bottom-up manner, ensuring that the most frequent symbols are closer to the root.",
+      "explanation": "Huffman coding minimises the total of frequency times code length. It repeatedly merges the two least frequent nodes. An exchange argument shows that some optimal tree has these two symbols as siblings at the deepest level, because swapping rarer symbols deeper never raises the cost. After merging them, an optimal tree for the smaller alphabet gives an optimal tree for the original one. By induction the final tree is an optimal prefix code.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -186,7 +192,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Create a leaf node for each symbol and build a priority queue based on frequencies..",
+      "explanation": "The algorithm starts with one leaf per symbol in a min-priority queue keyed by frequency, so that it can keep removing and merging the two least frequent nodes.",
+      "distractorRationale": {
+        "a": "ASCII order has no effect on the tree; frequency does.",
+        "c": "Merging happens two nodes at a time, after the leaves are in the queue.",
+        "d": "Codes are not random. They are read from the paths in the finished tree."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -215,7 +226,7 @@
       "difficulty": 2,
       "stem": "Given the symbol frequencies: A: 10, B: 15, C: 30, D: 45, what is the total frequency of the root node in the Huffman tree? Provide your answer as an integer.",
       "correctValue": 100,
-      "tolerance": 0.5,
+      "tolerance": 0.01,
       "explanation": "The total frequency of the root node in a Huffman tree is the sum of all symbol frequencies: 10 + 15 + 30 + 45 = 100.",
       "misconceptionTags": [],
       "examMeta": {

@@ -64,7 +64,7 @@
         },
         {
           "id": "b",
-          "text": "Routers only know the distance to their neighbors."
+          "text": "Routers learn about distant networks only from what their neighbours tell them."
         },
         {
           "id": "c",
@@ -76,7 +76,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "In Distance Vector routing, routers maintain a table of minimum distances to every destination and share this information with their neighbors, but they do not have a complete view of the network topology.",
+      "explanation": "Each router keeps a distance to every destination, built from the tables its neighbours send. It never sees the whole topology.",
+      "distractorRationale": {
+        "a": "Complete topology knowledge belongs to link state routing.",
+        "c": "Distance vector routing often converges slowly.",
+        "d": "It needs little processing and memory."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -107,11 +112,11 @@
       "options": [
         {
           "id": "a",
-          "text": "Distance to neighbors"
+          "text": "The state and cost of their own links to neighbours"
         },
         {
           "id": "b",
-          "text": "Complete network topology"
+          "text": "The contents of their ARP caches"
         },
         {
           "id": "c",
@@ -122,8 +127,13 @@
           "text": "Hop count to destination"
         }
       ],
-      "correctOptionId": "b",
-      "explanation": "Link State routing protocols involve routers sharing information about the entire network topology, allowing each router to independently compute the shortest path to every destination.",
+      "correctOptionId": "a",
+      "explanation": "Each router floods an advertisement listing its own links and their costs. Every router combines these to build the map and then finds shortest paths itself.",
+      "distractorRationale": {
+        "b": "ARP caches are local and play no part in routing updates.",
+        "c": "Exchanging routing table entries is how distance vector routing works.",
+        "d": "Hop counts to destinations are what distance vector protocols such as RIP send."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,11 +192,12 @@
       "difficulty": 2,
       "stem": "Explain how the longest prefix match is used in forwarding tables to determine the next hop for a packet.",
       "markingGuide": [
-        "Identify the role of the forwarding table in routing.",
-        "Explain the concept of prefix length and its importance.",
-        "Describe the process of selecting the longest prefix match."
+        "Each forwarding table entry has a network prefix, a prefix length and a next hop.",
+        "An entry matches when the first bits of the destination address, up to the prefix length, equal the prefix.",
+        "If several entries match, the router uses the one with the longest prefix because it is the most specific.",
+        "The default route `0.0.0.0/0` is used only when nothing longer matches."
       ],
-      "explanation": "The longest prefix match is a method used by routers to determine the most specific route for a packet. The forwarding table contains multiple entries with different prefix lengths, and the router selects the entry with the longest matching prefix to ensure the packet is forwarded along the most appropriate path.",
+      "explanation": "Each entry in the forwarding table has a prefix, a prefix length and a next hop. An entry matches if the first bits of the destination address equal the prefix. When several match, the router picks the longest, which is the most specific. For example, `10.1.2.5` matches both `10.0.0.0/8` and `10.1.2.0/24`, so the `/24` entry is used. The default route `0.0.0.0/0` applies only when nothing else matches.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -339,11 +350,12 @@
       "difficulty": 3,
       "stem": "Discuss the trade-offs between Distance Vector and Link State routing protocols in terms of scalability and computational resources.",
       "markingGuide": [
-        "Explain the scalability of Distance Vector protocols.",
-        "Discuss the computational resources required by Link State protocols.",
-        "Compare the trade-offs between the two protocols."
+        "Distance vector routers need little memory and processing because they keep only distances and next hops.",
+        "Distance vector scales poorly: it converges slowly and can count to infinity.",
+        "Link state routers need more memory and processing to store the whole map and run Dijkstra's algorithm.",
+        "Link state converges faster and scales better, especially when divided into areas, at the cost of flooding updates."
       ],
-      "explanation": "Distance Vector protocols are less scalable because they rely on incremental updates and can suffer from slow convergence. Link State protocols, while more scalable due to their fast convergence, require more computational resources as routers must maintain a complete map of the network topology and compute shortest paths independently.",
+      "explanation": "Distance vector routers keep only distances and next hops, so they need little memory or processing. They scale poorly because they converge slowly and can count to infinity. Link state routers store a map of the network and run Dijkstra's algorithm, which costs more memory and processing. In return they converge faster and scale better, especially when the network is divided into areas to limit flooding.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

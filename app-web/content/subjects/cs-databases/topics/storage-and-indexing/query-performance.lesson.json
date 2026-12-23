@@ -29,22 +29,22 @@
     },
     {
       "type": "math",
-      "latex": "SELECT * FROM employees WHERE department = 'Sales';",
+      "latex": "\\begin{array}{l} \\texttt{SELECT * FROM employees} \\\\ \\texttt{WHERE department = 'Sales';} \\end{array}",
       "caption": "Example SQL query"
     },
     {
       "type": "worked_example",
       "title": "Interpreting a Query Plan",
-      "prompt": "Consider the query plan for the SQL query shown above.",
+      "prompt": "The `department` column has no index. Interpret the query plan for `SELECT * FROM employees WHERE department = 'Sales';`, which shows a full table scan of `employees`.",
       "steps": [
         {
-          "text": "1. The query plan indicates a full table scan on the 'employees' table."
+          "text": "The query plan indicates a full table scan on the 'employees' table."
         },
         {
-          "text": "2. A full table scan means every row in the table is checked to find rows where 'department' is 'Sales'."
+          "text": "A full table scan means every row in the table is checked to find rows where 'department' is 'Sales'."
         },
         {
-          "text": "3. This is inefficient for large tables, as it involves reading every row."
+          "text": "This is inefficient for large tables, as it involves reading every row."
         }
       ],
       "answer": "The query plan involves a full table scan, which is inefficient for large datasets."
@@ -53,7 +53,7 @@
       "type": "callout",
       "variant": "key-point",
       "title": "Full Table Scan",
-      "text": "A full table scan occurs when the DBMS reads every row in a table to find the rows that satisfy the query condition. This is often a sign of an unoptimized query."
+      "text": "A full table scan occurs when the DBMS reads every row in a table to find the rows that satisfy the query condition. It is the right choice for small tables or when most rows match. On a large table where few rows match, it often points to a missing index."
     },
     {
       "type": "text",
@@ -65,10 +65,10 @@
       "prompt": "Given the query `SELECT * FROM employees WHERE department = 'Sales';`, choose an appropriate index.",
       "steps": [
         {
-          "text": "1. Identify the column used in the WHERE clause: 'department'."
+          "text": "Identify the column used in the WHERE clause: 'department'."
         },
         {
-          "text": "2. Create an index on the 'department' column to speed up lookups."
+          "text": "Create an index on the 'department' column to speed up lookups."
         }
       ],
       "answer": "An index on the 'department' column is appropriate for this query."

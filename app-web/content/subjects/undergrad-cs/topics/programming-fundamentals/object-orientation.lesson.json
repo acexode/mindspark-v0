@@ -54,7 +54,7 @@
     {
       "type": "worked_example",
       "title": "Tracing static overload resolution against dynamic override resolution",
-      "prompt": "class Base { void f(Object o) { print(\"Base-Object\") } }; class Derived extends Base { void f(String s) { print(\"Derived-String\") } }. Given Base b = new Derived(), what does b.f(\"hello\") print?",
+      "prompt": "Given these two classes:\n\n```\nclass Base {\n    void f(Object o) { print(\"Base-Object\") }\n}\n\nclass Derived extends Base {\n    void f(String s) { print(\"Derived-String\") }\n}\n```\n\nAfter `Base b = new Derived()`, what does `b.f(\"hello\")` print?",
       "steps": [
         { "text": "Step 1 — overload resolution, at compile time. The compiler knows only the *static* type of `b`, which is `Base`. It collects the applicable methods named `f` visible on `Base`: just `f(Object)`. The signature `f(Object)` is therefore baked into the call site." },
         { "text": "Step 2 — note what was *not* considered. `Derived.f(String)` is a different signature, so it does not override `f(Object)`; it is an overload that the compiler never sees, because it is not declared on `Base`." },
@@ -107,6 +107,6 @@
       { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

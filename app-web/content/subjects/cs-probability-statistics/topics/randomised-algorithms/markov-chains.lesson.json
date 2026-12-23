@@ -38,13 +38,13 @@
       "prompt": "Consider a simple weather model with states: Sunny (S), Cloudy (C), and Rainy (R). The transition probabilities are: Sunny to Cloudy 0.3, Sunny to Rainy 0.2, Cloudy to Sunny 0.4, Cloudy to Rainy 0.3, Rainy to Sunny 0.2, Rainy to Cloudy 0.3. Construct the transition matrix.",
       "steps": [
         {
-          "text": "Identify the states and arrange them in a consistent order: Sunny (S), Cloudy (C), Rainy (R)."
+          "text": "Order the states as Sunny (S), Cloudy (C), Rainy (R). Row $i$ holds the probabilities of moving from state $i$."
         },
         {
-          "text": "Fill in the transition probabilities based on the given data."
+          "text": "Each row must sum to 1, so the chance of staying in the same state is what is left. S to S: $1 - 0.3 - 0.2 = 0.5$. C to C: $1 - 0.4 - 0.3 = 0.3$. R to R: $1 - 0.2 - 0.3 = 0.5$."
         },
         {
-          "text": "Ensure each row sums to 1, as they represent probability distributions."
+          "text": "Write the rows: S is $(0.5, 0.3, 0.2)$, C is $(0.4, 0.3, 0.3)$ and R is $(0.2, 0.3, 0.5)$."
         }
       ],
       "answer": "The transition matrix is: $\\begin{bmatrix} 0.5 & 0.3 & 0.2 \\\\ 0.4 & 0.3 & 0.3 \\\\ 0.2 & 0.3 & 0.5 \\end{bmatrix}$."
@@ -64,13 +64,16 @@
       "prompt": "Given the initial state vector $\\mathbf{v}^{(0)} = [1, 0, 0]$, representing a sunny start, compute the state distribution after 2 steps using the transition matrix from the previous example.",
       "steps": [
         {
-          "text": "Calculate $P^2$ by multiplying the transition matrix by itself."
+          "text": "One step from a sunny start gives the first row of $P$: $\\mathbf{v}^{(1)} = [0.5, 0.3, 0.2]$."
         },
         {
-          "text": "Multiply the initial state vector $\\mathbf{v}^{(0)}$ by $P^2$ to find $\\mathbf{v}^{(2)}$."
+          "text": "Multiply by $P$ again. Sunny: $0.5 \\times 0.5 + 0.3 \\times 0.4 + 0.2 \\times 0.2 = 0.41$."
+        },
+        {
+          "text": "Cloudy: $0.5 \\times 0.3 + 0.3 \\times 0.3 + 0.2 \\times 0.3 = 0.30$. Rainy: $0.5 \\times 0.2 + 0.3 \\times 0.3 + 0.2 \\times 0.5 = 0.29$."
         }
       ],
-      "answer": "After 2 steps, the state distribution is $\\mathbf{v}^{(2)} = [0.41, 0.33, 0.26]$."
+      "answer": "After 2 steps, the state distribution is $\\mathbf{v}^{(2)} = [0.41, 0.30, 0.29]$."
     },
     {
       "type": "text",
@@ -80,7 +83,7 @@
       "type": "callout",
       "variant": "key-point",
       "title": "Stationary Distribution",
-      "text": "The stationary distribution provides insight into the long-term behavior of a Markov Chain, indicating the proportion of time the system spends in each state."
+      "text": "If every state can be reached from every other state, the chain has one stationary distribution. It gives the long-run proportion of time the system spends in each state."
     },
     {
       "type": "summary",

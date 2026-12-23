@@ -25,7 +25,7 @@
     },
     {
       "type": "text",
-      "markdown": "To optimize these operations, we use two techniques: **union by rank** and **path compression**. Union by rank ensures that the smaller tree is always added under the root of the larger tree, while path compression flattens the structure of the tree whenever **find** is called."
+      "markdown": "To optimize these operations, we use two techniques: **union by rank** and **path compression**. Union by rank attaches the root of lower rank (an upper bound on tree height) under the root of higher rank, while path compression flattens the structure of the tree whenever **find** is called."
     },
     {
       "type": "callout",
@@ -44,26 +44,26 @@
       "prompt": "Consider a set of elements {1, 2, 3, 4, 5}. Perform the following operations: Union(1, 2), Union(3, 4), Union(2, 3), Find(4). Trace the changes in the structure.",
       "steps": [
         {
-          "text": "Start with each element in its own set: {1}, {2}, {3}, {4}, {5}."
+          "text": "Start with each element as its own root, with rank 0."
         },
         {
-          "text": "Union(1, 2): Merge sets {1} and {2}. Using union by rank, attach the smaller tree under the larger one.",
-          "latex": "Result: \\{1, 2\\}, \\{3\\}, \\{4\\}, \\{5\\}"
+          "text": "Union(1, 2): both ranks are 0, so attach 2 under 1. The rank of 1 becomes 1.",
+          "latex": "parent(2) = 1"
         },
         {
-          "text": "Union(3, 4): Merge sets {3} and {4}.",
-          "latex": "Result: \\{1, 2\\}, \\{3, 4\\}, \\{5\\}"
+          "text": "Union(3, 4): attach 4 under 3. The rank of 3 becomes 1.",
+          "latex": "parent(4) = 3"
         },
         {
-          "text": "Union(2, 3): Merge sets {1, 2} and {3, 4}.",
-          "latex": "Result: \\{1, 2, 3, 4\\}, \\{5\\}"
+          "text": "Union(2, 3): the roots are 1 and 3, both of rank 1. Attach 3 under 1. The rank of 1 becomes 2.",
+          "latex": "parent(3) = 1"
         },
         {
-          "text": "Find(4): Path compression occurs, flattening the tree structure.",
-          "latex": "Result: \\{1, 2, 3, 4\\}, \\{5\\}"
+          "text": "Find(4): follow 4, 3, 1. The root is 1. Path compression now points 4 straight at 1.",
+          "latex": "parent(4) = 1"
         }
       ],
-      "answer": "After all operations, the sets are {1, 2, 3, 4} and {5}. The tree structure is flattened for elements 1 to 4."
+      "answer": "The sets are {1, 2, 3, 4} and {5}. Elements 2, 3 and 4 now all point directly to the root 1."
     },
     {
       "type": "text",
@@ -75,10 +75,10 @@
       "prompt": "Calculate the amortised cost of a sequence of 10 union and 10 find operations on a set of 10 elements.",
       "steps": [
         {
-          "text": "Each union operation takes $O(\\alpha(n))$ time due to union by rank."
+          "text": "Union by rank and path compression are used together. A union is two finds and one pointer change."
         },
         {
-          "text": "Each find operation takes $O(\\alpha(n))$ time due to path compression."
+          "text": "With both techniques, each operation takes $O(\\alpha(n))$ amortised time, although a single find can take $O(\\log n)$."
         },
         {
           "text": "For 10 union and 10 find operations, the total cost is $20 \\times O(\\alpha(n))$."
@@ -99,7 +99,7 @@
       "rows": [
         [
           "Union by Rank",
-          "Ensures smaller tree goes under larger tree",
+          "Puts the root of lower rank under the root of higher rank",
           "Reduces height of trees"
         ],
         [

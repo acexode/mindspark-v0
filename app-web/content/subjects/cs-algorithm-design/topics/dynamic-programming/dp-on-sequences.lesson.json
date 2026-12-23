@@ -15,7 +15,7 @@
     },
     {
       "type": "text",
-      "markdown": "Dynamic programming (DP) is a method for solving complex problems by breaking them down into simpler subproblems. It is applicable when the problem can be divided into overlapping subproblems that can be solved independently. In this lesson, we will focus on three classic problems involving sequences: the Longest Common Subsequence (LCS), the Edit Distance, and the 0/1 Knapsack Problem."
+      "markdown": "Dynamic programming (DP) is a method for solving complex problems by breaking them down into simpler subproblems. It is applicable when the problem can be divided into overlapping subproblems, and an optimal solution is built from optimal solutions to them. In this lesson, we will focus on three classic problems involving sequences: the Longest Common Subsequence (LCS), the Edit Distance, and the 0/1 Knapsack Problem."
     },
     {
       "type": "callout",
@@ -29,7 +29,7 @@
     },
     {
       "type": "math",
-      "latex": "LCS(X, Y) = \\begin{cases} 0, & \\text{if } i = 0 \\text{ or } j = 0 \\\\ LCS(X_{i-1}, Y_{j-1}) + 1, & \\text{if } X_i = Y_j \\\\ \\max(LCS(X_{i-1}, Y_j), LCS(X_i, Y_{j-1})), & \\text{if } X_i \\neq Y_j \\end{cases}",
+      "latex": "L(i, j) = \\begin{cases} 0, & \\text{if } i = 0 \\text{ or } j = 0 \\\\ L(i-1, j-1) + 1, & \\text{if } x_i = y_j \\\\ \\max(L(i-1, j), L(i, j-1)), & \\text{if } x_i \\neq y_j \\end{cases}",
       "caption": "Recurrence relation for the Longest Common Subsequence."
     },
     {
@@ -38,19 +38,19 @@
       "prompt": "Find the LCS of the sequences 'AGGTAB' and 'GXTXAYB'.",
       "steps": [
         {
-          "text": "Initialize a table with dimensions (7 x 8) since the lengths of the sequences are 6 and 7 respectively, plus one for the base case."
+          "text": "Let $X$ = AGGTAB (rows) and $Y$ = GXTXAYB (columns). The table is 7 by 8, and row 0 and column 0 are all 0."
         },
         {
-          "text": "Fill the table using the recurrence relation. Start from the base case where either sequence is empty."
+          "text": "A match adds 1 to the diagonal cell; otherwise take the larger of the cell above and the cell to the left. Rows for columns 0 to 7:"
         },
         {
-          "text": "If characters match (e.g., 'A' in both sequences), increment the value from the diagonal cell."
+          "text": "A: 0 0 0 0 0 1 1 1. G: 0 1 1 1 1 1 1 1. G: 0 1 1 1 1 1 1 1."
         },
         {
-          "text": "If characters do not match, take the maximum value from the left or top cell."
+          "text": "T: 0 1 1 2 2 2 2 2. A: 0 1 1 2 2 3 3 3. B: 0 1 1 2 2 3 3 4."
         },
         {
-          "text": "The value in the bottom-right cell is the length of the LCS."
+          "text": "The bottom-right cell is 4. Tracing back, the matches used are B, A, T and G, which read forwards give GTAB."
         }
       ],
       "answer": "The LCS is 'GTAB' with length 4."
@@ -61,7 +61,7 @@
     },
     {
       "type": "math",
-      "latex": "ED(X, Y) = \\begin{cases} 0, & \\text{if } i = 0 \\text{ and } j = 0 \\\\ j, & \\text{if } i = 0 \\\\ i, & \\text{if } j = 0 \\\\ ED(X_{i-1}, Y_{j-1}), & \\text{if } X_i = Y_j \\\\ 1 + \\min(ED(X_{i-1}, Y_j), ED(X_i, Y_{j-1}), ED(X_{i-1}, Y_{j-1})), & \\text{if } X_i \\neq Y_j \\end{cases}",
+      "latex": "D(i, j) = \\begin{cases} j, & \\text{if } i = 0 \\\\ i, & \\text{if } j = 0 \\\\ D(i-1, j-1), & \\text{if } x_i = y_j \\\\ 1 + \\min(D(i-1, j), D(i, j-1), D(i-1, j-1)), & \\text{if } x_i \\neq y_j \\end{cases}",
       "caption": "Recurrence relation for Edit Distance."
     },
     {
@@ -70,16 +70,16 @@
       "prompt": "Calculate the edit distance between 'kitten' and 'sitting'.",
       "steps": [
         {
-          "text": "Initialize a table with dimensions (7 x 8) for the lengths of 'kitten' and 'sitting', plus one."
+          "text": "The table is 7 by 8: rows for 'kitten', columns for 'sitting'. Row 0 is 0 to 7 and column 0 is 0 to 6."
         },
         {
-          "text": "Fill the table using the recurrence relation, starting from the base case where either string is empty."
+          "text": "Rows, columns 0 to 7. k: 1 1 2 3 4 5 6 7. i: 2 2 1 2 3 4 5 6. t: 3 3 2 1 2 3 4 5."
         },
         {
-          "text": "For each cell, calculate the cost of insertion, deletion, or substitution, and choose the minimum."
+          "text": "t: 4 4 3 2 1 2 3 4. e: 5 5 4 3 2 2 3 4. n: 6 6 5 4 3 3 2 3."
         },
         {
-          "text": "The value in the bottom-right cell represents the edit distance."
+          "text": "The bottom-right cell is 3: substitute k with s, substitute e with i, and insert g."
         }
       ],
       "answer": "The edit distance is 3."
@@ -99,16 +99,19 @@
       "prompt": "Solve a knapsack problem with items: [(weight=1, value=1), (weight=3, value=4), (weight=4, value=5), (weight=5, value=7)] and a capacity of 7.",
       "steps": [
         {
-          "text": "Initialize a table with dimensions (5 x 8) for 4 items and capacity 7, plus one."
+          "text": "The table is 5 by 8: rows for 0 to 4 items, columns for capacity 0 to 7. With no items every value is 0."
         },
         {
-          "text": "Fill the table using the recurrence relation, considering whether to include each item."
+          "text": "Item 1 (weight 1, value 1): 0 1 1 1 1 1 1 1."
         },
         {
-          "text": "For each item, check if it fits in the current capacity and choose the maximum value between including or excluding it."
+          "text": "Item 2 (weight 3, value 4): 0 1 1 4 5 5 5 5."
         },
         {
-          "text": "The value in the bottom-right cell is the maximum value that can be achieved."
+          "text": "Item 3 (weight 4, value 5): 0 1 1 4 5 6 6 9. Item 4 (weight 5, value 7): 0 1 1 4 5 7 8 9."
+        },
+        {
+          "text": "The bottom-right cell is 9, from items 2 and 3: weight $3 + 4 = 7$, value $4 + 5 = 9$."
         }
       ],
       "answer": "The maximum value is 9."

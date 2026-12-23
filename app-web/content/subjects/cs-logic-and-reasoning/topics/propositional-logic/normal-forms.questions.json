@@ -103,19 +103,19 @@
         },
         {
           "id": "c",
-          "text": "\\((A \\lor B) \\lor (C \\lor D)\\)"
+          "text": "\\((A \\lor (B \\land C)) \\land D\\)"
         },
         {
           "id": "d",
-          "text": "\\((A \\land B) \\land (C \\land D)\\)"
+          "text": "\\(\\lnot (A \\lor B) \\land (C \\lor D)\\)"
         }
       ],
       "correctOptionId": "a",
-      "explanation": "A CNF formula is a conjunction of disjunctions. Option (a) meets this criterion, while the others do not.",
+      "explanation": "A formula is in CNF when it is a conjunction of clauses and each clause is a disjunction of literals. \\((A \\lor B) \\land (C \\lor D)\\) is a conjunction of two such clauses.",
       "distractorRationale": {
         "b": "This is in DNF, not CNF.",
-        "c": "This is a disjunction of disjunctions, not a conjunction of disjunctions.",
-        "d": "This is a conjunction of conjunctions, not CNF."
+        "c": "A conjunction sits inside a disjunction, so the first part is not a clause.",
+        "d": "A negation applies to a whole bracket, not to a single variable."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -145,11 +145,11 @@
       "difficulty": 3,
       "stem": "Explain why converting a formula to CNF can lead to a size blow-up. Provide an example to illustrate your explanation.",
       "markingGuide": [
-        "Explanation of the blow-up phenomenon due to distribution.",
-        "Example illustrating the exponential increase in size.",
-        "Discussion of nested structures contributing to blow-up."
+        "Distributing disjunction over conjunction copies subformulas.",
+        "$(a_1 \\land b_1) \\lor (a_2 \\land b_2)$ becomes 4 clauses: $(a_1 \\lor a_2) \\land (a_1 \\lor b_2) \\land (b_1 \\lor a_2) \\land (b_1 \\lor b_2)$.",
+        "With $n$ such pairs joined by $\\lor$, the CNF has $2^n$ clauses, which is exponential growth."
       ],
-      "explanation": "Converting to CNF involves distributing disjunctions over conjunctions, which can exponentially increase the number of clauses. For example, converting \\((A \\lor B) \\lor (C \\land D)\\) to CNF results in \\((A \\lor B \\lor C) \\land (A \\lor B \\lor D)\\), doubling the number of clauses.",
+      "explanation": "To reach CNF we distribute $\\lor$ over $\\land$, and each use copies subformulas. $(a_1 \\land b_1) \\lor (a_2 \\land b_2)$ becomes $(a_1 \\lor a_2) \\land (a_1 \\lor b_2) \\land (b_1 \\lor a_2) \\land (b_1 \\lor b_2)$, which is 4 clauses. With $n$ pairs joined by $\\lor$, we must pick one literal from each pair, so there are $2^n$ clauses.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,11 +260,12 @@
       "difficulty": 3,
       "stem": "Discuss the importance of CNF in the context of SAT solvers. Why is CNF preferred over other forms?",
       "markingGuide": [
-        "Explanation of CNF's uniform structure.",
-        "Discussion of algorithmic efficiency in SAT solvers.",
-        "Comparison with other forms and their complexities."
+        "CNF is a conjunction of clauses, and each clause is a disjunction of literals.",
+        "Every clause must be true, so one false clause shows at once that a partial assignment fails.",
+        "The uniform form supports unit propagation, as used in DPLL and CDCL solvers.",
+        "Any formula can be turned into an equisatisfiable CNF of linear size by the Tseitin transformation."
       ],
-      "explanation": "CNF is preferred in SAT solvers because its uniform structure allows for efficient algorithmic processing. This form simplifies the implementation of solvers and is well-suited for the DPLL algorithm. Other forms may introduce complexities that are harder to handle algorithmically.",
+      "explanation": "CNF is a conjunction of clauses, each a disjunction of literals. Every clause must be true, so a solver can reject a partial assignment as soon as one clause is false. The uniform form also supports unit propagation, the main step in DPLL and CDCL solvers. Other forms need special handling for each connective. Any formula can be turned into an equisatisfiable CNF of linear size by the Tseitin transformation.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
