@@ -5,7 +5,7 @@ import { CheckCircle, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
-import { shuffle } from "@/lib/domain/assessment/shuffle";
+import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { submitAnswer, type AnswerResult } from "@/features/learning/server/actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 
@@ -32,7 +32,7 @@ export function QuestionCard({
   // Shuffled after mount, not during render: a random order on the server and another on the client breaks hydration.
   const [options, setOptions] = useState(() => question.options ?? []);
   useEffect(() => {
-    if (question.options?.length) setOptions(shuffle(question.options));
+    if (question.options?.length) setOptions(mixOptions(question.options));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question.id]);
 

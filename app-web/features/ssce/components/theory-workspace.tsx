@@ -59,14 +59,16 @@ export function TheoryWorkspace({
   const [elapsed, setElapsed] = useState(0);
   const [pending, start] = useTransition();
 
-  // A draft survives a closed lid or a reload; it is cleared once the marks are saved.
+  // A draft survives a closed lid or a reload; it is cleared once the marks are saved. It is written as the student types
+  // and not in an effect, which would overwrite it with an empty answer before it had been read.
   useEffect(
     () => setAnswer(window.localStorage.getItem(draftKey) ?? ""),
     [draftKey],
   );
-  useEffect(() => {
-    if (stage === "writing") window.localStorage.setItem(draftKey, answer);
-  }, [answer, draftKey, stage]);
+  const write = (text: string) => {
+    setAnswer(text);
+    window.localStorage.setItem(draftKey, text);
+  };
   useEffect(() => {
     if (stage !== "writing") return;
     const t = window.setInterval(() => setElapsed((s) => s + 1), 1000);
@@ -164,7 +166,7 @@ export function TheoryWorkspace({
           <textarea
             className="theory__input"
             value={answer}
-            onChange={(e) => setAnswer(e.target.value)}
+            onChange={(e) => write(e.target.value)}
             readOnly={stage !== "writing"}
             placeholder="Write it as you would in the exam: definitions, working, units, labelled parts (a), (b)…"
             aria-label="Your answer"

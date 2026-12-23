@@ -6,9 +6,11 @@ import { useEffect, useState, useTransition } from "react";
 import type { Passage, PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { groupByPassage } from "@/lib/domain/assessment/passages";
+import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import { submitQuiz, type QuizReviewItem } from "@/features/quiz/server/actions";
+import { QuestionFigure } from "@/components/ui/question-figure";
 import { WithPassage } from "@/features/practice/components/with-passage";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 
@@ -47,7 +49,7 @@ export function QuizSession({
         prev ??
         groupByPassage(shuffle(questions)).map((question) => ({
           ...question,
-          options: question.options?.length ? shuffle(question.options) : question.options,
+          options: question.options?.length ? mixOptions(question.options) : question.options,
         })),
     );
   }, [questions]);
@@ -119,6 +121,7 @@ export function QuizSession({
         <p className="question-stem">
           <MathText text={question.stem} />
         </p>
+        {question.media && <QuestionFigure media={question.media} />}
 
         {question.options?.length ? (
           <div className="option-list" role="radiogroup" aria-label="Answer options">
