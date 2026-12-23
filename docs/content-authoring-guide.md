@@ -242,6 +242,21 @@ Write questions a real WAEC, NECO or JAMB candidate would recognise as authentic
 Bad: `"options": ["5", "100", "banana", "none"]`
 Good: each option is the result of a real, identifiable error.
 
+### Option length (required)
+
+**The right answer must not be the longest option more often than chance.** Writers explain the right answer and leave the wrong ones bare, so a student who knows nothing scores by picking the longest. Round 15 had to rewrite over 2,600 questions for this.
+
+Bad: `*Small-scale farming, mainly to feed the household` / `Farming for export` / `Use of tractors` / `Large farms`
+Good: `*Farming to feed the household` / `Farming for sale in export markets` / `Farming with tractors on hired land` / `Farming on large estates`
+
+- Write all the options in the same grammatical form, with the same amount of detail.
+- Keep the right option short: its reasons and qualifications belong in `explanation`. Never cut a word that makes it true, or a step that safety depends on.
+- Then give the wrong options real detail: a cause or consequence a student who half knows the topic would believe. No filler, and never a second answer that could be defended.
+- Do not create the opposite clue. Over a set, the right answer is the longest about one time in four, and the shortest about one time in four.
+- Watch the other clues too: "always", "never" and "only" just in wrong options, or the right option alone repeating words from the stem.
+
+Check before you commit: `npm run content:options` counts them, `npm run content:options <subject id>` lists them. `tests/guards/option-length.test.ts` fails if a subject gets more of them. Its ceilings are old questions still to be put right: they only go down, and are never raised to make the test pass. Real past papers are left as set. The same rule holds for options written anywhere else: worked examples, labs, challenges, and prompts that ask a model for questions (`OPTION_LENGTH_RULE` in `lib/content/option-length.ts`).
+
 ### Maths notation
 
 Wrap inline maths in single `$`: `"Solve for $x$: $3x + 5 = 20$"`. Escape backslashes in JSON: `"$\\frac{a}{b}$"`. For non-mathematical subjects, plain text is fine — do not force LaTeX.

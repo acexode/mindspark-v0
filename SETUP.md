@@ -78,6 +78,14 @@ npx tsx scripts/content-db-snapshot.ts import "C:\path\to\mindspark-content-2026
 You should see `Manifest hash verified.` followed by the path of the installed database. The bundle's SHA-256 is
 `d6a2175a7766d2e20e8236737f51908cd981abb9c4aa94753e2d7c5074c3430f` if you want to compare.
 
+3. Bring it up to date. Corrections made since the bundle was written are kept in git (`app-web/content/db-fixes/`):
+
+```bash
+npx tsx scripts/content-db-fix.ts
+```
+
+Run it again after pulling new work; it only makes what is missing.
+
 Run the PowerShell command with `npx tsx ...` directly. `npm run <script> -- --flag` swallows flags in PowerShell 5.
 
 3. Check it:

@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { questionFileSchema, questionSchema, type Question, type Subject, type Subtopic, type Topic } from "../lib/content/schema";
 import { buildContentIndex, idSlug } from "../lib/content/loader";
+import { OPTION_LENGTH_RULE } from "../lib/content/option-length";
 
 const SUBJECTS_DIR = path.join(process.cwd(), "content/subjects");
 const CORE = ["mathematics", "english", "physics", "biology", "chemistry", "economics"];
@@ -57,7 +58,9 @@ async function chatJson(user: string): Promise<{ questions?: unknown[] }> {
         {
           role: "system",
           content:
-            "You write Nigerian secondary-school exam-pattern questions. Return JSON {\"questions\":[...]}. Each item: type (mcq), difficulty 1|2|3, stem, options [{id,text}] a-d, correctOptionId, explanation (≥2 sentences), distractorRationale {letter: reason}, board WAEC|NECO|JAMB. Options must be an array. No duplicate stems. No image. Stay on the given class level — do not write SS3 material for JSS, or JSS material for SS3. Ground every fact in the stated objectives. Do not invent syllabus topics.",
+            "You write Nigerian secondary-school exam-pattern questions. Return JSON {\"questions\":[...]}. Each item: type (mcq), difficulty 1|2|3, stem, options [{id,text}] a-d, correctOptionId, explanation (≥2 sentences), distractorRationale {letter: reason}, board WAEC|NECO|JAMB. Options must be an array. " +
+            OPTION_LENGTH_RULE +
+            " No duplicate stems. No image. Stay on the given class level — do not write SS3 material for JSS, or JSS material for SS3. Ground every fact in the stated objectives. Do not invent syllabus topics.",
         },
         { role: "user", content: user },
       ],
