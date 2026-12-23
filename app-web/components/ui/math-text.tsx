@@ -12,9 +12,12 @@ export function MathText({ text }: { text: string }) {
  * Emphasis is applied to the whole text with each formula held as a placeholder, so bold or italics may wrap maths
  * ("**Solve for $x$**"). Each formula keeps `data-tex` (the lesson selection menu reads it). Line breaks next to a
  * displayed formula are dropped: the formula is already on its own line, so they would only add empty gaps.
+ * A fenced code block (```python … ```) is held back in the same way, first, so nothing inside it is read as maths or
+ * emphasis and its line breaks and indentation stay as written.
  */
 export function renderMathText(text: string): string {
-  const parts = splitMath(text);
+  const blocks: string[] = [];
+  const parts = splitMath(holdCodeBlocks(text, blocks));
   const formulas: string[] = [];
   let joined = "";
   parts.forEach((part, i) => {
@@ -29,7 +32,19 @@ export function renderMathText(text: string): string {
     if (isDisplay(parts[i + 1])) value = value.replace(/\n+[ \t]*$/, "");
     joined += escapeHtml(value.replace(/\u0000/g, ""));
   });
-  return renderEmphasis(joined).replace(/\u0000(\d+)\u0000/g, (_, n: string) => formulas[Number(n)] ?? "");
+  return renderEmphasis(joined)
+    .replace(/\u0000(\d+)\u0000/g, (_, n: string) => formulas[Number(n)] ?? "")
+    .replace(/\u0001(\d+)\u0001/g, (_, n: string) => blocks[Number(n)] ?? "");
+}
+
+const FENCE = /\n*```[a-zA-Z+#]*[ \t]*\n([\s\S]*?)\n?[ \t]*```[ \t]*\n*/g;
+
+/** Spans, not <pre>: this text often sits inside a paragraph, a button or a label. */
+function holdCodeBlocks(text: string, blocks: string[]): string {
+  return text.replace(/\u0001/g, "").replace(FENCE, (_, code: string) => {
+    blocks.push(`<span class="code-block"><code>${escapeHtml(code)}</code></span>`);
+    return `\u0001${blocks.length - 1}\u0001`;
+  });
 }
 
 function isDisplay(part: Part | undefined): boolean {

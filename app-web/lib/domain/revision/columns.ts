@@ -1,9 +1,13 @@
 import type { RevisionSection } from "@/lib/content/revision-schema";
 
+/** How much worse a too-short first column looks than a too-short second one. */
+const SHORT_FIRST_COLUMN = 1.4;
+
 /**
  * Splits a card's sections into two columns, keeping reading order (down the
  * first column, then the second). The split falls where the two estimated
- * heights are closest. Browsers do not balance CSS multi-column across printed
+ * heights are closest, leaning towards a longer first column: a gap at the end of
+ * a card looks finished, a gap under its first panel looks broken. Browsers do not balance CSS multi-column across printed
  * pages, so the sheet lays out its own two flows instead.
  */
 export function splitIntoColumns<T extends RevisionSection>(sections: T[]): [T[], T[]] {
@@ -16,7 +20,8 @@ export function splitIntoColumns<T extends RevisionSection>(sections: T[]): [T[]
   let running = 0;
   for (let i = 1; i < sections.length; i++) {
     running += weights[i - 1];
-    const gap = Math.abs(total - 2 * running);
+    const difference = 2 * running - total;
+    const gap = difference < 0 ? -difference * SHORT_FIRST_COLUMN : difference;
     if (gap < bestGap) {
       bestGap = gap;
       best = i;

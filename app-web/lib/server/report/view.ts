@@ -8,6 +8,11 @@ import { scopeSubjectForStudent } from "@/lib/content/courses";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { activitySummary, overallMastery, pickFocusTopics, type FocusCandidate } from "@/lib/domain/report/summary";
 import type { ReportData, SsceReport, UtmeReport } from "@/lib/domain/report/types";
+import { firstStop, placeAll } from "@/lib/domain/placement/place";
+import { PLACEMENT_CLASSES, readPlacement } from "@/lib/domain/placement/state";
+import type { StartingPoint } from "@/lib/domain/report/starting-points";
+import { tracksFor } from "@/lib/server/placement/service";
+import type { Subject } from "@/lib/content/schema";
 import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import type { Calibration } from "@/lib/domain/confidence/calibration";
@@ -52,6 +57,18 @@ function ssceSection(profile: StudentProfile): SsceReport | null {
       enough: v.estimate.enough,
     }));
   return subjects.length > 0 ? { subjects } : null;
+}
+
+/** Where the placement check started the student, worked out again from their answers so the lesson names are current. */
+function startingPoints(profile: StudentProfile, subjects: readonly Subject[]): StartingPoint[] {
+  if (!PLACEMENT_CLASSES.includes(profile.classLevel)) return [];
+  const state = readPlacement(profile.placement);
+  return subjects.flatMap((subject) => {
+    const result = state[subject.id]?.result;
+    if (!result) return [];
+    const places = placeAll(tracksFor(subject, result.classLevel), result.answers);
+    return [{ subject: subject.name, lesson: firstStop(places)?.stop.name ?? null, fromBeginning: places.every((p) => p.start === 0), at: result.at }];
+  });
 }
 
 /**
@@ -102,6 +119,7 @@ export function buildReport(profile: StudentProfile, today = localDate(), calibr
     ssce: ssceSection(profile),
     calibration,
     importedAt: profile.imports?.at(-1)?.at ?? null,
+    startingPoints: startingPoints(profile, chosen),
     schoolResults: schoolResultsLine({
       academics: undergraduate ? profile.academics : undefined,
       termResults: undergraduate ? undefined : profile.termResults,

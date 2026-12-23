@@ -9,6 +9,7 @@ import type { Passage } from "@/lib/content/schema";
 import { PassagePanel } from "@/features/mistakes/components/passage-panel";
 import type { QuizReviewItem } from "@/features/quiz/server/actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
+import { ConstructionLink } from "@/features/board/components/construction-link";
 import { ExperimentLink } from "@/features/labs/components/experiment-link";
 import { StuckOffers } from "@/features/knowledge-graph/components/stuck-offers";
 import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
@@ -79,6 +80,7 @@ export function QuizReview({
               <MathText text={item.explanation} />
             </p>
             <ExperimentLink experiment={item.experiment} />
+            <ConstructionLink construction={item.construction} />
             <QuestionHelp questionId={item.questionId} surface="quiz-review" answer={answers[item.questionId] ?? {}} />
           </li>
         ))}

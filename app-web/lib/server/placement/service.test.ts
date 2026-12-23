@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getSubjects } from "@/lib/content/loader";
+import { getPassage, getQuestionById, getSubjects } from "@/lib/content/loader";
 import { visibleSubtopicIds } from "@/lib/content/class-visibility";
 import { placementGuide } from "@/lib/content/placement";
 import { buildCandidates } from "@/lib/content/navigation";
@@ -7,12 +7,12 @@ import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
 import type { Subject } from "@/lib/content/schema";
 import { recommendNext } from "@/lib/domain/recommendations/recommend";
-import type { PlacementOutcome, SubjectPlacement } from "@/lib/domain/placement/types";
+import type { PlacementAnswer, PlacementOutcome, SubjectPlacement } from "@/lib/domain/placement/types";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
 import { DEFAULT_ACCESSIBILITY } from "@/lib/domain/student/types";
 import { plannerSubjects, weekPlanFor } from "@/lib/server/planner/service";
 import { keptSessions } from "@/lib/domain/planner/schedule";
-import { currentQuestion, placeableSubject, placementOffers, questionFor, questionView, resultView, tracksFor, withAnswer } from "./service";
+import { currentQuestion, MAX_PASSAGE_WORDS, passageQuestionsFor, placeableSubject, placementOffers, questionFor, questionView, resultView, tracksFor, withAnswer } from "./service";
 
 vi.mock("server-only", () => ({}));
 
@@ -47,14 +47,29 @@ describe("the check on real content", () => {
     for (const subject of subjects) for (const c of ["JSS1", "SS1", "SS2"]) expect(placeableSubject(profileOf(c), subject.id)).toBeNull();
   });
 
-  it.each(cases)("asks $name $classLevel only stand-alone questions their class has met, without the key", ({ subject, classLevel }) => {
+  it.each(cases)("asks $name $classLevel only questions their class has met, that stand alone or share one short passage, without the key", ({ subject, classLevel }) => {
     const visible = visibleSubtopicIds(subject, classLevel);
     for (const seed of ["a", "b", "c"]) {
       for (const respond of [() => "right", () => "wrong", knowsEarlierClasses] as Array<(b: number) => PlacementOutcome>) {
         const { answers } = take(subject, classLevel, respond, seed).result!;
         expect(new Set(answers.map((a) => a.q)).size).toBe(answers.length);
+        expect(answers.length).toBeGreaterThanOrEqual(8);
+        expect(answers.length).toBeLessThanOrEqual(12);
+        const onPassage = answers.filter((a) => getQuestionById(a.q)!.passageId);
+        const passages = [...new Set(onPassage.map((a) => getQuestionById(a.q)!.passageId!))];
+        expect(passages.length).toBe(subject.id.endsWith("english") ? 1 : 0);
+        if (passages[0]) {
+          // Two or three together, never scattered, on something short enough to read once.
+          expect(onPassage.length).toBeGreaterThanOrEqual(2);
+          expect(onPassage.length).toBeLessThanOrEqual(3);
+          const from = answers.indexOf(onPassage[0]!);
+          expect(answers.slice(from, from + onPassage.length)).toEqual(onPassage);
+          expect(getPassage(passages[0])!.text.split(/\s+/).length).toBeLessThanOrEqual(MAX_PASSAGE_WORDS);
+          expect(onPassage.map((a) => a.q)).toEqual(passageQuestionsFor(seed, onPassage[0]!.sub).slice(0, onPassage.length).map((q) => q.id));
+        }
         for (const a of answers) {
           expect(visible.has(a.sub)).toBe(true);
+          if (onPassage.includes(a)) continue;
           const q = questionFor(seed, a.sub)!;
           expect(q).toMatchObject({ id: a.q, type: "mcq" });
           expect(q.passageId).toBeUndefined();
@@ -64,6 +79,20 @@ describe("the check on real content", () => {
     const view = questionView(subject, { seed: "a", classLevel, startedAt: "", answers: [] })!;
     expect(JSON.stringify(view)).not.toMatch(/correctOptionId|explanation|distractorRationale|optionMisconceptions/);
     expect(questionView(subject, { seed: "a", classLevel, startedAt: "", answers: [] })).toEqual(view);
+  });
+
+  it("sends the passage with its questions, and never their keys", () => {
+    const subject = subjects.find((s) => s.id.endsWith("english"))!;
+    let sitting = { seed: "a", classLevel: "JSS3", startedAt: NOW.toISOString(), answers: [] as PlacementAnswer[] };
+    const seen: string[] = [];
+    for (let view = questionView(subject, sitting); view; view = questionView(subject, sitting)) {
+      expect(view.passage?.id).toBe(view.question.passageId);
+      expect(JSON.stringify(view)).not.toMatch(/correctOptionId|explanation|distractorRationale/);
+      if (view.passage) seen.push(view.passage.title);
+      sitting = { ...sitting, answers: [...sitting.answers, { q: view.question.id, sub: view.question.subtopicId, outcome: "right" }] };
+    }
+    expect(seen).toHaveLength(2);
+    expect(new Set(seen).size).toBe(1);
   });
 
   it.each(cases)("starts $name $classLevel somewhere they can go, whatever they answer", ({ subject, classLevel }) => {

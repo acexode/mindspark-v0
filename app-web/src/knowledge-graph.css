@@ -4,6 +4,7 @@
 
 .kg, .stuck, .root-card {
   --kg-not-started: var(--line-strong);
+  --kg-placed: var(--text-muted);
   --kg-exploring: var(--warning);
   --kg-developing: var(--accent);
   --kg-proficient: color-mix(in srgb, var(--success) 62%, var(--surface));
@@ -67,6 +68,9 @@
 .kg-node.is-chosen { border-color: var(--brand); border-left-color: var(--kg-state, var(--kg-not-started)); box-shadow: 0 0 0 2px var(--brand), var(--sh-2); }
 .kg-node.is-dimmed { opacity: .38; }
 .kg-node.is-not-started { --kg-state: var(--kg-not-started); }
+/* Placed past: hollow, so it reads as "passed over", between not started and any of the filled states. */
+.kg-node.is-placed { border-left-style: double; }
+.kg-node.is-placed .kg-ring__track { stroke: var(--kg-placed); stroke-width: 1.5; stroke-dasharray: 2.6 2.4; }
 .kg-node.is-exploring { --kg-state: var(--kg-exploring); }
 .kg-node.is-developing { --kg-state: var(--kg-developing); }
 .kg-node.is-proficient { --kg-state: var(--kg-proficient); }
@@ -97,6 +101,7 @@
 .kg-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-muted); }
 .kg-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .kg-legend li::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--kg-state); }
+.kg-legend .is-placed::before, .kg-mini .is-placed { background: none; border: 1.5px dashed var(--kg-placed); }
 .kg-legend .is-not-started { --kg-state: var(--kg-not-started); }
 .kg-legend .is-exploring { --kg-state: var(--kg-exploring); }
 .kg-legend .is-developing { --kg-state: var(--kg-developing); }
@@ -128,6 +133,8 @@
 .kg-panel__close:hover { background: var(--surface-2); color: var(--text); }
 .kg-panel__close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .kg-panel__mastery { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 12px; border-radius: var(--r-control); background: var(--surface-2); }
+.kg-panel__mastery[data-placed] { grid-template-columns: minmax(0, 1fr); }
+.kg-panel__mastery[data-placed] small { display: block; margin-top: 4px; line-height: 1.5; }
 .kg-panel__mastery strong { font-size: var(--fs-sm); }
 .kg-panel__mastery small { color: var(--text-muted); font-size: var(--fs-xs); }
 .kg-panel__mastery .mastery-bar { margin: 6px 0; }
@@ -168,6 +175,7 @@
 .kg-list__item { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0 8px 12px; position: relative; }
 .kg-list__item + .kg-list__item { border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 .kg-list__dot { width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--kg-state); margin-left: -18px; box-shadow: 0 0 0 3px var(--surface); }
+.kg-list__item.is-placed .kg-list__dot { background: var(--surface); border: 1.5px dashed var(--kg-placed); }
 .kg-list__item.is-not-started { --kg-state: var(--kg-not-started); }
 .kg-list__item.is-exploring { --kg-state: var(--kg-exploring); }
 .kg-list__item.is-developing { --kg-state: var(--kg-developing); }
@@ -216,12 +224,12 @@
 .stuck-head__eyebrow span:nth-child(n + 2) { color: var(--text-muted); }
 .stuck-head h1 { margin: 0 0 var(--sp-2); font: 600 var(--fs-3xl)/1.1 var(--font-ui); letter-spacing: -0.02em; }
 .stuck-head__lead { margin: 0; font: var(--fs-md)/var(--lh-ui) var(--font-read); color: var(--text-2); }
-.stuck-causes { display: grid; gap: 16px; }
+.stuck-causes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .stuck-foot { margin: 20px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
 
 /* ---------------------------------------------------------- root card */
 .root-card {
-  display: grid; gap: 10px; padding: 24px 28px; border: 1px solid var(--line); border-radius: var(--r-xl);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 24px 28px; border: 1px solid var(--line); border-radius: var(--r-xl);
   background: var(--surface); box-shadow: var(--sh-1);
 }
 .root-card.is-primary {
@@ -282,6 +290,7 @@
 @media (max-width: 760px) {
   .stuck-offers { grid-template-columns: 1fr; padding: 18px; }
   .root-card { padding: 18px 18px 20px; border-radius: var(--r-card); }
+  .root-card__actions :is(.primary-action, .secondary-action) { max-width: 100%; height: auto; min-height: 40px; white-space: normal; text-align: left; }
   .root-card h2 { font-size: var(--fs-lg); }
   .stuck-head h1 { font-size: var(--fs-2xl); }
 }

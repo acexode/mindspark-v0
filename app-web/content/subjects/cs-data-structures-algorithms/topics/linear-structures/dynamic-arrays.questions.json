@@ -56,27 +56,27 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Why does doubling the size of a dynamic array result in an amortized $O(1)$ cost for append operations?",
+      "stem": "Why does doubling the capacity give an amortised $O(1)$ append, while growing by a fixed 10 slots each time does not?",
       "options": [
         {
           "id": "a",
-          "text": "It reduces the number of resizes needed."
+          "text": "Doubling makes each resize copy fewer elements"
         },
         {
           "id": "b",
-          "text": "It decreases the time complexity of copying elements."
+          "text": "Doubling uses less memory"
         },
         {
           "id": "c",
-          "text": "It increases the speed of memory allocation."
+          "text": "Doubling means that no append ever takes $O(n)$ time"
         },
         {
           "id": "d",
-          "text": "It allows more elements to be appended before resizing is needed again."
+          "text": "Doubling makes resizes rarer as the array grows, so the total copying stays proportional to $n$"
         }
       ],
       "correctOptionId": "d",
-      "explanation": "The correct answer is It allows more elements to be appended before resizing is needed again..",
+      "explanation": "With doubling, the copies add up to $1 + 2 + 4 + \\cdots$, which is less than $2n$ for $n$ appends. With a fixed step there is a resize every 10 appends, each copying more than the last, so the total is $O(n^2)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +93,14 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Each resize still copies every element. What changes is how often a resize happens.",
+        "b": "Doubling can leave up to half the array unused, so it often uses more memory.",
+        "c": "The append that triggers a resize does take $O(n)$. Amortised cost is an average over many appends."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.amortised-means-every-time"
       }
     },
     {
@@ -391,6 +399,226 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays.q011",
+      "subtopicId": "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A dynamic array has capacity $8$ and holds $8$ items. It doubles its capacity when full. Counting each copy and the new item as one write, how many writes does the next append need?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$1$"
+        },
+        {
+          "id": "b",
+          "text": "$8$"
+        },
+        {
+          "id": "c",
+          "text": "$9$"
+        },
+        {
+          "id": "d",
+          "text": "$17$"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "The $8$ old items are copied to the new array and then the new item is written: $8 + 1 = 9$.",
+      "distractorRationale": {
+        "a": "Appends cost $O(1)$ only on average, and this one must copy every item first.",
+        "b": "This counts the copies but leaves out the new item.",
+        "d": "The capacity becomes $16$, but only the $8$ stored items are copied."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.amortised-means-every-time"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays.q012",
+      "subtopicId": "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A game must finish every update within $1$ millisecond. It appends to a doubling array that can grow to $10$ million items. A developer says appends are amortised $O(1)$. Is the deadline guaranteed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No, since an append that resizes copies every item"
+        },
+        {
+          "id": "b",
+          "text": "No, because every append to the array takes $O(n)$ time"
+        },
+        {
+          "id": "c",
+          "text": "Yes, because doubling keeps the unused space below the used space"
+        },
+        {
+          "id": "d",
+          "text": "Yes, because amortised $O(1)$ means that each append takes constant time"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Amortised cost describes the average over many appends. The one that triggers a resize may copy millions of items.",
+      "distractorRationale": {
+        "b": "Most appends write one item and take constant time.",
+        "c": "Spare space limits memory, not the time of a resize.",
+        "d": "The bound is on the total of many appends, not on each one."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.amortised-means-every-time"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays.q013",
+      "subtopicId": "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A dynamic array starts with capacity $1$ and doubles when full. During the first $17$ appends, how many appends must copy existing items?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$0$"
+        },
+        {
+          "id": "b",
+          "text": "$4$"
+        },
+        {
+          "id": "c",
+          "text": "$5$"
+        },
+        {
+          "id": "d",
+          "text": "$17$"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Copying happens at appends $2$, $3$, $5$, $9$ and $17$. The other $12$ appends write one item each.",
+      "distractorRationale": {
+        "a": "Amortised $O(1)$ does not mean that no append ever copies.",
+        "b": "The $17$th append also finds the array full, at capacity $16$.",
+        "d": "An append copies only when the array is already full."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.amortised-means-every-time"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays.q014",
+      "subtopicId": "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.linear-structures.dynamic-arrays.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A dynamic array starts empty with capacity $4$ and doubles when full. You append $8$ items. Which statement about the cost of the appends is correct?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The $1$st append costs most, because the array is empty"
+        },
+        {
+          "id": "b",
+          "text": "The $8$th append costs most, because it fills the array"
+        },
+        {
+          "id": "c",
+          "text": "All $8$ appends cost the same, because each append is $O(1)$"
+        },
+        {
+          "id": "d",
+          "text": "The $5$th append costs most, because it copies $4$ items"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The array is full after $4$ appends, so the $5$th copies them into capacity $8$. Appends $6$ to $8$ each write one item.",
+      "distractorRationale": {
+        "a": "The empty array already has room for $4$ items.",
+        "b": "Filling the last free slot needs no copying.",
+        "c": "The constant bound is an average, and the resizing append does extra work."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.amortised-means-every-time"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

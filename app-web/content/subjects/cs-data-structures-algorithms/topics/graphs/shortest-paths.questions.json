@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is To efficiently select the vertex with the smallest tentative distance..",
+      "explanation": "At each step Dijkstra's algorithm must take the unfinished vertex with the smallest tentative distance. A priority queue finds and removes it quickly, without scanning every vertex.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -46,6 +46,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The graph is stored separately, for example in adjacency lists.",
+        "c": "Finished vertices are recorded in a set or array, not by the queue.",
+        "d": "Paths are rebuilt from a record of each vertex's predecessor."
       }
     },
     {
@@ -76,7 +81,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is It assumes once a vertex's shortest path is found, it cannot be improved..",
+      "explanation": "Once a vertex is taken from the queue, its distance is treated as final. A negative edge found later could give a shorter route to it, which the algorithm does not use correctly.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +98,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Dijkstra's algorithm handles cycles when the weights are non-negative.",
+        "c": "Edges may have different non-negative weights.",
+        "d": "It works on both directed and undirected graphs."
       }
     },
     {
@@ -211,12 +221,10 @@
       "objectiveIds": [
         "ug.cs-data-structures-algorithms.graphs.shortest-paths.o3"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 2,
-      "stem": "In a graph with 5 vertices and 7 edges, what is the time complexity of Dijkstra's algorithm using a priority queue implemented with a binary heap? Provide your answer in Big O notation.",
-      "correctValue": 28,
-      "tolerance": 0.14,
-      "explanation": "The time complexity of Dijkstra's algorithm with a binary heap is $O((V + E) \\log V)$. For 5 vertices and 7 edges, this evaluates to $O((5 + 7) \\log 5) = O(12 \\log 5)$.",
+      "stem": "What is the time complexity of Dijkstra's algorithm on a graph with $V$ vertices and $E$ edges, using a binary heap as the priority queue?",
+      "explanation": "Each vertex is removed from the heap once and each edge may cause one update. Each of these heap operations takes $O(\\log V)$, which gives $O((V + E) \\log V)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -233,6 +241,30 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "$O(V + E)$"
+        },
+        {
+          "id": "b",
+          "text": "$O((V + E) \\log V)$"
+        },
+        {
+          "id": "c",
+          "text": "$O(V \\cdot E)$"
+        },
+        {
+          "id": "d",
+          "text": "$O(V^3)$"
+        }
+      ],
+      "correctOptionId": "b",
+      "distractorRationale": {
+        "a": "This is breadth-first search, which needs no heap. The heap operations add a factor $\\log V$.",
+        "c": "This is the Bellman-Ford algorithm, which can handle negative weights.",
+        "d": "This is Floyd-Warshall, which finds the shortest paths between all pairs."
       }
     },
     {
@@ -243,13 +275,14 @@
       ],
       "type": "theory",
       "difficulty": 3,
-      "stem": "Explain why a priority queue is essential in Dijkstra's algorithm. Discuss its impact on the algorithm's efficiency.",
+      "stem": "Explain why Dijkstra's algorithm is usually written with a priority queue, and how this affects its running time.",
       "markingGuide": [
-        "Describe the role of the priority queue in selecting the next vertex to process.",
-        "Explain how it maintains the efficiency of the algorithm.",
-        "Discuss the impact on time complexity."
+        "At each step the algorithm must choose the unfinished vertex with the smallest known distance.",
+        "Without a queue, this means scanning all the vertices each time, which gives $O(V^2)$ in total.",
+        "With a binary heap, each removal or update takes $O(\\log V)$, which gives $O((V + E) \\log V)$.",
+        "This is much faster for sparse graphs; for dense graphs the simple scan can be as good or better."
       ],
-      "explanation": "The priority queue is essential for efficiently selecting the vertex with the smallest tentative distance, which is crucial for the algorithm's greedy approach. It maintains the algorithm's efficiency by ensuring that each vertex is processed in the correct order, thus optimizing the time complexity to $O((V + E) \\log V)$.",
+      "explanation": "Dijkstra's algorithm always finishes the nearest unfinished vertex next. It is correct even if that vertex is found by scanning a list, but the scans cost $O(V)$ each, or $O(V^2)$ in total. A binary heap finds it in $O(\\log V)$ and updates distances in $O(\\log V)$, so the total is $O((V + E) \\log V)$. For a sparse graph this is a large saving.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -296,7 +329,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is The algorithm may fail to find the correct shortest paths..",
+      "explanation": "The algorithm fixes each vertex's distance when it takes it from the queue. A negative edge can later offer a cheaper route, so some answers may be wrong.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -313,6 +346,14 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "It may happen to be right for some graphs, but this is not guaranteed.",
+        "c": "Each vertex is still finished once, so the standard algorithm stops.",
+        "d": "It still examines negative edges; it just may not give correct distances."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.dijkstra-negative-weights"
       }
     },
     {
@@ -346,6 +387,501 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.graphs.shortest-paths.q010",
+      "subtopicId": "ug.cs-data-structures-algorithms.graphs.shortest-paths",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.graphs.shortest-paths.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A directed graph has edges A to B (10), A to C (2), C to D (3) and D to B (1). What is the length of the shortest path from A to B?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$5$"
+        },
+        {
+          "id": "b",
+          "text": "$6$"
+        },
+        {
+          "id": "c",
+          "text": "$10$"
+        },
+        {
+          "id": "d",
+          "text": "$16$"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "A, C, D, B costs $2 + 3 + 1 = 6$, which is less than the direct edge of $10$.",
+      "distractorRationale": {
+        "a": "This leaves out the last edge from D to B.",
+        "c": "The path with the fewest edges is not the cheapest one here.",
+        "d": "This adds both routes together."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.fewest-edges-is-shortest"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.graphs.shortest-paths.q011",
+      "subtopicId": "ug.cs-data-structures-algorithms.graphs.shortest-paths",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.graphs.shortest-paths.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "In Dijkstra's algorithm, B has tentative distance $12$ through a direct edge from the source. Vertex C is then finished with distance $4$, and there is an edge from C to B of weight $5$. What is the distance of B now?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$5$"
+        },
+        {
+          "id": "b",
+          "text": "$9$"
+        },
+        {
+          "id": "c",
+          "text": "$12$, because the direct edge uses fewer edges"
+        },
+        {
+          "id": "d",
+          "text": "$17$"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Relaxation gives $\\min(12, 4 + 5) = 9$.",
+      "distractorRationale": {
+        "a": "The distance to C must be added to the edge weight.",
+        "c": "Dijkstra compares total weight, and the number of edges does not matter.",
+        "d": "Relaxation keeps the smaller estimate and does not add the two."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.fewest-edges-is-shortest"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.graphs.shortest-paths.q012",
+      "subtopicId": "ug.cs-data-structures-algorithms.graphs.shortest-paths",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.graphs.shortest-paths.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "One-way fares are: Lagos to Abuja ₦90,000; Lagos to Ibadan ₦20,000; Ibadan to Ilorin ₦25,000; Ilorin to Abuja ₦30,000. What is the cheapest fare from Lagos to Abuja?",
+      "options": [
+        {
+          "id": "a",
+          "text": "₦55,000"
+        },
+        {
+          "id": "b",
+          "text": "₦75,000"
+        },
+        {
+          "id": "c",
+          "text": "₦45,000"
+        },
+        {
+          "id": "d",
+          "text": "₦90,000"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The three-leg route costs $20000 + 25000 + 30000 = 75000$, which is less than ₦90,000.",
+      "distractorRationale": {
+        "a": "This leaves out the fare from Lagos to Ibadan.",
+        "c": "This reaches only Ilorin, not Abuja.",
+        "d": "The route with the fewest legs is not the cheapest here."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.fewest-edges-is-shortest"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.graphs.shortest-paths.q013",
+      "subtopicId": "ug.cs-data-structures-algorithms.graphs.shortest-paths",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.graphs.shortest-paths.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "Dijkstra's algorithm runs from A on a directed graph with edges A to B (7), A to C (1), C to D (1), D to E (1) and E to B (1). Which path to B does it report?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A, C, D, E, B"
+        },
+        {
+          "id": "b",
+          "text": "A, B"
+        },
+        {
+          "id": "c",
+          "text": "A, C, B"
+        },
+        {
+          "id": "d",
+          "text": "A, C, D, B"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "This path costs $1 + 1 + 1 + 1 = 4$, which is less than $7$.",
+      "distractorRationale": {
+        "b": "The direct edge has fewer edges but a larger total weight.",
+        "c": "There is no edge from C to B.",
+        "d": "There is no edge from D to B."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.fewest-edges-is-shortest"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.graphs.shortest-paths.q014",
+      "subtopicId": "ug.cs-data-structures-algorithms.graphs.shortest-paths",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.graphs.shortest-paths.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A directed graph has edges A to B (4), A to C (5) and C to B (-3). Standard Dijkstra runs from A and never updates a finished vertex. What distance does it give for B?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$1$, the difference between $4$ and $3$"
+        },
+        {
+          "id": "b",
+          "text": "$2$, which is the true shortest distance"
+        },
+        {
+          "id": "c",
+          "text": "$4$, although the true shortest distance is $2$"
+        },
+        {
+          "id": "d",
+          "text": "$5$, the distance of C"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "B is finished at $4$ before C is taken at $5$. The route A, C, B costs $5 - 3 = 2$ but is found too late.",
+      "distractorRationale": {
+        "a": "No path from A to B has this length.",
+        "b": "A finished vertex is not revised, so the negative edge comes too late.",
+        "d": "The distance $5$ belongs to C."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.dijkstra-negative-weights"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.graphs.shortest-paths.q015",
+      "subtopicId": "ug.cs-data-structures-algorithms.graphs.shortest-paths",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.graphs.shortest-paths.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A directed graph has some negative edge weights and no negative cycle. Which algorithm correctly gives all shortest distances from one source?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dijkstra's algorithm, since its priority queue handles any weights"
+        },
+        {
+          "id": "b",
+          "text": "Breadth-first search"
+        },
+        {
+          "id": "c",
+          "text": "The Bellman-Ford algorithm"
+        },
+        {
+          "id": "d",
+          "text": "Depth-first search"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Bellman-Ford relaxes all edges repeatedly, so a late improvement still spreads.",
+      "distractorRationale": {
+        "a": "The queue orders vertices correctly only if later edges cannot reduce a distance.",
+        "b": "BFS ignores weights altogether.",
+        "d": "DFS does not minimise total weight."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.dijkstra-negative-weights"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.graphs.shortest-paths.q016",
+      "subtopicId": "ug.cs-data-structures-algorithms.graphs.shortest-paths",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.graphs.shortest-paths.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A developer finds that Dijkstra's algorithm gave correct distances on one test graph with a negative edge, and concludes it is safe for all such graphs. Which judgement is correct?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Right: it relaxes every edge, so negative weights are handled"
+        },
+        {
+          "id": "b",
+          "text": "Wrong: on other graphs a finished distance can be too large"
+        },
+        {
+          "id": "c",
+          "text": "Wrong: with a negative edge the algorithm never stops"
+        },
+        {
+          "id": "d",
+          "text": "Right: negative edges matter only if they form a cycle"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "A negative edge met after a vertex is finished can offer a shorter route that standard Dijkstra ignores.",
+      "distractorRationale": {
+        "a": "Relaxing each edge once from a finished vertex does not repair vertices finished earlier.",
+        "c": "Standard Dijkstra finishes each vertex once and stops.",
+        "d": "One negative edge without any cycle can be enough to give a wrong distance."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.dijkstra-negative-weights"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.graphs.shortest-paths.q017",
+      "subtopicId": "ug.cs-data-structures-algorithms.graphs.shortest-paths",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.graphs.shortest-paths.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A directed graph has edges S to A (2), S to B (4), B to A (-3) and A to T (1). Standard Dijkstra runs from S and never revisits finished vertices. Which statement about T is correct?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It reports no path to T"
+        },
+        {
+          "id": "b",
+          "text": "It reports $2$, which is the true shortest distance"
+        },
+        {
+          "id": "c",
+          "text": "It reports $3$, but the true distance is $2$"
+        },
+        {
+          "id": "d",
+          "text": "It reports $4$, the distance of B"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "A is finished at $2$ and gives T the value $3$. The route S, B, A, T costs $4 - 3 + 1 = 2$.",
+      "distractorRationale": {
+        "a": "T is reached through A.",
+        "b": "The edge from B to A is examined after A is finished, so T keeps its old value.",
+        "d": "$4$ is the distance of B, not of T."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.dijkstra-negative-weights"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.graphs.shortest-paths.q018",
+      "subtopicId": "ug.cs-data-structures-algorithms.graphs.shortest-paths",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.graphs.shortest-paths.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "On which kind of graph is Dijkstra's algorithm guaranteed to give correct shortest distances?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Any graph whose edge weights are zero or positive"
+        },
+        {
+          "id": "b",
+          "text": "Only graphs with no cycles"
+        },
+        {
+          "id": "c",
+          "text": "Only graphs where all weights are equal"
+        },
+        {
+          "id": "d",
+          "text": "Any graph with negative edges but no negative cycle"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "With no negative weight, a longer route cannot later become shorter than a finished one.",
+      "distractorRationale": {
+        "b": "Cycles with non-negative weights cause no problem.",
+        "c": "Different non-negative weights are handled.",
+        "d": "Negative edges can break the rule even when no cycle is negative."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.dijkstra-negative-weights"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

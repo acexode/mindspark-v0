@@ -1,6 +1,7 @@
 "use server";
 
 import { getQuestionById } from "@/lib/content/loader";
+import { constructionFor } from "@/lib/content/constructions";
 import { experimentFor } from "@/lib/content/labs";
 import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
@@ -28,6 +29,8 @@ export interface QuizReviewItem {
   misconception?: MisconceptionNote;
   /** A virtual practical about this question's experiment: "Try this experiment". */
   experiment?: { title: string; href: string };
+  /** The Board's task for a question about a construction: "Construct it yourself". */
+  construction?: { title: string; href: string };
 }
 
 export interface QuizSubmission {
@@ -108,6 +111,7 @@ function markPaper(profile: StudentProfile, submissions: QuizSubmission[]): { pr
       explanation: grade.explanation,
       misconception: (!pendingReview && misconceptionNote(question, submission.answer.optionId, correct)) || undefined,
       experiment: experimentFor(question),
+      construction: constructionFor(question),
     });
   }
 

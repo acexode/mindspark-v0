@@ -1,5 +1,6 @@
 import type { Calibration } from "@/lib/domain/confidence/calibration";
 import type { MasteryState } from "@/lib/domain/mastery/mastery";
+import type { StartingPoint } from "./starting-points";
 import type { PatternsReport } from "./patterns";
 import type { TeachBackReport } from "./teach-back";
 
@@ -84,6 +85,8 @@ export interface ReportData {
   patterns?: PatternsReport | null;
   /** One line from the GPA or term results page (entered by the student), or null when nothing is entered. */
   schoolResults?: string | null;
+  /** Where the placement check started a JSS2 or JSS3 student, per subject. Absent or empty when they never took it. */
+  startingPoints?: StartingPoint[];
   /** One line on viva or interview practice, added by the page; missing when there has been none. */
   vivas?: string | null;
 }

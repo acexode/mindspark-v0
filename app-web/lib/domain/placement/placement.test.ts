@@ -5,13 +5,13 @@ import { offerFor, pastIds, placedPastIds, readPlacement, sittingFor } from "./s
 import { listOf, reasonFor, toneOf } from "./words";
 import type { PlacementAnswer, PlacementOutcome, PlacementTrack } from "./types";
 
-/** "a:2,2,1,0" is a track of four stops a0..a3, bands -2, -2, -1 and 0. A trailing x on a stop means no questions. */
+/** "a:2,2,1,0" is a track of four stops a0..a3, bands -2, -2, -1 and 0. A trailing x on a stop means no questions, a trailing p a passage. */
 function track(spec: string): PlacementTrack {
   const [name, stops] = spec.split(":") as [string, string];
   return {
     topicId: name,
     topicName: name.toUpperCase(),
-    stops: stops.split(",").map((s, i) => ({ subtopicId: `${name}${i}`, name: `${name}${i}`, band: 0 - parseInt(s, 10), askable: !s.endsWith("x") })),
+    stops: stops.split(",").map((s, i) => ({ subtopicId: `${name}${i}`, name: `${name}${i}`, band: 0 - parseInt(s, 10), askable: !s.endsWith("x"), ...(s.endsWith("p") ? { passage: true } : {}) })),
   };
 }
 const answer = (sub: string, outcome: PlacementOutcome = "right"): PlacementAnswer => ({ q: `${sub}.q`, sub, outcome });
@@ -81,6 +81,49 @@ describe("which question comes next", () => {
     expect(canPlace(["a:1", "b:1", "c:1"].map(track))).toBe(false);
     expect(canPlace(["a:0,0,0", "b:0,0,0", "c:0,0,0"].map(track))).toBe(false);
     expect(expectedQuestions(JSS3)).toBe(12);
+  });
+});
+
+describe("a passage", () => {
+  const tracks = ["a:2,1", "b:2,1", "r:2p,2,1p,0p", "c:2,1", "d:2,1"].map(track);
+  const before = [answer("a1"), answer("b1")];
+  const next = (...rest: PlacementAnswer[]) => nextStop(tracks, [...before, ...rest])?.stop.subtopicId;
+
+  it("comes at the end of the class before, and keeps its questions together until two agree", () => {
+    expect(next()).toBe("r2");
+    expect(next(answer("r2"))).toBe("r2");
+    expect(next(answer("r2"), answer("r2"))).toBe("c1");
+    expect(next(answer("r2"), answer("r2", "wrong"))).toBe("r2");
+    expect(next(answer("r2"), answer("r2", "wrong"), answer("r2"))).toBe("c1");
+    expect(next(answer("r2", "wrong"), answer("r2", "wrong"))).toBe("c1");
+  });
+
+  it("is let go at once when they say it is new, and is an earlier one after two topics missed", () => {
+    expect(next(answer("r2", "not-learnt"))).toBe("c1");
+    expect(nextStop(tracks, [answer("a1", "wrong"), answer("b1", "wrong")])?.stop.subtopicId).toBe("r0");
+  });
+
+  it("is read once: other passage lessons are not asked about", () => {
+    for (const outcome of ["right", "wrong", "not-learnt"] as const) {
+      const answers: PlacementAnswer[] = [];
+      for (let n = nextStop(tracks, answers); n; n = nextStop(tracks, answers)) answers.push(answer(n.stop.subtopicId, n.stop.subtopicId.startsWith("r") ? outcome : "right"));
+      expect(new Set(answers.map((a) => a.sub).filter((s) => ["r0", "r2", "r3"].includes(s))).size).toBe(1);
+      expect(answers.length).toBeLessThanOrEqual(MAX_QUESTIONS);
+    }
+  });
+
+  it("is not begun when it cannot be finished", () => {
+    const filled = Array.from({ length: MAX_QUESTIONS - 2 }, (_, i) => answer(`z${i}`));
+    expect(nextStop(["r:1p", "a:1"].map(track), filled)?.stop.subtopicId).toBe("a0");
+  });
+
+  it("alone passes a reading lesson: being right beside it is not enough", () => {
+    const place = (answers: PlacementAnswer[]) => placeAll(tracks, answers).find((p) => p.track.topicId === "r")!;
+    expect(place([answer("r2"), answer("r2")])).toMatchObject({ start: 3 });
+    const missed = [answer("a1"), answer("r2", "wrong"), answer("r2", "wrong"), answer("r1")];
+    expect(place(missed)).toMatchObject({ start: 0, reason: "reading" });
+    expect(reasonFor(place(missed), missed)).toBe("You were right on r1. Answering from a passage needs another look, so we start at r0.");
+    expect(place([answer("r0"), answer("r0", "wrong"), answer("r0"), answer("r1")])).toMatchObject({ start: 2 });
   });
 });
 

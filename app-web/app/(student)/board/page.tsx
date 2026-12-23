@@ -13,6 +13,7 @@ import { PAPERS, type Board, type Paper } from "@/lib/domain/board/types";
 import { boardAccess } from "@/lib/server/board/access";
 import { readingsFor } from "@/lib/server/board/curves";
 import { listBoards, MAX_BOARDS } from "@/lib/server/board/store";
+import { listHomework } from "@/lib/server/homework/store";
 
 export const metadata: Metadata = { title: "Board" };
 
@@ -32,7 +33,10 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
   const { full } = await searchParams;
   const all = await listBoards(access.profileId);
   const mine = all.filter((b) => !b.link);
-  const sketches = all.filter((b) => b.link?.kind === "question" || b.link?.kind === "workspace");
+  const sketches = all.filter((b) => b.link && b.link.kind !== "construction");
+  // A homework question is the student's own, so its words come from their session.
+  const homework = sketches.some((b) => b.link?.kind === "homework") ? await listHomework(access.profileId) : [];
+  const homeworkText = new Map(homework.flatMap((s) => s.items.map((i) => [`${s.id}:${i.id}`, i.text] as const)));
   const isFull = mine.length >= MAX_BOARDS;
 
   const taught = access.profile.educationLevel === "secondary" ? getSubjects().filter((s) => getConstructionsForSubject(s.id).length > 0) : [];
@@ -88,7 +92,7 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
             Sketches from questions
           </h2>
           <p className="bd-home__note">Kept with the question they were drawn for. The newest 40 stay.</p>
-          <BoardShelf boards={sketches.map((b) => shelf(b, sketchTitle(b)))} />
+          <BoardShelf boards={sketches.map((b) => shelf(b, sketchTitle(b, homeworkText)))} />
         </section>
       )}
     </section>
@@ -96,9 +100,10 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
 }
 
 /** The start of the question a sketch belongs to, without its maths marks. */
-function sketchTitle(board: Board): string {
-  const stem = board.link ? getQuestionById(board.link.ref.replace(/^q:/, ""))?.stem : undefined;
-  const plain = stem?.replace(/\$([^$]*)\$/g, "$1").replace(/\\[a-zA-Z]+|[{}]/g, " ").replace(/\s+/g, " ").trim();
+function sketchTitle(board: Board, homework: ReadonlyMap<string, string>): string {
+  const { link } = board;
+  const stem = link?.kind === "homework" ? homework.get(link.ref) : link ? getQuestionById(link.ref.replace(/^q:/, ""))?.stem : undefined;
+  const plain = stem?.replace(/\$([^$]*)\$/g, "$1").replace(/\\(begin|end)\{\w+\}|\\\\|\\[a-zA-Z]+|[{}&]/g, " ").replace(/\s+/g, " ").trim();
   return plain ? `${plain.slice(0, 60)}${plain.length > 60 ? "…" : ""}` : board.title;
 }
 

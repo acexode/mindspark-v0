@@ -4,15 +4,22 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { importedAccountFor } from "@/lib/server/auth/import-accounts";
+import { createDbBoardRepo } from "@/lib/server/board/board-repo";
+import { createDbClassRepo } from "@/lib/server/classes/db-repo";
 import { createDbMockRepo } from "@/lib/server/exams/mock-repo";
 import { createDbMaterialRepo } from "@/lib/server/materials/material-repo";
 import { createDbProfileRepo } from "@/lib/server/profile/profile-repo";
 import { createDbTutorKeyRepo } from "@/lib/server/profile/tutor-key-repo";
+import { createDbVivaRepo } from "@/lib/server/viva/viva-repo";
+import { eq } from "drizzle-orm";
+import { authUsers, classes, classMembers, teachers } from "./schema";
 import { openPglite, type DbHandle } from "./client";
 import { importDevData } from "./import-dev-data";
 
 const FIXTURE = path.join(process.cwd(), "tests", "fixtures", "dev-data");
 const PROFILE = "4f1c2a8e-0b7d-4e55-9c3a-1d2e3f405162";
+const TUNDE = "6c5d4e3f-2a1b-4c0d-9e8f-7a6b5c4d3e2f";
+const TEACHER = "2b3c4d5e-6f70-4a81-92b3-c4d5e6f70819";
 const GUEST = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 
 let work: string;
@@ -48,11 +55,22 @@ describe("importing .dev-data into the database", () => {
     const report = await importDevData({ sourceDir: path.join(work, "source"), db: handle.db, dryRun: true });
     expect(report).toEqual({
       profiles: { found: 2, imported: 2, skipped: 0 },
-      accounts: { found: 2, imported: 2, skipped: 0 },
+      accounts: { found: 3, imported: 3, skipped: 0 },
       tutorKeys: { found: 1, imported: 1, skipped: 0 },
       mockSessions: { found: 3, imported: 3, skipped: 0 },
       materials: { found: 1, imported: 1, skipped: 0 },
+      vivaSessions: { found: 1, imported: 1, skipped: 0 },
+      boards: { found: 2, imported: 2, skipped: 0 },
+      teachers: { found: 1, imported: 1, skipped: 0 },
+      classes: { found: 1, imported: 1, skipped: 0 },
+      classMembers: { found: 2, imported: 2, skipped: 0 },
+      classTests: { found: 1, imported: 1, skipped: 0 },
+      testAttempts: { found: 1, imported: 1, skipped: 0 },
     });
+    expect(await handle.db.select().from(teachers)).toEqual([]);
+    expect(await handle.db.select().from(classes)).toEqual([]);
+    expect(await createDbBoardRepo(async () => handle.db).list(PROFILE)).toEqual([]);
+    expect(await createDbVivaRepo(async () => handle.db).list(PROFILE)).toEqual([]);
     expect(await createDbProfileRepo(async () => handle.db).list()).toEqual([]);
   });
 
@@ -80,6 +98,46 @@ describe("importing .dev-data into the database", () => {
     expect(await createDbMockRepo(getDb, "ssce-mocks").list(PROFILE)).toHaveLength(1);
     const [material] = await createDbMaterialRepo(getDb).list(PROFILE);
     expect(material).toMatchObject({ id: "m-fixture00001", title: "Photosynthesis notes", attempts: { q1: true } });
+  });
+
+  it("brings boards and vivas across whole, with a sketch still tied to its question", async () => {
+    const boards = createDbBoardRepo(async () => handle.db);
+    expect((await boards.list(PROFILE)).map((b) => b.id).sort()).toEqual(["b-fixture0001", "k-0123456789abcdef01234567"]);
+    const file = JSON.parse(readFileSync(path.join(FIXTURE, "boards", PROFILE, "k-0123456789abcdef01234567.json"), "utf-8"));
+    expect(await boards.get(PROFILE, file.id)).toEqual(file);
+    expect(await createDbVivaRepo(async () => handle.db).list(PROFILE)).toMatchObject([{ id: "v-fixture0001", title: "Scholarship interview" }]);
+  });
+
+  it("brings a teacher across with their account, class, members, test and answers still joined up", async () => {
+    const repo = createDbClassRepo(async () => handle.db);
+    const [account] = await handle.db.select({ role: authUsers.role }).from(authUsers).where(eq(authUsers.profileId, TEACHER));
+    expect(account?.role).toBe("teacher");
+    expect(await repo.getTeacher(TEACHER)).toMatchObject({ name: "Mrs Adeyemi", school: "Unity College" });
+    const [room] = await repo.classesOf(TEACHER);
+    expect(room).toMatchObject({ id: "c-fixture1", code: "KHM4R7" });
+    expect((await repo.membersOf([room!.id])).map((m) => [m.id, m.profileId, m.name])).toEqual([
+      ["m-1", PROFILE, "Amaka O."],
+      ["m-2", TUNDE, "Tunde B."],
+    ]);
+    const [test] = await repo.testsOf([room!.id]);
+    expect(test?.extra?.people[TUNDE]?.minutes).toBe(10);
+    expect(await repo.attemptsBy(PROFILE)).toMatchObject([{ testId: "t-fixture1", endedBy: "student", countedAt: "2026-11-10T09:05:00.000Z" }]);
+  });
+
+  it("never puts back a student who left a class after the first import", async () => {
+    await handle.db.delete(classMembers).where(eq(classMembers.profileId, TUNDE));
+    const report = await importDevData({ sourceDir: path.join(work, "source"), db: handle.db });
+    expect(report.classMembers).toEqual({ found: 2, imported: 0, skipped: 2 });
+    expect(await createDbClassRepo(async () => handle.db).membershipsOf(TUNDE)).toEqual([]);
+  });
+
+  it("gives an imported class a new code when another class already has its code", async () => {
+    await handle.db.delete(classes).where(eq(classes.id, "c-fixture1"));
+    await handle.db.insert(classes).values({ id: "c-other", teacherId: "someone", code: "KHM4R7", data: {}, createdAt: "2026-11-01T08:00:00.000Z" });
+    await importDevData({ sourceDir: path.join(work, "source"), db: handle.db });
+    const room = await createDbClassRepo(async () => handle.db).getClass("c-fixture1");
+    expect(room?.code).toMatch(/^[A-Z0-9]{6}$/);
+    expect(room?.code).not.toBe("KHM4R7");
   });
 
   it("is idempotent: a second run imports nothing and changes nothing", async () => {

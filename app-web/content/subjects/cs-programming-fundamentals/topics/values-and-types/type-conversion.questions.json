@@ -246,12 +246,12 @@
       "difficulty": 3,
       "stem": "Discuss the potential issues that might arise from implicit type conversion in a dynamically typed language.",
       "markingGuide": [
-        "Implicit conversions can lead to unexpected results.",
-        "Type-related errors may not be caught until runtime.",
-        "May cause logical errors if programmer assumptions about types are incorrect.",
-        "Dynamic typing does not enforce strict type checks."
+        "Implicit conversion changes a value's type without the programmer asking, so the result can be unexpected, for example `\"5\" + 1` giving `\"51\"` in JavaScript.",
+        "In a dynamically typed language types are checked only when the code runs, so the mistake may not be seen until then.",
+        "The program may give no error at all and carry on with a wrong value, which is hard to trace.",
+        "Converting explicitly, or using a language with strict rules (Python refuses `\"5\" + 1`), avoids this."
       ],
-      "explanation": "Implicit type conversion in dynamically typed languages can result in unexpected behavior, as type-related errors are only caught at runtime. This can lead to logical errors if the programmer assumes incorrect types, as dynamic typing lacks compile-time checks.",
+      "explanation": "The language may change a type silently. In JavaScript `\"5\" + 1` gives `\"51\"`, while `\"5\" - 1` gives 4. Because types are checked only at run time, nothing warns the programmer beforehand, and often there is no error at all, only a wrong value. Explicit conversion avoids the problem. Dynamic typing alone does not cause it: Python is dynamically typed but refuses to add a string and a number.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -392,6 +392,450 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.values-and-types.type-conversion.q011",
+      "subtopicId": "ug.cs-programming-fundamentals.values-and-types.type-conversion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.values-and-types.type-conversion.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print?\n```python\nprint(int(0.29 * 100))\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`0`"
+        },
+        {
+          "id": "b",
+          "text": "`29.0`"
+        },
+        {
+          "id": "c",
+          "text": "`29`"
+        },
+        {
+          "id": "d",
+          "text": "`28`"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "`0.29 * 100` is stored as 28.999999999999996, and `int` discards the fraction, leaving 28.",
+      "distractorRationale": {
+        "a": "The multiplication happens before int is applied.",
+        "b": "int returns a whole number, not a floating-point number.",
+        "c": "The product is slightly below 29 because 0.29 is not stored exactly."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-programming-fundamentals.mc.floats-are-exact"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.values-and-types.type-conversion.q012",
+      "subtopicId": "ug.cs-programming-fundamentals.values-and-types.type-conversion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.values-and-types.type-conversion.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "In Java, what is stored in `r`?\n```java\ndouble r = 9 / 2;\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`4.5`"
+        },
+        {
+          "id": "b",
+          "text": "Nothing: an `int` cannot be assigned to a `double`"
+        },
+        {
+          "id": "c",
+          "text": "`4.0`"
+        },
+        {
+          "id": "d",
+          "text": "`5.0`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "`9 / 2` is integer division and gives 4. That result is then converted to `double`.",
+      "distractorRationale": {
+        "a": "The division happens first, on two int values, so the fraction is already lost.",
+        "b": "Java converts int to double automatically.",
+        "d": "Integer division does not round 4.5 up."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.integer-division-rounds",
+        "d": "ug.cs-programming-fundamentals.mc.integer-division-rounds"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.values-and-types.type-conversion.q013",
+      "subtopicId": "ug.cs-programming-fundamentals.values-and-types.type-conversion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.values-and-types.type-conversion.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does this Python code print?\n```python\nprint(int(11 / 4))\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`2`"
+        },
+        {
+          "id": "b",
+          "text": "`4`"
+        },
+        {
+          "id": "c",
+          "text": "`2.75`"
+        },
+        {
+          "id": "d",
+          "text": "`3`"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "`11 / 4` is 2.75 and `int` discards the fractional part.",
+      "distractorRationale": {
+        "b": "4 is the divisor, not the result.",
+        "c": "int always returns a whole number.",
+        "d": "int cuts off the fraction instead of rounding."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-programming-fundamentals.mc.integer-division-rounds",
+        "d": "ug.cs-programming-fundamentals.mc.integer-division-rounds"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.values-and-types.type-conversion.q014",
+      "subtopicId": "ug.cs-programming-fundamentals.values-and-types.type-conversion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.values-and-types.type-conversion.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "What does this Python code print?\n```python\na = \"5\"\nb = \"3\"\nprint(a + b)\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`53`"
+        },
+        {
+          "id": "b",
+          "text": "`8`"
+        },
+        {
+          "id": "c",
+          "text": "`5 3`"
+        },
+        {
+          "id": "d",
+          "text": "A `TypeError`"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Both values are strings, so `+` joins them end to end.",
+      "distractorRationale": {
+        "b": "The quotes make these strings, so + does not add them as numbers.",
+        "c": "Joining strings does not put a space between them.",
+        "d": "Adding one string to another is allowed."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-programming-fundamentals.mc.text-digits-as-numbers"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.values-and-types.type-conversion.q015",
+      "subtopicId": "ug.cs-programming-fundamentals.values-and-types.type-conversion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.values-and-types.type-conversion.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A program must read two whole numbers typed by the user and print their sum. Which Python line does this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "`print(str(input()) + str(input()))`"
+        },
+        {
+          "id": "b",
+          "text": "`print(int(input()) + int(input()))`"
+        },
+        {
+          "id": "c",
+          "text": "`print(int(input() + input()))`"
+        },
+        {
+          "id": "d",
+          "text": "`print(input() + input())`"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "`input()` returns text, so each value must be converted with `int` before adding.",
+      "distractorRationale": {
+        "a": "str keeps the values as text.",
+        "c": "This joins the two texts first and converts the joined result.",
+        "d": "input returns strings, so this joins them instead of adding."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-programming-fundamentals.mc.text-digits-as-numbers",
+        "d": "ug.cs-programming-fundamentals.mc.text-digits-as-numbers"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.values-and-types.type-conversion.q016",
+      "subtopicId": "ug.cs-programming-fundamentals.values-and-types.type-conversion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.values-and-types.type-conversion.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print?\n```python\nprint(\"10\" < \"9\")\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "A `TypeError`"
+        },
+        {
+          "id": "b",
+          "text": "`10`"
+        },
+        {
+          "id": "c",
+          "text": "`True`"
+        },
+        {
+          "id": "d",
+          "text": "`False`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Strings are compared character by character. The character `1` comes before `9`, so `\"10\"` is less than `\"9\"`.",
+      "distractorRationale": {
+        "a": "Two strings can be compared with <.",
+        "b": "A comparison gives True or False.",
+        "d": "These are strings, so they are not compared by numeric size."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-programming-fundamentals.mc.text-digits-as-numbers"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.values-and-types.type-conversion.q017",
+      "subtopicId": "ug.cs-programming-fundamentals.values-and-types.type-conversion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.values-and-types.type-conversion.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A form stores an age as text. What happens when this Python code runs?\n```python\nage = \"19\"\nprint(age + 1)\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "It prints `20`"
+        },
+        {
+          "id": "b",
+          "text": "A `TypeError` is raised"
+        },
+        {
+          "id": "c",
+          "text": "It prints `19`"
+        },
+        {
+          "id": "d",
+          "text": "It prints `191`"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Python does not convert the string to a number for you, and it cannot add an integer to a string.",
+      "distractorRationale": {
+        "a": "The value is text, and Python will not turn it into a number by itself.",
+        "c": "The addition is attempted, and it fails.",
+        "d": "Python does not turn the number 1 into text by itself either."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.text-digits-as-numbers"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.values-and-types.type-conversion.q018",
+      "subtopicId": "ug.cs-programming-fundamentals.values-and-types.type-conversion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.values-and-types.type-conversion.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print?\n```python\nprint(str(7 // 2) + \"1\")\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`3.51`"
+        },
+        {
+          "id": "b",
+          "text": "`4`"
+        },
+        {
+          "id": "c",
+          "text": "A `TypeError`"
+        },
+        {
+          "id": "d",
+          "text": "`31`"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "`7 // 2` is 3. `str` turns it into text, and `+` joins it with `\"1\"`.",
+      "distractorRationale": {
+        "a": "The // operator discards the fraction before the value becomes text.",
+        "b": "Both sides of + are strings, so they are joined, not added.",
+        "c": "Both sides of + are strings, so the operation is allowed."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.integer-division-rounds",
+        "b": "ug.cs-programming-fundamentals.mc.text-digits-as-numbers"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

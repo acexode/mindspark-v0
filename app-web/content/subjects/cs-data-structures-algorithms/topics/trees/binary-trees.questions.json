@@ -56,10 +56,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the height of a complete binary tree with 31 nodes. Provide your answer as an integer.",
+      "stem": "The height of a tree is the number of edges on the longest path from the root to a leaf. Calculate the height of a complete binary tree with 31 nodes.",
       "correctValue": 4,
       "tolerance": 0.02,
-      "explanation": "A complete binary tree with 31 nodes has a height of $\\lfloor \\log_2(31) \\rfloor = 4$. The height is calculated as the floor of the logarithm base 2 of the number of nodes.",
+      "explanation": "The levels hold $1 + 2 + 4 + 8 + 16 = 31$ nodes, so there are 5 levels and 4 edges from the root to the lowest leaf. In general the height is $\\lfloor \\log_2 n \\rfloor$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -140,7 +140,7 @@
         "Enqueue the left and right children of the visited node if they exist.",
         "Continue until the queue is empty."
       ],
-      "explanation": "Level-order traversal requires visiting nodes level by level. Using a queue allows us to process nodes in the order they are encountered, ensuring each level is fully processed before moving to the next.",
+      "explanation": "Put the root in a queue. While the queue is not empty, remove the node at the front, visit it, and add its left child and then its right child if they exist. The queue is first in, first out, so all the nodes of one level come out before any node of the next level.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -167,7 +167,7 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "In a binary tree, what is the maximum number of nodes at level $l$?",
+      "stem": "In a binary tree the root is at level 0. What is the maximum number of nodes at level $l$?",
       "options": [
         {
           "id": "a",
@@ -204,6 +204,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "b": "This is right only if the root is counted as level 1.",
+        "c": "The number can double at each level, so it grows much faster than $l$.",
+        "d": "Each node has up to two children, so the number doubles. It does not grow as a square."
       }
     },
     {
@@ -214,10 +219,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "A binary tree has a height of 5. What is the minimum number of nodes it can have? Provide your answer as an integer.",
+      "stem": "The height of a tree is the number of edges on the longest path from the root to a leaf. What is the minimum number of nodes in a binary tree of height 5?",
       "correctValue": 6,
       "tolerance": 0.03,
-      "explanation": "The minimum number of nodes in a binary tree of height 5 is 6, corresponding to a tree where each level has only one node, forming a linear chain.",
+      "explanation": "A path with 5 edges passes through 6 nodes. A tree that is just this one chain has 6 nodes, and no tree of height 5 has fewer.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -293,13 +298,13 @@
       "difficulty": 3,
       "stem": "Describe the process of converting a recursive in-order traversal of a binary tree to an iterative version using an explicit stack.",
       "markingGuide": [
-        "Initialize an empty stack and set a pointer to the root node.",
-        "While the pointer is not null or the stack is not empty, repeat the following:",
-        "Push the current node onto the stack and move the pointer to the left child.",
-        "If the pointer is null, pop a node from the stack, visit it, and set the pointer to its right child.",
-        "Continue until both the pointer is null and the stack is empty."
+        "Start with an empty stack and a pointer `node` at the root.",
+        "Repeat while `node` is not null or the stack is not empty.",
+        "If `node` is not null, push it and move to its left child.",
+        "Otherwise pop a node, visit it, and move to its right child.",
+        "The explicit stack does the job of the call stack: it remembers the nodes whose left side is being visited."
       ],
-      "explanation": "Converting recursive to iterative involves simulating the call stack with an explicit stack. This approach maintains the order of node visits as in the recursive method.",
+      "explanation": "In the recursive version the call stack remembers each node while its left subtree is visited. Do the same by hand: keep pushing nodes and moving left. When there is no left child, pop the last node, visit it and move to its right child. Stop when there is no current node and the stack is empty. The nodes come out in the same order as in the recursive version.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -346,7 +351,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "A level-order traversal visits each node of the binary tree once, using a queue to keep track of nodes at each level. Since each of the $n$ nodes is processed exactly once, the time complexity is $O(n)$. Other options like $O(\n \\\\log n)$ or $O(n^2)$ do not accurately reflect the linear nature of this traversal.",
+      "explanation": "Each of the $n$ nodes is added to the queue once and removed once, and each step takes constant time. The total is therefore $O(n)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

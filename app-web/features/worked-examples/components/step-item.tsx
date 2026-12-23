@@ -4,6 +4,7 @@ import { forwardRef } from "react";
 import { CheckCircle, ArrowBendDownRight } from "@phosphor-icons/react";
 import { MathBlock, MathText } from "@/components/ui/math-text";
 import { MisconceptionNote } from "@/components/ui/misconception-note";
+import { wordsLine } from "@/lib/domain/worked-examples/words-line";
 import type { PredictOutcome } from "@/lib/domain/worked-examples/walkthrough";
 
 interface StepItemProps {
@@ -18,6 +19,7 @@ interface StepItemProps {
 
 /** One revealed step: the line, then the reason for it. Focusable, so a new step can take focus as it appears. */
 export const StepItem = forwardRef<HTMLLIElement, StepItemProps>(function StepItem({ number, total, math, why, outcome, latest }, ref) {
+  const words = wordsLine(math);
   return (
     <li ref={ref} tabIndex={-1} className={`we-step ${latest ? "is-latest" : ""} ${outcome ? "is-predicted" : ""}`} aria-label={`Step ${number} of ${total}`}>
       <span className="we-step__num" aria-hidden>
@@ -25,7 +27,7 @@ export const StepItem = forwardRef<HTMLLIElement, StepItemProps>(function StepIt
       </span>
       <div className="we-step__body">
         {outcome && <Verdict outcome={outcome} />}
-        <MathBlock latex={math} />
+        {words ? <p className="we-step__words">{words}</p> : <MathBlock latex={math} />}
         <p className="we-step__why">
           <MathText text={why} />
         </p>

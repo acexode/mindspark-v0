@@ -96,9 +96,12 @@ export const emptyDoc = (paper: Paper = "squared"): BoardDoc => ({ v: 1, paper, 
 
 export const isEmptyDoc = (doc: BoardDoc) => doc.items.length === 0 && doc.curves.length === 0 && doc.geo.every((o) => o.given);
 
-/** Where a board came from, when it belongs to something: a practice question, or a construction task. */
+/**
+ * Where a board came from, when it belongs to something: a bank question, a step-by-step problem, a construction task, or
+ * a question of the student's own homework (`<session id>:<item id>`).
+ */
 export interface BoardLink {
-  kind: "question" | "workspace" | "construction";
+  kind: "question" | "workspace" | "construction" | "homework";
   ref: string;
 }
 

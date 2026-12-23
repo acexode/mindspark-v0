@@ -76,7 +76,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The correct answer is It is the expected time over all possible inputs of size $n$..",
+      "explanation": "Average-case complexity is the expected cost over the inputs of size $n$, weighted by how likely each one is.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +93,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The smallest cost over inputs of size $n$ is the best case.",
+        "b": "The largest cost over inputs of size $n$ is the worst case.",
+        "d": "The average is often lower than the worst case, as in quicksort."
       }
     },
     {
@@ -123,7 +128,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is When operations have varying costs but are performed repeatedly..",
+      "explanation": "Amortised analysis spreads the cost of a few expensive operations over the many cheap ones in a sequence. For example, a dynamic array's occasional resize still leaves an average of $O(1)$ per append.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -140,6 +145,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "If every operation costs the same, there is nothing to spread out.",
+        "c": "The worst case of a single operation can overstate the cost of a whole sequence, which is why amortised analysis is used.",
+        "d": "Amortised analysis bounds the total cost of a sequence; it does not assume the best case."
       }
     },
     {
@@ -150,10 +160,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Consider a dynamic array that starts with a capacity of 1 and doubles its capacity each time it is full. Calculate the total number of elements that can be appended before the array reaches a capacity of 16. Provide your answer as an integer.",
-      "correctValue": 15,
-      "tolerance": 0.075,
-      "explanation": "The dynamic array starts with a capacity of 1 and doubles each time: 1, 2, 4, 8, 16. Before reaching a capacity of 16, it can hold 1 + 2 + 4 + 8 = 15 elements.",
+      "stem": "A dynamic array starts with a capacity of 1 and doubles its capacity when an append finds it full. How many elements can it hold just before its capacity changes to 16? Provide your answer as an integer.",
+      "correctValue": 8,
+      "tolerance": 0.01,
+      "explanation": "The capacity goes 1, 2, 4, 8, 16. It changes to 16 when the 9th element is appended to a full array of 8, so just before that it holds 8 elements.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -227,10 +237,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "A dynamic array has an initial capacity of 4 and doubles its capacity when full. What is the amortised cost per append operation after 12 append operations? Provide your answer as an integer representing the number of operations.",
-      "correctValue": 1,
-      "tolerance": 0.005,
-      "explanation": "The array starts with a capacity of 4 and doubles: 4, 8, 16. Over 12 operations, resizing occurs twice (at 4 and 8), with a total cost of 16 operations (12 appends + 4 copies + 8 copies). The amortised cost per operation is 16/12 ≈ 1.",
+      "stem": "A dynamic array has a capacity of 4 and doubles when an append finds it full. Writing one element costs 1 unit and copying one element during a resize costs 1 unit. What is the average cost per append over the first 12 appends?",
+      "correctValue": 2,
+      "tolerance": 0.01,
+      "explanation": "There are 12 writes. The array resizes at the 5th append (4 copies) and at the 9th (8 copies), so there are 12 copies. The total is 24 units over 12 appends, an average of 2.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -277,7 +287,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is In practical applications, average-case scenarios occur more frequently..",
+      "explanation": "If the bad inputs are rare in practice, the usual running time matters more than the rare worst one. Quicksort is often chosen over merge sort for this reason.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -294,6 +304,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The average case is not the best case.",
+        "c": "The worst case still matters, for example in real-time or security-sensitive systems.",
+        "d": "Average-case analysis is usually harder, because it needs assumptions about the inputs."
       }
     },
     {
@@ -367,6 +382,283 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.complexity.case-analysis.q010",
+      "subtopicId": "ug.cs-data-structures-algorithms.complexity.case-analysis",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.complexity.case-analysis.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "In an analysis of linear search, what does \"the best case for inputs of size $n$\" mean?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The cost averaged over all inputs of size $n$"
+        },
+        {
+          "id": "b",
+          "text": "The smallest possible input, such as an empty list"
+        },
+        {
+          "id": "c",
+          "text": "The lower bound $\\Omega$, just as the worst case is the Big-O bound"
+        },
+        {
+          "id": "d",
+          "text": "The input of size $n$ that needs the least work"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Best, average and worst case all fix the size $n$ and compare the different inputs of that size.",
+      "distractorRationale": {
+        "a": "An average over inputs is the average case.",
+        "b": "The size stays fixed at $n$, and only the contents of the input change.",
+        "c": "Cases are choices of input, while $O$ and $\\Omega$ are bounds that fit any case."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.big-o-means-worst-case",
+        "c": "ug.cs-data-structures-algorithms.mc.big-o-means-worst-case"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.complexity.case-analysis.q011",
+      "subtopicId": "ug.cs-data-structures-algorithms.complexity.case-analysis",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.complexity.case-analysis.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A student writes: \"The best case of linear search is $O(1)$, and it happens when the list has only one item.\" What is wrong?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The best case is a list of size $n$ with the target first"
+        },
+        {
+          "id": "b",
+          "text": "The notation is wrong, because only the worst case may use Big-O"
+        },
+        {
+          "id": "c",
+          "text": "Nothing is wrong, because best case means the smallest possible input"
+        },
+        {
+          "id": "d",
+          "text": "The best case of linear search is really $O(n)$, not $O(1)$"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Best case picks the easiest input for each size $n$. Finding the target first costs one comparison for a list of any length.",
+      "distractorRationale": {
+        "b": "Big-O can bound the best case too, so $O(1)$ is allowed.",
+        "c": "The size is not chosen by the case, since $n$ stays general.",
+        "d": "When the target is first, one comparison is enough."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.big-o-means-worst-case",
+        "c": "ug.cs-data-structures-algorithms.mc.big-o-means-worst-case"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.complexity.case-analysis.q012",
+      "subtopicId": "ug.cs-data-structures-algorithms.complexity.case-analysis",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.complexity.case-analysis.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "You find the largest of $n$ unsorted numbers by checking them one by one. What is the best-case time?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$\\Theta(1)$, reached when the list holds only one number"
+        },
+        {
+          "id": "b",
+          "text": "$\\Theta(n)$"
+        },
+        {
+          "id": "c",
+          "text": "$\\Theta(1)$, reached when the first number is the largest"
+        },
+        {
+          "id": "d",
+          "text": "$\\Theta(\\log n)$"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Even if the first number is the largest, every other number must still be checked to know that.",
+      "distractorRationale": {
+        "a": "Best case is judged for a general size $n$, not for the smallest list.",
+        "c": "The algorithm cannot know this until it has checked the rest.",
+        "d": "The numbers are unsorted, so none can be skipped."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.big-o-means-worst-case"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.complexity.case-analysis.q013",
+      "subtopicId": "ug.cs-data-structures-algorithms.complexity.case-analysis",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.complexity.case-analysis.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "An algorithm has worst-case time $\\Theta(n^2)$. A student says: \"So I cannot use Big-O for its average case.\" Which reply is correct?",
+      "options": [
+        {
+          "id": "a",
+          "text": "You can, since average-case time is also a function of $n$"
+        },
+        {
+          "id": "b",
+          "text": "You can, because the average case always equals the worst case"
+        },
+        {
+          "id": "c",
+          "text": "That is right, because Big-O is reserved for the worst case"
+        },
+        {
+          "id": "d",
+          "text": "That is right, because only $\\Theta$ may describe an average"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Big-O bounds a function. The average-case time is one such function, for example quicksort has average time $O(n \\log n)$.",
+      "distractorRationale": {
+        "b": "The average can be much lower than the worst case.",
+        "c": "Big-O is an upper bound and is not tied to any one case.",
+        "d": "No rule limits the average case to $\\Theta$."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.big-o-means-worst-case"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.complexity.case-analysis.q014",
+      "subtopicId": "ug.cs-data-structures-algorithms.complexity.case-analysis",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.complexity.case-analysis.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which statement about the amortised $O(1)$ cost of appending to a doubling array is correct?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Every single append takes $O(1)$ time, including one that resizes the array"
+        },
+        {
+          "id": "b",
+          "text": "No single append can take more than $O(\\log n)$ time"
+        },
+        {
+          "id": "c",
+          "text": "It is the expected time when the input values are chosen at random"
+        },
+        {
+          "id": "d",
+          "text": "$n$ appends take $O(n)$ time in total, though one may take $O(n)$"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Resizes are rare enough that the copying over $n$ appends adds up to $O(n)$. The single append that resizes is still slow.",
+      "distractorRationale": {
+        "a": "A resize copies all the items, so that one append takes $O(n)$.",
+        "b": "An append that resizes copies all current items, which is linear.",
+        "c": "Amortised analysis uses no probability, since it bounds a whole sequence of operations."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.amortised-means-every-time"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

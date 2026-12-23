@@ -4,17 +4,37 @@ import type { HomeworkMapping } from "@/lib/domain/homework/types";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { runStructuredTask } from "@/lib/server/ai/structured";
 import type { TutorProvider } from "@/lib/server/ai/providers";
-import { entryById, levelEntries, ownEntries } from "./catalogue";
+import { rankByQuestions } from "@/lib/domain/homework/word-index";
+import { entryById, isOtherHalf, levelEntries, ownEntries, wordIndex } from "./catalogue";
 
 /**
- * Places each confirmed question in the curriculum: the word ranking over the student's own subjects (or, when
- * nothing there fits, every subject at their level), then one model call for all the questions together, which may
+ * Places each confirmed question in the curriculum: its words against our own practice questions (`word-index.ts`), the
+ * student's subjects first unless another fits far better, then one model call for all the questions together, which may
  * only choose among each question's candidates. It also names the school topic, and those words are ranked
  * the same way, so a question whose own words mislead still finds its place, and the place always comes from the curriculum. With no model the word ranking decides alone, and a weak match is
  * left unmapped rather than guessed.
  */
+type Mapped = Pick<StudentProfile, "selectedSubjectIds" | "educationLevel"> & Partial<Pick<StudentProfile, "classLevel">>;
+
 const CANDIDATES = 8;
 
+/** A subject the student does not take must fit this much better before a question is placed there. */
+const ELSEWHERE = 1.6;
+/** Lessons for the other half of school (junior or senior) come after the student's own on the same words. */
+const OTHER_HALF = 0.75;
+
+/** A question's own words, against the words of every practice question at the student's level. */
+function rankQuestion(text: string, profile: Mapped): RankedSubtopic[] {
+  const own = new Set(ownEntries(profile).map((e) => e.id));
+  const all = rankByQuestions(text, wordIndex(profile))
+    .map((r) => (isOtherHalf(r.id, profile.classLevel) ? { ...r, score: r.score * OTHER_HALF } : r))
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  const mine = all.filter((r) => own.has(r.id));
+  const best = mine[0] && mine[0].score >= 3 && (all[0]?.score ?? 0) < mine[0].score * ELSEWHERE ? mine : all;
+  return best.slice(0, CANDIDATES);
+}
+
+/** A topic named by the model, against the names in the curriculum. */
 function rank(text: string, own: readonly SubtopicEntry[], all: () => readonly SubtopicEntry[]): RankedSubtopic[] {
   const mine = rankSubtopics(text, own, CANDIDATES);
   if (mine[0] && mine[0].score >= 3) return mine;
@@ -24,13 +44,13 @@ function rank(text: string, own: readonly SubtopicEntry[], all: () => readonly S
 
 export async function mapQuestions(
   texts: readonly string[],
-  profile: Pick<StudentProfile, "selectedSubjectIds" | "educationLevel">,
+  profile: Mapped,
   options: { providers?: readonly TutorProvider[] } = {},
 ): Promise<Array<HomeworkMapping | null>> {
   const own = ownEntries(profile);
   let everything: SubtopicEntry[] | null = null;
   const all = () => (everything ??= levelEntries(profile));
-  const ranked = texts.map((text) => rank(text, own, all));
+  const ranked = texts.map((text) => rankQuestion(text, profile));
 
   const asking = ranked.map((r, i) => ({ i, r })).filter(({ r }) => r.length > 0);
   let picks: Map<number, string | null> | null = null;

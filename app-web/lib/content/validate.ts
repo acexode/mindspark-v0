@@ -169,6 +169,18 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
             }
           }
 
+          // A note filed under the wrong letter tells a student something untrue about the option they chose. A bank may
+          // note every option, the right one too; a note on the right one while another has none is one out of place.
+          const rightIds = new Set([question.correctOptionId, ...(question.correctOptionIds ?? [])]);
+          const optionIds = new Set((question.options ?? []).map((o) => o.id));
+          const noted = Object.keys(question.distractorRationale ?? {});
+          const everyOption = noted.length === optionIds.size;
+          for (const id of noted) {
+            if (!optionIds.has(id) || (rightIds.has(id) && !everyOption)) {
+              issues.push({ severity: "error", scope: question.id, message: `Wrong-option note filed under "${id}", which is ${rightIds.has(id) ? "the right answer" : "not an option"}` });
+            }
+          }
+
           for (const objectiveId of question.objectiveIds) {
             if (!objectiveIds.has(objectiveId)) {
               issues.push({ severity: "error", scope: question.id, message: `Question references unknown objective: ${objectiveId}` });

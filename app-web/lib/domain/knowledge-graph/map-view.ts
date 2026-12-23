@@ -32,6 +32,8 @@ export interface MapNode {
   lastPractisedAt: string | null;
   /** Taught in a later class than the student's: drawn quietly, never suggested. */
   laterInSchool: boolean;
+  /** Before the student's starting point and never practised (lib/domain/placement). Not studied, and never mastered. */
+  placedPast: boolean;
   /** Low mastery on enough answers: offer Why am I stuck? */
   stuck: boolean;
   /** Labels of what it builds on ("Graphs (Mathematics)" when in another subject), and what builds on it. */
@@ -48,11 +50,14 @@ export interface MapEdge {
   d: string;
 }
 
+/** One subtopic's mark on the mini-map. */
+export type ClusterMark = MasteryState | "placed";
+
 export interface MapCluster {
   topicId: string;
   name: string;
-  /** Mastery state of each subtopic, in order: the mini-map draws one mark per subtopic. */
-  states: MasteryState[];
+  /** Each subtopic in order: the mini-map draws one mark per subtopic. */
+  states: ClusterMark[];
   score: number;
 }
 
@@ -77,6 +82,10 @@ export interface MapScope {
   focusTopicId?: string | null;
   mastery: MasteryMap;
   studentClass?: string;
+  /** From `placedPastIds`: before the student's starting points and never practised. */
+  placedPast?: ReadonlySet<string>;
+  /** University: the courses of the student's programme. What a shared course leads on to in another programme is left out. */
+  courseIds?: ReadonlySet<string>;
 }
 
 export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
@@ -87,10 +96,15 @@ export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
   const own = shownTopics.flatMap((t) => t.subtopicIds).filter((id) => graph.nodes.has(id));
   const ownSet = new Set(own);
 
+  const leadsOn = (id: string) =>
+    (graph.children.get(id) ?? []).filter((e) => {
+      const to = graph.nodes.get(e.to)!.subjectId;
+      return to === scope.subjectId || !scope.courseIds || scope.courseIds.has(to);
+    });
   const outer = (direction: "parents" | "children") => {
     const found = new Set<string>();
     for (const id of own) {
-      for (const e of graph[direction].get(id) ?? []) {
+      for (const e of direction === "parents" ? (graph.parents.get(id) ?? []) : leadsOn(id)) {
         const other = direction === "parents" ? e.from : e.to;
         if (!ownSet.has(other)) found.add(other);
       }
@@ -113,7 +127,7 @@ export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
   const edges = shown.flatMap((id) => (graph.parents.get(id) ?? []).filter((e) => role.has(e.from) && (role.get(e.from) === "own" || role.get(id) === "own")));
   const placed = layout({
     lanes: [
-      { id: BUILDS_ON_LANE, label: focus ? "Comes first, from other topics" : "Comes first, from other subjects or classes" },
+      { id: BUILDS_ON_LANE, label: buildsOnLabel(graph, focus !== null) },
       ...shownTopics.map((t) => ({ id: t.id, label: t.name })),
       { id: LEADS_TO_LANE, label: "Leads on to" },
     ],
@@ -139,9 +153,10 @@ export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
       evidenceCount: record.evidenceCount,
       lastPractisedAt: record.lastPractisedAt,
       laterInSchool: !taughtByClass(node, scope.studentClass),
+      placedPast: scope.placedPast?.has(id) ?? false,
       stuck: isStuck(record),
       needs: (graph.parents.get(id) ?? []).map((e) => nodeLabel(graph, e.from, subjectId)),
-      leadsTo: (graph.children.get(id) ?? []).map((e) => nodeLabel(graph, e.to, subjectId)),
+      leadsTo: leadsOn(id).map((e) => nodeLabel(graph, e.to, subjectId)),
       x: at.get(id)!.x,
       y: at.get(id)!.y,
     };
@@ -160,14 +175,19 @@ export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
     clusters: scope.topics.map((t) => {
       const records = t.subtopicIds.map((id) => getRecord(scope.mastery, id));
       const score = records.length ? Math.round(records.reduce((s, r) => s + r.score, 0) / records.length) : 0;
-      return { topicId: t.id, name: t.name, states: records.map((r) => r.state), score };
+      return { topicId: t.id, name: t.name, states: records.map((r, i) => (scope.placedPast?.has(t.subtopicIds[i]!) ? "placed" : r.state)), score };
     }),
   };
+}
+
+function buildsOnLabel(graph: KnowledgeGraph, oneTopic: boolean): string {
+  if (oneTopic) return "Comes first, from other topics";
+  return graph.level === "undergraduate" ? "Comes first, from other courses" : "Comes first, from other subjects or classes";
 }
 
 function pickFocus(scope: MapScope): string | null {
   const asked = scope.topics.find((t) => t.id === scope.focusTopicId);
   if (asked) return asked.id;
-  const unfinished = scope.topics.find((t) => t.subtopicIds.some((id) => getRecord(scope.mastery, id).score < 65));
+  const unfinished = scope.topics.find((t) => t.subtopicIds.some((id) => !scope.placedPast?.has(id) && getRecord(scope.mastery, id).score < 65));
   return (unfinished ?? scope.topics[0])?.id ?? null;
 }

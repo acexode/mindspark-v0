@@ -31,6 +31,38 @@ function scopeOf(s: typeof physics, extra: Partial<MapScope> = {}): MapScope {
   };
 }
 
+describe("lessons before the student's starting point", () => {
+  const placedPast = new Set(["sec.physics.motion.speed", "sec.maths.graphs.gradient"]);
+  const scope = scopeOf(physics, { placedPast });
+
+  it("are placed past on the map, own and from elsewhere, and never a mastery state", () => {
+    const nodes = new Map(buildMapView(graph, scope).nodes.map((n) => [n.id, n]));
+    expect(nodes.get("sec.physics.motion.speed")).toMatchObject({ placedPast: true, state: "not_started", score: 0 });
+    expect(nodes.get("sec.maths.graphs.gradient")?.placedPast).toBe(true);
+    expect(nodes.get("sec.physics.motion.graphs")?.placedPast).toBe(false);
+  });
+
+  it("have their own mark on the mini-map and add nothing to the topic's score", () => {
+    const [motion] = buildMapView(graph, scope).clusters;
+    expect(motion).toMatchObject({ states: ["placed", "not_started", "not_started"], score: 0 });
+  });
+
+  it("read as placed past in the list", () => {
+    const [motion] = buildListView(graph, scope);
+    expect(motion!.items[0]).toMatchObject({ placedPast: true, started: false, text: "Speed, placed past" });
+  });
+
+  it("do not hold the map on a topic with nothing else left", () => {
+    const many = subject("sec.big", [
+      { slug: "one", subtopics: [sub("sec.big.one.a", 1)] },
+      { slug: "two", subtopics: Array.from({ length: CLUSTER_ABOVE }, (_, i) => sub(`sec.big.two.s${i}`, i + 1)) },
+    ]);
+    const big = buildGraph([many], "secondary");
+    expect(buildMapView(big, scopeOf(many)).focusTopicId).toBe("sec.big.one");
+    expect(buildMapView(big, scopeOf(many, { placedPast: new Set(["sec.big.one.a"]) })).focusTopicId).toBe("sec.big.two");
+  });
+});
+
 describe("layout", () => {
   const input = {
     lanes: [
@@ -114,6 +146,19 @@ describe("buildMapView", () => {
     // With no topic asked for, the first one with work left.
     const done = Object.fromEntries(big.topics[0].subtopics.map((s) => [s.id, { subtopicId: s.id, score: 90, evidenceCount: 5, state: "mastered" as const, lastPractisedAt: null }]));
     expect(buildMapView(g, { ...scopeOf(big), mastery: done }).focusTopicId).toBe("sec.big.two");
+  });
+
+  it("speaks of courses at university, and leaves out what a shared course leads to in another programme", () => {
+    const shared = subject("ug.maths", [{ slug: "calculus", subtopics: [sub("ug.maths.calculus.odes", 1, ["ug.basics.t.a"])] }], "undergraduate");
+    const basics = subject("ug.basics", [{ slug: "t", subtopics: [sub("ug.basics.t.a", 1), sub("ug.basics.t.b", 2, ["ug.basics.t.a"])] }], "undergraduate");
+    const civil = subject("ug.civil", [{ slug: "t", subtopics: [sub("ug.civil.t.soil", 1, ["ug.maths.calculus.odes"])] }], "undergraduate");
+    const mech = subject("ug.mech", [{ slug: "t", subtopics: [sub("ug.mech.t.vibration", 1, ["ug.maths.calculus.odes"])] }], "undergraduate");
+    const g = buildGraph([shared, basics, civil, mech], "undergraduate");
+    const all = buildMapView(g, scopeOf(shared));
+    expect(all.lanes[0].label).toBe("Comes first, from other courses");
+    expect(all.nodes.find((n) => n.role === "own")!.leadsTo).toEqual(["Soil (Civil)", "Vibration (Mech)"]);
+    const mine = buildMapView(g, scopeOf(shared, { courseIds: new Set(["ug.maths", "ug.basics", "ug.mech"]) }));
+    expect(mine.nodes.find((n) => n.role === "own")!.leadsTo).toEqual(["Vibration (Mech)"]);
   });
 
   it("marks a node stuck from its mastery", () => {

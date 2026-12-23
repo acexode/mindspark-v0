@@ -12,6 +12,8 @@ import type { Checked, Step } from "../server/construction-actions";
 interface Props {
   task: PublicConstruction;
   steps: Step[];
+  /** A theory answer about this task is being written in another tab. */
+  answering: boolean;
   asking: boolean;
   checking: boolean;
   verdict: Extract<Checked, { ok: true }> | null;
@@ -28,13 +30,18 @@ interface Props {
 
 /** The task in words: what to make, steps to look at one by one, and what the check found. */
 export function ConstructionTask(props: Props) {
-  const { task, steps, asking, checking, verdict, problem } = props;
+  const { task, steps, answering, asking, checking, verdict, problem } = props;
   const done = verdict?.result.status === "done" && !checking;
   return (
     <>
       <p className="bd-brief">
         <MathText text={task.brief} />
       </p>
+      {answering && !done && (
+        <p className="bd-answering">
+          <strong>Your answer is safe in the other tab.</strong> The steps wait here until you have written it.
+        </p>
+      )}
       {done ? (
         <Finished {...props} />
       ) : (
@@ -44,33 +51,39 @@ export function ConstructionTask(props: Props) {
             {checking ? "Checking…" : "Check my construction"}
           </button>
           {problem && <p className="bd-form__problem" role="alert">{problem}</p>}
-          {verdict && !checking && <NotYet verdict={verdict} onWatch={props.onWatch} />}
+          {verdict && !checking && <NotYet verdict={verdict} answering={answering} onWatch={props.onWatch} />}
         </>
       )}
 
-      <section className="bd-steps" aria-labelledby="bd-steps-title">
-        <h2 id="bd-steps-title">{done ? "The steps" : "Stuck? Look at one step at a time"}</h2>
-        <ol>
-          {steps.map((s, i) => (
-            <li key={i}>
-              <p>
-                <MathText text={s.text} />
-              </p>
-              {s.objects.length > 0 && (
-                <button type="button" onClick={() => props.onReveal(i + 1)}>
-                  <Eye size={16} aria-hidden /> Show or hide it on the board
-                </button>
-              )}
-            </li>
-          ))}
-        </ol>
-        {steps.length < task.stepCount && (
-          <button type="button" className="btn btn--secondary btn--sm" disabled={asking} onClick={() => props.onReveal(steps.length + 1)}>
-            {steps.length === 0 ? "Show the first step" : `Show step ${steps.length + 1} of ${task.stepCount}`}
-          </button>
-        )}
-      </section>
+      {!answering && <Steps task={task} steps={steps} asking={asking} done={done} onReveal={props.onReveal} />}
     </>
+  );
+}
+
+function Steps({ task, steps, asking, done, onReveal }: Pick<Props, "task" | "steps" | "asking" | "onReveal"> & { done: boolean }) {
+  return (
+    <section className="bd-steps" aria-labelledby="bd-steps-title">
+      <h2 id="bd-steps-title">{done ? "The steps" : "Stuck? Look at one step at a time"}</h2>
+      <ol>
+        {steps.map((s, i) => (
+          <li key={i}>
+            <p>
+              <MathText text={s.text} />
+            </p>
+            {s.objects.length > 0 && (
+              <button type="button" onClick={() => onReveal(i + 1)}>
+                <Eye size={16} aria-hidden /> Show or hide it on the board
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+      {steps.length < task.stepCount && (
+        <button type="button" className="btn btn--secondary btn--sm" disabled={asking} onClick={() => onReveal(steps.length + 1)}>
+          {steps.length === 0 ? "Show the first step" : `Show step ${steps.length + 1} of ${task.stepCount}`}
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -95,9 +108,9 @@ function Wants({ wants, targets }: { wants: string[]; targets: TargetReport[] | 
   );
 }
 
-function NotYet({ verdict, onWatch }: { verdict: NonNullable<Props["verdict"]>; onWatch(): void }) {
+function NotYet({ verdict, answering, onWatch }: { verdict: NonNullable<Props["verdict"]>; answering: boolean; onWatch(): void }) {
   const { status, targets } = verdict.result;
-  if (status === "empty") return <Say title="Nothing to check yet" text="Pick up the compasses and make a start. If you are not sure how, look at the first step." />;
+  if (status === "empty") return <Say title="Nothing to check yet" text={`Pick up the compasses and make a start.${answering ? "" : " If you are not sure how, look at the first step."}`} />;
   if (status === "by-eye")
     return (
       <Say title="It looks right, but it is not built yet" text="When the points moved, it came apart. That means something was placed by eye. Let it pass through a crossing of arcs instead, and it will hold.">
@@ -121,7 +134,7 @@ function Say({ title, text, children }: { title: string; text: string; children?
   );
 }
 
-function Finished({ task, verdict, subtopicName, doneBefore, next, back, onWatch, onRestart }: Props) {
+function Finished({ task, verdict, answering, subtopicName, doneBefore, next, back, onWatch, onRestart }: Props) {
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => head.current?.focus(), []);
   const finish = verdict?.finish;
@@ -131,10 +144,18 @@ function Finished({ task, verdict, subtopicName, doneBefore, next, back, onWatch
         It holds.
       </h2>
       <p>Its points were moved to {verdict?.result.tried} different places and it stayed true every time. Drag one yourself and watch.</p>
-      <h3>Why it works</h3>
-      <p className="bd-finish__why">
-        <MathText text={finish?.why ?? ""} />
-      </p>
+      {answering ? (
+        <p className="bd-answering">
+          <strong>Now write it down.</strong> Go back to your answer in the other tab and say what you did, in order. Once you have marked it, open this again from the question to see the steps and the reason.
+        </p>
+      ) : (
+        <>
+          <h3>Why it works</h3>
+          <p className="bd-finish__why">
+            <MathText text={finish?.why ?? ""} />
+          </p>
+        </>
+      )}
       <p className="bd-finish__tip">
         <strong>In the exam.</strong> <MathText text={task.examTip} />
       </p>

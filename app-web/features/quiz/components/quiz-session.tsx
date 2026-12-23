@@ -2,13 +2,17 @@
 
 import { useEffect, useState, useTransition } from "react";
 import type { Passage, PublicQuestion } from "@/lib/content/schema";
-import { MathText } from "@/components/ui/math-text";
+import { SpokenMaths } from "@/components/ui/spoken-maths";
 import { groupByPassage } from "@/lib/domain/assessment/passages";
+import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { useAsksConfidence } from "@/features/learning/components/confidence-context";
 import type { Confidence } from "@/lib/domain/confidence/confidence";
 import { submitQuiz, type QuizReviewItem } from "@/features/quiz/server/actions";
+import { SketchIt } from "@/features/board/components/sketch-it";
+import { sketchHelps } from "@/lib/domain/board/sketchable";
+import { QuestionFigure } from "@/components/ui/question-figure";
 import { WithPassage } from "@/features/practice/components/with-passage";
 import { QuizReview, type QuizAnswers } from "./quiz-review";
 
@@ -47,7 +51,7 @@ export function QuizSession({
         prev ??
         groupByPassage(shuffle(questions)).map((question) => ({
           ...question,
-          options: question.options?.length ? shuffle(question.options) : question.options,
+          options: question.options?.length ? mixOptions(question.options) : question.options,
         })),
     );
   }, [questions]);
@@ -130,8 +134,10 @@ export function QuizSession({
       <WithPassage question={question} passages={passages}>
         <div className="quiz-question" data-conf-scope>
           <p className="question-stem">
-            <MathText text={question.stem} />
+            <SpokenMaths text={question.stem} />
           </p>
+
+          {question.media && <QuestionFigure media={question.media} />}
 
           {question.options?.length ? (
             <div className="option-list" role="radiogroup" aria-label="Answer options">
@@ -145,7 +151,7 @@ export function QuizSession({
                   onClick={() => record({ optionId: option.id })}
                 >
                   <span className="option-key">{String.fromCharCode(65 + optionIndex)}</span>
-                  <MathText text={option.text} />
+                  <SpokenMaths text={option.text} />
                 </button>
               ))}
             </div>
@@ -160,6 +166,12 @@ export function QuizSession({
                 placeholder="Type your answer"
               />
             </label>
+          )}
+
+          {sketchHelps(question) && (
+            <div className="qc-aids">
+              <SketchIt key={question.id} link={{ kind: "question", ref: question.id }} />
+            </div>
           )}
 
           {asks && (

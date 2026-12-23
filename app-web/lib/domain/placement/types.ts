@@ -50,6 +50,8 @@ export interface TrackStop {
   band: number;
   /** Whether the bank has questions the check can use here. */
   askable: boolean;
+  /** Its questions are all about a passage: they are asked two or three together, and at most once in a check. */
+  passage?: boolean;
 }
 
 export interface PlacementTrack {

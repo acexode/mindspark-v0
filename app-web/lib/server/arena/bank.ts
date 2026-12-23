@@ -2,6 +2,7 @@ import "server-only";
 import { getQuestionsForSubject, getSubject, getSubjects } from "@/lib/content/loader";
 import { filterQuestionsByClass, filterSubjectForClass } from "@/lib/content/class-visibility";
 import type { Question, Subject, Topic } from "@/lib/content/schema";
+import { pointsAtOptions } from "@/lib/domain/assessment/option-order";
 import { MIN_POOL } from "@/lib/domain/arena/match";
 import { WEEKLY_SIZE } from "@/lib/domain/arena/week";
 import type { StudentProfile } from "@/lib/domain/student/types";
@@ -19,6 +20,8 @@ export function isArenaQuestion(q: Question): boolean {
     Boolean(q.correctOptionId) &&
     q.provenance.reviewStatus === "published" &&
     !q.passageId &&
+    // The Arena mixes the options, so none may point at the others ("All of the above").
+    !pointsAtOptions(q.options.map((o) => o.text)) &&
     (Boolean(q.media) || standsAlone(q))
   );
 }

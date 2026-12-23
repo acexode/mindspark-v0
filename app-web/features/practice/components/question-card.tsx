@@ -6,8 +6,9 @@ import type { Route } from "next";
 import { CheckCircle, Function as FunctionIcon, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
+import { SpokenMaths } from "@/components/ui/spoken-maths";
 import { QuestionFigure } from "@/components/ui/question-figure";
-import { shuffle } from "@/lib/domain/assessment/shuffle";
+import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { submitAnswer, type AnswerResult, type AnswerSurface } from "@/features/learning/server/answer-actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 import { ConfidenceChips, ConfidenceMeter } from "@/components/ui/confidence-chips";
@@ -16,6 +17,8 @@ import { CONFIDENCE_LEVELS, type Confidence } from "@/lib/domain/confidence/conf
 import { describeMasteryChange } from "@/lib/domain/mastery/describe";
 import { MisconceptionNote } from "@/components/ui/misconception-note";
 import { SketchIt } from "@/features/board/components/sketch-it";
+import { sketchHelps } from "@/lib/domain/board/sketchable";
+import { ConstructionLink } from "@/features/board/components/construction-link";
 import { ExperimentLink } from "@/features/labs/components/experiment-link";
 
 interface QuestionCardProps {
@@ -59,9 +62,13 @@ export function QuestionCard({
   const shownAt = useRef<number | null>(null);
   useEffect(() => {
     shownAt.current = Date.now();
-    if (question.options?.length) setOptions(shuffle(question.options));
+    if (question.options?.length) setOptions(mixOptions(question.options));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question.id]);
+
+  const working = surface === "practice" && !compact && Boolean(workspaceHref);
+  // A lesson's checks stay bare; homework's compact cards are full practice questions.
+  const sketch = !deferFeedback && (surface === "homework" || surface === "notebook" || (surface === "practice" && !compact)) && sketchHelps(question);
 
   const hasOptions = options.length > 0;
   const answered = result !== null;
@@ -104,7 +111,7 @@ export function QuestionCard({
       }`}
     >
       <p className="question-stem">
-        <MathText text={question.stem} />
+        <SpokenMaths text={question.stem} />
       </p>
 
       {question.media && <QuestionFigure media={question.media} />}
@@ -123,7 +130,7 @@ export function QuestionCard({
               onClick={() => select(option.id)}
             >
               <span className="option-key">{String.fromCharCode(65 + index)}</span>
-              <MathText text={option.text} />
+              <SpokenMaths text={option.text} />
               {answered && selected === option.id && !result.pendingReview && (
                 <span className="option-status">
                   {result.correct ? <CheckCircle size={18} weight="fill" aria-hidden /> : <XCircle size={18} weight="fill" aria-hidden />}
@@ -147,14 +154,14 @@ export function QuestionCard({
         </label>
       )}
 
-      {surface === "practice" && !deferFeedback && !compact && (
+      {!deferFeedback && (sketch || (working && !answered)) && (
         <div className="qc-aids">
-          {workspaceHref && !answered && !pending && (
+          {working && !answered && !pending && (
             <Link className="qc-workspace-link" href={`${workspaceHref}?from=practice` as Route}>
               <FunctionIcon size={18} aria-hidden /> Work it out step by step
             </Link>
           )}
-          <SketchIt link={{ kind: "question", ref: question.id }} />
+          {sketch && <SketchIt key={question.id} link={{ kind: "question", ref: question.id }} />}
         </div>
       )}
 
@@ -189,12 +196,12 @@ export function QuestionCard({
           {result.confidenceNote && <p className={`conf-note is-${result.confidenceNote.tone}`}>{result.confidenceNote.text}</p>}
           {result.distractorNote && (
             <p className="feedback-distractor">
-              <MathText text={result.distractorNote} />
+              <SpokenMaths text={result.distractorNote} />
             </p>
           )}
           {result.misconception && <MisconceptionNote note={result.misconception} />}
           <p className="feedback-explanation">
-            <MathText text={result.explanation} />
+            <SpokenMaths text={result.explanation} />
           </p>
           {!result.pendingReview && (
             <p className="feedback-mastery">
@@ -203,6 +210,7 @@ export function QuestionCard({
             </p>
           )}
           <ExperimentLink experiment={result.experiment} />
+          <ConstructionLink construction={result.construction} />
           {result.notebookNote && (
             <p className={`feedback-notebook is-${result.notebookOutcome ?? "unchanged"}`}>{result.notebookNote}</p>
           )}

@@ -54,6 +54,11 @@ export const constructionSchema = z.object({
   subtopicId: z.string().regex(ID_PATTERNS.subtopic),
   /** Other subtopics whose topic pages should list it too. */
   alsoOn: z.array(z.string().regex(ID_PATTERNS.subtopic)).max(3).default([]),
+  /**
+   * Phrases that mark a WAEC, NECO or JAMB bank question in these subtopics as being about this construction, for a
+   * "Construct it yourself" link. Whole phrases, no maths marks ("angle of 60°"), and never one that could fit another task.
+   */
+  practiceMatch: z.array(prose.min(8).max(80).regex(/^[^$\\]+$/, "Write it plainly, without $ or \\")).max(12).default([]),
   /** What to construct, as an exam would say it. */
   brief: prose.max(400),
   start: geometrySchema,

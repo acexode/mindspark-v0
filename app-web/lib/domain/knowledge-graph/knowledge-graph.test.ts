@@ -52,6 +52,27 @@ describe("buildGraph", () => {
     expect(graph.courseOrderSubjects.size).toBe(0);
   });
 
+  it("uses a university course's own prerequisites once it lists any, and infers nothing for its starting points", () => {
+    const ordered = subject(
+      "ug.dsa",
+      [
+        { slug: "lists", subtopics: [sub("ug.dsa.lists.arrays", 1, ["ug.cs.intro.b"]), sub("ug.dsa.lists.linked", 2)] },
+        { slug: "trees", subtopics: [sub("ug.dsa.trees.binary", 1, ["ug.dsa.lists.linked"])] },
+      ],
+      "undergraduate",
+    );
+    const g = buildGraph([course, ordered], "undergraduate");
+    expect(g.courseOrderSubjects).toEqual(new Set(["ug.cs"]));
+    expect(g.parents.get("ug.dsa.lists.arrays")).toEqual([{ from: "ug.cs.intro.b", to: "ug.dsa.lists.arrays", kind: "listed" }]);
+    expect(g.parents.get("ug.dsa.lists.linked")).toEqual([]);
+    expect(g.parents.get("ug.dsa.trees.binary")!.map((e) => e.kind)).toEqual(["listed"]);
+    // The reason names the course it goes back to.
+    const m = mastery({ "ug.dsa.lists.arrays": [20, 4], "ug.cs.intro.b": [30, 5] });
+    const [cause] = rootCauses(g, { mastery: m, seen: new Set() }, "ug.dsa.lists.arrays");
+    expect(cause.courseOrder).toBe(false);
+    expect(cause.reason).toBe("Arrays builds on B (Cs), and your mastery there is 30% after 5 answers.");
+  });
+
   it("drops prerequisites on other levels or unknown ids", () => {
     const odd = subject("sec.odd", [{ slug: "t", subtopics: [sub("sec.odd.t.a", 1, ["ug.cs.intro.a", "sec.nope.t.x"])] }]);
     const g = buildGraph([odd, course], "secondary");
