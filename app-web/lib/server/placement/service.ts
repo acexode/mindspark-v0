@@ -1,10 +1,10 @@
 import "server-only";
 import { placementTracks } from "@/lib/content/placement";
-import { getLesson, getQuestions, getSubject, idSlug } from "@/lib/content/loader";
-import { toPublicQuestion, type PublicQuestion, type Question, type Subject } from "@/lib/content/schema";
+import { getLesson, getPassage, getQuestions, getSubject, idSlug } from "@/lib/content/loader";
+import { toPublicQuestion, type Passage, type PublicQuestion, type Question, type Subject } from "@/lib/content/schema";
 import { buildSubjectOverview, type SubjectOverview } from "@/lib/content/study-overview";
 import { gradeAnswer } from "@/lib/domain/assessment/grading";
-import { canPlace, expectedQuestions, nextStop } from "@/lib/domain/placement/check";
+import { canPlace, expectedQuestions, nextStop, PASSAGE_MAX } from "@/lib/domain/placement/check";
 import { firstStop, placeAll, resultOf } from "@/lib/domain/placement/place";
 import { offerFor, PLACEMENT_CLASSES, readPlacement, sittingFor, type PlacementOffer } from "@/lib/domain/placement/state";
 import { reasonFor, toneOf, type PlacementTone } from "@/lib/domain/placement/words";
@@ -19,8 +19,32 @@ const MIN_PER_SUBTOPIC = 2;
 /** Published four-option questions that stand on their own: the Arena's rule, for the same reasons. */
 const questionsFor = (subtopicId: string): Question[] => getQuestions(subtopicId).filter(isArenaQuestion);
 
+/** A minute and a half of reading at this age. Longer passages are for practice, not for a check of ten questions. */
+export const MAX_PASSAGE_WORDS = 200;
+
+/** Short passages of a subtopic with enough of their own questions to settle it. A cloze or a long text is another skill. */
+function passagesOf(subtopicId: string): Array<{ passage: Passage; questions: Question[] }> {
+  const byPassage = new Map<string, Question[]>();
+  for (const q of getQuestions(subtopicId)) {
+    if (q.passageId && isArenaQuestion({ ...q, passageId: undefined })) byPassage.set(q.passageId, [...(byPassage.get(q.passageId) ?? []), q]);
+  }
+  return [...byPassage]
+    .flatMap(([id, questions]) => {
+      const passage = getPassage(id);
+      const fits = passage?.kind === "comprehension" && passage.text.trim().split(/\s+/).length <= MAX_PASSAGE_WORDS && questions.length >= PASSAGE_MAX;
+      return fits ? [{ passage, questions }] : [];
+    })
+    .sort((a, b) => a.passage.id.localeCompare(b.passage.id));
+}
+
+/** A subtopic is asked about with a question that stands alone where it has them, and with a passage only where it has none. */
+function askableAs(subtopicId: string): "question" | "passage" | null {
+  if (questionsFor(subtopicId).length >= MIN_PER_SUBTOPIC) return "question";
+  return passagesOf(subtopicId).length > 0 ? "passage" : null;
+}
+
 export function tracksFor(subject: Subject, classLevel: string): PlacementTrack[] {
-  return placementTracks(subject, classLevel, (id) => questionsFor(id).length >= MIN_PER_SUBTOPIC);
+  return placementTracks(subject, classLevel, askableAs);
 }
 
 /** The subject, if this student can take its check. */
@@ -41,11 +65,28 @@ export function questionFor(seed: string, subtopicId: string): Question | null {
   return ranked[Math.floor(seededRng(`${seed}:${subtopicId}`)() * ranked.length)] ?? null;
 }
 
+/** The questions on one passage in one sitting, in reading order: middling ones first choice, as elsewhere. */
+export function passageQuestionsFor(seed: string, subtopicId: string): Question[] {
+  const rng = seededRng(`${seed}:${subtopicId}`);
+  const passages = passagesOf(subtopicId);
+  const chosen = passages[Math.floor(rng() * passages.length)];
+  if (!chosen) return [];
+  const rank = (q: Question) => DIFFICULTY_ORDER.indexOf(q.difficulty);
+  return shuffled(chosen.questions, rng)
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, PASSAGE_MAX)
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
 /** What to ask now, or null when the check is over. */
 export function currentQuestion(tracks: PlacementTrack[], sitting: PlacementSitting): { question: Question; topicName: string } | null {
   const next = nextStop(tracks, sitting.answers);
-  const question = next && questionFor(sitting.seed, next.stop.subtopicId);
-  return next && question ? { question, topicName: next.track.topicName } : null;
+  if (!next) return null;
+  const { subtopicId, passage } = next.stop;
+  const question = passage
+    ? passageQuestionsFor(sitting.seed, subtopicId)[sitting.answers.filter((a) => a.sub === subtopicId).length]
+    : questionFor(sitting.seed, subtopicId);
+  return question ? { question, topicName: next.track.topicName } : null;
 }
 
 export interface PlacementQuestionView {
@@ -54,6 +95,8 @@ export interface PlacementQuestionView {
   topicName: string;
   /** Without its key, options in this sitting's order. */
   question: PublicQuestion;
+  /** The passage the question is about, when it is about one. */
+  passage?: Passage;
 }
 
 export function questionView(subject: Subject, sitting: PlacementSitting): PlacementQuestionView | null {
@@ -61,7 +104,9 @@ export function questionView(subject: Subject, sitting: PlacementSitting): Place
   const now = currentQuestion(tracks, sitting);
   if (!now) return null;
   const question = toPublicQuestion(now.question);
+  const passage = question.passageId ? getPassage(question.passageId) : undefined;
   return {
+    ...(passage ? { passage } : {}),
     number: sitting.answers.length + 1,
     about: Math.max(expectedQuestions(tracks), sitting.answers.length + 1),
     topicName: now.topicName,

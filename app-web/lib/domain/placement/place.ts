@@ -9,6 +9,8 @@ export type PlaceReason =
   | "after-right"
   /** Right on later work but not on this. */
   | "gap"
+  /** The passage did not go well, so the reading lessons are not passed over on the strength of a lesson beside them. */
+  | "reading"
   | "from-beginning"
   /** Right answers that look like lucky guesses: the beginning is safer. */
   | "unsure"
@@ -49,6 +51,10 @@ export function placeOn(track: PlacementTrack, answers: readonly PlacementAnswer
   // This year's lessons are passed only by a right answer on each, never because a later one was right.
   const untested = track.stops.findIndex((s, i) => i < start && s.band === 0 && !right.includes(i));
   if (untested !== -1) start = untested;
+
+  // A reading lesson is passed only by reading: a right answer on a passage, from this lesson or a later one.
+  const unread = track.stops.findIndex((s, i) => i < start && s.passage && !right.some((r) => r >= i && track.stops[r]!.passage));
+  if (unread !== -1) return at(unread, "reading");
 
   if (start >= track.stops.length) return at(start, "all-past");
   if (start === 0) return at(0, "from-beginning");
