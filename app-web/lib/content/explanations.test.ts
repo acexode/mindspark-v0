@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { explanationProblem, isPlaceholderExplanation } from "./explanations";
+import { explanationProblem, isPlaceholderExplanation, namesOptionLetter } from "./explanations";
 
 describe("isPlaceholderExplanation", () => {
   it.each(["The correct answer is DIMSTYLE.", "The correct answer is False.", "  The correct answer is 5 mm.  "])(
@@ -16,6 +16,13 @@ describe("isPlaceholderExplanation", () => {
   it("does not flag ordinary explanations", () => {
     expect(isPlaceholderExplanation("Plotting at 1:50 shrinks everything by 50, so 3 mm plots at 0.06 mm.")).toBe(false);
   });
+});
+
+describe("namesOptionLetter", () => {
+  it.each(["Option b is right.", "Options (b) and (d) cast.", "The best is option C", "So answer (a) fits.", "Choice B is wrong."])("finds it in %s", (text) =>
+    expect(namesOptionLetter(text)).toBe(true));
+  it.each(["brought before a court to answer a charge", "makes the answer a pure number", "a choice a buyer makes", "a put option gives a right"])("leaves %s alone", (text) =>
+    expect(namesOptionLetter(text)).toBe(false));
 });
 
 describe("explanationProblem", () => {

@@ -1,5 +1,5 @@
 import { buildContentIndex, type ContentIndex } from "./loader";
-import { isPlaceholderExplanation } from "./explanations";
+import { isPlaceholderExplanation, namesOptionLetter } from "./explanations";
 import { ID_PATTERNS } from "./schema";
 import { validateSsce } from "./ssce";
 import { validateUtme } from "./utme";
@@ -160,6 +160,9 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
           }
           if (texts.some((t) => typeof t === "string" && hasBareLatex(t))) {
             issues.push({ severity: "error", scope: question.id, message: "LaTeX outside maths markers: wrap it in $…$ so it renders" });
+          }
+          if (question.options && typeof question.explanation === "string" && namesOptionLetter(question.explanation)) {
+            issues.push({ severity: "error", scope: question.id, message: "Explanation names an option by its letter, but options are mixed on screen: name the answer in words" });
           }
           if (question.options) {
             // Exact text: capitals can be the whole point (word stress "eDUcation", genotypes "Tt", "John" vs "john").
