@@ -30,6 +30,9 @@
         "a": "This describes a semaphore, not a mutex.",
         "c": "This describes a condition variable, not a mutex."
       },
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -141,6 +144,10 @@
         "a": "A mutex is only locked or unlocked, so it cannot count slots.",
         "c": "A spinlock only guards a critical section and keeps no count."
       },
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable",
+        "c": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -201,15 +208,15 @@
       "options": [
         {
           "id": "a",
-          "text": "It ensures mutual exclusion."
+          "text": "It lets only one thread into the monitor."
         },
         {
           "id": "b",
-          "text": "It allows threads to wait for specific conditions to be true."
+          "text": "It lets threads wait until a condition holds."
         },
         {
           "id": "c",
-          "text": "It manages access to a resource pool."
+          "text": "It counts the free units in a resource pool."
         }
       ],
       "correctOptionId": "b",
@@ -340,6 +347,9 @@
       "distractorRationale": {
         "a": "While a mutex ensures mutual exclusion, it does not manage resource availability like semaphores do."
       },
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -356,6 +366,159 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.concurrency.synchronisation-primitives.q010",
+      "subtopicId": "ug.cs-operating-systems.concurrency.synchronisation-primitives",
+      "objectiveIds": [
+        "ug.cs-operating-systems.concurrency.synchronisation-primitives.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Five identical printers are shared by many threads. Which primitive lets up to five print at once?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A mutex, which admits five"
+        },
+        {
+          "id": "b",
+          "text": "A semaphore set to five"
+        },
+        {
+          "id": "c",
+          "text": "A mutex, locked five times"
+        },
+        {
+          "id": "d",
+          "text": "A condition variable alone"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "A counting semaphore tracks how many units are free. A mutex has only one holder.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable",
+        "c": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.concurrency.synchronisation-primitives.q011",
+      "subtopicId": "ug.cs-operating-systems.concurrency.synchronisation-primitives",
+      "objectiveIds": [
+        "ug.cs-operating-systems.concurrency.synchronisation-primitives.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Thread B must not start until thread A has loaded a file. Which tool suits this best?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A semaphore that starts at zero"
+        },
+        {
+          "id": "b",
+          "text": "A mutex that A locks and B unlocks"
+        },
+        {
+          "id": "c",
+          "text": "A mutex that B locks before A starts"
+        },
+        {
+          "id": "d",
+          "text": "A semaphore that starts at one hundred"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "B waits on the semaphore and A signals it when the file is loaded. A mutex is meant to be unlocked by the thread that locked it.",
+      "optionMisconceptions": {
+        "b": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable",
+        "c": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-operating-systems.concurrency.synchronisation-primitives.q012",
+      "subtopicId": "ug.cs-operating-systems.concurrency.synchronisation-primitives",
+      "objectiveIds": [
+        "ug.cs-operating-systems.concurrency.synchronisation-primitives.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A semaphore with initial value 4 is used to guard a shared linked list. What is the risk?",
+      "options": [
+        {
+          "id": "a",
+          "text": "None, as a semaphore always admits one"
+        },
+        {
+          "id": "b",
+          "text": "None, as it behaves exactly like a mutex"
+        },
+        {
+          "id": "c",
+          "text": "Only one thread may ever read the list"
+        },
+        {
+          "id": "d",
+          "text": "Four threads may change the list at once"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The count is the number of threads allowed in. Exclusive access needs a mutex, or a semaphore with value 1.",
+      "optionMisconceptions": {
+        "a": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable",
+        "b": "ug.cs-operating-systems.mc.mutex-and-semaphore-interchangeable"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

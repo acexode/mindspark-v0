@@ -30,6 +30,11 @@
       ],
       "correctOptionId": "a",
       "explanation": "Denormalisation is often used to improve read performance because it reduces the need for complex joins and allows data to be accessed more quickly. This is particularly beneficial in read-heavy applications where speed is critical. The most tempting wrong option, 'Reduced data redundancy,' is incorrect because denormalisation actually increases redundancy by storing duplicate data to optimize read operations.",
+      "optionMisconceptions": {
+        "b": "ug.cs-databases.mc.denormalisation-reduces-redundancy",
+        "c": "ug.cs-databases.mc.denormalisation-reduces-redundancy",
+        "d": "ug.cs-databases.mc.denormalisation-reduces-redundancy"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -77,6 +82,9 @@
       ],
       "correctOptionId": "b",
       "explanation": "Denormalisation can lead to update anomalies because redundant data must be updated in multiple places, increasing the risk of inconsistencies. This is a significant trade-off when denormalising a database. The option 'Decreased read performance' is incorrect because denormalisation typically aims to enhance read performance, not decrease it.",
+      "optionMisconceptions": {
+        "c": "ug.cs-databases.mc.denormalisation-reduces-redundancy"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -201,6 +209,9 @@
       ],
       "correctOptionId": "c",
       "explanation": "Denormalisation can improve read performance by reducing the complexity of queries and the need for joins, which speeds up data retrieval. This is why it is often used in scenarios where fast read access is crucial. The option 'Denormalisation always leads to data integrity issues' is incorrect because while it can lead to such issues, it does not always do so if managed carefully.",
+      "optionMisconceptions": {
+        "d": "ug.cs-databases.mc.denormalisation-reduces-redundancy"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -361,6 +372,158 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-databases.normalisation.design-tradeoffs.q010",
+      "subtopicId": "ug.cs-databases.normalisation.design-tradeoffs",
+      "objectiveIds": [
+        "ug.cs-databases.normalisation.design-tradeoffs.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A shop copies the supplier’s address onto every product row to avoid a join. What happens when a supplier moves?",
+      "options": [
+        {
+          "id": "a",
+          "text": "One row changes, because the copy removes repetition"
+        },
+        {
+          "id": "b",
+          "text": "No rows change, because the database now protects the copies"
+        },
+        {
+          "id": "c",
+          "text": "Many rows must change together, or the copies will disagree"
+        },
+        {
+          "id": "d",
+          "text": "The join runs again and rewrites the address in each product"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "The address is now stored once for each product, so every copy has to be updated together. Missing one leaves the data inconsistent.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.denormalisation-reduces-redundancy",
+        "b": "ug.cs-databases.mc.denormalisation-reduces-redundancy"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.normalisation.design-tradeoffs.q011",
+      "subtopicId": "ug.cs-databases.normalisation.design-tradeoffs",
+      "objectiveIds": [
+        "ug.cs-databases.normalisation.design-tradeoffs.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A team adds a stored order total to each order row, although it could be summed from the order lines. What has the team done?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Added a redundant copy of data so that reading is cheaper"
+        },
+        {
+          "id": "b",
+          "text": "Removed redundant data to make updates simpler"
+        },
+        {
+          "id": "c",
+          "text": "Added a constraint that makes the data more reliable"
+        },
+        {
+          "id": "d",
+          "text": "Moved the table into a higher normal form"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The total repeats information already held in the order lines. It saves summing at read time but has to be kept correct whenever a line changes.",
+      "optionMisconceptions": {
+        "b": "ug.cs-databases.mc.denormalisation-reduces-redundancy",
+        "c": "ug.cs-databases.mc.denormalisation-reduces-redundancy"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.normalisation.design-tradeoffs.q012",
+      "subtopicId": "ug.cs-databases.normalisation.design-tradeoffs",
+      "objectiveIds": [
+        "ug.cs-databases.normalisation.design-tradeoffs.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A booking system changes prices and seats thousands of times a minute and must never show conflicting figures. Why is denormalising it risky?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Denormalised tables hold less data, so history is lost"
+        },
+        {
+          "id": "b",
+          "text": "Denormalised tables need extra joins for every write"
+        },
+        {
+          "id": "c",
+          "text": "Denormalised schemas cannot be given any indexes at all"
+        },
+        {
+          "id": "d",
+          "text": "Every extra copy is another place an update can be missed"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Redundant copies must all be updated together. In a write-heavy system that costs time and invites inconsistencies.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.denormalisation-reduces-redundancy"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

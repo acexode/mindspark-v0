@@ -30,6 +30,9 @@
       ],
       "correctOptionId": "a",
       "explanation": "Flow control is designed to match the data transmission rate of the sender with the receiver's ability to process data, preventing buffer overflow at the receiver.",
+      "optionMisconceptions": {
+        "b": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -77,6 +80,9 @@
       ],
       "correctOptionId": "b",
       "explanation": "In the slow start phase, the congestion window size increases exponentially with each acknowledgment received, doubling every round-trip time until the slow start threshold is reached.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -184,23 +190,27 @@
       "options": [
         {
           "id": "a",
-          "text": "It increases exponentially."
+          "text": "It goes on growing exponentially."
         },
         {
           "id": "b",
-          "text": "It decreases to zero."
+          "text": "It drops to zero until a timeout."
         },
         {
           "id": "c",
-          "text": "It is reduced to half of its current size."
+          "text": "It is cut to about half its size."
         },
         {
           "id": "d",
-          "text": "It remains unchanged."
+          "text": "It is left exactly as it was before."
         }
       ],
       "correctOptionId": "c",
       "explanation": "Three duplicate ACKs show that one segment was lost but later ones are still arriving, so TCP Reno cuts the window to about half and carries on. After a timeout it would cut further, to 1 MSS.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused",
+        "b": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -311,6 +321,9 @@
       ],
       "correctOptionId": "b",
       "explanation": "During the congestion avoidance phase, TCP increases the congestion window size linearly, by 1 MSS per round-trip time, to carefully manage network resources and prevent congestion.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -361,6 +374,414 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.transport-layer.congestion-control.q010",
+      "subtopicId": "ug.cs-computer-networks.transport-layer.congestion-control",
+      "objectiveIds": [
+        "ug.cs-computer-networks.transport-layer.congestion-control.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A receiver on a fast, idle network has a nearly full buffer. Which mechanism slows the sender?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Flow control, using the receive window"
+        },
+        {
+          "id": "b",
+          "text": "Congestion control, using the slow start"
+        },
+        {
+          "id": "c",
+          "text": "Congestion control, after a packet is lost"
+        },
+        {
+          "id": "d",
+          "text": "Error control, using the TCP checksum"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The receiver advertises how much room it has. That limit protects the receiver, whatever the state of the network.",
+      "optionMisconceptions": {
+        "b": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused",
+        "c": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.transport-layer.congestion-control.q011",
+      "subtopicId": "ug.cs-computer-networks.transport-layer.congestion-control",
+      "objectiveIds": [
+        "ug.cs-computer-networks.transport-layer.congestion-control.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A receiver has plenty of buffer space but a router on the path is dropping packets. What reduces the sending rate?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Flow control, shrinking the receive window"
+        },
+        {
+          "id": "b",
+          "text": "Flow control, as the router sends the window"
+        },
+        {
+          "id": "c",
+          "text": "The checksum, by rejecting late segments"
+        },
+        {
+          "id": "d",
+          "text": "Congestion control, shrinking cwnd"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Loss on the path signals congestion, so the sender cuts its congestion window. The receive window is unchanged.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused",
+        "b": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.transport-layer.congestion-control.q012",
+      "subtopicId": "ug.cs-computer-networks.transport-layer.congestion-control",
+      "objectiveIds": [
+        "ug.cs-computer-networks.transport-layer.congestion-control.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What limits how much unacknowledged data a TCP sender may have in flight?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Only the window that the receiver advertises"
+        },
+        {
+          "id": "b",
+          "text": "The smaller of cwnd and the receive window"
+        },
+        {
+          "id": "c",
+          "text": "Only the congestion window at the sender"
+        },
+        {
+          "id": "d",
+          "text": "The sum of cwnd and the receive window"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The sender must respect both the network and the receiver, so the smaller window applies.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused",
+        "c": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.transport-layer.congestion-control.q013",
+      "subtopicId": "ug.cs-computer-networks.transport-layer.congestion-control",
+      "objectiveIds": [
+        "ug.cs-computer-networks.transport-layer.congestion-control.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What is the purpose of congestion control, as distinct from flow control?",
+      "options": [
+        {
+          "id": "a",
+          "text": "To avoid overflowing the receiver’s buffer"
+        },
+        {
+          "id": "b",
+          "text": "To put the receiver’s bytes in order"
+        },
+        {
+          "id": "c",
+          "text": "To avoid overloading the network path"
+        },
+        {
+          "id": "d",
+          "text": "To match the sender to the receiver’s speed"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Congestion control limits load on the links and routers between the two ends.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused",
+        "d": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.transport-layer.congestion-control.q014",
+      "subtopicId": "ug.cs-computer-networks.transport-layer.congestion-control",
+      "objectiveIds": [
+        "ug.cs-computer-networks.transport-layer.congestion-control.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A receiver advertises a window of zero. What is it telling the sender?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Its buffer is full, so stop sending data"
+        },
+        {
+          "id": "b",
+          "text": "The network is congested, so halve cwnd"
+        },
+        {
+          "id": "c",
+          "text": "A segment was lost, so enter slow start"
+        },
+        {
+          "id": "d",
+          "text": "The connection is closing, so send a FIN"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "A zero receive window is flow control. The sender waits until the receiver reports space again.",
+      "optionMisconceptions": {
+        "b": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused",
+        "c": "ug.cs-computer-networks.mc.flow-and-congestion-control-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.transport-layer.congestion-control.q015",
+      "subtopicId": "ug.cs-computer-networks.transport-layer.congestion-control",
+      "objectiveIds": [
+        "ug.cs-computer-networks.transport-layer.congestion-control.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "cwnd is 4 MSS in slow start, with no loss and a high threshold. What is it after two more round trips?",
+      "options": [
+        {
+          "id": "a",
+          "text": "6 MSS"
+        },
+        {
+          "id": "b",
+          "text": "16 MSS"
+        },
+        {
+          "id": "c",
+          "text": "8 MSS"
+        },
+        {
+          "id": "d",
+          "text": "5 MSS"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Slow start doubles cwnd each round trip: 4 becomes 8, then 16.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused",
+        "d": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.transport-layer.congestion-control.q016",
+      "subtopicId": "ug.cs-computer-networks.transport-layer.congestion-control",
+      "objectiveIds": [
+        "ug.cs-computer-networks.transport-layer.congestion-control.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "TCP Reno’s cwnd is 24 MSS when a retransmission timer expires. What happens to cwnd?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It halves to 12 MSS and grows by one"
+        },
+        {
+          "id": "b",
+          "text": "It stays at 24 MSS while data is resent"
+        },
+        {
+          "id": "c",
+          "text": "It doubles to 48 MSS to make up lost time"
+        },
+        {
+          "id": "d",
+          "text": "It falls to 1 MSS and slow start begins"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "A timeout signals severe congestion. The threshold is set to about half and cwnd restarts from 1 MSS.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused",
+        "b": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.transport-layer.congestion-control.q017",
+      "subtopicId": "ug.cs-computer-networks.transport-layer.congestion-control",
+      "objectiveIds": [
+        "ug.cs-computer-networks.transport-layer.congestion-control.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "cwnd is 20 MSS in congestion avoidance. What is it after three loss-free round trips?",
+      "options": [
+        {
+          "id": "a",
+          "text": "23 MSS"
+        },
+        {
+          "id": "b",
+          "text": "160 MSS"
+        },
+        {
+          "id": "c",
+          "text": "40 MSS"
+        },
+        {
+          "id": "d",
+          "text": "21 MSS"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Congestion avoidance adds about 1 MSS each round trip.",
+      "optionMisconceptions": {
+        "b": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused",
+        "c": "ug.cs-computer-networks.mc.congestion-window-behaviour-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

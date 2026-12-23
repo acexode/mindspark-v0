@@ -13,23 +13,26 @@
       "options": [
         {
           "id": "a",
-          "text": "To broadcast frames to all ports"
+          "text": "To copy every frame out of all its ports"
         },
         {
           "id": "b",
-          "text": "To forward frames to specific ports based on MAC addresses"
+          "text": "To forward frames by their MAC addresses"
         },
         {
           "id": "c",
-          "text": "To route packets based on IP addresses"
+          "text": "To route packets by their IP addresses"
         },
         {
           "id": "d",
-          "text": "To convert digital signals to analog signals"
+          "text": "To turn digital signals into analogue ones"
         }
       ],
       "correctOptionId": "b",
       "explanation": "Switches operate at the data link layer and use MAC addresses to forward frames to the appropriate port, unlike hubs which broadcast to all ports or routers which use IP addresses.",
+      "optionMisconceptions": {
+        "c": "ug.cs-computer-networks.mc.switch-and-router-layers-confused"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -77,6 +80,10 @@
       ],
       "correctOptionId": "c",
       "explanation": "Switches learn MAC addresses by examining the source MAC address of incoming frames and updating their MAC address table to associate the address with the port on which the frame was received.",
+      "optionMisconceptions": {
+        "b": "ug.cs-computer-networks.mc.switch-learns-from-destination",
+        "d": "ug.cs-computer-networks.mc.switch-and-router-layers-confused"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -124,6 +131,9 @@
       ],
       "correctOptionId": "b",
       "explanation": "Switches operate at the Data Link Layer (Layer 2) of the OSI model, where they forward frames based on MAC addresses. This is distinct from routers, which operate at the Network Layer (Layer 3).",
+      "optionMisconceptions": {
+        "c": "ug.cs-computer-networks.mc.switch-and-router-layers-confused"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -166,7 +176,7 @@
         },
         {
           "id": "d",
-          "text": "Frame Check Sequence (FCS)"
+          "text": "FCS"
         }
       ],
       "correctOptionId": "d",
@@ -312,23 +322,26 @@
       "options": [
         {
           "id": "a",
-          "text": "The switch discards the frame"
+          "text": "It discards the frame as unknown"
         },
         {
           "id": "b",
-          "text": "The switch broadcasts the frame to all ports except the incoming port"
+          "text": "It floods it out of every other port"
         },
         {
           "id": "c",
-          "text": "The switch forwards the frame to a random port"
+          "text": "It sends it out of one random port"
         },
         {
           "id": "d",
-          "text": "The switch sends the frame back to the sender"
+          "text": "It returns the frame to its sender"
         }
       ],
       "correctOptionId": "b",
       "explanation": "If a switch receives a frame with a destination MAC address not in its MAC address table, it will broadcast the frame to all ports except the one it was received on. This ensures that the frame reaches its intended recipient if it is connected to the network.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.switch-learns-from-destination"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -378,6 +391,365 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.link-layer.switching.q010",
+      "subtopicId": "ug.cs-computer-networks.link-layer.switching",
+      "objectiveIds": [
+        "ug.cs-computer-networks.link-layer.switching.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "An empty switch receives a frame on port 1 from host A to host B. What does it record?",
+      "options": [
+        {
+          "id": "a",
+          "text": "That B is reached through port 1"
+        },
+        {
+          "id": "b",
+          "text": "That host A is reached through its port 1"
+        },
+        {
+          "id": "c",
+          "text": "That B is reached through every port"
+        },
+        {
+          "id": "d",
+          "text": "Nothing until host B replies to host A"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "A switch learns from the source address, because the frame shows where its sender is.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.switch-learns-from-destination",
+        "c": "ug.cs-computer-networks.mc.switch-learns-from-destination",
+        "d": "ug.cs-computer-networks.mc.switch-learns-from-destination"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.link-layer.switching.q011",
+      "subtopicId": "ug.cs-computer-networks.link-layer.switching",
+      "objectiveIds": [
+        "ug.cs-computer-networks.link-layer.switching.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A switch knows A is on port 1 but has never heard from B. A sends a frame to B. What happens?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The frame is flooded out of all the other ports"
+        },
+        {
+          "id": "b",
+          "text": "The frame is dropped until B is learnt"
+        },
+        {
+          "id": "c",
+          "text": "B is added to the table against port 1"
+        },
+        {
+          "id": "d",
+          "text": "The frame is sent back to A as an error"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "With no entry for the destination, the switch floods. B’s reply will then teach the switch where B is.",
+      "optionMisconceptions": {
+        "b": "ug.cs-computer-networks.mc.switch-learns-from-destination",
+        "c": "ug.cs-computer-networks.mc.switch-learns-from-destination",
+        "d": "ug.cs-computer-networks.mc.switch-learns-from-destination"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.link-layer.switching.q012",
+      "subtopicId": "ug.cs-computer-networks.link-layer.switching",
+      "objectiveIds": [
+        "ug.cs-computer-networks.link-layer.switching.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Host C moves from port 3 to port 5. When does the switch update its entry?",
+      "options": [
+        {
+          "id": "a",
+          "text": "When a frame for C arrives on port 1"
+        },
+        {
+          "id": "b",
+          "text": "When a frame for C is flooded to port 5"
+        },
+        {
+          "id": "c",
+          "text": "When a frame from C arrives on port 5"
+        },
+        {
+          "id": "d",
+          "text": "Only after an engineer edits the table"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "The table is updated from source addresses. The next frame C sends reveals its new port.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.switch-learns-from-destination",
+        "b": "ug.cs-computer-networks.mc.switch-learns-from-destination"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.link-layer.switching.q013",
+      "subtopicId": "ug.cs-computer-networks.link-layer.switching",
+      "objectiveIds": [
+        "ug.cs-computer-networks.link-layer.switching.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A, B and C are on ports 1, 2 and 3 of an empty switch. A sends to B, then B replies to A. Where does the reply go?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Out of ports 1 and 3"
+        },
+        {
+          "id": "b",
+          "text": "Out of all three ports"
+        },
+        {
+          "id": "c",
+          "text": "Out of no port at all"
+        },
+        {
+          "id": "d",
+          "text": "Only out of port 1"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The switch learnt A on port 1 from the first frame, so the reply is sent only there.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.switch-learns-from-destination",
+        "b": "ug.cs-computer-networks.mc.switch-learns-from-destination"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.link-layer.switching.q014",
+      "subtopicId": "ug.cs-computer-networks.link-layer.switching",
+      "objectiveIds": [
+        "ug.cs-computer-networks.link-layer.switching.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which device uses the destination IP address to choose where to send a packet between two networks?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A switch"
+        },
+        {
+          "id": "b",
+          "text": "A router"
+        },
+        {
+          "id": "c",
+          "text": "A hub"
+        },
+        {
+          "id": "d",
+          "text": "A repeater"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Routers forward between networks using IP addresses. Ordinary switches work with MAC addresses.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.switch-and-router-layers-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.link-layer.switching.q015",
+      "subtopicId": "ug.cs-computer-networks.link-layer.switching",
+      "objectiveIds": [
+        "ug.cs-computer-networks.link-layer.switching.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A packet crosses two routers to reach a web server. What happens to the frame addresses?",
+      "options": [
+        {
+          "id": "a",
+          "text": "New MAC addresses are used on each link"
+        },
+        {
+          "id": "b",
+          "text": "The server’s MAC is used on every link"
+        },
+        {
+          "id": "c",
+          "text": "The sender’s MAC is kept from end to end"
+        },
+        {
+          "id": "d",
+          "text": "MAC addresses are used instead of IP"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Each router removes the frame and builds a new one for the next link. The IP addresses identify the ends.",
+      "optionMisconceptions": {
+        "b": "ug.cs-computer-networks.mc.switch-and-router-layers-confused",
+        "c": "ug.cs-computer-networks.mc.switch-and-router-layers-confused",
+        "d": "ug.cs-computer-networks.mc.switch-and-router-layers-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-computer-networks.link-layer.switching.q016",
+      "subtopicId": "ug.cs-computer-networks.link-layer.switching",
+      "objectiveIds": [
+        "ug.cs-computer-networks.link-layer.switching.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does an ordinary Layer 2 switch read to forward a frame?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The destination IP address"
+        },
+        {
+          "id": "b",
+          "text": "The destination port number"
+        },
+        {
+          "id": "c",
+          "text": "The destination MAC address"
+        },
+        {
+          "id": "d",
+          "text": "The source IP address"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "A Layer 2 switch looks only at the frame header.",
+      "optionMisconceptions": {
+        "a": "ug.cs-computer-networks.mc.switch-and-router-layers-confused",
+        "d": "ug.cs-computer-networks.mc.switch-and-router-layers-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

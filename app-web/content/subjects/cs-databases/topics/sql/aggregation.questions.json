@@ -35,6 +35,9 @@
         "c": "GROUP BY is used to group rows, not filter them.",
         "d": "ORDER BY sorts the results, not filter groups."
       },
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.where-and-having-confused"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -95,19 +98,19 @@
       "options": [
         {
           "id": "a",
-          "text": "To filter rows based on a condition"
+          "text": "To filter out the rows that fail a given condition"
         },
         {
           "id": "b",
-          "text": "To group rows that have the same values in specified columns"
+          "text": "To group rows with equal values in given columns"
         },
         {
           "id": "c",
-          "text": "To sort the result set"
+          "text": "To sort the result set by the values in given columns"
         },
         {
           "id": "d",
-          "text": "To calculate the sum of a column"
+          "text": "To add up the values found in one numeric column"
         }
       ],
       "correctOptionId": "b",
@@ -283,6 +286,10 @@
         "b": "Filtering rows before grouping is the job of `WHERE`.",
         "d": "Sorting is done by `ORDER BY`."
       },
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.where-and-having-confused",
+        "b": "ug.cs-databases.mc.where-and-having-confused"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -414,6 +421,309 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-databases.sql.aggregation.q011",
+      "subtopicId": "ug.cs-databases.sql.aggregation",
+      "objectiveIds": [
+        "ug.cs-databases.sql.aggregation.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which clause keeps only the departments whose total salary is above 5 million?",
+      "options": [
+        {
+          "id": "a",
+          "text": "HAVING SUM(Salary) > 5000000"
+        },
+        {
+          "id": "b",
+          "text": "WHERE SUM(Salary) > 5000000"
+        },
+        {
+          "id": "c",
+          "text": "WHERE Salary > 5000000"
+        },
+        {
+          "id": "d",
+          "text": "ORDER BY SUM(Salary) > 5000000"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The condition is on a total for each group, so it belongs in HAVING, after GROUP BY.",
+      "optionMisconceptions": {
+        "b": "ug.cs-databases.mc.where-and-having-confused",
+        "c": "ug.cs-databases.mc.where-and-having-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.sql.aggregation.q012",
+      "subtopicId": "ug.cs-databases.sql.aggregation",
+      "objectiveIds": [
+        "ug.cs-databases.sql.aggregation.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A report must ignore cancelled orders before totalling sales for each region. Where should `status <> 'cancelled'` go?",
+      "options": [
+        {
+          "id": "a",
+          "text": "In HAVING, after the rows are grouped"
+        },
+        {
+          "id": "b",
+          "text": "In GROUP BY, beside the region column"
+        },
+        {
+          "id": "c",
+          "text": "In ORDER BY, so those rows come last"
+        },
+        {
+          "id": "d",
+          "text": "In WHERE, before the rows are grouped"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "This is a condition on single rows, so WHERE removes them before any total is worked out.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.where-and-having-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.sql.aggregation.q013",
+      "subtopicId": "ug.cs-databases.sql.aggregation",
+      "objectiveIds": [
+        "ug.cs-databases.sql.aggregation.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "Why does `SELECT dept FROM staff WHERE COUNT(*) > 3 GROUP BY dept;` fail?",
+      "options": [
+        {
+          "id": "a",
+          "text": "HAVING can only be used without GROUP BY"
+        },
+        {
+          "id": "b",
+          "text": "WHERE runs before groups exist to be counted"
+        },
+        {
+          "id": "c",
+          "text": "COUNT(*) cannot be compared with a number"
+        },
+        {
+          "id": "d",
+          "text": "WHERE must be written after the GROUP BY"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "WHERE is applied to individual rows, before grouping, so no count is available. The condition belongs in HAVING.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.where-and-having-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.sql.aggregation.q014",
+      "subtopicId": "ug.cs-databases.sql.aggregation",
+      "objectiveIds": [
+        "ug.cs-databases.sql.aggregation.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does HAVING AVG(score) >= 50 remove in a query grouped by class?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Single pupils whose score is under 50"
+        },
+        {
+          "id": "b",
+          "text": "Pupils under 50, before averages are found"
+        },
+        {
+          "id": "c",
+          "text": "Whole classes whose average is under 50"
+        },
+        {
+          "id": "d",
+          "text": "No rows, since it only sorts the classes"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "HAVING tests each group after aggregation. A class with a low average is left out as a whole.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.where-and-having-confused",
+        "b": "ug.cs-databases.mc.where-and-having-confused"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.sql.aggregation.q015",
+      "subtopicId": "ug.cs-databases.sql.aggregation",
+      "objectiveIds": [
+        "ug.cs-databases.sql.aggregation.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A column holds 10, NULL and 20. What does AVG return for it?",
+      "options": [
+        {
+          "id": "a",
+          "text": "15, as the NULL is left out"
+        },
+        {
+          "id": "b",
+          "text": "10, as the NULL counts as zero"
+        },
+        {
+          "id": "c",
+          "text": "NULL, as one value is unknown"
+        },
+        {
+          "id": "d",
+          "text": "30, as AVG adds up the values"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "AVG ignores NULL values, so it divides 30 by the two known values.",
+      "optionMisconceptions": {
+        "b": "ug.cs-databases.mc.null-treated-as-a-value",
+        "c": "ug.cs-databases.mc.null-treated-as-a-value"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.sql.aggregation.q016",
+      "subtopicId": "ug.cs-databases.sql.aggregation",
+      "objectiveIds": [
+        "ug.cs-databases.sql.aggregation.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A table has 8 rows and 3 of them have NULL in `phone`. What does `COUNT(phone)` return?",
+      "options": [
+        {
+          "id": "a",
+          "text": "8"
+        },
+        {
+          "id": "b",
+          "text": "3"
+        },
+        {
+          "id": "c",
+          "text": "5"
+        },
+        {
+          "id": "d",
+          "text": "0"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "COUNT of a column counts only the rows where that column is not NULL. COUNT(*) would return 8.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.null-treated-as-a-value"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]

@@ -82,6 +82,9 @@
         "c": "A values may repeat, provided the B value repeats with them.",
         "d": "A dependency is about determining values, not about equal values."
       },
+      "optionMisconceptions": {
+        "b": "ug.cs-databases.mc.fd-read-backwards"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -245,6 +248,9 @@
         "c": "A determines nothing but itself here.",
         "d": "The closure of A is only A and B."
       },
+      "optionMisconceptions": {
+        "c": "ug.cs-databases.mc.fd-read-backwards"
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -305,7 +311,7 @@
       "options": [
         {
           "id": "a",
-          "text": "To determine all attributes functionally determined by the set."
+          "text": "To find all the attributes that the set determines."
         },
         {
           "id": "b",
@@ -313,11 +319,11 @@
         },
         {
           "id": "c",
-          "text": "To optimize query performance."
+          "text": "To speed up the queries that filter on the set."
         },
         {
           "id": "d",
-          "text": "To enforce referential integrity."
+          "text": "To enforce referential integrity between tables."
         }
       ],
       "correctOptionId": "a",
@@ -419,6 +425,211 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-databases.normalisation.functional-dependencies.q011",
+      "subtopicId": "ug.cs-databases.normalisation.functional-dependencies",
+      "objectiveIds": [
+        "ug.cs-databases.normalisation.functional-dependencies.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A staff table satisfies StaffID → Department. What follows from this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Each department is linked to just one staff ID"
+        },
+        {
+          "id": "b",
+          "text": "Each staff ID is linked to no more than one department name"
+        },
+        {
+          "id": "c",
+          "text": "No two staff members can share a department"
+        },
+        {
+          "id": "d",
+          "text": "Each department name can be used to find a staff ID"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The dependency says that rows with the same staff ID have the same department. Many staff may still belong to one department.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.fd-read-backwards",
+        "c": "ug.cs-databases.mc.fd-read-backwards",
+        "d": "ug.cs-databases.mc.fd-read-backwards"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.normalisation.functional-dependencies.q012",
+      "subtopicId": "ug.cs-databases.normalisation.functional-dependencies",
+      "objectiveIds": [
+        "ug.cs-databases.normalisation.functional-dependencies.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A table has the rows (x1, y1), (x2, y1) and (x3, y2) for columns (X, Y). Which dependency do these rows NOT break?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$X \\rightarrow Y$, because no X value has two Y values"
+        },
+        {
+          "id": "b",
+          "text": "$Y \\rightarrow X$, because each Y value fixes the X value"
+        },
+        {
+          "id": "c",
+          "text": "Both, because every row in the table is different"
+        },
+        {
+          "id": "d",
+          "text": "Neither, because the value y1 is repeated in two rows"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Each X value appears with one Y value, so $X \\rightarrow Y$ holds in these rows. The value y1 appears with both x1 and x2, which breaks $Y \\rightarrow X$.",
+      "optionMisconceptions": {
+        "b": "ug.cs-databases.mc.fd-read-backwards",
+        "d": "ug.cs-databases.mc.fd-read-backwards"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.normalisation.functional-dependencies.q013",
+      "subtopicId": "ug.cs-databases.normalisation.functional-dependencies",
+      "objectiveIds": [
+        "ug.cs-databases.normalisation.functional-dependencies.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "For R(A, B, C) with only $B \\rightarrow A$ and $B \\rightarrow C$, what is the closure of {A}?",
+      "options": [
+        {
+          "id": "a",
+          "text": "{A, B}, as B → A can be used from A to reach B"
+        },
+        {
+          "id": "b",
+          "text": "{A, B, C}, as B is reached from A and then gives C"
+        },
+        {
+          "id": "c",
+          "text": "{A, C}, as A and C are both determined together"
+        },
+        {
+          "id": "d",
+          "text": "{A}, as A is not a left side of any dependency"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "A closure only follows dependencies from left to right. Nothing has a left side contained in {A}, so nothing new is added.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.fd-read-backwards",
+        "b": "ug.cs-databases.mc.fd-read-backwards"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-databases.normalisation.functional-dependencies.q014",
+      "subtopicId": "ug.cs-databases.normalisation.functional-dependencies",
+      "objectiveIds": [
+        "ug.cs-databases.normalisation.functional-dependencies.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A library records ISBN → Title. Two different editions share a title. Is the dependency broken?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes, because one title now points to two ISBNs"
+        },
+        {
+          "id": "b",
+          "text": "Yes, because the title column now repeats a value"
+        },
+        {
+          "id": "c",
+          "text": "No, because each ISBN still has only one title"
+        },
+        {
+          "id": "d",
+          "text": "No, because titles are not allowed to be keys"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "ISBN → Title only forbids one ISBN having two titles. Two ISBNs may well share a title.",
+      "optionMisconceptions": {
+        "a": "ug.cs-databases.mc.fd-read-backwards",
+        "b": "ug.cs-databases.mc.fd-read-backwards"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 15 to check a common mistake. Not checked by a lecturer."
       }
     }
   ]
