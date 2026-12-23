@@ -195,7 +195,8 @@ test.describe("Quiz", () => {
         await option.click();
         return;
       }
-      await page.getByLabel("Your answer").fill("plant cell");
+      // By role: the confidence buttons also say "your answer".
+      await page.getByRole("textbox", { name: "Your answer" }).fill("3");
     }
 
     while (await page.getByRole("button", { name: /^Next$/ }).isVisible()) {
