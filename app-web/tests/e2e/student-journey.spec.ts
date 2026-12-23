@@ -483,12 +483,18 @@ test.describe("Study lab", () => {
 });
 
 test.describe("Accessibility", () => {
+  // Scan the settled page: mid-way through an entrance fade, text is partly transparent and fails contrast.
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+  const scan = async (page: Page) => {
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+    return new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  };
   for (const path of ["/onboarding?guest=1", "/signup", "/login"]) {
     test(`${path} has no serious axe violations`, async ({ page }) => {
       await page.goto(path);
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      const results = await scan(page);
       const serious = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
-      expect(serious.map((v) => v.id)).toEqual([]);
+      expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} (${n.any[0]?.message ?? ""})`).join("; ")}`)).toEqual([]);
     });
   }
 
@@ -496,7 +502,7 @@ test.describe("Accessibility", () => {
     await onboard(page, "A11y Student", 3);
 
     await page.getByLabel("Main").getByRole("link", { name: "Library" }).click();
-    let results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    let results = await scan(page);
     expect(results.violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => v.id)).toEqual([]);
 
     await page.locator(".library-card, .library-others a").first().click();
@@ -504,7 +510,7 @@ test.describe("Accessibility", () => {
     await page.getByRole("link", { name: "Learn" }).first().click();
     await expect(page.locator(".lesson-body")).toBeVisible();
 
-    results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    results = await scan(page);
     expect(results.violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => v.id)).toEqual([]);
   });
 });
