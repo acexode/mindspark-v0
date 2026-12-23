@@ -1,4 +1,5 @@
 import type { ContentBlock } from "@/lib/content/schema";
+import { markdownChunks } from "@/lib/content/markdown-chunks";
 import { MathText, MathBlock } from "@/components/ui/math-text";
 
 /**
@@ -23,7 +24,7 @@ export function ContentBlockView({ block }: { block: ContentBlock }) {
       return (
         <figure className="block-math">
           <MathBlock latex={block.latex} />
-          {block.caption && <figcaption>{block.caption}</figcaption>}
+          <Caption text={block.caption} />
         </figure>
       );
 
@@ -32,7 +33,7 @@ export function ContentBlockView({ block }: { block: ContentBlock }) {
         <figure className="block-image">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={block.src} alt={block.alt} loading="lazy" />
-          {block.caption && <figcaption>{block.caption}</figcaption>}
+          <Caption text={block.caption} />
         </figure>
       );
 
@@ -74,7 +75,7 @@ export function ContentBlockView({ block }: { block: ContentBlock }) {
               ))}
             </tbody>
           </table>
-          {block.caption && <figcaption>{block.caption}</figcaption>}
+          <Caption text={block.caption} />
         </figure>
       );
 
@@ -163,9 +164,18 @@ export function ContentBlockView({ block }: { block: ContentBlock }) {
   }
 }
 
+function Caption({ text }: { text?: string }) {
+  if (!text) return null;
+  return (
+    <figcaption>
+      <MathText text={text} />
+    </figcaption>
+  );
+}
+
 /** Minimal markdown: headings, bold, italic, inline maths and paragraphs. */
 function MarkdownBlock({ markdown }: { markdown: string }) {
-  const chunks = markdown.split(/\n{2,}/);
+  const chunks = markdownChunks(markdown);
   return (
     <div className="block-text">
       {chunks.map((chunk, i) => {

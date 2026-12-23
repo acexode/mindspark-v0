@@ -1,3 +1,4 @@
+import { markdownChunks } from "@/lib/content/markdown-chunks";
 import type { ContentBlock } from "@/lib/content/schema";
 import { latexToSpeech } from "./latex";
 import { speakParagraph, speakWhole, textToSpeech, type SpokenSentence } from "./text";
@@ -65,7 +66,7 @@ function blockParts(block: ContentBlock, input: LessonSpeechInput): Part[] {
     case "hook":
       return [[0, speakParagraph(block.text)]];
     case "text":
-      return block.markdown.split(/\n{2,}/).map((chunk, i): Part => {
+      return markdownChunks(block.markdown).map((chunk, i): Part => {
         const heading = chunk.match(/^(#{2,4})\s+(.*)$/);
         return [i, heading ? [speakWhole(heading[2])] : speakParagraph(chunk)];
       });
