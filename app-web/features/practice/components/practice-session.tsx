@@ -82,7 +82,8 @@ export function PracticeSession({
     [pool, state],
   );
 
-  const finished = pool !== null && (results.length >= total || current === null);
+  // Not while the last answer is still on screen: its explanation comes before the summary.
+  const finished = pool !== null && ((results.length >= total && !answeredCurrent) || current === null);
   /** Manual-review questions carry no correctness signal, so accuracy and the topic checkpoint exclude them. */
   const scoredResults = results.filter((r) => !r.pendingReview);
   const correctCount = scoredResults.filter((r) => r.correct).length;

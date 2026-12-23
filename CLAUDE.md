@@ -161,7 +161,7 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 
 ### Revision cards
 
-`/revise/[subject]/[topic]` is a one-screen, printable summary of a topic, reached from the topic page and its lessons. Cards are content: `topics/<topic>/<topic>.revision.json` (schema `lib/content/revision-schema.ts`, contract in the authoring guide §8a). A card summarises our lessons only; every item cites the subtopic it came from, and `content:validate` checks those, the 48-point cap, diagram files and KaTeX. Print styles are in `src/revision.css`; the two columns are split in `lib/domain/revision/columns.ts` because browsers don't balance CSS columns across printed pages. Cards exist for the six UTME secondary subjects so far.
+`/revise/[subject]/[topic]` is a one-screen, printable summary of a topic, reached from the topic page and its lessons. Cards are content: `topics/<topic>/<topic>.revision.json` (schema `lib/content/revision-schema.ts`, contract in the authoring guide §8a). A card summarises our lessons only; every item cites the subtopic it came from, and `content:validate` checks those, the 48-point cap, diagram files and KaTeX. Print styles are in `src/revision.css`; the two columns are split in `lib/domain/revision/columns.ts` because browsers don't balance CSS columns across printed pages. A card covers a whole topic; `cardForSubtopics` (`lib/domain/revision/for-class.ts`) leaves out lines from lessons the student's class cannot open. Cards exist for the six UTME secondary subjects so far.
 
 ### Virtual practicals (labs)
 
