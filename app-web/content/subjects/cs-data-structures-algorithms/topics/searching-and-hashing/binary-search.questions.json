@@ -46,6 +46,9 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.halving-loop-linear"
       }
     },
     {
@@ -261,6 +264,9 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.binary-search-any-order"
       }
     },
     {
@@ -424,6 +430,393 @@
         "a": "Then only the first element would be searched.",
         "c": "This index is one past the end, so the program could read outside the array. It is right only for a loop written `while (low < high)`.",
         "d": "Then the second half would never be searched."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.q011",
+      "subtopicId": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "Binary search (`mid = (low + high) // 2`, indices from $0$) looks for $11$ in `[9, 2, 7, 4, 11, 1, 6]`. What does it return?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$-1$, although $11$ is in the array"
+        },
+        {
+          "id": "b",
+          "text": "$3$, the index of the first middle element"
+        },
+        {
+          "id": "c",
+          "text": "$4$, because binary search finds any value that is present"
+        },
+        {
+          "id": "d",
+          "text": "$6$, the index of the last element"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "`mid = 3` holds $4$, so it goes right. Then `mid = 5` holds $1$ and `mid = 6` holds $6$, both below $11$. The search passes $11$ at index $4$.",
+      "distractorRationale": {
+        "b": "The element at index $3$ is $4$, not $11$.",
+        "c": "The array is not sorted, so a whole part containing the value can be discarded.",
+        "d": "The element at index $6$ is $6$, not $11$."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.binary-search-any-order"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.q012",
+      "subtopicId": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A list of $1000$ matric numbers is stored in the order students registered, which is not sorted. You need to find one number, once. What should you do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Run binary search, which sorts each half as it goes"
+        },
+        {
+          "id": "b",
+          "text": "Build a heap and then binary search its array"
+        },
+        {
+          "id": "c",
+          "text": "Use linear search, checking the numbers one by one"
+        },
+        {
+          "id": "d",
+          "text": "Run binary search, which will find it in about $10$ comparisons"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Binary search needs sorted data. Sorting first costs $O(n \\log n)$, more than one $O(n)$ scan.",
+      "distractorRationale": {
+        "a": "Binary search moves only its bounds and never reorders the data.",
+        "b": "A heap array is not fully sorted.",
+        "d": "Binary search can discard the half that holds the number when the list is unsorted."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.binary-search-any-order"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.q013",
+      "subtopicId": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "The invariant of binary search says: if the target is present, it lies between `low` and `high`. What can happen on an unsorted array?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A step can discard the part that holds the target"
+        },
+        {
+          "id": "b",
+          "text": "The invariant holds, but `mid` can fall outside the array"
+        },
+        {
+          "id": "c",
+          "text": "The loop can run forever"
+        },
+        {
+          "id": "d",
+          "text": "The invariant still holds, because each step keeps the half with the target"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Moving `low` or `high` is justified only when all values on one side are smaller or larger, which needs sorted order.",
+      "distractorRationale": {
+        "b": "`mid` is between `low` and `high` whatever the values are.",
+        "c": "The interval shrinks at every step, so the loop still ends.",
+        "d": "Without order, comparing with the middle tells nothing about which side holds the target."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.binary-search-any-order"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.q014",
+      "subtopicId": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "`binary_search(a, t)` is the usual loop with `mid = (low + high) // 2`, indices from $0$. What does `binary_search([30, 10, 50, 20, 40], 40)` return?",
+      "options": [
+        {
+          "id": "a",
+          "text": "`-1`"
+        },
+        {
+          "id": "b",
+          "text": "`4`"
+        },
+        {
+          "id": "c",
+          "text": "`0`"
+        },
+        {
+          "id": "d",
+          "text": "`2`"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "`mid = 2` holds $50$, so the search goes left. Then $30$ and $10$ are below $40$, and the loop ends without reaching index $4$.",
+      "distractorRationale": {
+        "b": "The data is unsorted, so the search can miss a value that is there.",
+        "c": "Index $0$ holds $30$, not $40$.",
+        "d": "Index $2$ holds $50$, not $40$."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.binary-search-any-order"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.q015",
+      "subtopicId": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Results are stored sorted by student name, and you want the student with a score of $72$. Which statement is correct?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No method can find the score"
+        },
+        {
+          "id": "b",
+          "text": "Binary search on the scores is unreliable here"
+        },
+        {
+          "id": "c",
+          "text": "Binary search on the scores works if no two students have equal scores"
+        },
+        {
+          "id": "d",
+          "text": "Binary search on the scores works, because the records are sorted"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The array is ordered by name, not by score, so comparing a middle score does not show which side to search.",
+      "distractorRationale": {
+        "a": "A linear search checks every record and finds it.",
+        "c": "Distinct values do not replace sorted order.",
+        "d": "They are sorted by name, and binary search needs order on the value being searched."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.binary-search-any-order",
+        "d": "ug.cs-data-structures-algorithms.mc.binary-search-any-order"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.q016",
+      "subtopicId": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Binary search runs on a sorted array of $1024$ items. What is the largest number of middle elements it can examine?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$2$"
+        },
+        {
+          "id": "b",
+          "text": "$11$"
+        },
+        {
+          "id": "c",
+          "text": "$512$"
+        },
+        {
+          "id": "d",
+          "text": "$1024$"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Each step about halves the range: $1024, 512, \\ldots, 1$ is $11$ sizes.",
+      "distractorRationale": {
+        "a": "One halving does not finish the search, which continues until the range is empty.",
+        "c": "Half the items are discarded at the first step without being examined, and the halving continues.",
+        "d": "The range is halved each time, so most items are never examined."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.halving-loop-linear",
+        "d": "ug.cs-data-structures-algorithms.mc.halving-loop-linear"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.q017",
+      "subtopicId": "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.searching-and-hashing.binary-search.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A sorted array grows from $1000$ to $2000$ items. About how many more comparisons of the middle element does binary search need in the worst case?",
+      "options": [
+        {
+          "id": "a",
+          "text": "About $1$ more"
+        },
+        {
+          "id": "b",
+          "text": "About $10$ more, because the number of steps doubles"
+        },
+        {
+          "id": "c",
+          "text": "No more, because the time is constant"
+        },
+        {
+          "id": "d",
+          "text": "About $1000$ more"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The first comparison on $2000$ items leaves about $1000$, which is the old problem. The worst case goes from $10$ to $11$.",
+      "distractorRationale": {
+        "b": "The number of steps follows $\\log_2 n$, which rises by $1$ when $n$ doubles.",
+        "c": "The number of steps still rises slowly with $n$.",
+        "d": "Binary search does not look at items one by one, so doubling the data adds one step."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.halving-loop-linear"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

@@ -261,6 +261,9 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.quicksort-always-fast"
       }
     },
     {
@@ -415,6 +418,281 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.sorting.quicksort.q011",
+      "subtopicId": "ug.cs-data-structures-algorithms.sorting.quicksort",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.sorting.quicksort.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "Quicksort always takes the last element as pivot. It sorts $1000$ distinct values that are already in order. About how many comparisons with a pivot does it make?",
+      "options": [
+        {
+          "id": "a",
+          "text": "About $500\\,000$"
+        },
+        {
+          "id": "b",
+          "text": "About $1000$"
+        },
+        {
+          "id": "c",
+          "text": "About $1\\,000\\,000\\,000$"
+        },
+        {
+          "id": "d",
+          "text": "About $10\\,000$"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Each call places only the pivot, so the comparisons are $999 + 998 + \\ldots + 1 = 499\\,500$.",
+      "distractorRationale": {
+        "b": "One partition needs $999$ comparisons, but many partitions follow.",
+        "c": "The comparisons grow like $n^2/2$, not $n^3$.",
+        "d": "That is about $n \\log_2 n$, which needs balanced partitions, and here every split is one-sided."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.quicksort-always-fast"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.sorting.quicksort.q012",
+      "subtopicId": "ug.cs-data-structures-algorithms.sorting.quicksort",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.sorting.quicksort.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A classmate says quicksort takes $O(n \\log n)$ on every input because it divides and conquers. It uses the first element as pivot. Which input shows the claim is false?",
+      "options": [
+        {
+          "id": "a",
+          "text": "An array that is already sorted"
+        },
+        {
+          "id": "b",
+          "text": "An array in which the first element is always the median"
+        },
+        {
+          "id": "c",
+          "text": "None, because every divide and conquer sort takes $O(n \\log n)$"
+        },
+        {
+          "id": "d",
+          "text": "An array with only two elements"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The first element is the smallest, so one part is empty on every call and the total is $\\Theta(n^2)$.",
+      "distractorRationale": {
+        "b": "A median pivot gives even splits and $\\Theta(n \\log n)$ time.",
+        "c": "Dividing helps only if the parts are of similar size, which quicksort does not promise.",
+        "d": "A fixed small size cannot show how the time grows."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.quicksort-always-fast"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.sorting.quicksort.q013",
+      "subtopicId": "ug.cs-data-structures-algorithms.sorting.quicksort",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.sorting.quicksort.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "In every call of a quicksort on distinct values, the pivot is the smallest item. Partitioning takes $\\Theta(n)$ time. Which recurrence gives the running time?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$T(n) = T(n-1) + \\Theta(n)$"
+        },
+        {
+          "id": "b",
+          "text": "$T(n) = T(n-1) + \\Theta(1)$"
+        },
+        {
+          "id": "c",
+          "text": "$T(n) = T(n/2) + \\Theta(n)$"
+        },
+        {
+          "id": "d",
+          "text": "$T(n) = 2T(n/2) + \\Theta(n)$"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "One part is empty and the other has $n - 1$ items. This solves to $\\Theta(n^2)$.",
+      "distractorRationale": {
+        "b": "Each call still compares every remaining item with the pivot.",
+        "c": "The larger part keeps $n - 1$ items, not half of them.",
+        "d": "This needs two equal halves, but a smallest pivot gives one empty part."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.quicksort-always-fast"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.sorting.quicksort.q014",
+      "subtopicId": "ug.cs-data-structures-algorithms.sorting.quicksort",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.sorting.quicksort.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "Quicksort uses the last element as pivot and makes a recursive call on each part. For a sorted array of $n$ distinct items, how deep does the recursion become?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$\\Theta(n^2)$"
+        },
+        {
+          "id": "b",
+          "text": "$\\Theta(1)$"
+        },
+        {
+          "id": "c",
+          "text": "$\\Theta(n)$"
+        },
+        {
+          "id": "d",
+          "text": "$\\Theta(\\log n)$"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Each call removes only the pivot, so the calls form a chain of about $n$ levels.",
+      "distractorRationale": {
+        "a": "The total work is quadratic, but the chain of calls is only about $n$ long.",
+        "b": "The calls are nested, one for each remaining size.",
+        "d": "That depth needs partitions that shrink by a constant fraction each time."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.quicksort-always-fast"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.sorting.quicksort.q015",
+      "subtopicId": "ug.cs-data-structures-algorithms.sorting.quicksort",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.sorting.quicksort.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A web service sorts lists sent by users with quicksort, always taking the last element as pivot. What is the risk?",
+      "options": [
+        {
+          "id": "a",
+          "text": "There is no risk, because quicksort takes $O(n \\log n)$ on every list"
+        },
+        {
+          "id": "b",
+          "text": "Sorted lists can force quadratic time and slow the service"
+        },
+        {
+          "id": "c",
+          "text": "The result can be wrong for sorted lists"
+        },
+        {
+          "id": "d",
+          "text": "Sorted lists make quicksort use binary search"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "A sorted list makes every partition one-sided. A random pivot makes this very unlikely.",
+      "distractorRationale": {
+        "a": "$O(n \\log n)$ is the average, and some inputs take $\\Theta(n^2)$.",
+        "c": "The output is still correct, and only the time suffers.",
+        "d": "Quicksort never performs a binary search."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.quicksort-always-fast"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]
