@@ -6,7 +6,7 @@ import { countOptionLengths, rightOptionStandsOut } from "@/lib/content/option-l
 
 const FILE = path.join(process.cwd(), "tests/guards/option-length-ceilings.json");
 /** A subject with no ceiling of its own (a new one, or one already put right) may have this share, never more. */
-const SHARE = 0.03;
+const SHARE = 0.01;
 
 const mcq = (right: string, ...wrong: string[]) => ({
   type: "mcq" as const,
@@ -21,7 +21,7 @@ describe("the right answer is not given away by its length", () => {
     expect(rightOptionStandsOut(mcq("mitosis", "cell", "gene", "gas"))).toBe(false);
   });
 
-  // The ceilings are what was there on 23 December 2026, waiting to be put right. They only ever go down: after fixing a
+  // Round 15 brought every subject to nothing, bar a few where the length is the question. The ceilings only go down: after fixing a
   // subject run this file with UPDATE_OPTION_LENGTHS=1. If this fails, fix the options that `npm run content:options
   // <subject>` lists. For a ug.mbbs or ug.mce course, first bring the course database up to date: `npm run content:db:fix`.
   it("has no more of them in any subject than before", () => {
