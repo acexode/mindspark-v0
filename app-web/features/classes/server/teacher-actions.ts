@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { extraOf } from "@/lib/domain/classes/extra-time";
 import { fromLagosField, testState, type TestState } from "@/lib/domain/classes/schedule";
 import { teacherAccess } from "@/lib/server/classes/access";
 import * as teacher from "@/lib/server/classes/teacher";
@@ -130,6 +131,19 @@ export async function closeTestNow(testId: string): Promise<ActionResult> {
   return access.ok ? refresh(await teacher.closeTestNow(access.teacher.id, str(testId))) : access;
 }
 
+/** More time for everyone or for named students. `seen` is what the screen showed, so an out-of-date one is asked again. */
+export async function addTestTime(testId: string, more: teacher.MoreTime): Promise<teacher.MoreTimeResult> {
+  const access = await teacherAccess();
+  if (!access.ok) return access;
+  const result = await teacher.addTime(access.teacher.id, str(testId), {
+    to: more?.to === "everyone" ? "everyone" : strings(more?.to),
+    minutes: Number(more?.minutes),
+    seen: { times: Number(more?.seen?.times), answersOut: more?.seen?.answersOut === true },
+  });
+  if (result.ok || result.stale) revalidatePath("/teach", "layout");
+  return result;
+}
+
 export async function deleteTest(testId: string): Promise<ActionResult> {
   const access = await teacherAccess();
   if (!access.ok) return access;
@@ -140,8 +154,8 @@ export async function deleteTest(testId: string): Promise<ActionResult> {
 }
 
 /** Who has started and who has handed in, while a test is open. No marks. */
-export async function liveProgress(testId: string): Promise<{ state: TestState; rows: LiveRow[] } | null> {
+export async function liveProgress(testId: string): Promise<{ state: TestState; times: number; rows: LiveRow[] } | null> {
   const access = await teacherAccess();
   const found = access.ok ? await teacher.testFor(access.teacher.id, str(testId)) : null;
-  return found ? { state: testState(found.test, Date.now()), rows: await testProgress(found.test) } : null;
+  return found ? { state: testState(found.test, Date.now()), times: extraOf(found.test).times, rows: await testProgress(found.test) } : null;
 }

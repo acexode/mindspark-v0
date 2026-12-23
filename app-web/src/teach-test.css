@@ -53,8 +53,8 @@
 .tch-fold > summary { font-size: var(--fs-md); }
 
 /* while it runs */
-.tch-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-6); flex-wrap: wrap; padding: var(--sp-4) var(--sp-5); background: var(--brand-tint); border-radius: var(--r-card); }
-.tch-controls p { max-width: 68ch; }
+.tch-controls { display: flex; align-items: center; gap: var(--sp-3) var(--sp-2); flex-wrap: wrap; padding: var(--sp-4) var(--sp-5); background: var(--brand-tint); border-radius: var(--r-card); }
+.tch-controls > p { flex: 1 1 340px; margin-right: var(--sp-4); }
 .tch-live { display: grid; gap: var(--sp-4); }
 .tch-live h2 { font: 500 var(--fs-lg)/1.2 var(--font-ui); margin: 0; }
 .tch-live h2 b { font-size: var(--fs-3xl); font-weight: 650; letter-spacing: -0.02em; }
@@ -68,6 +68,45 @@
 .tch-live__groups [data-state="handed-in"] h3 { border-color: var(--brand-fill); }
 .tch-live__groups li { padding: 7px 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .tch-live__groups p { padding: 7px 0; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* adding time */
+.tch-controls__do { display: contents; }
+.tch-added { order: 3; flex: 0 0 100%; font-size: var(--fs-sm); color: var(--text-2); }
+.tch-added:empty { display: none; }
+.tch-live__groups small { display: block; font-size: var(--fs-xs); color: var(--text-muted); }
+.tch-time { width: min(520px, calc(100vw - 32px)); max-height: min(720px, calc(100dvh - 32px)); padding: 0; overflow: hidden; }
+.tch-time[open] { display: flex; }
+/* Only the choices scroll: what will happen, and the button that does it, stay in sight. */
+.tch-time form { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 28px 0 22px; }
+.tch-time form > * { margin-inline: 28px; flex: none; }
+.tch-time form > .tch-time__body { flex: 0 1 auto; min-height: 120px; margin: var(--sp-4) 0 0; padding: 4px 28px var(--sp-5); overflow-y: auto; display: grid; gap: var(--sp-5); align-content: start; }
+.tch-time form > .tch-time__then { margin-inline: 0; padding: var(--sp-4) 28px 0; border-top: 1px solid var(--line); }
+.tch-time .exam-dialog__actions { margin-top: 0; padding-top: var(--sp-4); }
+.tch-time .banner { align-items: flex-start; }
+.tch-time .banner svg { flex: none; margin-top: 2px; }
+.tch-time .banner--warning svg { color: var(--warning); }
+.tch-time__who { display: grid; gap: var(--sp-2); }
+.tch-time__head { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
+.tch-time__all { min-height: 32px; margin-right: -6px; padding: 0 6px; border: 0; border-radius: var(--r-sm); background: none; font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--brand); cursor: pointer; }
+.tch-time__all:hover { text-decoration: underline; }
+.tch-time__all:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.tch-time__who ul { border: 1px solid var(--line); border-radius: var(--r-control); overflow: hidden; }
+.tch-time__who li + li { border-top: 1px solid var(--line); }
+.tch-time__who label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); align-items: center; min-height: 52px; padding: 7px var(--sp-4); cursor: pointer; }
+.tch-time__who label:hover { background: var(--surface-2); }
+.tch-time__who label:has(input:checked) { background: var(--brand-tint); }
+.tch-time__who label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.tch-time__who label[data-off] { cursor: default; color: var(--text-muted); }
+.tch-time__who input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand-fill); }
+[data-theme="dark"] .tch-time__who input { color-scheme: dark; }
+.tch-time__who b { display: block; font: 500 var(--fs-md)/1.3 var(--font-ui); overflow-wrap: anywhere; }
+.tch-time__who small { display: block; font-size: var(--fs-xs); line-height: 1.4; color: var(--text-muted); }
+.tch-time__who small[data-warn] { color: var(--warning); }
+.tch-time__then:empty { display: none; }
+.tch-time__then:empty + .exam-dialog__actions { border-top: 1px solid var(--line); margin-inline: 0; padding-inline: 28px; }
+.tch-time__then p { margin: 0; font-size: var(--fs-sm); line-height: 1.55; }
+.tch-time__then p + p { margin-top: var(--sp-2); }
+.tch-time__then b { color: var(--text); }
 
 /* ------------------------------------------------- the results sheet */
 .tch .rpt-sheet { max-width: 980px; }
@@ -102,6 +141,14 @@
 .tch-missed__idea { display: block; color: var(--text); }
 .tch-more { display: inline-block; margin-top: var(--sp-3); font: 500 var(--fs-sm)/1.4 var(--font-ui); color: var(--brand); }
 
+/* Extra time is said beside the mark, never as part of it. */
+.tch-late { margin-top: var(--sp-3); font-size: var(--fs-sm); line-height: 1.55; color: var(--text-2); }
+.tch-late b { font-weight: 600; color: var(--text); }
+.tch-extra { font: 400 var(--fs-xs)/1 var(--font-ui); color: var(--text-muted); white-space: nowrap; }
+.tch-marks .tch-extra { margin-left: var(--sp-2); }
+.tch-book .tch-extra { margin-right: 6px; }
+.tch-key { margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-muted); }
+
 .tch-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .tch-table th, .tch-table td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); }
 .tch-table th:first-child { text-align: left; padding-left: 0; }
@@ -124,6 +171,16 @@
   .tch-side { position: static; }
 }
 @media screen and (max-width: 759px) {
+  .tch-controls > p { margin-right: 0; flex-basis: 100%; }
+  .tch .rpt-toolbar .tch-actions { width: 100%; }
+  .tch .rpt-toolbar .tch-actions .btn:not(.btn--icon) { flex: 1; padding-inline: 8px; font-size: var(--fs-sm); white-space: nowrap; }
+  .tch .rpt-toolbar .tch-actions .btn:not(.btn--icon) svg { display: none; }
+  .tch-controls__do .btn { flex: 1; }
+  .tch-time form { padding: 22px 0 18px; }
+  .tch-time form > * { margin-inline: 20px; }
+  .tch-time form > .tch-time__body, .tch-time form > .tch-time__then { padding-inline: 20px; }
+  .tch-time .exam-dialog__actions { flex-wrap: nowrap; }
+  .tch-time .exam-dialog__actions .btn { flex: 1 1 auto; padding-inline: 10px; font-size: var(--fs-sm); }
   .tch-questions__options { grid-template-columns: minmax(0, 1fr); }
   .tch-live__groups { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
   .tch-table th, .tch-table td { padding-inline: 6px; }

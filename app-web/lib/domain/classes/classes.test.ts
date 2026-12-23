@@ -58,7 +58,7 @@ describe("when a test runs", () => {
     expect(deadlineFor(test, NOW + 50 * 60_000)).toBe(iso(60));
   });
   it("takes answers up to the grace, and not at all after handing in or once closed early", () => {
-    const attempt = { deadline: iso(40) };
+    const attempt = { deadline: iso(40), profileId: "ada" };
     expect(acceptsAnswers(attempt, test, NOW + 40 * 60_000 + GRACE_MS)).toBe(true);
     expect(acceptsAnswers(attempt, test, NOW + 40 * 60_000 + GRACE_MS + 1)).toBe(false);
     expect(acceptsAnswers({ ...attempt, submittedAt: iso(5) }, test, NOW + 6 * 60_000)).toBe(false);
@@ -218,7 +218,7 @@ describe("a class across its tests", () => {
 });
 
 describe("the sentence at the top of the results", () => {
-  const base = { students: [{}], reteach: [], shaky: [], wholeClass: false, average: 72 } as unknown as TestAnalysis;
+  const base = { students: [{}], working: [], reteach: [], shaky: [], wholeClass: false, average: 72 } as unknown as TestAnalysis;
   const say = (over: object) => leadWords({ ...base, ...over } as TestAnalysis, (id) => id.toUpperCase());
   it("says what to do next, and never blames one student for a whole class's topic", () => {
     expect(say({ students: [] })).toContain("Nobody took");
@@ -229,7 +229,7 @@ describe("the sentence at the top of the results", () => {
 });
 
 describe("Home's one line about a class test", () => {
-  const card = (id: string, over: Partial<TestCard>): TestCard => ({ id, classId: "c", title: id, subject: "Mathematics", questions: 5, minutes: 10, opensAt: iso(-60), closesAt: iso(60), state: "open", mine: "not-started", score: null, ...over });
+  const card = (id: string, over: Partial<TestCard>): TestCard => ({ id, classId: "c", title: id, subject: "Mathematics", questions: 5, minutes: 10, opensAt: iso(-60), closesAt: iso(60), resultsAt: iso(61), state: "open", mine: "not-started", moreTimeUntil: null, ranOut: false, score: null, ...over });
   const pick = (...tests: TestCard[]) => noticeOf([{ tests }], NOW)?.id ?? null;
   const marked = card("marked", { state: "closed", mine: "handed-in", closesAt: iso(-60), score: { right: 3, total: 5, percent: 60 } });
   it("puts a running test first, then the open one that closes soonest, then a new result, then one coming", () => {

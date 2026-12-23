@@ -3,7 +3,7 @@ import { MathText } from "@/components/ui/math-text";
 import type { Question } from "@/lib/content/schema";
 import { BANDS, leadWords, type QuestionResult, type TestAnalysis, type TopicResult } from "@/lib/domain/classes/analysis";
 import { classLevelName, plural } from "@/lib/domain/classes/labels";
-import { dayWords } from "@/lib/domain/classes/schedule";
+import { clockWords, dayWords } from "@/lib/domain/classes/schedule";
 import type { ClassRoom, ClassTest } from "@/lib/domain/classes/types";
 
 interface Props {
@@ -77,9 +77,14 @@ export function ResultsSheet({ room, test, subject, school, questions, analysis:
       <div className="rpt-who">
         <h1>{test.title}</h1>
         <p className="rpt-who__meta">
-          {room.name}, {classLevelName(room.classLevel)} · {subject} · {plural(test.questionIds.length, "question")} in {test.minutes} minutes
+          {room.name}, {classLevelName(room.classLevel)} · {subject} · {plural(test.questionIds.length, "question")} in {test.minutes} minutes{test.extra?.minutes ? `, with ${test.extra.minutes} added for everyone` : ""}
         </p>
         <p className="rpt-lead">{leadWords(a, nameOf)}</p>
+        {a.working.length > 0 && (
+          <p className="tch-late">
+            <b>Still working in extra time:</b> {a.working.map((s) => `${s.name} (until ${clockWords(s.until)})`).join(", ")}. {took > 0 && "They aren't in these figures yet."}
+          </p>
+        )}
       </div>
 
       {took > 0 && (
@@ -110,7 +115,7 @@ export function ResultsSheet({ room, test, subject, school, questions, analysis:
               <dt>Took it</dt>
               <dd>
                 {took}
-                <span>of {took + a.absent.length}</span>
+                <span>of {took + a.absent.length + a.working.length}</span>
               </dd>
             </div>
           </dl>
@@ -188,7 +193,10 @@ export function ResultsSheet({ room, test, subject, school, questions, analysis:
               <tbody>
                 {a.students.map((s) => (
                   <tr key={s.memberId}>
-                    <th scope="row">{s.name}</th>
+                    <th scope="row">
+                      {s.name}
+                      {s.extra > 0 && <small className="tch-extra">+{s.extra} min</small>}
+                    </th>
                     <td>
                       {s.right}/{s.total}
                     </td>

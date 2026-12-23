@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import { getSubtopic } from "@/lib/content/loader";
 import { MAX_QUESTIONS, MIN_QUESTIONS, pickQuestions, suggestedMinutes, swapQuestion } from "@/lib/domain/classes/build";
 import { newClassCode } from "@/lib/domain/classes/code";
+import { addForEveryone, addForSome, endedNow, staleProblem, waitingUntil, type Seen } from "@/lib/domain/classes/extra-time";
 import { scheduleProblem, testState } from "@/lib/domain/classes/schedule";
 import type { ClassRoom, ClassTest, Teacher } from "@/lib/domain/classes/types";
 import { LIMITS, textProblem, tidy } from "@/lib/domain/classes/words";
@@ -204,9 +205,40 @@ export function unsetTest(teacherId: string, testId: string, now = Date.now()): 
   return changeTest(teacherId, testId, (test) => (testState(test, now) === "scheduled" ? { ...test, status: "draft" } : "This test has opened, so it can't be changed."));
 }
 
-/** Ends an open test early. Whatever students have saved is what counts. */
+/** Ends an open test early, or the extra time a closed one is waiting for. Whatever students have saved is what counts. */
 export function closeTestNow(teacherId: string, testId: string, now = Date.now()): Promise<Outcome> {
-  return changeTest(teacherId, testId, (test) => (testState(test, now) === "open" ? { ...test, closesAt: new Date(now).toISOString() } : "This test isn't open."));
+  return changeTest(teacherId, testId, (test) => (testState(test, now) === "open" || waitingUntil(test, now) ? endedNow(test, now) : "This test isn't open."));
+}
+
+export interface MoreTime {
+  /** Class members' ids, or everyone. */
+  to: "everyone" | string[];
+  minutes: number;
+  seen: Seen;
+}
+
+export type MoreTimeResult = { ok: true; said: string } | { ok: false; message: string; stale?: true };
+
+/** Adds time under the test's lock. `said` is what happened, in words; `stale` asks the screen to draw itself again first. */
+export async function addTime(teacherId: string, testId: string, { to, minutes, seen }: MoreTime, now = Date.now()): Promise<MoreTimeResult> {
+  const found = await testFor(teacherId, testId);
+  if (!found) return NOT_FOUND;
+  const members = to === "everyone" ? [] : (await classRepo().membersOf([found.room.id])).filter((m) => to.includes(m.id));
+  const names = (ids: string[]) => members.filter((m) => ids.includes(m.profileId)).map((m) => m.name).join(", ");
+  return classRepo().changeSittings<MoreTimeResult>(testId, (test, attempts) => {
+    if (!test) return { result: NOT_FOUND };
+    const stale = staleProblem(test, seen, now);
+    if (stale) return { result: { ...no(stale), stale: true } };
+    if (to === "everyone") {
+      const next = addForEveryone(test, attempts, minutes, now);
+      if (typeof next === "string") return { result: no(next) };
+      return { result: { ok: true, said: `${minutes} minutes added for everyone.` }, ...next };
+    }
+    const next = addForSome(test, attempts, members.map((m) => m.profileId), minutes, now);
+    if (typeof next === "string") return { result: no(next) };
+    const left = next.skipped.length > 0 ? ` Nothing was added for ${names(next.skipped)}, who had handed it in or already had the most.` : "";
+    return { result: { ok: true, said: `${minutes} more minutes for ${names(next.given)}.${left}` }, test: next.test, attempts: next.attempts };
+  });
 }
 
 export async function deleteTest(teacherId: string, testId: string): Promise<Outcome<{ classId: string }>> {

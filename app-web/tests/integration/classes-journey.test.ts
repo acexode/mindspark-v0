@@ -32,6 +32,7 @@ const { readProfileById, updateProfile, updateProfileById } = await import("@/li
 const { readEvidence } = await import("@/lib/server/evidence/store");
 const { deleteEverything } = await import("@/lib/server/erasure");
 const { classRepo } = await import("@/lib/server/classes/store");
+const { withoutRunningTest } = await import("@/lib/server/classes/held-back");
 const { countClosedTests } = await import("@/lib/server/classes/settle");
 const { classOverview, testProgress, testResults } = await import("@/lib/server/classes/results");
 const { myClasses, runningPaper, testPage } = await import("@/lib/server/classes/sitting");
@@ -176,6 +177,8 @@ describe.each(STORE_MODES)("classes (%s)", (mode) => {
           await teach.setTest(testId, { minutes: 20, opensAt: null, closesAt: "2026-12-22T12:00" }),
           await teach.unsetTest(testId),
           await teach.closeTestNow(testId),
+          await teach.addTestTime(testId, { to: "everyone", minutes: 15, seen: { times: 0, answersOut: false } }),
+          await teach.addTestTime(testId, { to: [memberId], minutes: 15, seen: { times: 0, answersOut: true } }),
           await teach.deleteTest(testId),
         ]) expect(result).toMatchObject({ ok: false });
         expect(await teach.memberCount(room.id)).toBeNull();
@@ -195,7 +198,8 @@ describe.each(STORE_MODES)("classes (%s)", (mode) => {
       expect(await learn.startTest(testId)).toMatchObject({ ok: false });
       expect(await learn.saveTest(testId, {}, [])).toMatchObject({ ok: false });
       expect(await learn.handInTest(testId, {}, [])).toMatchObject({ ok: false });
-      expect(await learn.testStillOpen(testId)).toBe(false);
+      expect(await learn.myTestTime(testId)).toEqual({ clock: null, canStart: false });
+      expect(await learn.testTimeUp(testId, {}, [])).toEqual({ more: null });
     });
   });
 
@@ -384,19 +388,173 @@ describe.each(STORE_MODES)("classes (%s)", (mode) => {
     await as(teacher.who, async () => expect(await teach.closeTestNow(testId)).toEqual({ ok: true }));
     at(11);
     await as(ada.who, async () => {
-      expect(await learn.testStillOpen(testId)).toBe(false);
+      expect(await learn.myTestTime(testId)).toEqual({ clock: null, canStart: false });
       expect(await learn.saveTest(testId, await answersFor(ada.id, testId, 10), [])).toEqual({ ok: false, ended: true });
     });
     const { analysis } = await testResults((await classRepo().getTest(testId))!);
     expect(analysis.students.map((s) => [s.name, s.right, s.minutes])).toEqual([["Ada", 5, 10]]);
   });
 
+  /** A class of named students, each with an attempt at a test open from minute 0 to 60, with three answers right and saved. */
+  async function sittingClass(...names: string[]) {
+    const teacher = await newTeacher();
+    const room = await newClass(teacher.who);
+    const students = [];
+    for (const name of names) {
+      const s = await newStudent(name);
+      await as(s.who, () => went(learn.joinClass({}, joining(room.code, name))));
+      students.push(s);
+    }
+    const testId = await openTest(teacher.who, room.id);
+    for (const s of students) await as(s.who, async () => {
+      await went(learn.startTest(testId));
+      const all = await answersFor(s.id, testId, 3);
+      expect(await learn.saveTest(testId, Object.fromEntries(Object.entries(all).slice(0, 5)), [])).toEqual({ ok: true });
+    });
+    const members = await classRepo().membersOf([room.id]);
+    const add = (to: "everyone" | string[], minutes: number, times: number, answersOut = false) =>
+      as(teacher.who, () => teach.addTestTime(testId, { to: to === "everyone" ? to : to.map((n) => members.find((m) => m.name === n)!.id), minutes, seen: { times, answersOut } }));
+    return { teacher, room, students, testId, add, test: async () => (await classRepo().getTest(testId))! };
+  }
+
+  it("adds time for everyone, once for two tabs at once, and no clock that hasn't heard ends an attempt", async () => {
+    const { students: [ada, bola], testId, add, test } = await sittingClass("Ada", "Bola");
+    at(10);
+    const both = await Promise.all([add("everyone", 15, 0), add("everyone", 15, 0)]);
+    expect(both.map((r) => r.ok).sort()).toEqual([false, true]);
+    expect(both.find((r) => !r.ok)).toMatchObject({ stale: true, message: expect.stringContaining("already been added") });
+    expect((await test()).closesAt).toBe("2026-12-22T09:15:00.000Z");
+    expect((await runningPaper(ada!.id, testId))?.deadline).toBe("2026-12-22T08:35:00.000Z");
+
+    // Ada's browser still believes in minute 20. Its answers are kept and it is told the new time.
+    at(20);
+    await as(ada!.who, async () => {
+      expect(await learn.testTimeUp(testId, await answersFor(ada!.id, testId, 7), [])).toEqual({ more: { deadline: "2026-12-22T08:35:00.000Z", serverNow: "2026-12-22T08:20:00.000Z" } });
+      expect(Object.keys((await runningPaper(ada!.id, testId))!.answers)).toHaveLength(10);
+    });
+    // Bola really did hand in, just before more time came: they stay handed in.
+    await as(bola!.who, async () => expect(await learn.handInTest(testId, {}, [])).toEqual({ ok: true }));
+    expect(await add("everyone", 10, 1)).toMatchObject({ ok: true });
+    expect(await add(["Bola"], 10, 2)).toMatchObject({ ok: false });
+    expect(await runningPaper(bola!.id, testId)).toBeNull();
+    at(45);
+    await as(ada!.who, async () => expect(await learn.testTimeUp(testId, await answersFor(ada!.id, testId, 7), [])).toEqual({ more: null }));
+    at(86);
+    const { analysis } = await testResults(await test());
+    expect(analysis.students.map((s) => [s.name, s.right, s.minutes, s.extra])).toEqual([["Ada", 7, 45, 25], ["Bola", 0, 20, 15]]);
+  });
+
+  it("keeps a submit and an extension in order when they arrive together", async () => {
+    const { students: [ada], testId, add } = await sittingClass("Ada");
+    at(20);
+    const [ended, added] = await Promise.all([as(ada!.who.slice(), () => import("@/lib/server/classes/sitting").then((s) => s.timeUp(ada!.id, testId, {}, []))), add("everyone", 10, 0)]);
+    expect(added).toMatchObject({ ok: true });
+    const attempt = (await classRepo().getAttempt(testId, ada!.id))!;
+    // Whichever came first, the student was told the truth: more time, or handed in with none added.
+    if (ended.more) expect(attempt).toMatchObject({ deadline: ended.more.deadline, extraMinutes: 10 });
+    else expect(attempt).toMatchObject({ endedBy: "time", submittedAt: "2026-12-22T08:20:00.000Z" });
+    expect(Boolean(attempt.submittedAt)).toBe(!ended.more);
+  });
+
+  it("lets a cut-off student carry on after closing, hides the answers from them again, and counts each question once", async () => {
+    const { teacher, room, students: [, bola, chidi], testId, add, test } = await sittingClass("Ada", "Bola", "Chidi");
+    const late = await newStudent("Dayo");
+    await as(late.who, () => went(learn.joinClass({}, joining(room.code, "Dayo"))));
+    await as(chidi!.who, async () => learn.handInTest(testId, await answersFor(chidi!.id, testId, 10), []));
+    at(61);
+    // Bola looks at their marked paper, so its five answers are counted. Then the teacher lets them back in.
+    await countClosedTests(bola!.id);
+    expect((await testPage(bola!.id, testId))?.review).toHaveLength(10);
+    expect((await readEvidence(bola!.id)).filter((e) => e.k === "answer")).toHaveLength(5);
+
+    const dayo = (await classRepo().membersOf([room.id])).find((m) => m.name === "Dayo")!;
+    expect(await add(["Bola"], 15, 0)).toMatchObject({ ok: false, stale: true, message: expect.stringContaining("classmates can now see") });
+    await as(teacher.who, async () => {
+      expect((await teach.liveProgress(testId))?.rows.map((r) => [r.name, r.state, r.ranOut, r.maySeeAnswers])).toEqual([["Ada", "handed-in", true, undefined], ["Bola", "handed-in", true, true], ["Chidi", "handed-in", undefined, undefined], ["Dayo", "not-started", undefined, undefined]]);
+    });
+    expect(await add(["Bola", "Chidi"], 15, 0, true)).toMatchObject({ ok: true, said: expect.stringMatching(/for Bola\..*Nothing was added for Chidi/) });
+    await as(teacher.who, async () => expect(await teach.addTestTime(testId, { to: [dayo.id], minutes: 30, seen: { times: 1, answersOut: true } })).toMatchObject({ ok: true }));
+
+    // Bola's answers are where they left them, and nothing says how they did.
+    const mine = await testPage(bola!.id, testId);
+    expect(mine).toMatchObject({ review: null, card: { state: "open", mine: "working", score: null, moreTimeUntil: "2026-12-22T09:16:00.000Z" } });
+    expect(await runningPaper(bola!.id, testId)).toMatchObject({ resumed: true, deadline: "2026-12-22T09:16:00.000Z" });
+    expect(Object.keys((await runningPaper(bola!.id, testId))!.answers)).toHaveLength(5);
+    await countClosedTests(bola!.id);
+    expect((await readEvidence(bola!.id)).filter((e) => e.k === "answer")).toHaveLength(5);
+    // Nor does the mistakes notebook, which had the wrong ones from the first count.
+    await as(bola!.who, async () => {
+      const profile = (await readProfileById(bola!.id))!;
+      expect(profile.mistakes!.items.length).toBeGreaterThan(0);
+      expect((await withoutRunningTest(profile)).mistakes!.items).toEqual([]);
+    });
+    // Everyone else keeps their results, and the figures leave Bola and Dayo out: not absent, not a low mark.
+    expect((await testPage(chidi!.id, testId))?.card.score).toMatchObject({ percent: 100 });
+    let { analysis } = await testResults(await test());
+    expect(analysis.students.map((s) => s.name)).toEqual(["Ada", "Chidi"]);
+    expect(analysis.working.map((s) => [s.name, s.until])).toEqual([["Bola", "2026-12-22T09:16:00.000Z"], ["Dayo", "2026-12-22T09:31:00.000Z"]]);
+    expect(analysis).toMatchObject({ absent: [], average: 65 });
+    const rows = (await classOverview(room as never)).rows;
+    expect(rows.map((r) => [r.name, r.cells[0], r.note])).toEqual([["Ada", 30, null], ["Bola", "working", null], ["Chidi", 100, null], ["Dayo", "working", null]]);
+
+    await as(late.who, async () => expect(await went(learn.startTest(testId))).toBe(`/classes/tests/${testId}/sit`));
+    expect((await runningPaper(late.id, testId))?.deadline).toBe("2026-12-22T09:21:00.000Z"); // the usual twenty minutes
+
+    at(70);
+    await as(bola!.who, async () => {
+      expect(await learn.handInTest(testId, await answersFor(bola!.id, testId, 8), [])).toEqual({ ok: true });
+      expect((await testPage(bola!.id, testId))?.card).toMatchObject({ state: "closed", score: { right: 8 } });
+      await Promise.all([countClosedTests(bola!.id), countClosedTests(bola!.id)]);
+    });
+    const events = (await readEvidence(bola!.id)).filter((e) => e.k === "answer");
+    expect(events).toHaveLength(10);
+    expect(new Set(events.map((e) => (e as { q: string }).q)).size).toBe(10);
+    ({ analysis } = await testResults(await test()));
+    // Twenty minutes before, nine after; the forty in between were not theirs.
+    expect(analysis.students.find((s) => s.name === "Bola")).toMatchObject({ right: 8, minutes: 29, extra: 15 });
+    // Handed in themselves this time: that is the end of it.
+    expect(await add(["Bola"], 10, 2, true)).toMatchObject({ ok: false });
+
+    // Deleting an account takes the student out of the test's list of who had time.
+    expect((await test()).extra?.people).toHaveProperty(bola!.id);
+    await classRepo().removeStudent(bola!.id);
+    expect((await test()).extra?.people).not.toHaveProperty(bola!.id);
+    expect((await test()).extra?.people).toHaveProperty(late.id);
+  });
+
+  it("holds the class's results for time given before closing, until it ends or the teacher ends it", async () => {
+    const { teacher, students: [ada, bola], testId, add, test } = await sittingClass("Ada", "Bola");
+    await as(ada!.who, async () => learn.handInTest(testId, await answersFor(ada!.id, testId, 10), []));
+    at(50);
+    expect(await add(["Bola"], 30, 0)).toMatchObject({ ok: true });
+    at(65);
+    expect(await testPage(ada!.id, testId)).toMatchObject({ review: null, card: { state: "closing", score: null } });
+    expect(await add("everyone", 10, 1)).toMatchObject({ ok: false });
+    await as(bola!.who, async () => expect(await learn.saveTest(testId, await answersFor(bola!.id, testId, 6), [])).toEqual({ ok: true }));
+    await as(teacher.who, async () => expect(await teach.closeTestNow(testId)).toEqual({ ok: true }));
+    at(66);
+    expect(await runningPaper(bola!.id, testId)).toBeNull();
+    expect((await testPage(ada!.id, testId))?.card.score).toMatchObject({ percent: 100 });
+    expect((await testResults(await test())).analysis.students.map((s) => [s.name, s.right, s.extra])).toEqual([["Ada", 10, 0], ["Bola", 6, 30]]);
+  });
+
+  it("counts a reopened attempt once when its test is deleted under it", async () => {
+    const { teacher, students: [ada], testId, add } = await sittingClass("Ada");
+    at(61);
+    await countClosedTests(ada!.id);
+    expect(await add(["Ada"], 15, 0, true)).toMatchObject({ ok: true });
+    await as(ada!.who, async () => expect(await learn.saveTest(testId, await answersFor(ada!.id, testId, 8), [])).toEqual({ ok: true }));
+    await as(teacher.who, () => went(teach.deleteTest(testId)));
+    expect((await readEvidence(ada!.id)).filter((e) => e.k === "answer")).toHaveLength(10);
+  });
+
   it("holds up with a class of forty", async () => {
     const teacher = await newTeacher();
     const room = await newClass(teacher.who);
     const ids = Array.from({ length: 40 }, (_, i) => `forty-${mode}-${i}`);
+    const membership = await import("@/lib/server/classes/membership");
     const sitting = await import("@/lib/server/classes/sitting");
-    for (const [i, id] of ids.entries()) expect(await sitting.joinClass(id, room.code, `Student ${String(i + 1).padStart(2, "0")}`, true)).toMatchObject({ ok: true });
+    for (const [i, id] of ids.entries()) expect(await membership.joinClass(id, room.code, `Student ${String(i + 1).padStart(2, "0")}`, true)).toMatchObject({ ok: true });
     const testId = await openTest(teacher.who, room.id);
     const now = Date.now();
     // Everyone presses start, saves and hands in together.

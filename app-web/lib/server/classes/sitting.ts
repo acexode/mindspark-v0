@@ -1,94 +1,35 @@
 import "server-only";
 import { getSubject } from "@/lib/content/loader";
 import type { InlineMedia } from "@/lib/content/schema";
-import { readClassCode } from "@/lib/domain/classes/code";
 import { letterAt, markPaper, paperFor, placeId, readAnswers, scoreOf, showAnswers } from "@/lib/domain/classes/paper";
 import type { TestCard } from "@/lib/domain/classes/notice";
-import { acceptsAnswers, attemptEnd, deadlineFor, testState } from "@/lib/domain/classes/schedule";
-import type { ClassRoom, ClassTest, TestAttempt } from "@/lib/domain/classes/types";
-import { LIMITS, textProblem, tidy } from "@/lib/domain/classes/words";
-import { signInAttemptKey } from "@/lib/domain/auth/rate-limit";
-import { allowSignInAttempt } from "@/lib/server/auth/attempt-store";
+import { attemptStatus, extraOf, timeIsUp } from "@/lib/domain/classes/extra-time";
+import { acceptsAnswers, attemptEnd, closesFor, deadlineFor, forStudent, resultsAt, testState } from "@/lib/domain/classes/schedule";
+import type { ClassTest, TestAttempt } from "@/lib/domain/classes/types";
 import { answerKey, questionsFor, sourceOf } from "./bank";
+import { faceOf, type ClassFace } from "./membership";
 import { finished } from "./settle";
 import { classRepo } from "./store";
 import type { Outcome } from "./teacher";
 
 /**
- * A student's side of a class: joining, leaving, sitting a test, seeing how it went. The id always comes from
+ * A student's side of a class: sitting a test, seeing how it went. The id always comes from
  * lib/server/classes/access.ts. Nothing returned here holds another student, the class code, or (before a test closes) a
  * mark or a key.
  */
-export const MAX_MEMBERS = 200;
-export const MAX_MEMBERSHIPS = 20;
-
 const no = (message: string) => ({ ok: false, message }) as const;
 const GONE = no("This test isn't here any more. Ask your teacher.");
 
-/** What a student is told about a class before they agree to join it. */
-export interface ClassFace {
-  id: string;
-  name: string;
-  classLevel: string;
-  subjects: string[];
-  teacher: string;
-  school?: string;
-}
-
-async function faceOf(room: ClassRoom): Promise<ClassFace> {
-  const teacher = await classRepo().getTeacher(room.teacherId);
-  return {
-    id: room.id,
-    name: room.name,
-    classLevel: room.classLevel,
-    subjects: room.subjectIds.flatMap((id) => getSubject(id)?.name ?? []),
-    teacher: teacher?.name ?? "Your teacher",
-    ...(teacher?.school ? { school: teacher.school } : {}),
-  };
-}
-
-/** Looks a code up. Tries are counted, so codes can't be guessed one after another. */
-async function roomByCode(profileId: string, raw: string): Promise<Outcome<{ room: ClassRoom }>> {
-  const code = readClassCode(raw);
-  if (!code) return no("A class code is six letters and numbers, like KHM 4R7. Check it and try again.");
-  if (!(await allowSignInAttempt(signInAttemptKey("class-code", profileId)))) return no("That's a lot of tries. Wait a minute, then try again.");
-  const room = await classRepo().classByCode(code);
-  if (!room) return no("No class has that code. Check it with your teacher: codes can change.");
-  if (!room.joining) return no("This class isn't taking new students just now. Ask your teacher to open joining.");
-  return { ok: true, room };
-}
-
-export async function previewClass(profileId: string, raw: string): Promise<Outcome<{ face: ClassFace; already: boolean }>> {
-  const found = await roomByCode(profileId, raw);
-  if (!found.ok) return found;
-  const already = (await classRepo().membershipsOf(profileId)).some((m) => m.classId === found.room.id);
-  return { ok: true, face: await faceOf(found.room), already };
-}
-
-export async function joinClass(profileId: string, raw: string, rawName: string, agreed: boolean): Promise<Outcome<{ classId: string }>> {
-  if (!agreed) return no("Tick the box to say you agree before you join.");
-  const name = tidy(rawName);
-  const problem = textProblem(name, "Your name", LIMITS.studentName);
-  if (problem) return no(problem);
-  const found = await roomByCode(profileId, raw);
-  if (!found.ok) return found;
-  const mine = await classRepo().membershipsOf(profileId);
-  if (mine.some((m) => m.classId === found.room.id)) return { ok: true, classId: found.room.id };
-  if (mine.length >= MAX_MEMBERSHIPS) return no(`You can be in ${MAX_MEMBERSHIPS} classes at most. Leave one first.`);
-  const added = await classRepo().addMember({ id: crypto.randomUUID(), classId: found.room.id, profileId, name, joinedAt: new Date().toISOString() }, MAX_MEMBERS);
-  return added ? { ok: true, classId: found.room.id } : no("This class is full. Ask your teacher.");
-}
-
-/** Leaving hides the student and their marks from the teacher at once. Their attempts stay theirs until they come back or delete their account. */
-export async function leaveClass(profileId: string, classId: string): Promise<void> {
-  await classRepo().removeMember(classId, { profileId });
-}
-
 /* ------------------------------------------------ what a student sees */
 
-function cardOf(test: ClassTest, attempt: TestAttempt | null, now: number): TestCard {
+const iso = (at: number) => new Date(at).toISOString();
+
+function cardOf(classTest: ClassTest, attempt: TestAttempt | null, profileId: string, now: number): TestCard {
+  const test = forStudent(classTest, profileId, Boolean(attempt?.submittedAt));
   const state = testState(test, now) as TestCard["state"];
-  const over = attempt ? Boolean(attempt.submittedAt) || now >= attemptEnd(attempt, test) : false;
+  const status = attemptStatus(attempt, test, now);
+  const over = status === "handed-in" || status === "cut-off";
+  const ends = attempt ? attemptEnd(attempt, test) : closesFor(test, profileId);
   const done = attempt && state === "closed" ? finished(attempt, test, now) : null;
   return {
     id: test.id,
@@ -102,6 +43,9 @@ function cardOf(test: ClassTest, attempt: TestAttempt | null, now: number): Test
     state,
     mine: attempt ? (over ? "handed-in" : "working") : state === "closing" || state === "closed" ? "missed" : "not-started",
     score: done?.marks ? scoreOf(done.marks) : null,
+    resultsAt: iso(resultsAt(test)),
+    moreTimeUntil: extraOf(test).people[profileId] && !over && state === "open" ? iso(ends) : null,
+    ranOut: status === "cut-off",
   };
 }
 
@@ -126,9 +70,9 @@ export async function myClasses(profileId: string, now = Date.now()): Promise<My
         face: await faceOf(room),
         joinedAs: member.name,
         tests: tests
-          .filter((t) => t.classId === room.id && t.status === "set" && (t.closesAt > member.joinedAt || byTest.has(t.id)))
+          .filter((t) => t.classId === room.id && t.status === "set" && (closesFor(t, profileId) > Date.parse(member.joinedAt) || byTest.has(t.id)))
           .sort((a, b) => b.closesAt.localeCompare(a.closesAt))
-          .map((t) => cardOf(t, byTest.get(t.id) ?? null, now)),
+          .map((t) => cardOf(t, byTest.get(t.id) ?? null, profileId, now)),
       };
     }),
   );
@@ -165,8 +109,9 @@ export async function testPage(profileId: string, testId: string, now = Date.now
   const room = found && (await classRepo().getClass(found.test.classId));
   if (!found || !room) return null;
   const { test, attempt } = found;
-  const done = attempt && testState(test, now) === "closed" ? finished(attempt, test, now) : null;
-  return { card: cardOf(test, attempt, now), className: room.name, review: done ? reviewOf(done) : null };
+  const card = cardOf(test, attempt, profileId, now);
+  const done = attempt && card.state === "closed" ? finished(attempt, test, now) : null;
+  return { card, className: room.name, review: done ? reviewOf(done) : null };
 }
 
 function reviewOf(attempt: TestAttempt): ReviewQuestion[] {
@@ -189,19 +134,28 @@ export async function startTest(profileId: string, testId: string, now = Date.no
   const found = await mySitting(profileId, testId);
   if (!found) return GONE;
   if (found.attempt) return { ok: true };
-  const state = testState(found.test, now);
-  if (state !== "open") return no(state === "scheduled" ? "This test hasn't opened yet." : "This test has closed.");
-  await classRepo().insertAttempt({
-    testId,
-    classId: found.test.classId,
-    profileId,
-    paper: paperFor(questionsFor(found.test.questionIds).map(sourceOf), `${testId}:${profileId}`),
-    startedAt: new Date(now).toISOString(),
-    deadline: deadlineFor(found.test, now),
-    answers: {},
-    flagged: [],
+  const paper = paperFor(questionsFor(found.test.questionIds).map(sourceOf), `${testId}:${profileId}`);
+  return classRepo().startAttempt<Outcome>(testId, (current) => {
+    if (!current) return { result: GONE };
+    const test = forStudent(current, profileId, false);
+    const state = testState(test, now);
+    if (state !== "open") return { result: no(state === "scheduled" ? "This test hasn't opened yet." : "This test has closed.") };
+    const given = extraOf(test).people[profileId]?.minutes;
+    return {
+      result: { ok: true },
+      write: {
+        testId,
+        classId: test.classId,
+        profileId,
+        paper,
+        startedAt: iso(now),
+        deadline: deadlineFor(test, now),
+        answers: {},
+        flagged: [],
+        ...(given ? { extraMinutes: given } : {}),
+      },
+    };
   });
-  return { ok: true };
 }
 
 /** A question as the exam screen may have it: its place on this paper and words to read. No bank ids, no key. */
@@ -219,6 +173,8 @@ export interface RunningPaper {
   questions: PaperQuestion[];
   deadline: string;
   serverNow: string;
+  /** Time ran out on this student once, and their teacher let them carry on. */
+  resumed: boolean;
   answers: Record<string, string>;
   flagged: string[];
 }
@@ -240,8 +196,9 @@ export async function runningPaper(profileId: string, testId: string, now = Date
     subject: subject?.name ?? "",
     accent: subject?.accentColor ?? "",
     questions,
-    deadline: new Date(attemptEnd(attempt, test)).toISOString(),
-    serverNow: new Date(now).toISOString(),
+    deadline: iso(attemptEnd(attempt, test)),
+    serverNow: iso(now),
+    resumed: Boolean(attempt.resumedAt),
     ...showAnswers(attempt),
   };
 }
@@ -250,22 +207,53 @@ export async function runningPaper(profileId: string, testId: string, now = Date
 export async function saveAnswers(profileId: string, testId: string, answers: unknown, flagged: unknown, now = Date.now()): Promise<{ ok: boolean; ended?: boolean }> {
   const found = await mySitting(profileId, testId);
   if (!found?.attempt) return { ok: false, ended: true };
-  return classRepo().changeAttempt<{ ok: boolean; ended?: boolean }>(testId, profileId, (current) => {
-    if (!current || !acceptsAnswers(current, found.test, now)) return { result: { ok: false, ended: true } };
+  return classRepo().changeAttempt<{ ok: boolean; ended?: boolean }>(testId, profileId, (current, test) => {
+    if (!current || !test || !acceptsAnswers(current, test, now)) return { result: { ok: false, ended: true } };
     return { result: { ok: true }, write: { ...current, ...readAnswers(current.paper, answers, flagged) } };
   });
 }
 
-/** Hands it in and marks it. Answers that arrive too late are ignored and the last autosave is marked. Says nothing about the mark. */
+/** Marks what is there and ends the attempt. Answers that arrive too late are ignored and the last autosave is marked. */
+function ended(current: TestAttempt, test: ClassTest, sent: unknown, flagged: unknown, by: "student" | "time", now: number): TestAttempt {
+  const taken = acceptsAnswers(current, test, now) ? { ...current, ...readAnswers(current.paper, sent, flagged) } : current;
+  const marks = markPaper(taken, answerKey(taken.paper.map((p) => p.questionId)));
+  return { ...taken, endedBy: by, submittedAt: iso(Math.min(now, attemptEnd(current, test))), marks };
+}
+
+/** Hands it in because the student said so. Says nothing about the mark. */
 export async function handIn(profileId: string, testId: string, answers: unknown, flagged: unknown, now = Date.now()): Promise<{ ok: boolean }> {
-  const found = await mySitting(profileId, testId);
-  if (!found?.attempt) return { ok: false };
-  return classRepo().changeAttempt<{ ok: boolean }>(testId, profileId, (current) => {
-    if (!current) return { result: { ok: false } };
+  if (!(await mySitting(profileId, testId))?.attempt) return { ok: false };
+  return classRepo().changeAttempt<{ ok: boolean }>(testId, profileId, (current, test) => {
+    if (!current || !test) return { result: { ok: false } };
     if (current.submittedAt) return { result: { ok: true } };
-    const taken = acceptsAnswers(current, found.test, now) ? { ...current, ...readAnswers(current.paper, answers, flagged) } : current;
-    const end = Math.min(now, attemptEnd(current, found.test));
-    const marks = markPaper(taken, answerKey(taken.paper.map((p) => p.questionId)));
-    return { result: { ok: true }, write: { ...taken, submittedAt: new Date(end).toISOString(), marks } };
+    return { result: { ok: true }, write: ended(current, test, answers, flagged, now >= attemptEnd(current, test) ? "time" : "student", now) };
   });
+}
+
+/** How long a student has, on the server's clock. */
+export interface TestClock {
+  deadline: string;
+  serverNow: string;
+}
+
+/**
+ * The browser's clock ran out. Usually that ends the attempt; but if the teacher has added time the browser had not heard
+ * about, the answers are only saved and the new time comes back. Nobody is handed in by a clock that was out of date.
+ */
+export async function timeUp(profileId: string, testId: string, answers: unknown, flagged: unknown, now = Date.now()): Promise<{ more: TestClock | null }> {
+  if (!(await mySitting(profileId, testId))?.attempt) return { more: null };
+  return classRepo().changeAttempt<{ more: TestClock | null }>(testId, profileId, (current, test) => {
+    if (!current || !test || current.submittedAt) return { result: { more: null } };
+    if (timeIsUp(current, test, now)) return { result: { more: null }, write: ended(current, test, answers, flagged, "time", now) };
+    return { result: { more: { deadline: iso(attemptEnd(current, test)), serverNow: iso(now) } }, write: { ...current, ...readAnswers(current.paper, answers, flagged) } };
+  });
+}
+
+/** What a waiting or working screen asks every so often: the clock as it is now, whether there is something to start, or neither. */
+export async function myTime(profileId: string, testId: string, now = Date.now()): Promise<{ clock: TestClock | null; canStart: boolean }> {
+  const found = await mySitting(profileId, testId);
+  if (!found) return { clock: null, canStart: false };
+  const { test, attempt } = found;
+  if (!attempt) return { clock: null, canStart: testState(forStudent(test, profileId, false), now) === "open" };
+  return { clock: acceptsAnswers(attempt, test, now) ? { deadline: iso(attemptEnd(attempt, test)), serverNow: iso(now) } : null, canStart: false };
 }

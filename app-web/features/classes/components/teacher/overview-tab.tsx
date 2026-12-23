@@ -14,8 +14,9 @@ interface Props {
   today: string;
 }
 
-const cellText = (cell: Cell) => (typeof cell === "number" ? cell : cell === "absent" ? "–" : "");
-const cellWords = (cell: Cell) => (typeof cell === "number" ? `${cell}%` : cell === "absent" ? "did not take it" : "had not joined yet");
+const cellText = (cell: Cell) => (typeof cell === "number" ? cell : cell === "absent" ? "–" : cell === "working" ? "…" : "");
+const cellWords = (cell: Cell, extra: number) =>
+  typeof cell === "number" ? `${cell}%${extra ? `, with ${extra} extra minutes` : ""}` : cell === "absent" ? "did not take it" : cell === "working" ? "still working in extra time" : "had not joined yet";
 
 /** The class across its tests: a mark book, with who has been struggling for a while and the topics that stay weak. */
 export function OverviewTab({ classId, className, school, overview, topicNames, today }: Props) {
@@ -29,6 +30,8 @@ export function OverviewTab({ classId, className, school, overview, topicNames, 
     );
   }
   const notes = rows.filter((r) => r.note);
+  const someExtra = rows.some((r) => r.extra.some((n) => n > 0));
+  const someWorking = rows.some((r) => r.cells.includes("working"));
   return (
     <div className="rpt-page tch-print">
       <div className="rpt-toolbar no-print">
@@ -102,8 +105,11 @@ export function OverviewTab({ classId, className, school, overview, topicNames, 
                   <th scope="row">{r.name}</th>
                   {r.cells.map((cell, i) => (
                     <td key={tests[i]!.id} data-low={(typeof cell === "number" && cell < LOW_PERCENT) || undefined}>
-                      <span aria-hidden="true">{cellText(cell)}</span>
-                      <span className="visually-hidden">{cellWords(cell)}</span>
+                      <span aria-hidden="true">
+                        {r.extra[i]! > 0 && <small className="tch-extra">+{r.extra[i]}</small>}
+                        {cellText(cell)}
+                      </span>
+                      <span className="visually-hidden">{cellWords(cell, r.extra[i]!)}</span>
                     </td>
                   ))}
                   <td>{r.average === null ? "" : r.average}</td>
@@ -121,6 +127,12 @@ export function OverviewTab({ classId, className, school, overview, topicNames, 
             </tfoot>
           </table>
         </div>
+        {(someExtra || someWorking) && (
+          <p className="tch-key">
+            {someExtra && "A small number before a mark, like +15, is the extra minutes that student was given. "}
+            {someWorking && "… means they are still working in extra time."}
+          </p>
+        )}
         <footer className="rpt-foot">
           <span>For the teacher&apos;s use. Please don&apos;t display it where students can compare marks.</span>
           <span>Mindspark</span>

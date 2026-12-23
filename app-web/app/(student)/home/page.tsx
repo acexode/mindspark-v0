@@ -24,6 +24,7 @@ import { RootCauseCard } from "@/features/knowledge-graph/components/root-cause-
 import { ClassNotice } from "@/features/classes/components/student/class-notice";
 import { noticeOf } from "@/lib/domain/classes/notice";
 import { classStudentAccess } from "@/lib/server/classes/access";
+import { withoutRunningTest } from "@/lib/server/classes/held-back";
 import { countClosedTests } from "@/lib/server/classes/settle";
 import { myClasses } from "@/lib/server/classes/sitting";
 import { PlacementOffer } from "@/features/placement/components/placement-offer";
@@ -128,7 +129,7 @@ export default async function HomePage() {
       </header>
 
       {classTest}
-      <MistakesDueStrip due={dueMistakeCount(profile)} />
+      <MistakesDueStrip due={dueMistakeCount(await withoutRunningTest(profile))} />
       {welcome}
 
       {subjects.length === 0 ? (

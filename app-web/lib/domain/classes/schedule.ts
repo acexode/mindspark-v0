@@ -10,12 +10,14 @@ export const GRACE_MS = 30_000;
 const MINUTE = 60_000;
 
 /**
- * `closing` is the half minute after closing time when late saves may still land. Marks and answers stay hidden until it
- * is over: otherwise a student who has finished could read the answers out to one whose last save is still to come.
+ * `closing` is from closing time until the answers may be shown: the half minute when late saves may still land, or
+ * longer while a student with extra time is working. Until it is over a student who has finished could read the answers
+ * out to one who has not.
  */
 export type TestState = "draft" | "scheduled" | "open" | "closing" | "closed";
 
-type Timed = Pick<ClassTest, "status" | "opensAt" | "closesAt">;
+type Closing = Pick<ClassTest, "closesAt" | "extra">;
+type Timed = Closing & Pick<ClassTest, "status" | "opensAt">;
 
 export function testState(test: Timed, now: number): TestState {
   if (test.status === "draft") return "draft";
@@ -24,8 +26,20 @@ export function testState(test: Timed, now: number): TestState {
   return now < resultsAt(test) ? "closing" : "closed";
 }
 
-export function resultsAt(test: Pick<ClassTest, "closesAt">): number {
-  return Date.parse(test.closesAt) + GRACE_MS;
+export function resultsAt(test: Closing): number {
+  const held = test.extra?.resultsHeldUntil;
+  return Math.max(Date.parse(test.closesAt), held ? Date.parse(held) : 0) + GRACE_MS;
+}
+
+/** When the test closes for one student: later than for the class if they were given time of their own. */
+export function closesFor(test: Closing, profileId: string): number {
+  const own = test.extra?.people[profileId]?.until;
+  return Math.max(Date.parse(test.closesAt), own ? Date.parse(own) : 0);
+}
+
+/** The test as one student has it. Once they have handed in, their own later closing time no longer matters. */
+export function forStudent<T extends Closing>(test: T, profileId: string, handedIn: boolean): T {
+  return handedIn ? test : { ...test, closesAt: new Date(closesFor(test, profileId)).toISOString() };
 }
 
 /** A student's own time: the full length, or up to closing time if that comes first. */
@@ -33,12 +47,12 @@ export function deadlineFor(test: Pick<ClassTest, "minutes" | "closesAt">, now: 
   return new Date(Math.min(now + test.minutes * MINUTE, Date.parse(test.closesAt))).toISOString();
 }
 
-/** When a running attempt ends. A teacher may close a test early, so its closing time is asked again each time. */
-export function attemptEnd(attempt: Pick<TestAttempt, "deadline">, test: Pick<ClassTest, "closesAt">): number {
-  return Math.min(Date.parse(attempt.deadline), Date.parse(test.closesAt));
+/** When a running attempt ends. A teacher may close a test early or add time, so its closing time is asked again each time. */
+export function attemptEnd(attempt: Pick<TestAttempt, "deadline" | "profileId">, test: Closing): number {
+  return Math.min(Date.parse(attempt.deadline), closesFor(test, attempt.profileId));
 }
 
-export function acceptsAnswers(attempt: Pick<TestAttempt, "deadline" | "submittedAt">, test: Pick<ClassTest, "closesAt">, now: number): boolean {
+export function acceptsAnswers(attempt: Pick<TestAttempt, "deadline" | "submittedAt" | "profileId">, test: Closing, now: number): boolean {
   return !attempt.submittedAt && now <= attemptEnd(attempt, test) + GRACE_MS;
 }
 
@@ -78,6 +92,9 @@ export function whenWords(iso: string, now: number): string {
   if (day === toLagosField(now + 24 * 60 * MINUTE).slice(0, 10)) return `${time} tomorrow`;
   return `${time} on ${dayWords(iso)}`;
 }
+
+/** "10:40", on a Nigerian clock. */
+export const clockWords = (iso: string) => toLagosField(Date.parse(iso)).slice(11);
 
 export function dayWords(iso: string): string {
   const d = new Date(Date.parse(iso) + LAGOS_MS);
