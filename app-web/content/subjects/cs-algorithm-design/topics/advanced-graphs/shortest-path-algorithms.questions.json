@@ -21,7 +21,7 @@
         },
         {
           "id": "c",
-          "text": "Floyd-Warshall algorithm"
+          "text": "Breadth-first search"
         },
         {
           "id": "d",
@@ -29,7 +29,10 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The Bellman-Ford algorithm is designed to handle graphs with negative weight edges and can detect negative weight cycles. It does this by iterating over all edges up to $V-1$ times, where $V$ is the number of vertices, and then checking for further relaxation to identify negative cycles. Dijkstra's algorithm, on the other hand, cannot handle negative weights and will fail in such cases.",
+      "explanation": "Bellman-Ford relaxes every edge $V - 1$ times. If one more pass still shortens a distance, a negative cycle can be reached from the source. Dijkstra's algorithm assumes there are no negative edges.",
+      "distractorRationale": {
+        "c": "Breadth-first search ignores edge weights, so it cannot find a negative cycle."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -133,10 +136,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "In a graph with vertices A, B, C, D, and edges A->B: 1, B->C: 2, C->A: -4, C->D: 2, D->B: -1, apply Bellman-Ford from A. What is the final distance to vertex B?",
-      "correctValue": -1,
-      "tolerance": 0.005,
-      "explanation": "The presence of a negative cycle (A->B->C->A) reduces the path weight to B to -1 after the cycle is detected.",
+      "stem": "A graph has edges A->B: 4, A->C: 3, B->C: 2, C->D: 2 and D->B: -3. Apply Bellman-Ford from A. What is the final distance to vertex B?",
+      "correctValue": 2,
+      "tolerance": 0.01,
+      "explanation": "The direct edge gives 4. The path A, C, D, B costs $3 + 2 - 3 = 2$, which is shorter. The only cycle has weight $2 + 2 - 3 = 1$, so it is not negative. The distance to B is 2.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -165,10 +168,11 @@
       "difficulty": 2,
       "stem": "Explain why Dijkstra's algorithm is not suitable for graphs with negative weight edges.",
       "markingGuide": [
-        "Dijkstra's algorithm assumes that once a vertex is visited, the shortest path to it is known.",
-        "Negative weights can lead to shorter paths being found after a vertex is visited, violating this assumption."
+        "It fixes a vertex's distance once the vertex is chosen and never changes it.",
+        "A negative edge can later give a shorter path to a fixed vertex.",
+        "A valid example, such as A->B: 2, A->C: 3, C->B: -2, where B is fixed at 2 but its true distance is 1."
       ],
-      "explanation": "Dijkstra's algorithm relies on the property that once a vertex is visited, its shortest path is finalized. Negative weights can cause a shorter path to be discovered after visiting, leading to incorrect results.",
+      "explanation": "Dijkstra's algorithm fixes the distance of the closest unvisited vertex and never revisits it. This is only safe if extending a path cannot make it shorter. With A to B of weight 2, A to C of weight 3 and C to B of weight -2, B is fixed at 2 although the path through C costs 1.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -275,10 +279,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Using Floyd-Warshall, compute the shortest path distance between vertices A and C in a graph with the adjacency matrix: \\[\\begin{bmatrix} 0 & 2 & \\infty \\\\ \\infty & 0 & 3 \\\\ 1 & \\infty & 0 \\end{bmatrix}\\]",
-      "correctValue": 3,
-      "tolerance": 0.015,
-      "explanation": "The shortest path from A to C is A->B->C with a total weight of 2 + 1 = 3.",
+      "stem": "Using Floyd-Warshall, compute the shortest path distance from vertex A to vertex C in the directed graph with this weight matrix, where rows and columns are in the order A, B, C: \\[\\begin{bmatrix} 0 & 2 & \\infty \\\\ \\infty & 0 & 3 \\\\ 1 & \\infty & 0 \\end{bmatrix}\\]",
+      "correctValue": 5,
+      "tolerance": 0.01,
+      "explanation": "There is no direct edge from A to C. Going through B gives $2 + 3 = 5$. The entry 1 is the edge from C back to A, so it is not used.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

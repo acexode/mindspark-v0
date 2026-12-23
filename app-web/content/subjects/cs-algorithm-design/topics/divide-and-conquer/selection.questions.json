@@ -76,7 +76,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is By selecting a pivot that guarantees balanced partitions..",
+      "explanation": "Median of medians picks a pivot that is larger than a fixed share (about 30%) of the elements and smaller than another such share. Each recursive call then drops a constant fraction of the list, which gives $O(n)$ time in the worst case.",
+      "distractorRationale": {
+        "a": "Sorting first would cost $O(n \\log n)$, which is worse than linear selection.",
+        "c": "The improvement is in the growth rate, from $O(n^2)$ to $O(n)$ in the worst case. Its constant factor is in fact large.",
+        "d": "It does not promise to halve the list. It only promises to drop at least a constant fraction, about 30%."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -200,7 +205,7 @@
       "stem": "Calculate the 4th smallest element using Quickselect in the list [12, 3, 5, 7, 19, 1]. State your answer as an integer.",
       "correctValue": 7,
       "tolerance": 0.035,
-      "explanation": "Quickselect partitions the list around pivots until the 4th smallest element is found. After partitioning, 7 is identified as the 4th smallest.",
+      "explanation": "In order the list is 1, 3, 5, 7, 12, 19, so the 4th smallest is 7. With 7 as pivot, exactly three elements (3, 5, 1) fall below it, so Quickselect stops there.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -247,7 +252,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is Sorting has a higher time complexity than selection algorithms..",
+      "explanation": "Comparison sorting puts every element in order and needs $O(n \\log n)$ time. Selection only has to place the $k$th element, which Quickselect does in expected $O(n)$ time and median of medians in worst-case $O(n)$ time.",
+      "distractorRationale": {
+        "b": "Memory is not the main issue: some sorts, such as heapsort, work in place.",
+        "c": "Good sorting algorithms work well on large lists too. They just do more work than selection needs.",
+        "d": "Sorting can be done by many algorithms, such as merge sort and heapsort. Quickselect does not sort."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -354,10 +364,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Using the median-of-medians approach, determine the pivot for the list [8, 2, 4, 5, 7, 1, 3, 6]. State your answer as an integer.",
-      "correctValue": 4,
-      "tolerance": 0.02,
-      "explanation": "Divide the list into groups of 5, find the median of each, and use Quickselect to find the median of these medians. Here, 4 is chosen as the pivot.",
+      "stem": "Median-of-medians splits the list [8, 2, 4, 5, 7, 1, 3, 6, 9, 10, 11, 15, 13, 12, 14] into groups of 5, in the order given. What pivot does it choose?",
+      "correctValue": 6,
+      "tolerance": 0.01,
+      "explanation": "The groups are [8, 2, 4, 5, 7], [1, 3, 6, 9, 10] and [11, 15, 13, 12, 14]. Their medians are 5, 6 and 13. The median of these three is 6.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

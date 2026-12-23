@@ -75,8 +75,13 @@
           "text": "$T(n) = \\Theta(n^2 \\log n)$"
         }
       ],
-      "correctOptionId": "a",
-      "explanation": "Here, $a = 4$, $b = 2$, and $f(n) = n^2$. We find $\\log_b a = \\log_2 4 = 2$. Since $f(n) = \\Theta(n^2)$ matches $c = \\log_b a$, we use Case 2 of the Master Theorem, giving $T(n) = \\Theta(n^2)$.",
+      "correctOptionId": "d",
+      "explanation": "Here $a = 4$ and $b = 2$, so $n^{\\log_b a} = n^{\\log_2 4} = n^2$. This has the same growth as $f(n) = n^2$, which is Case 2 of the Master Theorem. Each of the $\\log_2 n$ levels costs $n^2$, so $T(n) = \\Theta(n^2 \\log n)$.",
+      "distractorRationale": {
+        "a": "This counts only one level of the recursion. All $\\log_2 n$ levels cost $n^2$ each.",
+        "b": "$n^3$ would need far more work at the leaves, but there are only $n^2$ leaves.",
+        "c": "The first call alone costs $n^2$, which is already more than $n \\log n$."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -103,10 +108,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Using the substitution method, solve the recurrence $T(n) = 2T(n/2) + n$ and provide the leading term coefficient. Express your answer as a number.",
+      "stem": "The recurrence $T(n) = 2T(n/2) + n$ with $T(1) = 1$ has a solution of the form $T(n) = c\\,n \\log_2 n + n$. Find $c$ using the substitution method.",
       "correctValue": 1,
-      "tolerance": 0.1,
-      "explanation": "Assuming $T(n) = cn \\log n$, we substitute and simplify to show $T(n) = 2(c(n/2) \\log(n/2)) + n$, leading to $T(n) = cn \\log n - cn + n$. By choosing $c = 1$, we satisfy the inequality, confirming the leading term coefficient is 1.",
+      "tolerance": 0.01,
+      "explanation": "Substitute $T(n) = c\\,n \\log_2 n + n$. The right side is $2(c\\frac{n}{2}\\log_2\\frac{n}{2} + \\frac{n}{2}) + n = c\\,n\\log_2 n - cn + 2n$. This equals $c\\,n\\log_2 n + n$ only when $c = 1$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,12 +140,13 @@
       "difficulty": 3,
       "stem": "Explain how the substitution method can be used to solve the recurrence $T(n) = T(n-1) + n$. Include the steps and reasoning involved.",
       "markingGuide": [
-        "Guess a solution of the form $T(n) = O(n^2)$.",
-        "Use induction to assume $T(k) \\leq c k^2$ for $k < n$.",
-        "Substitute into the recurrence: $T(n) = T(n-1) + n \\leq c(n-1)^2 + n$.",
-        "Simplify and show $T(n) \\leq cn^2$ by choosing an appropriate $c$."
+        "Guess the form of the solution, here $T(n) \\le cn^2$.",
+        "Check a base case, for example $T(1) = 1 \\le c$.",
+        "Assume the bound holds for smaller inputs: $T(k) \\le ck^2$ for $k < n$.",
+        "Substitute to get $T(n) \\le c(n-1)^2 + n$.",
+        "For $c \\ge 1$ this is at most $cn^2$, which proves $T(n) = O(n^2)$."
       ],
-      "explanation": "The substitution method involves guessing a solution and proving it by induction. For $T(n) = T(n-1) + n$, we guess $T(n) = O(n^2)$. Assume $T(k) \\leq c k^2$ for $k < n$. Substitute to get $T(n) = T(n-1) + n \\leq c(n-1)^2 + n$. Simplifying gives $T(n) \\leq cn^2$, confirming our guess.",
+      "explanation": "Guess $T(n) = O(n^2)$, that is $T(n) \\le cn^2$. Check a base case: if $T(1) = 1$ then $1 \\le c$ for $c \\ge 1$. Assume $T(k) \\le ck^2$ for all $k < n$. Then $T(n) = T(n-1) + n \\le c(n-1)^2 + n = cn^2 - 2cn + c + n$. For $c \\ge 1$ and $n \\ge 1$ this is at most $cn^2$, so $T(n) = O(n^2)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -242,11 +248,13 @@
       "difficulty": 3,
       "stem": "Describe the limitations of the Master Theorem when applied to solving recurrences. Provide examples where the theorem does not apply.",
       "markingGuide": [
-        "The Master Theorem does not apply when $f(n)$ is not polynomial.",
-        "It does not handle recurrences where $f(n)$ is non-polynomial such as logarithmic or exponential.",
-        "Examples include $T(n) = 2T(n/2) + n \\log n$ or $T(n) = 2T(n/2) + 2^n$."
+        "It only covers the form $T(n) = aT(n/b) + f(n)$ with constant $a \\ge 1$ and $b > 1$.",
+        "It cannot solve subtract-and-conquer recurrences such as $T(n) = T(n-1) + n$.",
+        "It cannot solve unequal splits such as $T(n) = T(n/3) + T(2n/3) + n$.",
+        "The basic theorem fails for $T(n) = 2T(n/2) + n \\log n$, because $n \\log n$ is not polynomially larger than $n$.",
+        "Case 3 also requires the regularity condition $af(n/b) \\le cf(n)$ with $c < 1$."
       ],
-      "explanation": "The Master Theorem is limited to polynomial $f(n)$. It cannot solve recurrences where $f(n)$ is non-polynomial, such as logarithmic or exponential functions. For example, $T(n) = 2T(n/2) + n \\log n$ and $T(n) = 2T(n/2) + 2^n$ are not solvable using the theorem.",
+      "explanation": "The theorem only covers $T(n) = aT(n/b) + f(n)$ with constant $a \\ge 1$ and $b > 1$, so it does not apply to $T(n) = T(n-1) + n$ or to $T(n) = T(n/3) + T(2n/3) + n$. It also fails when $f(n)$ falls in a gap between the cases. For $T(n) = 2T(n/2) + n \\log n$, $f(n)$ is larger than $n$ but not by a polynomial factor, so the basic theorem does not apply. Case 3 also needs the regularity condition $af(n/b) \\le cf(n)$ for some $c < 1$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

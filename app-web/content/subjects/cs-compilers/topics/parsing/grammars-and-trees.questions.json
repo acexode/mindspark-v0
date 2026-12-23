@@ -76,7 +76,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is To represent the syntactic structure of a string.",
+      "explanation": "A parse tree shows how the start symbol expands, rule by rule, into the string, so it records which parts group together.",
+      "distractorRationale": {
+        "a": "A parse tree describes structure; it does not run anything.",
+        "c": "Optimisation is a later stage and usually works on other representations.",
+        "d": "Run-time errors appear only when the program runs."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -115,15 +120,20 @@
         },
         {
           "id": "c",
-          "text": "aabb"
+          "text": "aab"
         },
         {
           "id": "d",
           "text": "abba"
         }
       ],
-      "correctOptionId": "c",
-      "explanation": "The given CFG with rules $S \\rightarrow aSb \\mid \\varepsilon$ generates strings with equal numbers of 'a's and 'b's in the form of nested pairs. The string 'aabb' can be derived by applying the production $S \\rightarrow aSb$ twice, followed by $S \\rightarrow \\varepsilon$. The string 'abab' is tempting but cannot be derived because it does not maintain the nested structure required by the grammar.",
+      "correctOptionId": "a",
+      "explanation": "Using $S \\rightarrow aSb$ three times and then $S \\rightarrow \\varepsilon$ gives aaabbb. Every derived string is a number of a's followed by the same number of b's.",
+      "distractorRationale": {
+        "b": "Here an a comes after a b. In every derived string all the a's come first.",
+        "c": "Every derived string has equal numbers of a's and b's.",
+        "d": "Here an a comes after the b's. In every derived string all the a's come first."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -229,12 +239,13 @@
       "difficulty": 1,
       "stem": "Explain how you would rewrite a grammar to enforce that multiplication (*) has higher precedence than addition (+).",
       "markingGuide": [
-        "Separate expressions into different non-terminals.",
-        "Define a non-terminal for higher precedence operations (e.g., T for terms).",
-        "Use production rules such as E → E + T and T → T * F.",
-        "Ensure that F is defined as the base case (e.g., F → id)."
+        "Use a separate non-terminal for each precedence level.",
+        "Addition is at the upper level: `E -> E + T | T`.",
+        "Multiplication is at the lower level: `T -> T * F | F`.",
+        "The base case is `F -> id` or `(E)`.",
+        "Multiplication is deeper in the parse tree, so it is grouped first."
       ],
-      "explanation": "To enforce precedence, we create separate non-terminals for different levels of precedence. Multiplication is handled by a non-terminal with higher precedence than addition.",
+      "explanation": "Use one non-terminal for each level of precedence. Write `E -> E + T | T` for addition and `T -> T * F | F` for multiplication, with `F -> id | (E)`. Multiplication sits lower in the grammar, so it appears deeper in the parse tree and is grouped first. In `id + id * id`, the product forms a single T under the sum.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -328,7 +339,12 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The correct answer is It determines the grouping of operators and operands in the parse tree..",
+      "explanation": "Higher precedence operators are grouped lower in the tree, so in `a + b * c` the product is a subtree of the sum.",
+      "distractorRationale": {
+        "a": "The leaves stay in the order of the input string.",
+        "b": "Depth may change, but that is a side effect; the point is which operands belong to which operator.",
+        "d": "Precedence decides which tree is the right one."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

@@ -64,7 +64,7 @@
         },
         {
           "id": "b",
-          "text": "They can handle left recursion and have more lookahead."
+          "text": "They choose a production only after seeing its whole right side, and they can handle left recursion."
         },
         {
           "id": "c",
@@ -76,7 +76,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is They can handle left recursion and have more lookahead..",
+      "explanation": "An LL parser must pick a production before reading its right side. An LR parser waits until the whole right side is on the stack, with the same lookahead. This lets it handle more grammars, including left-recursive ones.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -123,7 +123,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Replaces a sequence of stack symbols with a non-terminal..",
+      "explanation": "A reduce pops the symbols that match the right-hand side of a production from the top of the stack and pushes its left-hand non-terminal.",
+      "distractorRationale": {
+        "a": "A reduce does not touch the input buffer.",
+        "c": "Taking a token from the input is part of a shift.",
+        "d": "Symbols are replaced, not reordered."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -158,7 +163,7 @@
         "Tokens shifted: 3",
         "Tokens remaining: 5 - 3 = 2"
       ],
-      "explanation": "This answer is correct for Bottom-Up Parsing because it matches the syllabus definition; the other options mix up related but different ideas.",
+      "explanation": "Only a shift takes a token from the input; a reduce changes the stack alone. So $5 - 3 = 2$ tokens remain.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -205,7 +210,12 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The correct answer is The parser can both shift the next token and reduce the stack contents..",
+      "explanation": "A shift-reduce conflict is a state where both actions are possible for the same stack and lookahead, so the parser cannot choose.",
+      "distractorRationale": {
+        "a": "If only a shift is possible there is nothing to choose between.",
+        "b": "If only a reduction is possible there is nothing to choose between.",
+        "d": "Running out of input means finishing or reporting an error, not a conflict of this kind."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -234,11 +244,12 @@
       "difficulty": 3,
       "stem": "Explain how a shift-reduce parser resolves conflicts and provide an example.",
       "markingGuide": [
-        "Description of conflict resolution strategies (e.g., precedence rules, associativity).",
-        "Example of a grammar and input where a conflict occurs.",
-        "Explanation of how the conflict is resolved using the chosen strategy."
+        "A shift-reduce conflict means the parser could shift the next token or reduce the stack.",
+        "Precedence decides: with `E + E` on the stack and `*` next, it shifts.",
+        "Associativity decides: with `E + E` on the stack and `+` next, left associativity reduces.",
+        "Other conflicts need a default rule, such as Yacc's, or a rewritten grammar."
       ],
-      "explanation": "This answer is correct for Bottom-Up Parsing because it matches the syllabus definition; the other options mix up related but different ideas.",
+      "explanation": "Shift-reduce conflicts are often settled with precedence and associativity. In `E -> E + E | E * E | id`, after reading `id + id` with `*` next, the parser can reduce or shift. It shifts, because `*` has higher precedence. After `id + id` with `+` next, it reduces, because `+` is left associative. A reduce-reduce conflict is often settled by taking the rule listed first, as Yacc does, or by rewriting the grammar.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -312,16 +323,16 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "A shift-reduce parser processes an input string with 10 tokens. If it performs 7 shifts and 4 reduces, how many symbols are on the stack at the end? Provide your answer as an integer.",
+      "stem": "A shift-reduce parser starts with an empty stack. It shifts 7 tokens and performs 2 reductions, each replacing 3 symbols with 1. How many symbols are on the stack?",
       "correctValue": 3,
-      "tolerance": 0.015,
+      "tolerance": 0.01,
       "markingGuide": [
         "Initial tokens: 10",
         "Shifts performed: 7",
         "Reduces performed: 4",
         "Final stack symbols: 7 - 4 = 3"
       ],
-      "explanation": "This answer is correct for Bottom-Up Parsing because it matches the syllabus definition; the other options mix up related but different ideas.",
+      "explanation": "The 7 shifts push 7 symbols. Each reduction removes 2 symbols net. So $7 - 2 \\times 2 = 3$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -350,10 +361,12 @@
       "difficulty": 2,
       "stem": "Discuss why shift-reduce parsing is considered a bottom-up parsing technique.",
       "markingGuide": [
-        "Explanation of bottom-up parsing as starting from the leaves (tokens) and moving to the root (start symbol).",
-        "Description of how shift-reduce parsing builds the parse tree from the input tokens upwards."
+        "The parse tree is built from the tokens (leaves) up to the start symbol (root).",
+        "Tokens are shifted onto a stack.",
+        "A handle on top of the stack is reduced to the left side of its production, creating a parent node.",
+        "The reductions trace a rightmost derivation in reverse."
       ],
-      "explanation": "This answer is correct for Bottom-Up Parsing because it matches the syllabus definition; the other options mix up related but different ideas.",
+      "explanation": "Bottom-up parsing builds the parse tree from the leaves, which are the tokens, up to the root, which is the start symbol. A shift-reduce parser shifts tokens onto a stack. When the top of the stack matches the right side of a production, the handle, it reduces it to the left side. This creates a parent node above those symbols. The reductions form a rightmost derivation in reverse.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

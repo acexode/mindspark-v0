@@ -39,16 +39,16 @@
       "prompt": "Consider a simple lexer for a language with keywords `if` and `else`, and identifiers starting with a letter followed by letters or digits.",
       "steps": [
         {
-          "text": "1. Define states: start, keyword_if, keyword_else, identifier, error."
+          "text": "1. Define states: start, identifier and error. Keywords are recognised by looking up the finished word."
         },
         {
-          "text": "2. Create a state transition table with columns for each character type (letter, digit, etc.)."
+          "text": "2. Fill in the table. In start: a letter goes to identifier; a digit or any other symbol goes to error (spaces are skipped). In identifier: a letter or digit stays in identifier; anything else ends the token."
         },
         {
-          "text": "3. Implement transitions: from start, a letter could lead to keyword or identifier states."
+          "text": "3. When a token ends, look it up in the keyword list {`if`, `else`}. If found it is a keyword, otherwise an identifier."
         },
         {
-          "text": "4. Use the table to guide the lexer as it reads characters, forming tokens until a non-matching character is found."
+          "text": "4. For the input `if x1`: `i` and `f` lead through identifier, the space ends the token, and `if` is a keyword. Then `x` and `1` form `x1`, an identifier."
         }
       ],
       "answer": "This approach allows the lexer to systematically process input and identify tokens."

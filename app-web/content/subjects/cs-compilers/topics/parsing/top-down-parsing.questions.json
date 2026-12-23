@@ -103,10 +103,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Given the grammar S → aS | b, compute the number of recursive calls made by the recursive descent parser for the input 'aaab'.",
+      "stem": "A recursive descent parser for `S -> aS | b` parses the input `aaab`. How many times is the procedure for `S` called, including the first call?",
       "correctValue": 4,
-      "tolerance": 0.02,
-      "explanation": "The recursive descent parser makes one call for each 'a' and one final call for 'b', totaling four recursive calls.",
+      "tolerance": 0.01,
+      "explanation": "The procedure is called once for each of the three a's and once for the b, so 4 times.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,11 +135,13 @@
       "difficulty": 3,
       "stem": "Explain how the FIRST and FOLLOW sets are used in LL(1) parsing.",
       "markingGuide": [
-        "FIRST sets determine the possible starting terminals of productions.",
-        "FOLLOW sets determine the terminals that can follow a non-terminal.",
-        "LL(1) parsing uses these sets to decide the correct production based on the current input symbol."
+        "FIRST(α) is the set of terminals that can begin a string derived from α.",
+        "FOLLOW(A) is the set of terminals that can appear just after A.",
+        "`A -> α` is chosen when the lookahead is in FIRST(α).",
+        "If α can derive ε, `A -> α` is chosen when the lookahead is in FOLLOW(A).",
+        "Two productions in one table cell means the grammar is not LL(1)."
       ],
-      "explanation": "FIRST and FOLLOW sets are essential for LL(1) parsing as they help the parser decide which production to apply. The FIRST set indicates the possible terminals that can start a derivation from a non-terminal, while the FOLLOW set indicates what can follow a non-terminal in a derivation.",
+      "explanation": "FIRST($\\alpha$) is the set of terminals that can begin a string derived from $\\alpha$. FOLLOW($A$) is the set of terminals that can appear just after $A$. The parser builds a table indexed by non-terminal and lookahead token. A production $A \\to \\alpha$ goes in the column of every terminal in FIRST($\\alpha$). If $\\alpha$ can derive $\\varepsilon$, it also goes in the column of every terminal in FOLLOW($A$). While parsing, the table entry gives the production to apply. A cell with two productions means the grammar is not LL(1).",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -213,9 +215,9 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "For a grammar with non-terminals A and B, if FIRST(A) = {a, b} and FIRST(B) = {b, c}, how many distinct terminals are in FIRST(A ∪ B)?",
+      "stem": "For non-terminals A and B, FIRST(A) = {a, b} and FIRST(B) = {b, c}. How many distinct terminals are in FIRST(A) ∪ FIRST(B)?",
       "correctValue": 3,
-      "tolerance": 0.015,
+      "tolerance": 0.01,
       "explanation": "The union of FIRST(A) and FIRST(B) is {a, b, c}, which contains three distinct terminals.",
       "misconceptionTags": [],
       "examMeta": {
@@ -297,7 +299,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Recursive descent parsers require grammars that are not left-recursive. The grammar S → aS | b is right-recursive, as the non-terminal S appears on the right side of the production. This makes it suitable for recursive descent parsing without modification. Left-recursive grammars, like A → Aa | b, would cause infinite recursion in a recursive descent parser.",
+      "explanation": "In $S \\to aS \\mid b$ the parser must match `a` before it calls $S$ again, so every recursive call consumes input. The other grammars start with their own non-terminal, so recursive descent would call itself for ever.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -344,7 +346,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is To determine the terminals that can follow a non-terminal..",
+      "explanation": "FOLLOW of a non-terminal holds the terminals (or the end marker) that can come straight after it. An LL(1) parser uses it to decide when to choose an empty production.",
+      "distractorRationale": {
+        "b": "The terminals that start a production's strings form its FIRST set.",
+        "c": "Left recursion is removed by rewriting the grammar, before any sets are computed.",
+        "d": "The end marker may be in a FOLLOW set, but that is not the set's purpose."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -373,11 +380,12 @@
       "difficulty": 2,
       "stem": "Explain why left recursion must be eliminated for top-down parsers.",
       "markingGuide": [
-        "Left recursion leads to infinite recursion in top-down parsers.",
-        "Top-down parsers cannot handle left-recursive grammars.",
-        "Eliminating left recursion allows the parser to process input correctly."
+        "The procedure for A calls A again before doing anything else.",
+        "No input is consumed, so the recursion never ends.",
+        "The rewrite is `A -> βA'` and `A' -> αA' | ε`.",
+        "The rewritten grammar generates the same language."
       ],
-      "explanation": "Left recursion causes top-down parsers to enter infinite recursion because the parser repeatedly calls itself without consuming any input. By eliminating left recursion, the grammar becomes suitable for top-down parsing, allowing the parser to correctly process the input.",
+      "explanation": "In a rule such as `A -> Aα | β`, a top-down parser starts A by calling A again. No input has been consumed, so the same choice is made again, for ever, until the stack overflows. Rewriting as `A -> βA'` and `A' -> αA' | ε` gives the same language. Each recursive call now comes after some input is matched.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

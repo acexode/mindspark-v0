@@ -35,39 +35,39 @@
     },
     {
       "type": "math",
-      "latex": "c_f(u, v) = c(u, v) - f(u, v)",
-      "caption": "Residual capacity of an edge in the residual graph."
+      "latex": "c_f(u, v) = c(u, v) - f(u, v), \\qquad c_f(v, u) = f(u, v)",
+      "caption": "Residual capacities of the forward and reverse edges for each edge $(u, v)$ of the network."
     },
     {
       "type": "worked_example",
       "title": "Constructing a Residual Graph",
-      "prompt": "Given a flow network with edges and capacities: $(s, a, 10)$, $(s, b, 5)$, $(a, b, 15)$, $(a, t, 10)$, $(b, t, 10)$, and current flows: $f(s, a) = 5$, $f(s, b) = 3$, $f(a, b) = 4$, $f(a, t) = 5$, $f(b, t) = 3$, construct the residual graph.",
+      "prompt": "Given a flow network with edges and capacities: $(s, a, 10)$, $(s, b, 5)$, $(a, b, 15)$, $(a, t, 10)$, $(b, t, 10)$, and current flows: $f(s, a) = 8$, $f(s, b) = 3$, $f(a, b) = 3$, $f(a, t) = 5$, $f(b, t) = 6$, construct the residual graph.",
       "steps": [
         {
-          "text": "Calculate the residual capacities for each edge in the network."
+          "text": "For each edge, the forward residual capacity is capacity minus flow, and there is a reverse edge with capacity equal to the flow. Check the flow first: at $a$, 8 in and $3 + 5 = 8$ out; at $b$, $3 + 3 = 6$ in and 6 out."
         },
         {
-          "text": "For edge $(s, a)$, the residual capacity is $c_f(s, a) = 10 - 5 = 5$.",
-          "latex": "c_f(s, a) = 10 - 5 = 5"
+          "text": "Edge $(s, a)$: forward $c_f(s, a) = 10 - 8 = 2$, reverse $c_f(a, s) = 8$.",
+          "latex": "c_f(s, a) = 10 - 8 = 2, \\quad c_f(a, s) = 8"
         },
         {
-          "text": "For edge $(s, b)$, the residual capacity is $c_f(s, b) = 5 - 3 = 2$.",
-          "latex": "c_f(s, b) = 5 - 3 = 2"
+          "text": "Edge $(s, b)$: forward $c_f(s, b) = 5 - 3 = 2$, reverse $c_f(b, s) = 3$.",
+          "latex": "c_f(s, b) = 5 - 3 = 2, \\quad c_f(b, s) = 3"
         },
         {
-          "text": "For edge $(a, b)$, the residual capacity is $c_f(a, b) = 15 - 4 = 11$.",
-          "latex": "c_f(a, b) = 15 - 4 = 11"
+          "text": "Edge $(a, b)$: forward $c_f(a, b) = 15 - 3 = 12$, reverse $c_f(b, a) = 3$.",
+          "latex": "c_f(a, b) = 15 - 3 = 12, \\quad c_f(b, a) = 3"
         },
         {
-          "text": "For edge $(a, t)$, the residual capacity is $c_f(a, t) = 10 - 5 = 5$.",
-          "latex": "c_f(a, t) = 10 - 5 = 5"
+          "text": "Edge $(a, t)$: forward $c_f(a, t) = 10 - 5 = 5$, reverse $c_f(t, a) = 5$.",
+          "latex": "c_f(a, t) = 10 - 5 = 5, \\quad c_f(t, a) = 5"
         },
         {
-          "text": "For edge $(b, t)$, the residual capacity is $c_f(b, t) = 10 - 3 = 7$.",
-          "latex": "c_f(b, t) = 10 - 3 = 7"
+          "text": "Edge $(b, t)$: forward $c_f(b, t) = 10 - 6 = 4$, reverse $c_f(t, b) = 6$.",
+          "latex": "c_f(b, t) = 10 - 6 = 4, \\quad c_f(t, b) = 6"
         }
       ],
-      "answer": "The residual graph has edges with capacities: $(s, a, 5)$, $(s, b, 2)$, $(a, b, 11)$, $(a, t, 5)$, $(b, t, 7)$."
+      "answer": "Forward edges: $(s, a, 2)$, $(s, b, 2)$, $(a, b, 12)$, $(a, t, 5)$, $(b, t, 4)$. Reverse edges: $(a, s, 8)$, $(b, s, 3)$, $(b, a, 3)$, $(t, a, 5)$, $(t, b, 6)$."
     },
     {
       "type": "text",
