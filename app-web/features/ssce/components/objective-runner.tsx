@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { SketchIt } from "@/features/board/components/sketch-it";
-import { sketchHelps } from "@/lib/domain/board/sketchable";
+import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { QuestionView } from "@/features/utme/components/exam/question-view";
 import { PracticeFeedbackPanel } from "@/features/utme/components/practice-feedback";
@@ -122,11 +121,7 @@ export function ObjectiveRunner({ subjectId, subjectName, accent, slug, lineId, 
           onSelect={answer.pick}
           reveal={feedback ? { correctOptionId: feedback.correctOptionId } : null}
         />
-        {sketchHelps(question) && (
-          <div className="qc-aids">
-            <SketchIt key={question.id} link={{ kind: "question", ref: question.id }} />
-          </div>
-        )}
+        <QuestionTools question={question} link={{ kind: "question", ref: question.id }} />
         {answer.asks && !feedback && (
           <ConfidenceChips waiting={!answer.selected} pending={answer.busy} chosen={answer.confidence} onChoose={answer.rate} />
         )}

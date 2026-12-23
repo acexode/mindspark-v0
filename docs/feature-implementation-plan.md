@@ -1275,4 +1275,12 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **A lecturer should read** the 94 new mistake patterns and 404 new questions (databases, operating systems, networks, soil mechanics, fluid mechanics, structural design), and the six points for a mechanical lecturer.
 - [ ] **The structural cover table and two-way slab coefficients** are still BS 8110. Part of the design code decision above.
 - [ ] **Old copies of the course database** (student laptops, other machines) need `npm run content:db:fix` after updating.
-- [ ] **The `free` branch** does not have round 15's rewritten options or corrected facts.
+- [x] **The `free` branch** does not have round 15's rewritten options or corrected facts. *Brought over and pushed 23 December 2026.*
+
+### Round 16: small items
+
+- [x] **A scientific calculator beside questions.** A student testing the `free` branch could not answer a trigonometry question without one. In practice, lesson checks, quizzes, homework, mistakes, UTME and WAEC/NECO practice and theory, the maths workspace, practicals, challenges, study lab questions, WAEC/NECO papers and class tests. UTME mocks keep JAMB's simple one.
+- [x] **Space between the practice card and "Next question".**
+- [ ] **The `free` branch** has neither of these two yet.
+- [x] **Calculator modes and a quieter look** (asked for after the first version): Standard, Scientific, Graphing, Number bases, Statistics, Dates, Currency (the student types the rate) and twelve unit converters, with a full-screen size.
+- [ ] **The calculator does not do** hyperbolic functions, complex numbers, inequalities on a graph or curves that are not y = ….

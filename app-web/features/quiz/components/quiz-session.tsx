@@ -10,8 +10,7 @@ import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { useAsksConfidence } from "@/features/learning/components/confidence-context";
 import type { Confidence } from "@/lib/domain/confidence/confidence";
 import { submitQuiz, type QuizReviewItem } from "@/features/quiz/server/actions";
-import { SketchIt } from "@/features/board/components/sketch-it";
-import { sketchHelps } from "@/lib/domain/board/sketchable";
+import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { WithPassage } from "@/features/practice/components/with-passage";
 import { QuizReview, type QuizAnswers } from "./quiz-review";
@@ -168,11 +167,7 @@ export function QuizSession({
             </label>
           )}
 
-          {sketchHelps(question) && (
-            <div className="qc-aids">
-              <SketchIt key={question.id} link={{ kind: "question", ref: question.id }} />
-            </div>
-          )}
+          <QuestionTools question={question} link={{ kind: "question", ref: question.id }} />
 
           {asks && (
             <ConfidenceChips

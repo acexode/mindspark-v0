@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { SketchIt } from "@/features/board/components/sketch-it";
-import { sketchHelps } from "@/lib/domain/board/sketchable";
+import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { answerPractice, openToday, type PracticeFeedback, type TodayPayload } from "@/features/utme/server/practice-actions";
 import type { UtmeSubjectMeta } from "@/lib/server/utme/service";
@@ -12,6 +11,9 @@ import { QuestionView } from "./exam/question-view";
 import { PracticeFeedbackPanel } from "./practice-feedback";
 import { usePracticeAnswer } from "./use-practice-answer";
 import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
+
+/** Shown in the empty calculator: this one does more than the one on the day. */
+const JAMB_CALCULATOR = "In the JAMB exam the calculator is a simple one, with no sin, cos or log. Use this one to check your working.";
 
 const PACE = 40;
 
@@ -127,11 +129,7 @@ export function PracticeRunner({ subjects }: { subjects: UtmeSubjectMeta[] }) {
           onSelect={answer.pick}
           reveal={feedback ? { correctOptionId: feedback.correctOptionId } : null}
         />
-        {sketchHelps(question) && (
-          <div className="qc-aids">
-            <SketchIt key={question.id} link={{ kind: "question", ref: question.id }} />
-          </div>
-        )}
+        <QuestionTools question={question} link={{ kind: "question", ref: question.id }} calculatorNote={JAMB_CALCULATOR} />
         {answer.asks && !feedback && (
           <ConfidenceChips waiting={!answer.selected} pending={answer.busy} chosen={answer.confidence} onChoose={answer.rate} />
         )}

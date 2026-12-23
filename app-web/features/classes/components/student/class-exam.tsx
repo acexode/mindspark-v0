@@ -56,6 +56,7 @@ export function ClassExam({ testId, paper, name }: { testId: string; paper: Runn
       submit={handInTest}
       timeUp={timeUp}
       submitLabel="Hand it in"
+      calculator="scientific"
       reviewHref={done}
       candidate={name}
       sections={[{ subjectId: "test", name: paper.subject, accent: paper.accent, questions: paper.questions, passages: {} }]}

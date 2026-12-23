@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Calculator as CalcIcon, Flag } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/layout/sidebar";
+import { CalculatorButton } from "@/features/calculator/components/calculator-button";
 import { Calculator } from "./calculator";
 import { Palette } from "./palette";
 import { QuestionView } from "./question-view";
@@ -32,6 +33,8 @@ interface Props {
   notice?: ReactNode;
   /** On the button in the submit dialog. A class test shows no score until everyone has finished. */
   submitLabel?: string;
+  /** What the real exam allows: JAMB gives a simple calculator on screen, WAEC and NECO let you bring a scientific one. */
+  calculator?: "simple" | "scientific";
   /** Where the student lands after submitting. */
   reviewHref: string;
   candidate: string;
@@ -44,7 +47,7 @@ interface Props {
 
 const KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
 
-export function MockExam({ id, title, examName, save: saveAction, submit, view, timeUp, notice, submitLabel = "Submit and see my score", reviewHref, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
+export function MockExam({ id, title, examName, save: saveAction, submit, view, timeUp, notice, submitLabel = "Submit and see my score", calculator = "simple", reviewHref, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
   const router = useRouter();
   const [cursor, setCursor] = useState<Cursor>({ section: 0, index: 0 });
   const [answers, setAnswers] = useState(initialAnswers);
@@ -215,9 +218,13 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
 
         <aside className="exam__aside" aria-label="Question navigator">
           <Palette section={section} current={cursor.index} answers={answers} flagged={flagged} onJump={(index) => setCursor((c) => ({ ...c, index }))} />
-          <button type="button" className="btn btn--secondary btn--block" onClick={() => setCalc((v) => !v)} aria-expanded={calc}>
-            <CalcIcon size={18} aria-hidden="true" /> Calculator
-          </button>
+          {calculator === "scientific" ? (
+            <CalculatorButton exam className="btn btn--secondary btn--block" />
+          ) : (
+            <button type="button" className="btn btn--secondary btn--block" onClick={() => setCalc((v) => !v)} aria-expanded={calc}>
+              <CalcIcon size={18} aria-hidden="true" /> Calculator
+            </button>
+          )}
           <div className="exam__keys" aria-label="Keyboard shortcuts">
             <span><kbd>A</kbd>–<kbd>D</kbd> answer</span>
             <span><kbd>N</kbd>/<kbd>P</kbd> next, previous</span>

@@ -4,8 +4,10 @@ import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { ConstructionLink, type ConstructionOffer } from "@/features/board/components/construction-link";
 import { SketchIt } from "@/features/board/components/sketch-it";
+import { CalculatorButton } from "@/features/calculator/components/calculator-button";
 import type { InlineMedia, Passage } from "@/lib/content/schema";
 import { sketchHelps } from "@/lib/domain/board/sketchable";
+import { calculatorHelps } from "@/lib/domain/calculator/calculator-helps";
 
 export interface TheoryQuestionProps {
   question: { id: string; stem: string; media?: InlineMedia; lineTitle: string; board: string };
@@ -21,6 +23,7 @@ export function TheoryQuestion({ question, passage, marks, previous, constructio
   // Until the answer is written the task keeps its steps back: they are what the marking guide asks for.
   const offer = construction && writing ? { ...construction, href: `${construction.href}?answer=${encodeURIComponent(question.id)}` } : construction;
   const sketch = sketchHelps({ stem: question.stem, media: question.media, passageId: passage?.id });
+  const calculator = calculatorHelps({ stem: question.stem, passageId: passage?.id });
   return (
     <article className="card theory__question subject">
       <div className="theory__meta">
@@ -39,8 +42,9 @@ export function TheoryQuestion({ question, passage, marks, previous, constructio
         <MathText text={question.stem} />
       </div>
       {question.media && <QuestionFigure media={question.media} />}
-      {(sketch || offer) && (
+      {(calculator || sketch || offer) && (
         <div className="qc-aids">
+          {calculator && <CalculatorButton />}
           {sketch && <SketchIt link={{ kind: "question", ref: question.id }} />}
           <ConstructionLink construction={offer} />
         </div>

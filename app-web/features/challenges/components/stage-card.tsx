@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { ArrowRight, Lightbulb, LockSimple } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
+import { CalculatorButton } from "@/features/calculator/components/calculator-button";
 import type { PublicStage } from "@/lib/domain/challenges/public";
 import type { StageView } from "@/lib/server/challenges/view";
 import { openHint, submitStage } from "../server/challenge-actions";
@@ -79,6 +80,11 @@ export function StageCard({ challengeId, stage, index, view, state, onSettled }:
             ) : (
               <>
                 <StageInput stage={stage} draft={draft} disabled={pending} onChange={setDraft} />
+                {stage.kind === "numeric" && (
+                  <div className="qc-aids">
+                    <CalculatorButton />
+                  </div>
+                )}
 
                 {hints.length > 0 && (
                   <ol className="chl-hints" aria-label="Hints">

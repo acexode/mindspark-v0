@@ -13,7 +13,8 @@ import { onboardGuest, setMastery } from "./helpers/guest";
 const SUB = "sec.mathematics.algebra.linear-equations";
 const q = (n: number) => `${SUB}.q${String(n).padStart(3, "0")}`;
 const daysAgo = (days: number, hour: number) => {
-  const d = new Date(Date.now() - days * 86_400_000);
+  // The day in Lagos (UTC + 1), as the app counts it: from midnight to 1 am the UTC date is still yesterday's.
+  const d = new Date(Date.now() + 3_600_000 - days * 86_400_000);
   d.setUTCHours(hour, 0, 0, 0);
   return d.toISOString();
 };

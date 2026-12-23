@@ -34,6 +34,7 @@ export default async function SsceMockPage({ params }: { params: Promise<{ id: s
       save={saveSsceMockProgress}
       submit={submitSsceMock}
       view={markSsceMockView}
+      calculator="scientific"
       reviewHref={`/ssce/mock/${id}/review`}
       candidate={access.profile.preferredName}
       sections={sections}
