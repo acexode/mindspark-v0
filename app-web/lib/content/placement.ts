@@ -18,13 +18,16 @@ function bandOf(topic: Topic, subtopic: Subtopic, classLevel: string): number {
 }
 
 /** A subject as the placement check sees it: what the class can see, a track per topic, earliest class first. */
-export function placementTracks(subject: Subject, classLevel: string, isAskable: (subtopicId: string) => boolean): PlacementTrack[] {
+export function placementTracks(subject: Subject, classLevel: string, askableAs: (subtopicId: string) => "question" | "passage" | null): PlacementTrack[] {
   const scoped = scopeSubjectForStudent(subject, classLevel, "secondary");
   return sortTopicsForProgression(scoped.topics).map((topic) => ({
     topicId: topic.id,
     topicName: topic.name,
     stops: topic.subtopics
-      .map((s) => ({ subtopicId: s.id, name: s.name, band: bandOf(topic, s, classLevel), askable: isAskable(s.id) }))
+      .map((s) => {
+        const how = askableAs(s.id);
+        return { subtopicId: s.id, name: s.name, band: bandOf(topic, s, classLevel), askable: how !== null, ...(how === "passage" ? { passage: true } : {}) };
+      })
       .sort((a, b) => a.band - b.band),
   }));
 }
@@ -40,7 +43,7 @@ export function placementGuide(profile: StudentProfile): { placedPast: Set<strin
     if (!entry.result || !subject) continue;
     const past = new Set(entry.result.pastSubtopicIds);
     let first = true;
-    for (const track of placementTracks(subject, profile.classLevel, () => false)) {
+    for (const track of placementTracks(subject, profile.classLevel, () => null)) {
       const start = track.stops.find((s) => !past.has(s.subtopicId));
       if (!start) continue;
       if (track.stops.some((s) => past.has(s.subtopicId))) {

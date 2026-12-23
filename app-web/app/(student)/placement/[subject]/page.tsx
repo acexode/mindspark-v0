@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import type { Route } from "next";
 import { resolveSubjectSlug } from "@/lib/content/loader";
-import { expectedQuestions } from "@/lib/domain/placement/check";
+import { asksPassage, expectedQuestions } from "@/lib/domain/placement/check";
 import { readPlacement, sittingFor } from "@/lib/domain/placement/state";
 import { PlacementIntro } from "@/features/placement/components/placement-intro";
 import { PlacementQuestions } from "@/features/placement/components/placement-questions";
@@ -25,12 +25,14 @@ export default async function PlacementPage({ params, searchParams }: { params: 
   const view = sitting && questionView(subject, sitting);
   if (!view && entry?.result?.classLevel === profile.classLevel && !again) redirect(`/placement/${slug}/result` as Route);
 
+  const tracks = tracksFor(subject, profile.classLevel);
+
   return (
     <div style={{ ["--accent" as string]: subject.accentColor }}>
       {view ? (
         <PlacementQuestions subjectId={subject.id} subjectName={subject.name} slug={slug} first={view} />
       ) : (
-        <PlacementIntro subject={subject} about={expectedQuestions(tracksFor(subject, profile.classLevel))} again={Boolean(entry?.result)} />
+        <PlacementIntro subject={subject} about={expectedQuestions(tracks)} passage={asksPassage(tracks)} again={Boolean(entry?.result)} />
       )}
     </div>
   );

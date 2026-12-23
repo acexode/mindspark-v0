@@ -24,6 +24,8 @@ export function reasonFor(place: TopicPlace, answers: readonly PlacementAnswer[]
     }
     case "gap":
       return `You were right on ${listOf(standing.right.filter((i) => i > start).map(name))}. ${here} comes before it and needs another look, so we start there.`;
+    case "reading":
+      return `You were right on ${listOf(standing.right.map(name))}. Answering from a passage needs another look, so we start at ${here}.`;
     case "unsure":
       return `You were right on ${listOf(standing.right.map(name))}, but a few others got away. Starting at ${here} makes sure nothing is missed.`;
     case "new-this-year":

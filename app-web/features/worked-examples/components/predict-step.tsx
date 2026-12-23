@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Lightbulb } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
+import { wordsLine } from "@/lib/domain/worked-examples/words-line";
 import type { PublicStep } from "@/lib/content/examples-schema";
 
 type PredictSpec = Extract<PublicStep, { kind: "predict" }>;
@@ -56,7 +57,7 @@ export function PredictStep({ number, spec, pending, error, onPick }: PredictSte
                 {option.id.toUpperCase()}
               </span>
               <span className="we-option__math">
-                <MathText text={`$${option.math}$`} />
+                {wordsLine(option.math) ?? <MathText text={`$${option.math}$`} />}
               </span>
             </label>
           ))}

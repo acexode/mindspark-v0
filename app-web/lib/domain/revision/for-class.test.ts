@@ -25,6 +25,18 @@ describe("cardForSubtopics", () => {
     expect(cardFor("JSS3").card).toBe(getRevisionCard("sec.mathematics.jss-shapes-and-graphs"));
   });
 
+  it("covers every junior lesson: each JSS topic has a card that cites each of its lessons", () => {
+    const uncited: string[] = [];
+    for (const subjectId of ["sec.mathematics", "sec.english"]) {
+      for (const topic of getSubject(subjectId)!.topics.filter((t) => t.id.split(".").at(-1)!.startsWith("jss-"))) {
+        const card = getRevisionCard(topic.id);
+        const cited = new Set(card ? citedSubtopicIds(card) : []);
+        uncited.push(...topic.subtopics.map((s) => s.id).filter((id) => !cited.has(id)));
+      }
+    }
+    expect(uncited).toEqual([]);
+  });
+
   it("is null when no line fits, and never empty for a class that sees the topic", () => {
     expect(cardForSubtopics(getRevisionCard("sec.mathematics.jss-shapes-and-graphs")!, [])).toBeNull();
     const empty: string[] = [];
