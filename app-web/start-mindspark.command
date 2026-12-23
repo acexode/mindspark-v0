@@ -16,6 +16,11 @@ fi
 
 [ -d node_modules ] || { echo "Installing dependencies..."; npm install || { read -r -p "Install failed. Press Return to close."; exit 1; }; }
 
+if [ -f data/content.db ]; then
+  echo "Correcting the course database..."
+  npm run content:db:fix || echo "The course database was not corrected. The app will still start."
+fi
+
 echo "Building..."
 if ! npm run build; then
   echo; echo "Build failed. Scroll up for the error."
