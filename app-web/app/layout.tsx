@@ -67,6 +67,7 @@ import "@/src/board-tray.css";
 import "@/src/board-panels.css";
 import "@/src/board-task.css";
 import "@/src/board-home.css";
+import "@/src/calculator.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";

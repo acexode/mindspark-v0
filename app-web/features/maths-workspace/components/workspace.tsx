@@ -14,6 +14,7 @@ import { HintCard } from "./hint-card";
 import { Compose } from "./compose";
 import type { MathInputHandle } from "./math-input";
 import { SketchIt } from "@/features/board/components/sketch-it";
+import { CalculatorButton } from "@/features/calculator/components/calculator-button";
 import { useDraftSaving } from "./use-draft";
 import { WorkLines } from "./work-lines";
 
@@ -167,7 +168,10 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
           <p className="mw-problem__text">
             <MathText text={problem.statement} />
           </p>
-          <SketchIt link={problem.ref.startsWith("q:") ? { kind: "question", ref: problem.ref.slice(2) } : { kind: "workspace", ref: problem.ref }} />
+          <div className="qc-aids">
+            <CalculatorButton />
+            <SketchIt link={problem.ref.startsWith("q:") ? { kind: "question", ref: problem.ref.slice(2) } : { kind: "workspace", ref: problem.ref }} />
+          </div>
         </section>
 
         {resumed && lines.length > 0 && !locked && (

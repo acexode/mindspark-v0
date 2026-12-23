@@ -242,6 +242,14 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 - The step-reveal state is a pure reducer in `lib/domain/worked-examples/walkthrough.ts`; grading a pick is `grade.ts`. The `checkPredict` and `finishExample` actions (`features/worked-examples/server/`, logic in `lib/server/worked-examples/walk.ts`) return the step with the verdict, the misconception's student wording for a mapped wrong pick, and the closing check.
 - Each checked pick and each finished walkthrough is a `worked-example` evidence event (`act: "predict" | "end"`). Mastery is never changed. The closing area takes a `tryItYourself` node for the maths workspace.
 
+### Calculator
+
+A scientific calculator that opens beside the question ("Calculator" under it), one for the whole app.
+- **Pure logic** is in `lib/domain/calculator/`: `read.ts` works out what is typed as it would be read on paper (`2π`, `1 ÷ 2π` is 1 ÷ (2π), `−3²` is −9; the added brackets are shown), `exact.ts` keeps exact values (fractions, roots, π) beside the decimal, `format.ts` rounds and never prints `0.30000000000000004`, `machine.ts` is a reducer over key presses, `keys.ts` the keys and their spoken names. Never `eval`.
+- **Which questions**: `calculatorHelps()` (mathematics and anything with numbers to work with, by the question's words, never by subject slug). `QuestionTools` puts it beside "Sketch it"; the two take turns at the side (`lib/utils/side-tool.ts`).
+- **Screen** `features/calculator/`: a module-level store, so sums and Deg/Rad stay from question to question; `CalculatorHost` in the student shell. Nothing is saved, graded or recorded. While it is open, numbers and signs typed on the page go to it before the page's shortcuts (`use-keyboard.ts`); letters only when it has the focus.
+- **Exam papers** give what the real exam allows: `MockExam calculator="scientific"` for WAEC/NECO papers and class tests, JAMB's simple one (`features/utme/components/exam/calculator.tsx`) in UTME mocks. Not in the placement check or the Arena. Styles: `src/calculator.css`.
+
 ### Step-by-step maths workspace
 
 `/workspace/[subject]` lists problems and `/workspace/[subject]/[topic]/[subtopic]/[question]` works one line at a time (plan §4.3 A). Reached from the Mathematics subject and topic pages ("Work step by step") and from practice ("Work it out step by step", before answering).

@@ -29,7 +29,10 @@ function hasFigures(stem: string): boolean {
   return numbers.length >= 2;
 }
 
+/** Something to work out: a formula, an order to calculate, or two quantities. */
+export const hasWorking = (stem: string): boolean => MATHS.test(stem) || WORK.test(stem) || hasFigures(stem);
+
 export function sketchHelps(question: Sketchable): boolean {
   if (question.passageId) return false;
-  return Boolean(question.media) || SHAPES.test(question.stem) || MATHS.test(question.stem) || WORK.test(question.stem) || hasFigures(question.stem);
+  return Boolean(question.media) || SHAPES.test(question.stem) || hasWorking(question.stem);
 }

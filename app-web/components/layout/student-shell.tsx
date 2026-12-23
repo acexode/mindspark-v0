@@ -4,6 +4,7 @@ import { StudentFooter, type AcademicSummary } from "./student-footer";
 import { MobileNav } from "./mobile-nav";
 import type { NavEntry } from "@/lib/domain/student/navigation";
 import { TutorLevelProvider } from "@/features/tutor/components/tutor-tone";
+import { CalculatorHost } from "@/features/calculator/components/calculator-host";
 import { ConfidenceProvider } from "@/features/learning/components/confidence-context";
 import type { EducationLevel } from "@/lib/domain/student/types";
 
@@ -37,6 +38,7 @@ export function StudentShell({ children, level, nav, name, xp, streak, summary, 
           </TutorLevelProvider>
         </main>
       </div>
+      <CalculatorHost />
     </div>
   );
 }

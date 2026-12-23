@@ -7,6 +7,7 @@ import { specFor } from "@/lib/domain/labs/engines";
 import { pointsFrom } from "@/lib/domain/labs/fit";
 import type { AnalysisCheck, ReadingsCheck } from "@/lib/domain/labs/types";
 import type { LabResume } from "@/lib/server/labs/view";
+import { CalculatorButton } from "@/features/calculator/components/calculator-button";
 import { EngineBench } from "../engines/engine-bench";
 import { checkLabAnalysis, checkLabReadings } from "../server/lab-actions";
 import { useResultsTable } from "../use-results-table";
@@ -88,6 +89,11 @@ export function MeasureStages({ lab, seed, open, resume, onProgress, onError }: 
           onAddRow={table.addRow}
           onCheck={checkTable}
         />
+        {derived.size > 0 && (
+          <div className="qc-aids">
+            <CalculatorButton />
+          </div>
+        )}
       </LabSection>
 
       <LabSection step={3} title={graph ? "Plot and work out" : "Work it out"} state={!complete ? "locked" : settled ? "done" : "current"} lockedNote="Opens once every reading in your table checks out.">
@@ -107,6 +113,9 @@ export function MeasureStages({ lab, seed, open, resume, onProgress, onError }: 
             runs={rows.slice(1).flatMap((r, i) => (typeof r.titre === "number" ? [{ label: lab.table.rows.labels?.[i + 1] ?? `${i + 1}`, titre: r.titre }] : []))}
           />
         )}
+        <div className="qc-aids">
+          <CalculatorButton />
+        </div>
         <AnalysisPanel items={lab.analysis} results={analysis} pendingId={pendingCalc} onCheck={checkValue} />
       </LabSection>
     </>
