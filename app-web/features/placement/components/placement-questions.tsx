@@ -75,7 +75,7 @@ export function PlacementQuestions({ subjectId, subjectName, slug, first }: { su
 
       {passage && (
         <p ref={reading} tabIndex={-1} className="pl-reading">
-          Read this once, then answer two or three short questions about it. It stays here while you answer.
+          Read this first, then answer two or three short questions about it. It stays here while you answer.
         </p>
       )}
       <WithPassage question={question} passages={passage && { [passage.id]: passage }}>
