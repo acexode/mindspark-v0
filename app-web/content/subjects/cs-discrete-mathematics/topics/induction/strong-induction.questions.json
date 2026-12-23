@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is Strong induction assumes the statement is true for all previous cases..",
+      "explanation": "Ordinary induction assumes only $P(k)$ to prove $P(k+1)$. Strong induction assumes all of $P(1), \\dots, P(k)$, which helps when the next case depends on earlier ones.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -46,6 +46,14 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "b": "Both kinds of induction need one or more base cases.",
+        "c": "Strong induction does have an inductive step; only its assumption is wider.",
+        "d": "Assuming the next case would be assuming what has to be proved."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-discrete-mathematics.mc.induction-assumes-conclusion"
       }
     },
     {
@@ -76,7 +84,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is To prove properties of recursively defined structures..",
+      "explanation": "Structural induction follows the way an object is built. You prove the property for the basic objects, then show that each building rule keeps it true, as for lists and trees.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +101,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Sequences indexed by numbers are usually handled with ordinary or strong induction.",
+        "c": "Arithmetic progressions are indexed by numbers, so ordinary induction is the usual tool.",
+        "d": "Geometric series are indexed by numbers, so ordinary induction is the usual tool."
       }
     },
     {
@@ -106,7 +119,7 @@
       "stem": "Using strong induction, prove that for all $n \\geq 1$, the sum of the first $n$ odd numbers is $n^2$. What is the sum for $n = 10$? Provide your answer as an integer.",
       "correctValue": 100,
       "tolerance": 0.5,
-      "explanation": "The sum of the first $n$ odd numbers is $1 + 3 + 5 + \\ldots + (2n-1)$. By strong induction, assume this holds for all $k < n$. For $n = 10$, the sum is $10^2 = 100$.",
+      "explanation": "If the first $n - 1$ odd numbers add to $(n-1)^2$, then adding $2n - 1$ gives $(n-1)^2 + 2n - 1 = n^2$. For $n = 10$ the sum is $10^2 = 100$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,13 +148,12 @@
       "difficulty": 3,
       "stem": "Prove by structural induction that for any full binary tree, the number of leaves is one more than the number of internal nodes.",
       "markingGuide": [
-        "Base case: A single node tree has 1 leaf and 0 internal nodes.",
-        "Inductive step: Assume the property holds for a tree with $k$ internal nodes.",
-        "Consider a tree with $k+1$ internal nodes formed by adding two children to a leaf.",
-        "Show that the number of leaves becomes $k+2$ and internal nodes $k+1$.",
-        "Conclude that the property holds for $k+1$ internal nodes."
+        "Base case: a tree that is a single node has 1 leaf and 0 internal nodes, and $1 = 0 + 1$.",
+        "Inductive step: a larger full binary tree is a root with two smaller full binary trees $T_1$ and $T_2$. Assume $L_1 = I_1 + 1$ and $L_2 = I_2 + 1$.",
+        "The leaves of the whole tree are $L = L_1 + L_2$, and its internal nodes are $I = I_1 + I_2 + 1$, counting the root.",
+        "So $L = (I_1 + 1) + (I_2 + 1) = I + 1$, and the property holds for every full binary tree."
       ],
-      "explanation": "The proof involves showing the base case holds and then using the inductive step to show that adding nodes maintains the property.",
+      "explanation": "A single node has 1 leaf and no internal nodes, so the property holds. Any other full binary tree is a root with two full subtrees, for which $L_1 = I_1 + 1$ and $L_2 = I_2 + 1$. The whole tree has $L_1 + L_2$ leaves and $I_1 + I_2 + 1$ internal nodes. So $L = I_1 + I_2 + 2 = I + 1$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -188,7 +200,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is The assumption that the statement is true for all previous cases..",
+      "explanation": "In strong induction you assume the statement holds for every value from the base case up to $k$. You then use any of these to prove it for $k+1$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -205,6 +217,14 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The next case is what you must prove, not assume.",
+        "c": "Assuming only the base case would ignore the other earlier cases you are allowed to use.",
+        "d": "Using only the last case is ordinary induction."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-discrete-mathematics.mc.induction-assumes-conclusion"
       }
     },
     {
@@ -235,7 +255,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is It requires proving the base case and the inductive step for components..",
+      "explanation": "First prove the property for the basic structures. Then assume it holds for the parts of a structure and prove it for the structure built from those parts.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -252,6 +272,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "It is used for recursively defined structures such as trees and lists.",
+        "c": "A base case is needed for the simplest structures.",
+        "d": "It also works for branching structures such as trees."
       }
     },
     {
@@ -265,7 +290,7 @@
       "stem": "Using strong induction, prove that for all $n \\geq 1$, $2^n > n$. What is the smallest $n$ for which this inequality holds?",
       "correctValue": 1,
       "tolerance": 0.005,
-      "explanation": "For $n = 1$, $2^1 = 2 > 1$. Assume the inequality holds for all $k < n$. For $n = 1$, the inequality holds as $2^1 = 2 > 1$.",
+      "explanation": "$2^1 = 2 > 1$, so it holds at $n = 1$, the smallest value allowed. If $2^k > k$ with $k \\geq 1$, then $2^{k+1} > 2k \\geq k + 1$, so it holds for all later $n$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -299,7 +324,7 @@
         "Inductive step: Assume $a_k < 2^k$ and $a_{k-1} < 2^{k-1}$ for $k < n$.",
         "Show $a_n = a_{n-1} + a_{n-2} < 2^{n-1} + 2^{n-2} < 2^n$."
       ],
-      "explanation": "The sequence is the Fibonacci sequence. The proof involves showing the base cases and using the inductive step to maintain the inequality.",
+      "explanation": "The sequence is $a_1 = a_2 = 1$ and $a_n = a_{n-1} + a_{n-2}$ for $n > 2$. Base cases: $1 < 2$ and $1 < 4$. Now take $n > 2$ and assume $a_k < 2^k$ for every $k < n$. Then $a_n = a_{n-1} + a_{n-2} < 2^{n-1} + 2^{n-2} = \\frac{3}{4} \\times 2^n < 2^n$. By strong induction $a_n < 2^n$ for all $n \\geq 1$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -410,6 +435,61 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-discrete-mathematics.induction.strong-induction.q011",
+      "subtopicId": "ug.cs-discrete-mathematics.induction.strong-induction",
+      "objectiveIds": [
+        "ug.cs-discrete-mathematics.induction.strong-induction.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "You prove by strong induction that every amount of ₦$n$ with $n \\geq 12$ can be paid with ₦4 and ₦5 coins. The step obtains $n = k + 1$ from $n = k - 3$. Which base cases are needed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Only $n = 12$"
+        },
+        {
+          "id": "b",
+          "text": "Only $n = 12$ and $n = 13$"
+        },
+        {
+          "id": "c",
+          "text": "$n = 12, 13, 14$ and $15$"
+        },
+        {
+          "id": "d",
+          "text": "None, because strong induction already assumes all earlier cases"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "The step reaches back four places, so four cases in a row must be shown first. It then works from 16 onwards.",
+      "distractorRationale": {
+        "a": "Then $n = 13$ would need $n = 9$, which is below the starting value.",
+        "b": "$n = 14$ and $15$ would still have no proof.",
+        "d": "The assumed earlier cases must start from cases that have been proved."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-discrete-mathematics.mc.induction-assumes-conclusion"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

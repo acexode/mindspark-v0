@@ -1,5 +1,5 @@
 import "server-only";
-import { idSlug } from "@/lib/content/loader";
+import { getContentIndex, idSlug } from "@/lib/content/loader";
 import type { Subject } from "@/lib/content/schema";
 import { buildListView, type ListGroup } from "@/lib/domain/knowledge-graph/list-view";
 import { buildMapView, type MapNode, type MapView } from "@/lib/domain/knowledge-graph/map-view";
@@ -42,7 +42,15 @@ export function subjectMapData(profile: StudentProfile, progression: Progression
   const studentClass = profile.educationLevel === "secondary" ? profile.classLevel : undefined;
   const topics = subject.topics.map((t) => ({ id: t.id, name: t.name, subtopicIds: t.subtopics.map((s) => s.id) }));
   const focus = focusTopicSlug ? subject.topics.find((t) => idSlug(t.id) === focusTopicSlug)?.id : undefined;
-  const scope = { subjectId: subject.id, topics, mastery: profile.mastery, studentClass, focusTopicId: focus ?? null, placedPast: placedPastIds(profile.placement, profile.mastery) };
+  const scope = {
+    subjectId: subject.id,
+    topics,
+    mastery: profile.mastery,
+    studentClass,
+    courseIds: programmeCourseIds(profile),
+    focusTopicId: focus ?? null,
+    placedPast: placedPastIds(profile.placement, profile.mastery),
+  };
   const view = buildMapView(graph, scope);
 
   const nodes: MapNodeData[] = view.nodes.map((node) => {
@@ -77,6 +85,14 @@ export function subjectMapData(profile: StudentProfile, progression: Progression
     listHrefs,
     clusterHrefs: Object.fromEntries(subject.topics.map((t) => [t.id, `/library/${subjectSlug}?view=map&topic=${idSlug(t.id)}`])),
   };
+}
+
+/** The courses of the student's programme and any they added; undefined when there is no programme to go by. */
+function programmeCourseIds(profile: StudentProfile): ReadonlySet<string> | undefined {
+  const { educationLevel, programmeId } = profile;
+  if (educationLevel !== "undergraduate" || !programmeId) return undefined;
+  const inProgramme = getContentIndex().subjects.filter((s) => s.programmes?.includes(programmeId)).map((s) => s.id);
+  return new Set([...inProgramme, ...profile.selectedSubjectIds]);
 }
 
 function laterLabel(classLevels: string[]): string {

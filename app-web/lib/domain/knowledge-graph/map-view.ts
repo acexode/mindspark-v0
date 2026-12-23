@@ -84,6 +84,8 @@ export interface MapScope {
   studentClass?: string;
   /** From `placedPastIds`: before the student's starting points and never practised. */
   placedPast?: ReadonlySet<string>;
+  /** University: the courses of the student's programme. What a shared course leads on to in another programme is left out. */
+  courseIds?: ReadonlySet<string>;
 }
 
 export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
@@ -94,10 +96,15 @@ export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
   const own = shownTopics.flatMap((t) => t.subtopicIds).filter((id) => graph.nodes.has(id));
   const ownSet = new Set(own);
 
+  const leadsOn = (id: string) =>
+    (graph.children.get(id) ?? []).filter((e) => {
+      const to = graph.nodes.get(e.to)!.subjectId;
+      return to === scope.subjectId || !scope.courseIds || scope.courseIds.has(to);
+    });
   const outer = (direction: "parents" | "children") => {
     const found = new Set<string>();
     for (const id of own) {
-      for (const e of graph[direction].get(id) ?? []) {
+      for (const e of direction === "parents" ? (graph.parents.get(id) ?? []) : leadsOn(id)) {
         const other = direction === "parents" ? e.from : e.to;
         if (!ownSet.has(other)) found.add(other);
       }
@@ -120,7 +127,7 @@ export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
   const edges = shown.flatMap((id) => (graph.parents.get(id) ?? []).filter((e) => role.has(e.from) && (role.get(e.from) === "own" || role.get(id) === "own")));
   const placed = layout({
     lanes: [
-      { id: BUILDS_ON_LANE, label: focus ? "Comes first, from other topics" : "Comes first, from other subjects or classes" },
+      { id: BUILDS_ON_LANE, label: buildsOnLabel(graph, focus !== null) },
       ...shownTopics.map((t) => ({ id: t.id, label: t.name })),
       { id: LEADS_TO_LANE, label: "Leads on to" },
     ],
@@ -149,7 +156,7 @@ export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
       placedPast: scope.placedPast?.has(id) ?? false,
       stuck: isStuck(record),
       needs: (graph.parents.get(id) ?? []).map((e) => nodeLabel(graph, e.from, subjectId)),
-      leadsTo: (graph.children.get(id) ?? []).map((e) => nodeLabel(graph, e.to, subjectId)),
+      leadsTo: leadsOn(id).map((e) => nodeLabel(graph, e.to, subjectId)),
       x: at.get(id)!.x,
       y: at.get(id)!.y,
     };
@@ -171,6 +178,11 @@ export function buildMapView(graph: KnowledgeGraph, scope: MapScope): MapView {
       return { topicId: t.id, name: t.name, states: records.map((r, i) => (scope.placedPast?.has(t.subtopicIds[i]!) ? "placed" : r.state)), score };
     }),
   };
+}
+
+function buildsOnLabel(graph: KnowledgeGraph, oneTopic: boolean): string {
+  if (oneTopic) return "Comes first, from other topics";
+  return graph.level === "undergraduate" ? "Comes first, from other courses" : "Comes first, from other subjects or classes";
 }
 
 function pickFocus(scope: MapScope): string | null {

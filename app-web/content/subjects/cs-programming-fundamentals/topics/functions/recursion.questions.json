@@ -9,27 +9,27 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "What is the base case in the recursive definition of the factorial function?",
+      "stem": "A recursive `factorial(n)` must work for every whole number $n \\geq 0$. Which base case does it need?",
       "options": [
         {
           "id": "a",
-          "text": "n = 0, return 1"
+          "text": "If `n == 0`, return 1"
         },
         {
           "id": "b",
-          "text": "n = 1, return 1"
+          "text": "If `n == 0`, return 0"
         },
         {
           "id": "c",
-          "text": "n > 0, return n * factorial(n-1)"
+          "text": "If `n > 0`, return `n * factorial(n - 1)`"
         },
         {
           "id": "d",
-          "text": "n < 0, return 0"
+          "text": "No base case, because `n` gets smaller at each call"
         }
       ],
       "correctOptionId": "a",
-      "explanation": "In the recursive definition of the factorial function, the base case is when $n = 0$, and it returns 1. This is because the factorial of 0 is defined as 1, which provides a stopping point for the recursion. The option 'n = 1, return 1' is tempting but incorrect because it is not necessary for the base case; the recursion can handle $n = 1$ through the recursive case.",
+      "explanation": "$0! = 1$, so the recursion stops at 0 and returns 1. Every larger call then multiplies back up correctly.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -46,6 +46,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "b": "Returning 0 would make every factorial 0, because each result is multiplied by it.",
+        "c": "This is the recursive case, the part that calls the function again.",
+        "d": "Without a base case the calls continue past 0 to negative numbers until the stack runs out."
       }
     },
     {
@@ -60,23 +65,23 @@
       "options": [
         {
           "id": "a",
-          "text": "Calculating the sum of numbers from 1 to n"
+          "text": "Adding up the numbers from 1 to n"
         },
         {
           "id": "b",
-          "text": "Finding the greatest common divisor (GCD) of two numbers"
+          "text": "Finding the total size of a folder that can contain other folders"
         },
         {
           "id": "c",
-          "text": "Sorting an array using bubble sort"
+          "text": "Finding the largest element in an array"
         },
         {
           "id": "d",
-          "text": "Finding the maximum element in an array"
+          "text": "Counting how many times a letter appears in a string"
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Finding the greatest common divisor (GCD) of two numbers.",
+      "explanation": "A folder contains files and other folders, so its size is the size of its files plus the size of each folder inside it: the same problem on a smaller part. The depth of nesting is not known in advance, which a simple loop does not handle.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +98,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "One simple loop does this; nothing in it is nested.",
+        "c": "One pass with a loop is enough.",
+        "d": "One pass with a loop is enough."
       }
     },
     {
@@ -103,9 +113,9 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the depth of the call stack for `factorial(5)`. Provide your answer as an integer.",
+      "stem": "The function `factorial(n)` returns 1 when `n == 0` and otherwise returns `n * factorial(n - 1)`. When `factorial(5)` is called, what is the greatest number of `factorial` calls on the stack at the same time?",
       "correctValue": 6,
-      "tolerance": 0.03,
+      "tolerance": 0.01,
       "explanation": "The call stack depth for `factorial(5)` includes the initial call and each subsequent recursive call until the base case is reached. This results in 6 calls: `factorial(5)`, `factorial(4)`, `factorial(3)`, `factorial(2)`, `factorial(1)`, and `factorial(0)`.",
       "misconceptionTags": [],
       "examMeta": {
@@ -153,7 +163,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Recursion can simplify the code for problems that have a natural recursive structure..",
+      "explanation": "Some problems, such as walking a tree, are defined in terms of smaller copies of themselves. A recursive function follows that definition directly, so the code is often shorter and clearer.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -170,6 +180,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Each call adds overhead, so recursion is often no faster than a loop and can be slower.",
+        "c": "Each pending call takes a stack frame, so recursion usually uses more memory than a loop.",
+        "d": "A long chain of nested calls can make recursion harder to trace, not easier."
       }
     },
     {
@@ -234,7 +249,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Recursion can lead to stack overflow if not properly managed..",
+      "explanation": "Every call that has not yet returned keeps a frame on the call stack. If the recursion goes too deep or never reaches a base case, the stack runs out of space.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -251,6 +266,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Recursive code is often shorter than the loop version.",
+        "c": "Recursion is widely used for mathematics, for example factorials and Fibonacci numbers.",
+        "d": "Most common programming languages support recursion."
       }
     },
     {
@@ -264,7 +284,7 @@
       "stem": "Given the recursive function `fibonacci(n)`, calculate the number of times `fibonacci(1)` is called when computing `fibonacci(5)`. Provide your answer as an integer.",
       "correctValue": 5,
       "tolerance": 0.025,
-      "explanation": "When computing `fibonacci(5)`, the function `fibonacci(1)` is called multiple times due to the nature of the recursive calls. Specifically, `fibonacci(1)` is called once for each of the following: `fibonacci(3)`, `fibonacci(2)`, `fibonacci(4)`, `fibonacci(3)`, and `fibonacci(5)`, totaling 5 calls.",
+      "explanation": "With base cases `n = 0` and `n = 1`, `fibonacci(1)` is called only by `fibonacci(2)` and `fibonacci(3)`. Computing `fibonacci(5)` calls `fibonacci(2)` 3 times and `fibonacci(3)` 2 times, so there are $3 + 2 = 5$ calls.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -363,6 +383,391 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.functions.recursion.q010",
+      "subtopicId": "ug.cs-programming-fundamentals.functions.recursion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.functions.recursion.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print, reading line by line?\n```python\ndef f(n):\n    if n == 0:\n        return\n    print(n)\n    f(n - 1)\n    print(n)\n\nf(3)\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`3 2 1 0 1 2 3`"
+        },
+        {
+          "id": "b",
+          "text": "`3 2 1`"
+        },
+        {
+          "id": "c",
+          "text": "`3 2 1 1 2 3`"
+        },
+        {
+          "id": "d",
+          "text": "`1 2 3 3 2 1`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Each call prints `n`, calls itself, and prints `n` again when that call returns.",
+      "distractorRationale": {
+        "a": "The call with n equal to 0 returns before printing.",
+        "b": "The waiting calls still run their second print as they return.",
+        "d": "The first call, with n equal to 3, prints first."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-programming-fundamentals.mc.recursion-stops-at-base"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.functions.recursion.q011",
+      "subtopicId": "ug.cs-programming-fundamentals.functions.recursion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.functions.recursion.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print, reading line by line?\n```python\ndef show(n):\n    if n > 0:\n        show(n - 1)\n        print(n)\n\nshow(3)\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`1 2 3`"
+        },
+        {
+          "id": "b",
+          "text": "`3 2 1`"
+        },
+        {
+          "id": "c",
+          "text": "Nothing is printed"
+        },
+        {
+          "id": "d",
+          "text": "`0 1 2 3`"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Nothing is printed on the way down. Each waiting call prints after the smaller call returns.",
+      "distractorRationale": {
+        "b": "The innermost call with n equal to 1 finishes first.",
+        "c": "The calls that were waiting continue after the base case returns.",
+        "d": "When n is 0 the if block is skipped, so 0 is not printed."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-programming-fundamentals.mc.recursion-stops-at-base"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.functions.recursion.q012",
+      "subtopicId": "ug.cs-programming-fundamentals.functions.recursion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.functions.recursion.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does this Python code print?\n```python\ndef fact(n):\n    if n == 0:\n        return 1\n    return n * fact(n - 1)\n\nprint(fact(4))\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`10`"
+        },
+        {
+          "id": "b",
+          "text": "`1`"
+        },
+        {
+          "id": "c",
+          "text": "`4`"
+        },
+        {
+          "id": "d",
+          "text": "`24`"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The base case returns 1. The waiting calls then multiply by 1, 2, 3 and 4.",
+      "distractorRationale": {
+        "a": "The values are multiplied, not added.",
+        "b": "The value 1 from the base case is still multiplied by each waiting call.",
+        "c": "All four waiting multiplications take place."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-programming-fundamentals.mc.recursion-stops-at-base"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.functions.recursion.q013",
+      "subtopicId": "ug.cs-programming-fundamentals.functions.recursion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.functions.recursion.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "While computing `factorial(3)`, the call `factorial(0)` returns 1. What happens next?",
+      "options": [
+        {
+          "id": "a",
+          "text": "`factorial(3)` resumes next, before the other waiting calls"
+        },
+        {
+          "id": "b",
+          "text": "`factorial(1)` resumes and multiplies 1 by the returned value"
+        },
+        {
+          "id": "c",
+          "text": "`factorial(0)` calls itself again with -1"
+        },
+        {
+          "id": "d",
+          "text": "All calls end at once and the final answer is 1"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Each caller is paused on the stack and continues, in reverse order, when the call below it returns.",
+      "distractorRationale": {
+        "a": "The most recent waiting call returns first.",
+        "c": "The base case makes no further calls.",
+        "d": "Returning from the base case ends only that one call."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-programming-fundamentals.mc.recursion-stops-at-base"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.functions.recursion.q014",
+      "subtopicId": "ug.cs-programming-fundamentals.functions.recursion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.functions.recursion.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print?\n```python\ndef rev(s):\n    if s == \"\":\n        return \"\"\n    return rev(s[1:]) + s[0]\n\nprint(rev(\"abc\"))\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "An empty line"
+        },
+        {
+          "id": "b",
+          "text": "`abc`"
+        },
+        {
+          "id": "c",
+          "text": "`cba`"
+        },
+        {
+          "id": "d",
+          "text": "`c`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "The base case returns an empty string. Each waiting call then adds its first letter at the end.",
+      "distractorRationale": {
+        "a": "The empty string from the base case is extended by each waiting call.",
+        "b": "The first letter is added after the rest, which reverses the order.",
+        "d": "Every waiting call adds a letter, not only the deepest one."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.recursion-stops-at-base"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.functions.recursion.q015",
+      "subtopicId": "ug.cs-programming-fundamentals.functions.recursion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.functions.recursion.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does this Python code print?\n```python\ndef total(items):\n    if not items:\n        return 0\n    return items[0] + total(items[1:])\n\nprint(total([4, 7, 2]))\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`3`"
+        },
+        {
+          "id": "b",
+          "text": "`4`"
+        },
+        {
+          "id": "c",
+          "text": "`13`"
+        },
+        {
+          "id": "d",
+          "text": "`0`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "The base case gives 0 for the empty list, and the returning calls add 2, then 7, then 4.",
+      "distractorRationale": {
+        "a": "The function adds the values; it does not count them.",
+        "b": "Every element is added, not only the first.",
+        "d": "0 is only the value of the deepest call; the waiting additions still happen."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-programming-fundamentals.mc.recursion-stops-at-base"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.functions.recursion.q016",
+      "subtopicId": "ug.cs-programming-fundamentals.functions.recursion",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.functions.recursion.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print, reading line by line?\n```python\ndef g(n):\n    if n == 0:\n        print(\"base\")\n        return\n    print(n)\n    g(n - 1)\n    print(n)\n\ng(2)\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`base 1 2`"
+        },
+        {
+          "id": "b",
+          "text": "`2 1 base`"
+        },
+        {
+          "id": "c",
+          "text": "`2 1 base 2 1`"
+        },
+        {
+          "id": "d",
+          "text": "`2 1 base 1 2`"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The calls go down printing 2 and 1, reach the base case, then print 1 and 2 as they return.",
+      "distractorRationale": {
+        "a": "The first print in each call runs before the recursive call.",
+        "b": "The prints after the recursive call still run as each call returns.",
+        "c": "The calls return in the reverse of the order in which they were made."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-programming-fundamentals.mc.recursion-stops-at-base"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

@@ -9,27 +9,27 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "What is a primary disadvantage of open addressing compared to separate chaining?",
+      "stem": "Which problem affects open addressing with linear probing but not separate chaining?",
       "options": [
         {
           "id": "a",
-          "text": "Requires extra memory for pointers"
+          "text": "Extra memory for pointers"
         },
         {
           "id": "b",
-          "text": "Can lead to clustering"
+          "text": "Primary clustering: long runs of filled slots that keep growing"
         },
         {
           "id": "c",
-          "text": "Handles high load factors poorly"
+          "text": "Two keys can have the same hash value"
         },
         {
           "id": "d",
-          "text": "Requires complex data structures"
+          "text": "A hash function is needed"
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Open addressing can lead to clustering because when a collision occurs, the algorithm searches for the next available slot in a sequence, which can cause groups of filled slots to form. This clustering can degrade performance as it increases the time to find an empty slot or the desired key. Separate chaining, on the other hand, uses linked lists to handle collisions, which avoids this issue.",
+      "explanation": "With linear probing a colliding key goes into the next free slot, so filled slots join into runs. Any key that hashes into a run makes it longer. In chaining, a collision only makes one list longer.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -46,6 +46,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Pointers are needed by separate chaining, not by open addressing.",
+        "c": "Collisions can happen in both methods. They differ in how they deal with them.",
+        "d": "Every hash table needs a hash function."
       }
     },
     {
@@ -187,7 +192,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "In separate chaining, a linked list is commonly used at each index of the hash table to store all elements that hash to the same index. This allows multiple elements to be stored at the same index without requiring additional memory for pointers at each slot, unlike arrays or binary trees, which are less efficient for this purpose.",
+      "explanation": "Each slot points to a linked list of all the entries that hash there. A new colliding entry is simply added to the list, at the cost of one extra pointer for each node.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,11 +265,11 @@
         },
         {
           "id": "d",
-          "text": "Avoids clustering"
+          "text": "No collisions can happen"
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Separate chaining offers better performance at high load factors because it allows multiple elements to be stored at each index without increasing the search time significantly. In contrast, open addressing can suffer from increased collisions and clustering as the load factor increases, leading to longer search times.",
+      "explanation": "In chaining the lists simply get longer, so the table still works when it holds more keys than slots. Open addressing slows down sharply as the table fills, and it cannot hold more keys than slots.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -281,6 +286,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Chaining needs extra memory for the pointers.",
+        "c": "It needs linked nodes as well as the table, so it is not simpler in general.",
+        "d": "Collisions still happen; the keys involved share a list."
       }
     },
     {
@@ -293,12 +303,12 @@
       "difficulty": 3,
       "stem": "Describe the process of inserting a key into a hash table using quadratic probing. What are the advantages over linear probing?",
       "markingGuide": [
-        "Quadratic probing involves using a quadratic function to find the next slot.",
-        "The probing sequence is $h(k), h(k)+1^2, h(k)+2^2, ...$.",
-        "It reduces primary clustering compared to linear probing.",
-        "It can still suffer from secondary clustering if the table size is not a prime number."
+        "Calculate the hash $h(k)$ and try that slot first.",
+        "If it is taken, try $h(k) + 1^2$, $h(k) + 2^2$, $h(k) + 3^2$, ... (modulo the table size) until a free slot is found.",
+        "It reduces primary clustering, because the probes spread out instead of filling the next slot along.",
+        "It still has secondary clustering (keys with the same hash follow the same sequence), and it may miss a free slot unless the table size is prime and the table is at most half full."
       ],
-      "explanation": "Quadratic probing uses a quadratic function to determine the next slot to probe, reducing primary clustering compared to linear probing. However, it can still suffer from secondary clustering if the table size is not a prime number. The probing sequence is based on the square of the probe number.",
+      "explanation": "Start at $h(k)$. While the slot is taken, move to $h(k) + 1, h(k) + 4, h(k) + 9, \\ldots$ modulo the table size. Because the steps grow, keys that land near each other soon separate, so the long runs of linear probing do not build up. Keys with the same hash still follow the same path, which is called secondary clustering. With a prime table size and a table at most half full, a free slot is always found.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -392,6 +402,116 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.searching-and-hashing.collision-resolution.q011",
+      "subtopicId": "ug.cs-data-structures-algorithms.searching-and-hashing.collision-resolution",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.searching-and-hashing.collision-resolution.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "An empty table of size $7$ uses $h(k) = k \\bmod 7$ with linear probing. Keys $10, 17, 24, 31$ are inserted in that order. How many slots are checked to find $31$?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$1$"
+        },
+        {
+          "id": "b",
+          "text": "$3$"
+        },
+        {
+          "id": "c",
+          "text": "$4$"
+        },
+        {
+          "id": "d",
+          "text": "$7$"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "All four keys hash to $3$, so they fill slots $3$ to $6$. The search for $31$ checks slots $3, 4, 5, 6$.",
+      "distractorRationale": {
+        "a": "The hash gives only the starting slot, and collisions force further probes.",
+        "b": "Three slots are occupied by other keys, and the slot holding $31$ is checked too.",
+        "d": "The search stops as soon as it finds $31$."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.hash-lookup-always-constant"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.searching-and-hashing.collision-resolution.q012",
+      "subtopicId": "ug.cs-data-structures-algorithms.searching-and-hashing.collision-resolution",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.searching-and-hashing.collision-resolution.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A table with linear probing has load factor $0.95$. What should you expect of lookups?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Faster lookups, because the table is used fully"
+        },
+        {
+          "id": "b",
+          "text": "Long probe sequences, so lookups become much slower"
+        },
+        {
+          "id": "c",
+          "text": "The same speed as at load $0.1$, since hash lookups are always $O(1)$"
+        },
+        {
+          "id": "d",
+          "text": "Some stored keys can no longer be found"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Nearly every slot is filled, and filled slots form long runs. Rehashing into a larger table lowers the load.",
+      "distractorRationale": {
+        "a": "A fuller table gives more collisions and more probes.",
+        "c": "Constant average time assumes the load factor is kept moderate.",
+        "d": "Probing still finds every stored key, only more slowly."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.hash-lookup-always-constant"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

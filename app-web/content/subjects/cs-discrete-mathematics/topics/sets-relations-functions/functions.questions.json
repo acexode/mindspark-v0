@@ -25,15 +25,15 @@
         },
         {
           "id": "d",
-          "text": "$k: \\mathbb{R} \\to \\mathbb{R}$ defined by $k(x) = x^3$"
+          "text": "$k: \\mathbb{R} \\to \\mathbb{R}$ defined by $k(x) = |x|$"
         }
       ],
       "correctOptionId": "b",
       "explanation": "The function $g(x) = 2x + 1$ is injective because for any $x_1, x_2 \\in \\mathbb{R}$, if $g(x_1) = g(x_2)$, then $2x_1 + 1 = 2x_2 + 1$ implies $x_1 = x_2$. This satisfies the definition of injectivity.",
       "distractorRationale": {
-        "a": "This function is not injective because $f(x) = f(-x)$ for any $x \\neq 0$.",
-        "c": "The sine function is periodic and not injective over $\\mathbb{R}$.",
-        "d": "Although $k(x) = x^3$ is injective, it is not the correct answer in this context."
+        "a": "$f(2) = f(-2) = 4$, so two inputs share an output.",
+        "c": "$\\sin(0) = \\sin(\\pi) = 0$, so two inputs share an output.",
+        "d": "$k(1) = k(-1) = 1$, so two inputs share an output."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -85,7 +85,7 @@
       "distractorRationale": {
         "a": "The function $f(x) = x^2$ is not surjective because it cannot produce negative numbers.",
         "b": "The function $g(x) = e^x$ is not surjective because it only produces positive numbers.",
-        "d": "The function $k(x) = \\ln(x)$ is not defined for non-positive numbers, hence not surjective over $\\mathbb{R}$."
+        "d": "$\\ln x$ is undefined for $x \\leq 0$, so this does not define a function on all of $\\mathbb{R}$. (As a function from the positive reals to $\\mathbb{R}$, it would be surjective.)"
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -103,6 +103,9 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-discrete-mathematics.mc.injective-surjective-swapped"
       }
     },
     {
@@ -129,15 +132,15 @@
         },
         {
           "id": "d",
-          "text": "$k: \\mathbb{R} \\to \\mathbb{R}$ defined by $k(x) = x^3$"
+          "text": "$k: \\mathbb{R} \\to \\mathbb{R}$ defined by $k(x) = e^x$"
         }
       ],
       "correctOptionId": "b",
       "explanation": "The function $g(x) = 2x + 1$ is bijective because it is both injective and surjective. It maps each real number to a unique real number and covers all real numbers.",
       "distractorRationale": {
-        "a": "The function $f(x) = x^2$ is not bijective because it is not injective or surjective.",
-        "c": "The sine function is periodic and not bijective over $\\mathbb{R}$.",
-        "d": "Although $k(x) = x^3$ is bijective, it is not the correct answer in this context."
+        "a": "It is neither: $f(1) = f(-1)$, and no negative number is ever reached.",
+        "c": "It repeats its values and never goes above 1 or below $-1$.",
+        "d": "It is injective, but it never gives zero or a negative number, so it is not surjective."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -165,10 +168,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Consider the function $f: \\mathbb{R} \\to \\mathbb{R}$ defined by $f(x) = 3x - 4$. What is the inverse function $f^{-1}(x)$? Provide the expression for $f^{-1}(x)$.",
-      "correctValue": 0.333,
-      "tolerance": 0.001,
-      "explanation": "To find the inverse, solve $y = 3x - 4$ for $x$. Rearranging gives $x = \\frac{y + 4}{3}$. Thus, $f^{-1}(x) = \\frac{x + 4}{3}$.",
+      "stem": "The function $f: \\mathbb{R} \\to \\mathbb{R}$ is defined by $f(x) = 3x - 4$. Calculate $f^{-1}(5)$.",
+      "correctValue": 3,
+      "tolerance": 0.01,
+      "explanation": "Solve $y = 3x - 4$ for $x$: $f^{-1}(y) = \\frac{y + 4}{3}$. So $f^{-1}(5) = \\frac{9}{3} = 3$. Check: $f(3) = 5$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -201,7 +204,7 @@
         "A function must be surjective to ensure that every element of the codomain is mapped to by at least one element of the domain.",
         "Only when a function is both injective and surjective (bijective) can it have a well-defined inverse."
       ],
-      "explanation": "A function must be bijective to have an inverse because injectivity ensures that the inverse is a function, and surjectivity ensures that the inverse covers the entire domain of the original function.",
+      "explanation": "The inverse must send each element of the codomain back to exactly one element of the domain. Injectivity makes sure that no element of the codomain comes from two different inputs, so there is never a choice. Surjectivity makes sure that every element of the codomain comes from some input, so the inverse is defined everywhere on it.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -437,6 +440,336 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-discrete-mathematics.sets-relations-functions.functions.q011",
+      "subtopicId": "ug.cs-discrete-mathematics.sets-relations-functions.functions",
+      "objectiveIds": [
+        "ug.cs-discrete-mathematics.sets-relations-functions.functions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "Let $f: \\{1, 2, 3\\} \\to \\{a, b\\}$ with $f(1) = a$, $f(2) = b$ and $f(3) = a$. Which describes $f$?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Neither injective nor surjective"
+        },
+        {
+          "id": "b",
+          "text": "Bijective"
+        },
+        {
+          "id": "c",
+          "text": "Injective but not surjective"
+        },
+        {
+          "id": "d",
+          "text": "Surjective but not injective"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Both $a$ and $b$ are reached, but 1 and 3 share the output $a$.",
+      "distractorRationale": {
+        "a": "Every element of the codomain is reached.",
+        "b": "1 and 3 have the same image.",
+        "c": "The two properties are swapped: two inputs share an output, and every output is used."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-discrete-mathematics.mc.injective-surjective-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-discrete-mathematics.sets-relations-functions.functions.q012",
+      "subtopicId": "ug.cs-discrete-mathematics.sets-relations-functions.functions",
+      "objectiveIds": [
+        "ug.cs-discrete-mathematics.sets-relations-functions.functions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A function $g$ has domain $\\{x, y\\}$ and codomain $\\{1, 2, 3\\}$, with $g(x) = 1$ and $g(y) = 3$. What kind of function is $g$?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bijective"
+        },
+        {
+          "id": "b",
+          "text": "Neither injective nor surjective"
+        },
+        {
+          "id": "c",
+          "text": "Surjective but not injective"
+        },
+        {
+          "id": "d",
+          "text": "Injective but not surjective"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The two inputs have different outputs, but 2 is never reached.",
+      "distractorRationale": {
+        "a": "The element 2 has no input.",
+        "b": "Different inputs do give different outputs.",
+        "c": "Surjective would need 2 to be reached. Injective is what holds here."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-discrete-mathematics.mc.injective-surjective-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-discrete-mathematics.sets-relations-functions.functions.q013",
+      "subtopicId": "ug.cs-discrete-mathematics.sets-relations-functions.functions",
+      "objectiveIds": [
+        "ug.cs-discrete-mathematics.sets-relations-functions.functions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "A university gives each student a matric number, and no two students get the same one. Which property of the function from students to all possible numbers does this rule state?",
+      "options": [
+        {
+          "id": "a",
+          "text": "None, because it is a relation and not a function"
+        },
+        {
+          "id": "b",
+          "text": "Surjective"
+        },
+        {
+          "id": "c",
+          "text": "Bijective"
+        },
+        {
+          "id": "d",
+          "text": "Injective"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Injective means different inputs have different outputs.",
+      "distractorRationale": {
+        "a": "Each student gets exactly one number, so it is a function.",
+        "b": "Surjective would mean every possible number belongs to some student.",
+        "c": "The rule says nothing about unused numbers."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-discrete-mathematics.mc.injective-surjective-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-discrete-mathematics.sets-relations-functions.functions.q014",
+      "subtopicId": "ug.cs-discrete-mathematics.sets-relations-functions.functions",
+      "objectiveIds": [
+        "ug.cs-discrete-mathematics.sets-relations-functions.functions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Which describes $f: \\mathbb{Z} \\to \\mathbb{Z}$ with $f(n) = 2n$?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Surjective but not injective"
+        },
+        {
+          "id": "b",
+          "text": "Neither injective nor surjective"
+        },
+        {
+          "id": "c",
+          "text": "Bijective"
+        },
+        {
+          "id": "d",
+          "text": "Injective but not surjective"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "$2a = 2b$ gives $a = b$, but no integer is sent to 1.",
+      "distractorRationale": {
+        "a": "Odd integers are never reached, while no output is repeated.",
+        "b": "Different integers have different doubles.",
+        "c": "The odd integers have no input."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-discrete-mathematics.mc.injective-surjective-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-discrete-mathematics.sets-relations-functions.functions.q015",
+      "subtopicId": "ug.cs-discrete-mathematics.sets-relations-functions.functions",
+      "objectiveIds": [
+        "ug.cs-discrete-mathematics.sets-relations-functions.functions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "`f` is a function from the list `A` into the list `B`, and neither list has repeats. Which expression is True exactly when `f` is surjective?",
+      "options": [
+        {
+          "id": "a",
+          "text": "`len(set(f(a) for a in A)) == len(A)`"
+        },
+        {
+          "id": "b",
+          "text": "`set(f(a) for a in A) == set(B)`"
+        },
+        {
+          "id": "c",
+          "text": "`len(A) == len(B)`"
+        },
+        {
+          "id": "d",
+          "text": "`all(f(a) in B for a in A)`"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The set of outputs must be the whole codomain.",
+      "distractorRationale": {
+        "a": "This checks that no two inputs share an output, which is injectivity.",
+        "c": "Equal sizes say nothing about which outputs are used.",
+        "d": "This only confirms that outputs lie in the codomain."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-discrete-mathematics.mc.injective-surjective-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-discrete-mathematics.sets-relations-functions.functions.q016",
+      "subtopicId": "ug.cs-discrete-mathematics.sets-relations-functions.functions",
+      "objectiveIds": [
+        "ug.cs-discrete-mathematics.sets-relations-functions.functions.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A function goes from a set of 4 elements to a set of 3 elements. What is possible?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It can be bijective"
+        },
+        {
+          "id": "b",
+          "text": "It can be neither injective nor surjective, and nothing else"
+        },
+        {
+          "id": "c",
+          "text": "It can be injective but it cannot be surjective"
+        },
+        {
+          "id": "d",
+          "text": "It can be surjective but it cannot be injective"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Four inputs and three outputs force two inputs to share one, yet all three outputs can be used.",
+      "distractorRationale": {
+        "a": "A bijection needs sets of the same size.",
+        "b": "It can be surjective, for example by using all three outputs.",
+        "c": "With more inputs than outputs, a repeat is forced, so it cannot be injective."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-discrete-mathematics.mc.injective-surjective-swapped"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

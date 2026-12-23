@@ -56,7 +56,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Which operation is typically more costly in a list compared to an array?",
+      "stem": "A dynamic array (such as a Python list) holds $n$ elements. Which operation is the slowest?",
       "options": [
         {
           "id": "a",
@@ -76,7 +76,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "Inserting at the front of a list is typically more costly than other operations because it requires shifting all existing elements to make space for the new element, resulting in a time complexity of $O(n)$. In contrast, accessing an element, appending an element, and removing the last element can be done in $O(1)$ time in many list implementations. The most tempting wrong option might be appending an element, but in a growable array, this operation is often amortized to $O(1)$.",
+      "explanation": "To insert at the front, every one of the $n$ elements must move one place to make room, which takes $O(n)$ time.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +93,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The address is worked out from the index, so this takes constant time.",
+        "b": "Usually there is spare space at the end, so this is constant time on average.",
+        "d": "Nothing has to be moved, so this takes constant time."
       }
     },
     {
@@ -103,10 +108,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If an array has 10 elements and you append one element to a list of the same size, what is the new size of the list? Provide your answer as an integer.",
-      "correctValue": 11,
-      "tolerance": 0.055,
-      "explanation": "Appending an element to a list increases its size by one. Therefore, the new size of the list is 11.",
+      "stem": "A list has 10 elements. You append one element and then remove the first one. What is the index of the last element, if indexes start at 0? Provide your answer as an integer.",
+      "correctValue": 9,
+      "tolerance": 0.01,
+      "explanation": "The size goes from 10 to 11 and back to 10. With indexes starting at 0, the last of 10 elements is at index 9.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -153,7 +158,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is The average time per append is constant over many operations..",
+      "explanation": "A few appends are expensive because the list must grow and copy its elements, but most are cheap. Spread over a long run of appends, the average cost of each one is constant.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -170,6 +175,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Some individual appends take linear time because the elements are copied to a larger block.",
+        "c": "Most appends just write into spare space, which takes constant time.",
+        "d": "The average cost per append does not keep rising as the list grows."
       }
     },
     {
@@ -263,7 +273,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Arrays have a fixed size and provide $O(1)$ access time..",
+      "explanation": "An array has a set number of slots stored next to each other in memory. The address of any element is worked out directly from its index, so access takes $O(1)$ time.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -280,6 +290,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "A plain array has a fixed size; growing means making a new, larger array and copying.",
+        "c": "A typical array holds elements of one type only.",
+        "d": "Lists can grow and shrink, so they are more flexible than arrays."
       }
     },
     {
@@ -390,6 +405,612 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q011",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does this Python code print?\n```python\nnums = [5, 10, 15, 20, 25]\nprint(nums[1:3])\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`[5, 10]`"
+        },
+        {
+          "id": "b",
+          "text": "`[10, 15]`"
+        },
+        {
+          "id": "c",
+          "text": "`[15, 20]`"
+        },
+        {
+          "id": "d",
+          "text": "`[10, 15, 20]`"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The slice takes indexes 1 and 2. Indexes start at 0 and the end index 3 is left out.",
+      "distractorRationale": {
+        "a": "Index 1 is the second element, not the first.",
+        "c": "The slice starts at index 1, which holds 10.",
+        "d": "The element at the end index is not part of a slice."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.index-starts-at-one",
+        "d": "ug.cs-programming-fundamentals.mc.range-includes-end"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q012",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "What does this Python code print?\n```python\na = [10, 20, 30, 40]\nprint(a[1])\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`10`"
+        },
+        {
+          "id": "b",
+          "text": "An `IndexError`"
+        },
+        {
+          "id": "c",
+          "text": "`20`"
+        },
+        {
+          "id": "d",
+          "text": "`30`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Indexes start at 0, so index 1 is the second element.",
+      "distractorRationale": {
+        "a": "10 is at index 0.",
+        "b": "Index 1 is inside the list.",
+        "d": "30 is at index 2."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.index-starts-at-one"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q013",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A Python list has 8 elements. What is the index of the last one?",
+      "options": [
+        {
+          "id": "a",
+          "text": "0"
+        },
+        {
+          "id": "b",
+          "text": "6"
+        },
+        {
+          "id": "c",
+          "text": "7"
+        },
+        {
+          "id": "d",
+          "text": "8"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Indexes run from 0 to the length minus 1.",
+      "distractorRationale": {
+        "a": "Index 0 is the first element.",
+        "b": "Index 6 is the second to last element.",
+        "d": "Index 8 is one past the end, because counting starts at 0."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-programming-fundamentals.mc.index-starts-at-one"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q014",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "`marks` is a Python list that is not empty. Which line prints its last element?",
+      "options": [
+        {
+          "id": "a",
+          "text": "`print(marks[len(marks)])`"
+        },
+        {
+          "id": "b",
+          "text": "`print(len(marks))`"
+        },
+        {
+          "id": "c",
+          "text": "`print(marks[0])`"
+        },
+        {
+          "id": "d",
+          "text": "`print(marks[len(marks) - 1])`"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The last index is one less than the length.",
+      "distractorRationale": {
+        "a": "This index is one past the end and raises an IndexError.",
+        "b": "This prints how many elements there are.",
+        "c": "This prints the first element."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.index-starts-at-one"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q015",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print?\n```python\na = [1, 2, 3]\na.insert(1, 9)\nprint(a)\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`[1, 2, 9, 3]`"
+        },
+        {
+          "id": "b",
+          "text": "`[1, 9, 3]`"
+        },
+        {
+          "id": "c",
+          "text": "`[9, 1, 2, 3]`"
+        },
+        {
+          "id": "d",
+          "text": "`[1, 9, 2, 3]`"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "`insert(1, 9)` places 9 at index 1, which is the second position.",
+      "distractorRationale": {
+        "a": "This would be an insertion at index 2.",
+        "b": "insert adds an element and does not replace one.",
+        "c": "Index 1 is the second position; the first is index 0."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-programming-fundamentals.mc.index-starts-at-one"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q016",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print?\n```python\nq = ['a', 'b', 'c', 'd']\nq.pop(2)\nprint(q)\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`['a', 'c', 'd']`"
+        },
+        {
+          "id": "b",
+          "text": "`['a', 'b', 'd']`"
+        },
+        {
+          "id": "c",
+          "text": "`['c', 'd']`"
+        },
+        {
+          "id": "d",
+          "text": "`['a', 'b', 'c']`"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "`pop(2)` removes the element at index 2, which is `'c'`.",
+      "distractorRationale": {
+        "a": "Index 2 holds the third element, not the second.",
+        "c": "pop removes one element, not the first two.",
+        "d": "pop(2) does not remove the last element."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.index-starts-at-one"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q017",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does this Python code print?\n```python\na = [1, 2, 3]\nb = a\nb.append(4)\nprint(a)\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`[1, 2, 3]`"
+        },
+        {
+          "id": "b",
+          "text": "`[4]`"
+        },
+        {
+          "id": "c",
+          "text": "`[1, 2, 3, 4]`"
+        },
+        {
+          "id": "d",
+          "text": "`[1, 2, 3, [4]]`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "`b = a` gives the same list a second name, so the append is seen through `a`.",
+      "distractorRationale": {
+        "a": "No copy was made: a and b are one list.",
+        "b": "append adds to the existing elements.",
+        "d": "append(4) adds the number itself."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.list-assignment-copies"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q018",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does this Python code print?\n```python\nprices = [200, 350]\nbackup = prices\nprices[0] = 250\nprint(backup[0])\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`200`"
+        },
+        {
+          "id": "b",
+          "text": "`250`"
+        },
+        {
+          "id": "c",
+          "text": "`350`"
+        },
+        {
+          "id": "d",
+          "text": "An `IndexError`"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "`backup` and `prices` are two names for one list, so the change shows through both.",
+      "distractorRationale": {
+        "a": "backup is not a saved copy of the old values.",
+        "c": "350 is at index 1.",
+        "d": "Index 0 exists."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.list-assignment-copies"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q019",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A program needs `b` to be a separate copy of the list `a`, so that appending to `b` leaves `a` unchanged. Which line does this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "`a = b`"
+        },
+        {
+          "id": "b",
+          "text": "`b = a`"
+        },
+        {
+          "id": "c",
+          "text": "`b = a.append(0)`"
+        },
+        {
+          "id": "d",
+          "text": "`b = a.copy()`"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "`copy()` builds a new list with the same elements.",
+      "distractorRationale": {
+        "a": "This assigns in the wrong direction and makes no copy.",
+        "b": "This makes b another name for the same list.",
+        "c": "append changes a and returns None."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-programming-fundamentals.mc.list-assignment-copies"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q020",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "After the lines `first = [1, 2]` and `second = first` run in Python, which statement is true?",
+      "options": [
+        {
+          "id": "a",
+          "text": "There is one list, and both names refer to it"
+        },
+        {
+          "id": "b",
+          "text": "`first` no longer refers to the list"
+        },
+        {
+          "id": "c",
+          "text": "There are two equal lists, and changing one leaves the other as it was"
+        },
+        {
+          "id": "d",
+          "text": "`second` holds only the first element of `first`"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Assignment does not copy a list. It binds another name to the same object.",
+      "distractorRationale": {
+        "b": "Assigning to second does not remove the name first.",
+        "c": "A second list is made only by copying, for example with copy().",
+        "d": "The name refers to the whole list."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-programming-fundamentals.mc.list-assignment-copies"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.collections.arrays-and-lists.q021",
+      "subtopicId": "ug.cs-programming-fundamentals.collections.arrays-and-lists",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.collections.arrays-and-lists.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print?\n```python\na = [3, 5, 9]\nb = a\nb[1] = 7\nprint(a[1])\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`9`"
+        },
+        {
+          "id": "b",
+          "text": "`5`"
+        },
+        {
+          "id": "c",
+          "text": "`3`"
+        },
+        {
+          "id": "d",
+          "text": "`7`"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "`b` is the same list as `a`. Setting `b[1]` changes the second element, which `a[1]` then shows.",
+      "distractorRationale": {
+        "a": "9 is at index 2 and is not changed.",
+        "b": "b is not a copy, so the change is also seen through a.",
+        "c": "3 is at index 0, but the line prints index 1."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-programming-fundamentals.mc.list-assignment-copies"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

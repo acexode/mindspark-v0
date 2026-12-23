@@ -148,6 +148,19 @@ describe("buildMapView", () => {
     expect(buildMapView(g, { ...scopeOf(big), mastery: done }).focusTopicId).toBe("sec.big.two");
   });
 
+  it("speaks of courses at university, and leaves out what a shared course leads to in another programme", () => {
+    const shared = subject("ug.maths", [{ slug: "calculus", subtopics: [sub("ug.maths.calculus.odes", 1, ["ug.basics.t.a"])] }], "undergraduate");
+    const basics = subject("ug.basics", [{ slug: "t", subtopics: [sub("ug.basics.t.a", 1), sub("ug.basics.t.b", 2, ["ug.basics.t.a"])] }], "undergraduate");
+    const civil = subject("ug.civil", [{ slug: "t", subtopics: [sub("ug.civil.t.soil", 1, ["ug.maths.calculus.odes"])] }], "undergraduate");
+    const mech = subject("ug.mech", [{ slug: "t", subtopics: [sub("ug.mech.t.vibration", 1, ["ug.maths.calculus.odes"])] }], "undergraduate");
+    const g = buildGraph([shared, basics, civil, mech], "undergraduate");
+    const all = buildMapView(g, scopeOf(shared));
+    expect(all.lanes[0].label).toBe("Comes first, from other courses");
+    expect(all.nodes.find((n) => n.role === "own")!.leadsTo).toEqual(["Soil (Civil)", "Vibration (Mech)"]);
+    const mine = buildMapView(g, scopeOf(shared, { courseIds: new Set(["ug.maths", "ug.basics", "ug.mech"]) }));
+    expect(mine.nodes.find((n) => n.role === "own")!.leadsTo).toEqual(["Vibration (Mech)"]);
+  });
+
   it("marks a node stuck from its mastery", () => {
     const view = buildMapView(graph, scopeOf(physics, { mastery: mastery({ "sec.physics.motion.speed": [20, 4] }) }));
     expect(view.nodes.find((n) => n.id === "sec.physics.motion.speed")!.stuck).toBe(true);

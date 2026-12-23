@@ -1142,9 +1142,9 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all subjects but Mathematics, which was audited before) were answered blind by independent solvers and compared with our keys. 656 were repaired: 226 Physics and Chemistry (about 1 in 10 had a wrong key or no right option), 180 English, 250 others (wrong keys, two right answers, missing passages or data). Every repaired question was answered blind again and all matched.
 
 - [ ] **A teacher should read a sample per subject**, first the ones named here: Government citizenship q002 and human rights q002 (1999 Constitution, sections 26 and 45), Biology kidney q011 and blood q012, English Pidgin translations (`formal-and-informal-usage` q010, q013, q021, q030), weak forms q012, q016, q030, and the Nigerian economy questions rewritten around settled history.
-- [ ] **True/false, theory, passage and picture questions in the same pack were not audited**, nor the unreviewed JAMB past papers (`reviewStatus: "review"`). University question banks were not either.
+- [x] **True/false, theory, passage and picture questions in the same pack were not audited**, nor the unreviewed JAMB past papers (`reviewStatus: "review"`). University question banks were not either. *Done in round 13 for secondary (`reports/answer-check-round13.md`), with all 1,340 JAMB-style and set-novel questions we wrote. JAMB past papers were sampled, 120 a subject: no wrong key in 720, but 5 of 120 English ones had two right answers. The rest, and most university banks, are under round 13 below.*
 - [ ] **A wrong answer key recorded earlier stays in a student's history.** Mastery from answers given before the fix is not recomputed. Only test profiles exist today.
-- [ ] **Near-duplicate questions**: optical-instruments q014 and q028 are the same; aquatic-habitats q017/q030, mixtures-jss q019/q029, transformers q009/q031 are close.
+- [x] **Near-duplicate questions**: optical-instruments q014 and q028 are the same; aquatic-habitats q017/q030, mixtures-jss q019/q029, transformers q009/q031 are close. *Done in round 13.*
 
 ### From round 10: joins (`round10/joins`)
 
@@ -1173,10 +1173,10 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 - [ ] **A teacher to read the eleven constructions**: the step wording, the "what is missing" messages and the exam tips.
 - [ ] **More constructions**: 120° and 15°, copying an angle, dividing a line in a ratio, a quadrilateral from given measures, tangents from a point, loci (shading a region needs a new fact).
 - [ ] **Inequalities on graphs** (shading a region) and curves where y cannot be made the subject (a circle). Both are refused today with a plain message.
-- [ ] **Sketch it** is on practice questions and the maths workspace. Not yet on quizzes, UTME and WAEC/NECO practice, the mistakes notebook, homework or the tutor.
-- [ ] **A construction as an answer.** WAEC/NECO theory questions on construction could open the matching task (as `experimentFor` does for labs).
+- [x] **Sketch it** is on practice questions and the maths workspace. Not yet on quizzes, UTME and WAEC/NECO practice, the mistakes notebook, homework or the tutor. *Done in round 13, wherever a drawing helps (`sketchHelps`). Left out of timed papers and the tutor on purpose.*
+- [x] **A construction as an answer.** WAEC/NECO theory questions on construction could open the matching task (as `experimentFor` does for labs). *Done in round 13: 27 questions (`practiceMatch`, `constructionFor`).*
 - [ ] **Export version 5** (boards and `constructions`). If another round 10 branch also bumps to 5, keep one step at merge. The table is migration `0007_boards`; regenerate if another branch adds a 0007.
-- [ ] **`db:import-dev` does not copy boards** (nor viva sessions) from `.dev-data` into the database.
+- [x] **`db:import-dev` does not copy boards** (nor viva sessions) from `.dev-data` into the database. *Done in round 13.*
 - [ ] **The privacy notice does not mention boards**, or that "Ask about my drawing" sends a picture (homework photos and viva sessions are missing too). Left alone because changing its `version` asks every account to agree again: add all three at the legal review.
 
 ### From round 11: classes (`round11/classes`)
@@ -1192,7 +1192,7 @@ Built: teacher accounts, classes joined by code, timed class tests, results and 
 - [ ] **A QR code** beside the class code (same need as the Arena's).
 - [ ] **A school account and parents.** Classes belong to one teacher; there are no shared classes, deputies or handing over a class.
 - [ ] **"Start again" takes a student out of their classes** and deletes their attempts, like everything else it clears.
-- [ ] **`db:import-dev` does not copy teachers, classes and tests** from `.dev-data` into the database.
+- [x] **`db:import-dev` does not copy teachers, classes and tests** from `.dev-data` into the database. *Done in round 13; later tests are not added to a class already imported.*
 - [ ] **The privacy notice has two new sections, not yet read by a lawyer.** Its version was kept because agreement is given on the join screen (hosting checklist §7).
 - [ ] **A real class on real phones.** Tried with 40 simulated students and two real browser sessions on one laptop, not with 40 phones on school wifi.
 - [ ] **A teacher should read the wording** of the results ("Who needs help", "Worth a word", "Teach again") and try setting a test without help.
@@ -1221,13 +1221,13 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [x] **An AI agent, not a teacher, checked every JSS lesson** (23 December 2026): all 66 lessons, all English questions, 541 of 919 Mathematics questions. No wrong key; the revision cards were out of date and were corrected. Reports: `reports/jss-check-english.md`, `reports/jss-check-mathematics.md`.
 - [ ] **A teacher should read these first:** Bearings and Angles of Elevation, Construction with Ruler and Compasses, Sine, Cosine and Tangent, Proportion and Compound Interest, Stress and Intonation, Consonant Sounds, Reported Speech, and the three literature lessons with their original poems and scene. Nothing here has been read by a teacher (`verified: false`). Their open questions for a teacher are at the end of both reports.
 - [x] **A JSS3 student starts at JSS1 work.** Topics hold all three years and unlock in order, so a new JSS3 student was first sent to Place Value. A short placement check (round 12) now finds where a JSS2 or JSS3 student starts in each topic. Left out:
-  - [ ] **Reading comprehension is not checked.** The check leaves passage questions out, so in English the comprehension, facts-and-opinions and summary lessons are placed only through listening and speech.
-  - [ ] **The subject map does not say "Placed past".** Those lessons still read "Not started" there; the outline and topic pages say it.
-  - [ ] **The report and teacher class pages do not mention the starting point.**
+  - [x] **Reading comprehension is not checked.** The check leaves passage questions out, so in English the comprehension, facts-and-opinions and summary lessons are placed only through listening and speech. *Done in round 13: one short passage.*
+  - [x] **The subject map does not say "Placed past".** Those lessons still read "Not started" there; the outline and topic pages say it. *Done in round 13.*
+  - [x] **The report and teacher class pages do not mention the starting point.** *Report done in round 13; the class page stays out, because joining promises the teacher sees tests only.*
   - [ ] **The starting rules are tested on simulated students only.** Watch where the first real ones land, and whether they go back to lessons they were placed past.
 - [ ] **JSS3 no longer sees senior topics** (number and numeration, sets, parts of speech, punctuation were tagged JSS3 and SS1). Their own lessons replace them, except sets, which the junior schemes of work we used do not list.
 - [x] **Subject descriptions were written for seniors.** A junior student now reads the names of their own topics, sees NERDC only, and the constructions shelf no longer names WAEC and NECO (`summaryFor`).
-- [ ] **No worked examples, revision cards, labs or challenges for JSS** in the new topics. The three older English cards cover only their JSS1 lessons, so JSS2 and JSS3 students see the same card as JSS1.
+- [x] **No worked examples, revision cards, labs or challenges for JSS** in the new topics. The three older English cards cover only their JSS1 lessons, so JSS2 and JSS3 students see the same card as JSS1. *Cards (English and Mathematics) and Mathematics examples done in round 13; labs and challenges are not.*
 - [ ] **Listening is tested by reading.** The listening questions print the announcement; they need recorded audio.
 - [x] **Quiz review shows the passage again** ("Read … again").
 - [ ] **Homework, step-by-step and "welcome back" question pickers leave passage questions out.**
@@ -1235,3 +1235,20 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [x] **The step-by-step maths list showed every class's problems.** It now follows the student's class.
 - [ ] **English Arena cities moved** when four topics were added: the light a student has won stays with its topic, but the topic may now be another city.
 - [x] **`lib/server/secrets/sealed.test.ts` failed about 1 run in 64.** Fixed.
+
+### From round 13: answers, JSS, joins and university
+
+- [ ] **Check the answers of the other 20 university courses on disk, and those in `content.db`.** In the six courses checked, about a quarter of the numeric answers were wrong, and many worked examples in their lessons. This is the most urgent content job left. Use the same method: blind solving, then judge the disagreements, lessons included.
+- [ ] **The other JAMB past papers.** 6,050 multiple-choice ones were not checked. English is the one worth doing (2,195 left, about 90 likely to have two right answers); at least 19 pairs repeat between the 2012 and 2019 papers.
+- [ ] **A teacher should settle** the list at the end of `reports/answer-check-round13.md`, and read a sample of the 127 rewritten theory guides. The set novel's notes still need a person with the book.
+- [ ] **A lecturer should read** the 98 university mistake patterns, the 589 new questions and the 684 prerequisite links.
+- [ ] **Mistake patterns for the other 20 university courses**, and a map of a whole programme now that courses link to each other.
+- [ ] **Few old wrong options were worth mapping** in the university banks, so spotting a pattern relies on the new questions.
+- [ ] **A JSS worked example for "cancelling terms, not factors"**, and mistake patterns for fraction slips, place value and constructions, which have none.
+- [ ] **Placement with a passage** places a JSS3 student two classes behind slightly less well (87% against 96%, simulated) and asks a strong JSS2 student to repeat one or two more lessons.
+- [ ] **JSS questions on ruler and compasses** do not offer the drawing task yet; only WAEC, NECO and JAMB ones do.
+- [ ] **"Why am I stuck?" does not know about lessons placed past.**
+- [ ] **`db:import-dev` still skips** the evidence log, Teach Me Back answers, workspace drafts and Arena matches.
+- [ ] **Homework placing with no model** is right on the lesson about half the time and on the subject 89% of the time (377 held-back bank questions, not real homework). "Not this?" covers the rest.
+- [ ] **Full JSS3 revision cards print on two pages**, and a long section can split across them.
+- [ ] **Lessons with code** (about 21 files) now show it as a code block; look over the ones outside the six courses.

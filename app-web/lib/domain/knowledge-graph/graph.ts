@@ -76,6 +76,8 @@ export function buildGraph(subjects: readonly Subject[], level: EducationLevel):
   }
 
   for (const subject of scoped) {
+    // One listed prerequisite anywhere means a person has ordered this course: a unit with none is then a real
+    // starting point, so nothing is inferred for it.
     const listed = subject.topics.some((t) => t.subtopics.some((s) => s.prerequisites.length > 0));
     if (listed) {
       for (const topic of subject.topics) {

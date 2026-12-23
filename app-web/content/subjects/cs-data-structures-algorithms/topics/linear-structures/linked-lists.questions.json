@@ -54,12 +54,10 @@
       "objectiveIds": [
         "ug.cs-data-structures-algorithms.linear-structures.linked-lists.o2"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 2,
-      "stem": "If a linked list has 10 nodes, what is the time complexity to access the 7th node? Express your answer in terms of $n$, the number of nodes.",
-      "correctValue": 10,
-      "tolerance": 0.05,
-      "explanation": "Accessing the 7th node requires traversing from the head to the 7th position, which involves visiting each node sequentially. This results in a time complexity of $O(n)$, where $n$ is the number of nodes.",
+      "stem": "What is the worst-case time to reach the $k$th node of a singly linked list with $n$ nodes, starting from the head?",
+      "explanation": "A linked list has no index to jump to. You follow one pointer at a time from the head, so reaching the last node takes about $n$ steps.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -76,6 +74,33 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "$O(1)$"
+        },
+        {
+          "id": "b",
+          "text": "$O(\\log n)$"
+        },
+        {
+          "id": "c",
+          "text": "$O(n)$"
+        },
+        {
+          "id": "d",
+          "text": "$O(n \\log n)$"
+        }
+      ],
+      "correctOptionId": "c",
+      "distractorRationale": {
+        "a": "This is true for an array, where the address is worked out from the index. The nodes of a list can be anywhere in memory.",
+        "b": "Halving the search needs a jump to the middle, which a linked list does not allow.",
+        "d": "Each node is visited once at most, so it is no more than $n$ steps."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.linked-list-random-access"
       }
     },
     {
@@ -213,10 +238,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Calculate the memory overhead in bytes for storing 5 nodes in a singly linked list, assuming each data element is 4 bytes and each pointer is 8 bytes.",
-      "correctValue": 60,
-      "tolerance": 0.3,
-      "explanation": "Each node in a singly linked list contains a data element and a pointer. Thus, each node requires 4 bytes (data) + 8 bytes (pointer) = 12 bytes. For 5 nodes, the total memory overhead is 5 * 12 = 60 bytes.",
+      "stem": "A singly linked list has 5 nodes. Each data element takes 4 bytes and each pointer takes 8 bytes. How many bytes are used by the pointers in the nodes, on top of the data itself?",
+      "correctValue": 40,
+      "tolerance": 0.1,
+      "explanation": "Each node holds one pointer of 8 bytes, so the overhead is $5 \\times 8 = 40$ bytes. The data takes another 20 bytes.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -368,12 +393,10 @@
       "objectiveIds": [
         "ug.cs-data-structures-algorithms.linear-structures.linked-lists.o1"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 3,
-      "stem": "If a doubly linked list has 100 nodes, what is the time complexity to delete the last node? Assume you have a reference to the last node.",
-      "correctValue": 1,
-      "tolerance": 0.005,
-      "explanation": "If you have a reference to the last node in a doubly linked list, you can delete it in $O(1)$ time by updating the pointers of the previous node, as no traversal is needed.",
+      "stem": "You have a reference to the last node of a doubly linked list with $n$ nodes. How long does it take to delete that node?",
+      "explanation": "The last node stores a pointer to the one before it. You set that node's `next` to null and update the tail, which takes the same time for any length.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -390,6 +413,306 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "$O(1)$"
+        },
+        {
+          "id": "b",
+          "text": "$O(\\log n)$"
+        },
+        {
+          "id": "c",
+          "text": "$O(n)$"
+        },
+        {
+          "id": "d",
+          "text": "$O(n \\log n)$"
+        }
+      ],
+      "correctOptionId": "a",
+      "distractorRationale": {
+        "b": "Nothing is searched, so no logarithm appears.",
+        "c": "This is the cost in a singly linked list, where you must walk from the head to find the node before the last.",
+        "d": "Only a fixed number of pointers change."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.linear-structures.linked-lists.q011",
+      "subtopicId": "ug.cs-data-structures-algorithms.linear-structures.linked-lists",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.linear-structures.linked-lists.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "`get(head, k)` returns the node at index $k$ of a singly linked list, counting from $0$ at the head, by following `next` links. How many links does it follow for $k = 500$?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$1$"
+        },
+        {
+          "id": "b",
+          "text": "$499$"
+        },
+        {
+          "id": "c",
+          "text": "$500$"
+        },
+        {
+          "id": "d",
+          "text": "$501$"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Index $0$ is the head and each link moves forward one index, so reaching index $500$ takes $500$ links.",
+      "distractorRationale": {
+        "a": "A node's address cannot be worked out from its index, so the list must be walked.",
+        "b": "This stops one node early.",
+        "d": "$501$ is the number of nodes visited, and the links between them number $500$."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.linked-list-random-access"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.linear-structures.linked-lists.q012",
+      "subtopicId": "ug.cs-data-structures-algorithms.linear-structures.linked-lists",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.linear-structures.linked-lists.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A program wants the middle node of a singly linked list of $n$ nodes. It knows $n$ and has a reference to the head only. What is the time needed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$\\Theta(n^2)$"
+        },
+        {
+          "id": "b",
+          "text": "$\\Theta(\\log n)$, by halving the list"
+        },
+        {
+          "id": "c",
+          "text": "$\\Theta(n)$"
+        },
+        {
+          "id": "d",
+          "text": "$\\Theta(1)$, since the middle position $n/2$ is known"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "It must follow about $n/2$ links from the head, and $n/2$ is $\\Theta(n)$.",
+      "distractorRationale": {
+        "a": "A single walk along the list is enough.",
+        "b": "The halfway node cannot be reached without walking to it.",
+        "d": "Knowing the index does not give the node's address in a linked list."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.linked-list-random-access"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.linear-structures.linked-lists.q013",
+      "subtopicId": "ug.cs-data-structures-algorithms.linear-structures.linked-lists",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.linear-structures.linked-lists.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "`lst.get(i)` walks a singly linked list from the head to index $i$. What is the tightest Big-O bound on the total time of this loop for a list of $n$ items?\n\n```\ntotal = 0\nfor i in range(n):\n    total += lst.get(i)\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "$O(\\log n)$"
+        },
+        {
+          "id": "b",
+          "text": "$O(n^3)$"
+        },
+        {
+          "id": "c",
+          "text": "$O(n^2)$"
+        },
+        {
+          "id": "d",
+          "text": "$O(n)$"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Call $i$ follows $i$ links, and $0 + 1 + \\ldots + (n-1) = n(n-1)/2$.",
+      "distractorRationale": {
+        "a": "Every one of the $n$ items is read.",
+        "b": "There is one walk per index, not a walk inside two loops.",
+        "d": "Each `get` call takes time that grows with the index, unlike reading an array element."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.linked-list-random-access"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.linear-structures.linked-lists.q014",
+      "subtopicId": "ug.cs-data-structures-algorithms.linear-structures.linked-lists",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.linear-structures.linked-lists.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "A singly linked list has $5000$ nodes. You have only the head. Counting from index $0$, how does reading index $2999$ compare with reading index $2$?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Both take the same time, because each node has a position number"
+        },
+        {
+          "id": "b",
+          "text": "Index $2999$ is faster, because it is nearer the end"
+        },
+        {
+          "id": "c",
+          "text": "Both follow $5000$ links, because the whole list is read"
+        },
+        {
+          "id": "d",
+          "text": "It follows far more links: $2999$ instead of $2$"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "A node can only be reached by following the links before it.",
+      "distractorRationale": {
+        "a": "Nodes are not stored at computable addresses, so a position number gives no shortcut.",
+        "b": "A singly linked list cannot be entered from the end.",
+        "c": "The walk stops when it reaches the wanted node."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.linked-list-random-access"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.linear-structures.linked-lists.q015",
+      "subtopicId": "ug.cs-data-structures-algorithms.linear-structures.linked-lists",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.linear-structures.linked-lists.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A music app very often jumps to song number $k$, chosen at random, and rarely inserts songs. Which structure suits this use best?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A doubly linked list, because two links per node reach any node in one step"
+        },
+        {
+          "id": "b",
+          "text": "A stack, because the latest song is always on top"
+        },
+        {
+          "id": "c",
+          "text": "A dynamic array"
+        },
+        {
+          "id": "d",
+          "text": "A singly linked list, because it can go straight to node $k$"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "An array computes the address of element $k$ directly, so the jump takes $O(1)$ time.",
+      "distractorRationale": {
+        "a": "The extra link allows backward walking but not jumping.",
+        "b": "A stack gives direct access to the top item only.",
+        "d": "A linked list must walk through the first $k$ nodes."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.linked-list-random-access",
+        "d": "ug.cs-data-structures-algorithms.mc.linked-list-random-access"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

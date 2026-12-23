@@ -7,10 +7,10 @@ const STATES = [
 ] as const;
 
 /**
- * What the colours and lines mean. Decorative for screen readers: each node says its own state. "Placed past" is
- * listed only for a student who has been placed past something here.
+ * What the colours and lines mean. Decorative for screen readers: each node says its own state. "Placed past" and
+ * "Later in school" are listed only for a student who has some of it here (so never at university).
  */
-export function MapLegend({ courseOrder, placed }: { courseOrder: boolean; placed: boolean }) {
+export function MapLegend({ courseOrder, placed, later }: { courseOrder: boolean; placed: boolean; later: boolean }) {
   return (
     <ul className="kg-legend" aria-hidden>
       {placed && <li className="is-placed">Placed past</li>}
@@ -20,7 +20,7 @@ export function MapLegend({ courseOrder, placed }: { courseOrder: boolean; place
         </li>
       ))}
       <li className="is-line">{courseOrder ? "Course order" : "Builds on"}</li>
-      {!courseOrder && <li className="is-later-line">Later in school</li>}
+      {later && <li className="is-later-line">Later in school</li>}
     </ul>
   );
 }

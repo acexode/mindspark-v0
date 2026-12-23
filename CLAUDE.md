@@ -49,6 +49,8 @@ Content hierarchy: `Subject → Topic → Subtopic → Objective`, with a `Lesso
 
 Content is loaded from disk and validated at runtime by [lib/content/loader.ts](app-web/lib/content/loader.ts) (`buildContentIndex`/`getContentIndex`), which builds an in-memory index (subjects, topics, subtopics, lessons, questions) cached briefly in dev. Invalid content files are collected as errors rather than thrown, so one bad JSON file doesn't take down the whole app locally — but `content:validate` and the guard tests must be clean before shipping.
 
+Options are mixed only through `mixOptions` (`lib/domain/assessment/option-order.ts`), which leaves "All of the above" and "Both A and B" as written; an explanation must name the answer, never its letter.
+
 `toPublicQuestion()` in `schema.ts` strips answer-key fields (`correctOptionId`, `explanation`, `markingGuide`, etc.) — this is the only question shape that may reach the client before grading.
 
 ### JSS Mathematics and English
@@ -251,7 +253,7 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 
 `/homework` (secondary and university; "Assignments" in the university sidebar) helps with the student's own homework without giving the answer. Linked from Home and the tutor. Design: plan section 4.6.
 - **Input**: typed or pasted (with "Add maths" through MathLive), a PDF/Word/text file (Study Lab extraction, read by the helper model with a numbering split as fallback), or a photo (online vision model only, shrunk in the browser, never stored; offline or limited, the Photo tab says why and offers typing). `POST /api/v1/homework` starts a session; the student then checks and edits the questions before anything else happens.
-- **Mapping** (`lib/domain/homework/mapping.ts`, `lib/server/homework/map.ts`): word ranking over the student's own subjects (then their level), one batched model call that may only pick among the candidates. Shown as "This looks like: X (SS2)" with the lesson and "Not this?".
+- **Mapping** (`lib/domain/homework/word-index.ts`, `mapping.ts`, `lib/server/homework/map.ts`): the question's words against the words of our own practice questions (own subjects first unless another fits far better, own half of school first), one batched model call that may only pick among the candidates. Shown as "This looks like: X (SS2)" with the lesson and "Not this?".
 - **Help**: Hint me / Guide me / Teach me (tutor modes hint, check-my-thinking, explain; prompts in `lib/domain/homework/help.ts`). Teach me works a worked example or reviewed bank question from the subtopic, never theirs, and never one with the same answer. A low or untested mastery first offers two bank questions (skippable).
 - **Integrity is code**: the question is solved privately first (`homework-solve`, kept on the session, stripped by `toPublicSession()` from the page and the export). `answerLeak()` (`lib/domain/homework/leak.ts`) checks every Hint, Guide and review reply for the answer's values, MCQ letter, key phrases and "the answer is"; a leak gets one rewrite, then lesson-based offline help. Confirming an answer the student wrote is allowed.
 - **Check my working**: maths the workspace checker can follow (one equation, a pair, a value, or simplify/expand/factorise) is checked line by line with no model; anything else goes to the tutor in review mode.

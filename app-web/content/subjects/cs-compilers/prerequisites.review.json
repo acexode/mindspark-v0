@@ -1,0 +1,231 @@
+{
+  "subjectId": "ug.cs-compilers",
+  "note": "Review sidecar, not loaded by the app. One line of reasoning per prerequisite added in round 13 (links that were there before are not listed). status: added = proposed in round 13, to be checked by a reviewer.",
+  "subtopics": [
+    {
+      "subtopicId": "ug.cs-compilers.compiler-structure.language-definition",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.compiler-structure.compilation-phases",
+          "status": "added",
+          "reason": "Syntax and meaning are handled by different phases."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.compiler-structure.symbol-tables",
+      "prerequisites": [
+        {
+          "id": "ug.cs-programming-fundamentals.functions.scope-and-lifetime",
+          "status": "added",
+          "reason": "The table applies the rules for where each name is visible."
+        },
+        {
+          "id": "ug.cs-data-structures-algorithms.searching-and-hashing.hash-tables",
+          "status": "added",
+          "reason": "Names are stored and looked up in hash tables."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.lexical-analysis.tokens-and-regex",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.compiler-structure.language-definition",
+          "status": "added",
+          "reason": "Token classes are the lowest level of the language definition."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.lexical-analysis.finite-automata",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.lexical-analysis.tokens-and-regex",
+          "status": "added",
+          "reason": "Each regular expression is turned into an NFA and then a DFA."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.lexical-analysis.lexer-implementation",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.lexical-analysis.finite-automata",
+          "status": "added",
+          "reason": "The lexer runs a DFA over the characters."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.parsing.grammars-and-trees",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.compiler-structure.language-definition",
+          "status": "added",
+          "reason": "A grammar is the written specification of the syntax."
+        },
+        {
+          "id": "ug.cs-compilers.lexical-analysis.tokens-and-regex",
+          "status": "added",
+          "reason": "The terminals of the grammar are tokens."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.parsing.top-down-parsing",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.parsing.grammars-and-trees",
+          "status": "added",
+          "reason": "Parsing builds a leftmost derivation and needs an unambiguous grammar."
+        },
+        {
+          "id": "ug.cs-programming-fundamentals.functions.recursion",
+          "status": "added",
+          "reason": "Recursive descent has one recursive function per nonterminal."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.parsing.bottom-up-parsing",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.parsing.grammars-and-trees",
+          "status": "added",
+          "reason": "Each reduction replaces a right-hand side by its nonterminal."
+        },
+        {
+          "id": "ug.cs-compilers.lexical-analysis.finite-automata",
+          "status": "added",
+          "reason": "LR item sets form a DFA that guides shifting and reducing."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.semantic-analysis.type-checking",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.compiler-structure.symbol-tables",
+          "status": "added",
+          "reason": "The declared type of each name is read from the table."
+        },
+        {
+          "id": "ug.cs-compilers.parsing.grammars-and-trees",
+          "status": "added",
+          "reason": "Types are checked node by node over the tree."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.semantic-analysis.semantic-rules",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.parsing.grammars-and-trees",
+          "status": "added",
+          "reason": "Attributes are attached to grammar rules and tree nodes."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.semantic-analysis.error-reporting",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.semantic-analysis.type-checking",
+          "status": "added",
+          "reason": "Many diagnostics are type errors found by these rules."
+        },
+        {
+          "id": "ug.cs-compilers.parsing.top-down-parsing",
+          "status": "added",
+          "reason": "Recovery from syntax errors skips to tokens in FOLLOW sets."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.intermediate-representation.ir-forms",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.semantic-analysis.semantic-rules",
+          "status": "added",
+          "reason": "The tree and code are produced by syntax-directed translation."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.intermediate-representation.control-flow-graphs",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.intermediate-representation.ir-forms",
+          "status": "added",
+          "reason": "Basic blocks are runs of three-address instructions."
+        },
+        {
+          "id": "ug.cs-data-structures-algorithms.graphs.graph-traversal",
+          "status": "added",
+          "reason": "Reachability and loops are found by searching the graph."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.intermediate-representation.translating-constructs",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.intermediate-representation.control-flow-graphs",
+          "status": "added",
+          "reason": "Conditionals and loops become blocks joined by jumps."
+        },
+        {
+          "id": "ug.cs-computer-systems.assembly.procedures-and-stack",
+          "status": "added",
+          "reason": "Calls are lowered to argument passing and stack frames."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.code-generation.instruction-selection",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.intermediate-representation.ir-forms",
+          "status": "added",
+          "reason": "The IR instructions are what get mapped to machine code."
+        },
+        {
+          "id": "ug.cs-computer-systems.assembly.assembly-basics",
+          "status": "added",
+          "reason": "The output uses registers, loads, stores and branches."
+        },
+        {
+          "id": "ug.cs-discrete-mathematics.graph-theory.graphs-and-representation",
+          "status": "added",
+          "reason": "Register allocation colours an interference graph."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.code-generation.local-optimisation",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.intermediate-representation.control-flow-graphs",
+          "status": "added",
+          "reason": "The changes are made within one basic block."
+        }
+      ]
+    },
+    {
+      "subtopicId": "ug.cs-compilers.code-generation.loop-optimisation",
+      "prerequisites": [
+        {
+          "id": "ug.cs-compilers.intermediate-representation.control-flow-graphs",
+          "status": "added",
+          "reason": "Loops are found as cycles in the graph."
+        },
+        {
+          "id": "ug.cs-compilers.code-generation.local-optimisation",
+          "status": "added",
+          "reason": "The same value-preserving rewrites are applied across blocks."
+        }
+      ]
+    }
+  ]
+}

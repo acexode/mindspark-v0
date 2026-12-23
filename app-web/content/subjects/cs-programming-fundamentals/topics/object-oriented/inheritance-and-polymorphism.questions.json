@@ -140,6 +140,9 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.subclass-method-ignored"
       }
     },
     {
@@ -154,7 +157,7 @@
       "options": [
         {
           "id": "a",
-          "text": "A subclass changes the return type of a method."
+          "text": "A subclass overrides a method with a faster algorithm that gives the same results."
         },
         {
           "id": "b",
@@ -170,7 +173,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "Throwing a new exception in an overridden method can violate the substitution principle, as it changes the expected behavior. Changing the return type or adding new methods does not inherently violate the principle.",
+      "explanation": "Code written for the superclass does not expect the new exception, so it can fail when it is given the subclass. A subclass must be usable wherever its superclass is.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -187,6 +190,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The caller sees the same behaviour, so the subclass can still stand in for the superclass.",
+        "b": "Code written for the superclass never calls the new method, so nothing breaks.",
+        "d": "Unchanged behaviour is exactly what callers expect."
       }
     },
     {
@@ -298,6 +306,9 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.subclass-method-ignored"
       }
     },
     {
@@ -426,6 +437,281 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.q011",
+      "subtopicId": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "What does this Python code print?\n```python\nclass Shape:\n    def name(self):\n        print(\"shape\")\n\nclass Circle(Shape):\n    def name(self):\n        print(\"circle\")\n\nfor s in [Shape(), Circle()]:\n    s.name()\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`shape` only"
+        },
+        {
+          "id": "b",
+          "text": "`circle` then `circle`"
+        },
+        {
+          "id": "c",
+          "text": "`shape` then `circle`"
+        },
+        {
+          "id": "d",
+          "text": "`shape` then `shape`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Each object runs the `name` method of its own class.",
+      "distractorRationale": {
+        "a": "The loop runs once for each of the two objects.",
+        "b": "The first object is a plain Shape.",
+        "d": "The list holding both objects does not decide the method; the object does."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-programming-fundamentals.mc.subclass-method-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.q012",
+      "subtopicId": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "What does this Python code print?\n```python\nclass Account:\n    def fee(self):\n        return 100\n\n    def report(self):\n        return self.fee()\n\nclass Student(Account):\n    def fee(self):\n        return 0\n\nprint(Student().report())\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`0`"
+        },
+        {
+          "id": "b",
+          "text": "`100`"
+        },
+        {
+          "id": "c",
+          "text": "An `AttributeError`"
+        },
+        {
+          "id": "d",
+          "text": "`None`"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "`report` calls `self.fee()`. The object is a `Student`, so the overriding method runs.",
+      "distractorRationale": {
+        "b": "The method that calls fee is inherited, but self is still a Student.",
+        "c": "Student inherits report from Account.",
+        "d": "report returns the result of fee."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-programming-fundamentals.mc.subclass-method-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.q013",
+      "subtopicId": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "In Java, `Animal` has a method `sound()` that returns `\"...\"`, and `Dog extends Animal` overrides it to return `\"Woof\"`. What does this print?\n```java\nstatic void play(Animal a) {\n    System.out.println(a.sound());\n}\n// elsewhere\nplay(new Dog());\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`...`"
+        },
+        {
+          "id": "b",
+          "text": "A compile error, because a `Dog` is not an `Animal`"
+        },
+        {
+          "id": "c",
+          "text": "`Woof`"
+        },
+        {
+          "id": "d",
+          "text": "Both `...` and `Woof`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Dynamic dispatch chooses the method from the class of the object, not the type of the parameter.",
+      "distractorRationale": {
+        "a": "The parameter type Animal does not select the Animal method.",
+        "b": "A subclass object can be passed where the superclass is expected.",
+        "d": "One call runs exactly one method body."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-programming-fundamentals.mc.subclass-method-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.q014",
+      "subtopicId": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "In Java, `Vehicle` has `int wheels()` returning 0, and `Car extends Vehicle` overrides it to return 4. What does this print?\n```java\nVehicle v = new Car();\nSystem.out.println(v.wheels());\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "`40`"
+        },
+        {
+          "id": "b",
+          "text": "`0`"
+        },
+        {
+          "id": "c",
+          "text": "`4`"
+        },
+        {
+          "id": "d",
+          "text": "Nothing, because `v` cannot hold a `Car`"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "`v` refers to a `Car` object, so the `Car` version of `wheels` runs.",
+      "distractorRationale": {
+        "a": "The two return values are not combined.",
+        "b": "The declared type Vehicle does not decide which body runs.",
+        "d": "A variable of the superclass type may refer to a subclass object."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-programming-fundamentals.mc.subclass-method-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.q015",
+      "subtopicId": "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism",
+      "objectiveIds": [
+        "ug.cs-programming-fundamentals.object-oriented.inheritance-and-polymorphism.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "A Java program has a `List<Employee>` holding one `Employee` and one `Manager`. `Manager` extends `Employee` and overrides `pay()`. A loop calls `e.pay()` on each element. Which methods run?",
+      "options": [
+        {
+          "id": "a",
+          "text": "`Employee.pay()` for the employee and `Manager.pay()` for the manager"
+        },
+        {
+          "id": "b",
+          "text": "`Employee.pay()` for both, because the list is declared to hold `Employee` objects"
+        },
+        {
+          "id": "c",
+          "text": "Both methods for the manager, one after the other"
+        },
+        {
+          "id": "d",
+          "text": "`Manager.pay()` for both, because it overrides the other method"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The method is chosen at run time from the class of each object.",
+      "distractorRationale": {
+        "b": "The declared element type does not override the class of the object.",
+        "c": "An overriding method replaces the inherited one unless it calls it.",
+        "d": "Overriding affects Manager objects only."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-programming-fundamentals.mc.subclass-method-ignored"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]

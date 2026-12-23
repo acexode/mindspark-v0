@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is All left subtree values are less than the node, and all right subtree values are greater..",
+      "explanation": "For every node, all keys in its left subtree are smaller and all keys in its right subtree are larger. A search can therefore discard one side at each step.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -46,6 +46,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "This is true of every binary tree and does not say how keys are ordered.",
+        "c": "Nodes in a search tree hold different keys that are kept in order.",
+        "d": "An ordinary BST can become very unbalanced."
       }
     },
     {
@@ -76,7 +81,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "In a balanced binary search tree (BST), the height of the tree is logarithmic relative to the number of nodes, $n$. This means that operations such as searching, which involve traversing from the root to a leaf, take $O(\\\\log n)$ time on average. The most tempting wrong option might be $O(n)$, which would be the case for an unbalanced BST, but not for a balanced one.",
+      "explanation": "A balanced BST has height about $\\log_2 n$. A search follows one path down from the root, so it takes $O(\\log n)$ time.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -280,6 +285,9 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.bst-always-logarithmic"
       }
     },
     {
@@ -370,10 +378,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Calculate the number of nodes in a complete BST of height 3.",
+      "stem": "A binary search tree of height 3 (counted in edges) has every level full. How many nodes does it have?",
       "correctValue": 15,
       "tolerance": 0.075,
-      "explanation": "A complete BST of height 3 has $2^{h+1} - 1 = 2^4 - 1 = 15$ nodes, where $h$ is the height of the tree.",
+      "explanation": "The levels hold 1, 2, 4 and 8 nodes, a total of $2^{3+1} - 1 = 15$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -390,6 +398,557 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q011",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "The keys $1, 2, 3, 4, 5, 6, 7$ are inserted in that order into an empty binary search tree with no rebalancing. How many nodes are examined to find $7$?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$1$"
+        },
+        {
+          "id": "b",
+          "text": "$3$"
+        },
+        {
+          "id": "c",
+          "text": "$6$"
+        },
+        {
+          "id": "d",
+          "text": "$7$"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Each key is larger than the last, so it becomes a right child and the tree is a chain.",
+      "distractorRationale": {
+        "a": "The root holds $1$, so the search must go further.",
+        "b": "A tree built from sorted keys is a chain, not a balanced tree.",
+        "c": "The search also examines the node holding $7$ itself."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.bst-always-logarithmic"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q012",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Keys $10, 20, 30, 40, 50$ are inserted in that order into an empty binary search tree with no rebalancing. What is its height, counted in edges from the root to the deepest node?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$1$"
+        },
+        {
+          "id": "b",
+          "text": "$2$"
+        },
+        {
+          "id": "c",
+          "text": "$4$"
+        },
+        {
+          "id": "d",
+          "text": "$5$"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Every new key goes to the right of the previous one, giving a chain of five nodes and four edges.",
+      "distractorRationale": {
+        "a": "Only the first insertion after the root gives height $1$.",
+        "b": "$2$ is the height of a balanced tree of five nodes, which this order does not build.",
+        "d": "A chain of five nodes has four edges between them."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.bst-always-logarithmic"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q013",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Records are added to a plain binary search tree in increasing order of ID number. After $n$ records, what is the tightest bound on the worst-case search time?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$O(\\log n)$"
+        },
+        {
+          "id": "b",
+          "text": "$O(1)$"
+        },
+        {
+          "id": "c",
+          "text": "$O(n^2)$"
+        },
+        {
+          "id": "d",
+          "text": "$O(n)$"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "The tree is a chain, so a search may pass through every node.",
+      "distractorRationale": {
+        "a": "A plain search tree does not rebalance itself, so its height here is $n - 1$.",
+        "b": "A search must follow links down from the root.",
+        "c": "One search visits each node at most once."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.bst-always-logarithmic"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q014",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o3"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Seven keys $1$ to $7$ can be inserted into an empty plain binary search tree in different orders. Which order gives the slowest worst-case search?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$4, 6, 2, 7, 5, 3, 1$"
+        },
+        {
+          "id": "b",
+          "text": "$1, 2, 3, 4, 5, 6, 7$"
+        },
+        {
+          "id": "c",
+          "text": "$4, 2, 6, 1, 3, 5, 7$"
+        },
+        {
+          "id": "d",
+          "text": "None, because every order gives a height of about $\\log n$"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "This order builds a chain of height $6$ edges.",
+      "distractorRationale": {
+        "a": "This order also fills three full levels.",
+        "c": "This order builds a balanced tree of height $2$.",
+        "d": "The shape of a plain search tree depends on the insertion order."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.bst-always-logarithmic"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q015",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Is this tree a binary search tree?\n\n```\n      20\n     /  \\\n   10    30\n  /  \\\n 5    25\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "No, because $5$ should be a right child"
+        },
+        {
+          "id": "b",
+          "text": "No, because $30$ has no children"
+        },
+        {
+          "id": "c",
+          "text": "No, because $25$ is in the left subtree of $20$"
+        },
+        {
+          "id": "d",
+          "text": "Yes, because each node is larger than its left child and smaller than its right child"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Every key in the left subtree of $20$ must be less than $20$.",
+      "distractorRationale": {
+        "a": "$5$ is less than $10$, so it belongs on the left.",
+        "b": "A node in a search tree may have no children.",
+        "d": "The rule covers whole subtrees, not only direct children."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.bst-checks-children-only"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q016",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A search for $40$ is run on this tree using the usual binary search tree rule. What happens?\n\n```\n      50\n     /  \\\n   30    70\n        /  \\\n      40    80\n```",
+      "options": [
+        {
+          "id": "a",
+          "text": "It finds $40$, because every parent and child pair is in the right order"
+        },
+        {
+          "id": "b",
+          "text": "It goes right from $50$, then left from $70$, and finds $40$"
+        },
+        {
+          "id": "c",
+          "text": "It goes left from $50$ and finds $40$ under $30$"
+        },
+        {
+          "id": "d",
+          "text": "It goes left from $50$ and reports that $40$ is missing"
+        }
+      ],
+      "correctOptionId": "d",
+      "explanation": "$40 < 50$ sends the search left, but $40$ was placed in the right subtree. The tree is not a binary search tree.",
+      "distractorRationale": {
+        "a": "The search never looks in the right subtree of $50$, since the rule covers whole subtrees.",
+        "b": "A search for a key below $50$ goes left at the root.",
+        "c": "No node holding $40$ exists under $30$."
+      },
+      "optionMisconceptions": {
+        "a": "ug.cs-data-structures-algorithms.mc.bst-checks-children-only"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q017",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o2"
+      ],
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "A binary search tree has root $30$ with left child $20$ and right child $40$. Which key may be added as the right child of $20$?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$10$"
+        },
+        {
+          "id": "b",
+          "text": "$15$"
+        },
+        {
+          "id": "c",
+          "text": "$25$"
+        },
+        {
+          "id": "d",
+          "text": "$35$"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "The new key must be greater than $20$ and, being in the left subtree of $30$, less than $30$.",
+      "distractorRationale": {
+        "a": "A key less than $20$ belongs on the left of $20$.",
+        "b": "A right child must be greater than its parent $20$.",
+        "d": "$35$ is greater than $20$ but it would sit in the left subtree of $30$."
+      },
+      "optionMisconceptions": {
+        "d": "ug.cs-data-structures-algorithms.mc.bst-checks-children-only"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q018",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "Which test correctly decides whether a binary tree with distinct keys is a binary search tree?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The leftmost key is smaller than the rightmost key"
+        },
+        {
+          "id": "b",
+          "text": "Each node's left child is smaller than it and its right child is larger"
+        },
+        {
+          "id": "c",
+          "text": "Each node's key lies within the limits set by all its ancestors"
+        },
+        {
+          "id": "d",
+          "text": "Each node has at most two children"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Going left sets an upper limit and going right sets a lower limit, and both pass down the tree.",
+      "distractorRationale": {
+        "a": "Two keys cannot show the order of the rest.",
+        "b": "A key deeper down can still break the order with a higher ancestor.",
+        "d": "This is true of every binary tree."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.bst-checks-children-only"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q019",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "Each tree has root $8$. The children of the root are $3$ and $10$. Which description gives a binary search tree?",
+      "options": [
+        {
+          "id": "a",
+          "text": "$3$ has children $1$ and $6$; $10$ has right child $14$"
+        },
+        {
+          "id": "b",
+          "text": "$3$ has children $1$ and $9$; $10$ has no children"
+        },
+        {
+          "id": "c",
+          "text": "$3$ has no children; $10$ has children $7$ and $12$"
+        },
+        {
+          "id": "d",
+          "text": "$3$ has left child $4$; $10$ has no children"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "All keys below $3$ are less than $8$, and $14$ is greater than both $10$ and $8$.",
+      "distractorRationale": {
+        "b": "$9$ is greater than $8$ but sits in the left subtree of $8$.",
+        "c": "$7$ is less than $8$ but sits in the right subtree of $8$.",
+        "d": "$4$ is greater than $3$, so it cannot be its left child."
+      },
+      "optionMisconceptions": {
+        "b": "ug.cs-data-structures-algorithms.mc.bst-checks-children-only",
+        "c": "ug.cs-data-structures-algorithms.mc.bst-checks-children-only"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
+      }
+    },
+    {
+      "id": "ug.cs-data-structures-algorithms.trees.binary-search-trees.q020",
+      "subtopicId": "ug.cs-data-structures-algorithms.trees.binary-search-trees",
+      "objectiveIds": [
+        "ug.cs-data-structures-algorithms.trees.binary-search-trees.o1"
+      ],
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "In a binary search tree, $30$ is the root, $50$ is its right child, and you look at the left subtree of $50$. Which keys may appear there?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Any key greater than $50$"
+        },
+        {
+          "id": "b",
+          "text": "Keys greater than $30$ and less than $50$"
+        },
+        {
+          "id": "c",
+          "text": "Any key less than $50$"
+        },
+        {
+          "id": "d",
+          "text": "Keys less than $30$"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The keys must be less than $50$, and they are also in the right subtree of $30$.",
+      "distractorRationale": {
+        "a": "Keys greater than $50$ go to its right.",
+        "c": "The keys are also in the right subtree of $30$, so they must exceed $30$.",
+        "d": "Keys less than $30$ belong in the left subtree of the root."
+      },
+      "optionMisconceptions": {
+        "c": "ug.cs-data-structures-algorithms.mc.bst-checks-children-only"
+      },
+      "misconceptionTags": [],
+      "examMeta": {
+        "board": "internal",
+        "style": "exam-pattern"
+      },
+      "provenance": {
+        "sources": [
+          {
+            "id": "mindspark-authored",
+            "title": "Mindspark original questions",
+            "type": "authored"
+          }
+        ],
+        "reviewStatus": "published",
+        "verified": false,
+        "note": "Written in round 13 to check a common mistake. Solved blind by a second solver; not checked by a lecturer."
       }
     }
   ]
