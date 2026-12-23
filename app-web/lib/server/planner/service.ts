@@ -36,14 +36,18 @@ export function plannerSubjects(profile: StudentProfile): PlannerSubject[] {
   });
 }
 
-/** For each stuck candidate, its strongest root cause (the planner uses it only if the cause is open too). */
+/**
+ * For each stuck candidate, the strongest root cause the planner can act on: one that is open to the student in the
+ * same subject. A stronger cause in another subject is what Why am I stuck? is for; it must not hide this one.
+ */
 function causesFor(profile: StudentProfile, candidates: PlannerSubject["candidates"]): PlannerSubject["rootCauses"] {
   const graph = graphFor(profile.educationLevel);
   const input = rootCauseInputFor(profile);
+  const open = new Set(candidates.map((c) => c.subtopicId));
   const found: NonNullable<PlannerSubject["rootCauses"]> = {};
   for (const c of candidates) {
     if (!isStuck(getRecord(profile.mastery, c.subtopicId))) continue;
-    const [cause] = rootCauses(graph, input, c.subtopicId);
+    const cause = rootCauses(graph, input, c.subtopicId).find((r) => open.has(r.subtopicId));
     if (cause) found[c.subtopicId] = { subtopicId: cause.subtopicId, reason: cause.reason };
   }
   return found;
