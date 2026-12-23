@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "In option (a), y is not within the scope of any quantifier, making it a free variable. In the other options, all variables are bound by quantifiers.",
+      "explanation": "In $\\forall x (P(x) \\land Q(y))$ no quantifier binds $y$, so $y$ is free. In each of the other formulas every variable has its own quantifier.",
       "distractorRationale": {
         "b": "All variables are bound by quantifiers.",
         "c": "Both x and y are bound by quantifiers.",
@@ -95,26 +95,26 @@
       "options": [
         {
           "id": "a",
-          "text": "∃x ∀y (x > y)"
+          "text": "$\\exists x \\, \\forall y \\, (y \\neq x \\rightarrow x > y)$"
         },
         {
           "id": "b",
-          "text": "∀x ∃y (x > y)"
+          "text": "$\\forall x \\, \\exists y \\, (x > y)$"
         },
         {
           "id": "c",
-          "text": "∃y ∀x (x > y)"
+          "text": "$\\exists y \\, \\forall x \\, (x > y)$"
         },
         {
           "id": "d",
-          "text": "∀y ∃x (x > y)"
+          "text": "$\\forall y \\, \\exists x \\, (x > y)$"
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct translation is ∃x ∀y (x > y), meaning there exists a number x that is greater than every number y.",
+      "explanation": "The words \"every other number\" leave out $x$ itself. So we need one $x$ such that every $y$ different from $x$ is smaller: $\\exists x \\, \\forall y \\, (y \\neq x \\rightarrow x > y)$.",
       "distractorRationale": {
-        "b": "This suggests that for every number, there is a greater number.",
-        "c": "This suggests that there is a number less than every other number.",
+        "b": "This says that every number has some number smaller than it.",
+        "c": "This says that one number is smaller than every number, including itself.",
         "d": "This suggests that for every number, there is a greater number."
       },
       "misconceptionTags": [],
@@ -229,10 +229,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "In the expression ∀x ∃y (P(x) ∧ R(z)), how many bound variables are there? Provide your answer as an integer.",
+      "stem": "In the expression ∀x ∃y (P(x) ∧ R(y, z)), how many different variables are bound? Give your answer as a whole number.",
       "correctValue": 2,
       "tolerance": 0.01,
-      "explanation": "In the expression, x is bound by the universal quantifier and y is bound by the existential quantifier. Therefore, there are 2 bound variables.",
+      "explanation": "x is bound by ∀x and y is bound by ∃y. No quantifier binds z, so z is free. There are 2 bound variables.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -271,7 +271,7 @@
         },
         {
           "id": "c",
-          "text": "∀y ∃x (Friend(x, y) ∧ Taller(x, y))"
+          "text": "∀x ∃y (Friend(y, x) ∧ Taller(x, y))"
         },
         {
           "id": "d",
@@ -282,7 +282,7 @@
       "explanation": "The correct expression is ∀x ∃y (Friend(y, x) ∧ Taller(y, x)), meaning for every person x, there exists a friend y who is taller than x.",
       "distractorRationale": {
         "b": "This suggests there is one person who is a friend and taller than everyone.",
-        "c": "This reverses the roles of x and y, suggesting every friend has a person taller than them.",
+        "c": "Taller(x, y) says the person is taller than the friend, which is the wrong way round.",
         "d": "This suggests there is one friend taller than everyone."
       },
       "misconceptionTags": [],
@@ -313,12 +313,12 @@
       "difficulty": 3,
       "stem": "Discuss the implications of having free variables in a logical expression. Why is it important to distinguish between free and bound variables?",
       "markingGuide": [
-        "Define free variables as those not bound by any quantifier.",
-        "Explain that free variables can affect the truth value of an expression depending on their interpretation.",
-        "Discuss how bound variables have a fixed scope and do not affect the truth value outside their scope.",
-        "Conclude that distinguishing between free and bound variables is crucial for understanding the meaning and truth conditions of logical expressions."
+        "A free variable is one that no quantifier binds.",
+        "The truth of a formula with a free variable depends on the value given to that variable.",
+        "A bound variable can be renamed within its scope without changing the meaning, as long as no capture occurs.",
+        "A formula with no free variables is a sentence, which is true or false in a model without any variable assignment."
       ],
-      "explanation": "Free variables are not bound by quantifiers and can vary independently, affecting the truth value of an expression. Bound variables are confined to their quantifier's scope and do not influence the expression's truth outside this scope. Recognizing free and bound variables is essential for correctly interpreting logical expressions and their truth conditions.",
+      "explanation": "A free variable is not bound by any quantifier, so the truth of the formula depends on the value we give it. A bound variable is controlled by its quantifier and can be renamed without changing the meaning, provided no other variable is captured. A formula with no free variables is a sentence: a model alone makes it true or false. Mixing up the two leads to wrong substitutions and wrong readings.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -345,31 +345,31 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "What does the expression ∀x ∃y (P(x) ∧ ¬Q(y)) imply?",
+      "stem": "What does the expression ∀x ∃y (P(x) ∧ ¬Q(x, y)) say?",
       "options": [
         {
           "id": "a",
-          "text": "For every x, there exists a y such that P(x) is true and Q(y) is false."
+          "text": "For every x, there is a y such that P(x) is true and Q(x, y) is false."
         },
         {
           "id": "b",
-          "text": "There exists an x for which every y satisfies P(x) and not Q(y)."
+          "text": "There is an x such that for every y, P(x) is true and Q(x, y) is false."
         },
         {
           "id": "c",
-          "text": "For every y, there exists an x such that P(x) and not Q(y)."
+          "text": "For every y, there is an x such that P(x) is true and Q(x, y) is false."
         },
         {
           "id": "d",
-          "text": "There exists a y for which every x satisfies P(x) and not Q(y)."
+          "text": "There is a y such that for every x, P(x) is true and Q(x, y) is false."
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The expression ∀x ∃y (P(x) ∧ ¬Q(y)) means that for every x, there is a y such that P(x) holds and Q(y) does not. The quantifier order ensures that y can vary for each x.",
+      "explanation": "Read the quantifiers from left to right. For each x we may choose a y, possibly a different one each time, so that P(x) holds and Q(x, y) fails.",
       "distractorRationale": {
-        "b": "This reverses the quantifier order, suggesting a fixed x for all y.",
-        "c": "This reverses the roles of x and y, suggesting a fixed y for all x.",
-        "d": "This suggests a fixed y for all x, which is incorrect."
+        "b": "This asks for one x that works with every y, which the formula does not say.",
+        "c": "This swaps which variable is chosen for every value.",
+        "d": "This asks for one y that works for all x, but y may depend on x."
       },
       "misconceptionTags": [],
       "examMeta": {

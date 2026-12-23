@@ -101,12 +101,34 @@
       "objectiveIds": [
         "ug.cs-computer-networks.link-layer.framing-and-errors.o3"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 2,
-      "stem": "Calculate the checksum for the data bytes: [0xAB, 0xCD, 0xEF]. Provide your answer in hexadecimal.",
-      "correctValue": 0,
-      "tolerance": 1e-9,
-      "explanation": "Convert each byte to decimal: 0xAB = 171, 0xCD = 205, 0xEF = 239. Sum the decimal values: 171 + 205 + 239 = 615. Convert the sum to hexadecimal: 615 = 0x267. The checksum is the lower byte: 0x67.",
+      "stem": "An 8-bit checksum adds the bytes using one's complement addition (any carry is added back in) and then inverts all the bits. What is the checksum of `0xAB`, `0xCD` and `0xEF`?",
+      "options": [
+        {
+          "id": "a",
+          "text": "`0x96`"
+        },
+        {
+          "id": "b",
+          "text": "`0x69`"
+        },
+        {
+          "id": "c",
+          "text": "`0x67`"
+        },
+        {
+          "id": "d",
+          "text": "`0x99`"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The ordinary sum is `0x267`. Adding the carry `0x02` to `0x67` gives `0x69`. Inverting every bit gives `0x96`.",
+      "distractorRationale": {
+        "b": "This is the one's complement sum before the bits are inverted.",
+        "c": "This keeps only the low byte and loses the carry.",
+        "d": "This is the two's complement of the low byte of the ordinary sum."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,13 +204,12 @@
       "difficulty": 3,
       "stem": "Explain the process of calculating a CRC for a given data stream using a generator polynomial.",
       "markingGuide": [
-        "Append zeros to the data stream equal to the degree of the generator polynomial.",
-        "Perform binary division of the extended data stream by the generator polynomial.",
-        "Use XOR for subtraction during the division process.",
-        "Continue division until the remainder is less than the divisor.",
-        "The remainder is the CRC."
+        "Append as many zeros to the data as the degree of the generator polynomial.",
+        "Divide the extended data by the generator's bit pattern, using XOR instead of subtraction.",
+        "Stop when all data bits are processed; the remainder, with as many bits as the degree, is the CRC.",
+        "The sender appends the CRC to the data, and the receiver divides again and expects a zero remainder."
       ],
-      "explanation": "The CRC calculation involves appending zeros to the data stream, performing binary division using XOR, and obtaining the remainder as the CRC. This process ensures robust error detection.",
+      "explanation": "Append as many zeros to the data as the degree of the generator polynomial. Divide this by the generator's bit pattern, using XOR instead of subtraction. When all data bits have been processed, the remainder, with as many bits as the degree, is the CRC. The sender replaces the zeros with the CRC, and the receiver divides what arrives by the same generator. A non-zero remainder shows an error.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -219,7 +240,7 @@
       "options": [
         {
           "id": "a",
-          "text": "It cannot detect burst errors."
+          "text": "It misses any error that flips an even number of bits."
         },
         {
           "id": "b",
@@ -235,7 +256,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Parity checks are simple and can detect single-bit errors but are ineffective for burst errors, where multiple bits are corrupted. They do not involve complex calculations or significantly increase transmission time.",
+      "explanation": "A single parity bit only records whether the number of 1s is odd or even. Flipping an even number of bits leaves this unchanged, so the error goes unnoticed.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -264,7 +285,7 @@
       "difficulty": 3,
       "stem": "Calculate the CRC for the data bits 1011101 using the generator polynomial 1101. Provide your answer in binary.",
       "correctValue": 101,
-      "tolerance": 0.505,
+      "tolerance": 0.01,
       "explanation": "Append three zeros to the data: 1011101000. Perform binary division by 1101 using XOR. The remainder after division is 101, which is the CRC.",
       "misconceptionTags": [],
       "examMeta": {
@@ -312,7 +333,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Checksums can detect multiple-bit errors, providing a more robust error detection mechanism than parity checks, which are limited to single-bit error detection. They do not correct errors or require less computational power.",
+      "explanation": "A single parity bit misses every error that flips an even number of bits. A checksum adds up whole words into a value of many bits, so it catches many multiple-bit errors that parity misses, though not all of them.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -341,12 +362,12 @@
       "difficulty": 2,
       "stem": "Compare error detection with error correction in terms of complexity and application in network layers.",
       "markingGuide": [
-        "Error detection is simpler and involves identifying errors without correcting them.",
-        "Error correction involves identifying and correcting errors, requiring more complex algorithms.",
-        "Error detection is commonly used in lower layers like the link layer.",
-        "Error correction is often used in higher layers or specific applications where data integrity is critical."
+        "Error detection only finds that data is wrong, using few extra bits and simple checks such as parity or CRC.",
+        "Error correction needs more redundant bits and more processing, as in Hamming or Reed-Solomon codes.",
+        "Detection with retransmission is usual on reliable links, for example the Ethernet CRC and the TCP checksum.",
+        "Correction is used where errors are common or resending is costly, for example wireless links and satellite channels."
       ],
-      "explanation": "Error detection is less complex and focuses on identifying errors, making it suitable for lower layers like the link layer. Error correction involves more complex processes to fix errors and is used in higher layers or applications where data integrity is paramount.",
+      "explanation": "Error detection only finds that data is wrong. It needs few extra bits and simple checks such as parity or CRC. Error correction can also repair the data, but it needs more redundant bits and more processing, as with Hamming or Reed-Solomon codes. Reliable links usually detect errors and resend, as with the Ethernet CRC and TCP checksum. Correction is used where errors are common or resending is slow or impossible, such as wireless and satellite links.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

@@ -38,13 +38,28 @@
       "title": "Inserting 65 into the running tree",
       "prompt": "Insert the key 65 into the BST above, showing each comparison, and state where the new node lands and what the height becomes.",
       "steps": [
-        { "text": "Insertion always creates a leaf, so the algorithm walks down as if searching for 65 and attaches the node where the search falls off the tree. Start at the root." },
-        { "text": "At 50: $65 > 50$, so 65 must belong in the right subtree. Move to 70." },
-        { "text": "At 70: $65 < 70$, so 65 belongs in 70's left subtree. Move to 60." },
-        { "text": "At 60: $65 > 60$, so 65 belongs in 60's right subtree. But 60's right child is null — the search has fallen off the tree." },
-        { "text": "Attach 65 as the right child of 60. Three comparisons were made, one per node on the path." },
-        { "text": "Verify the invariant along the whole path, which is the only place it could break. 65 is in 50's right subtree and $65 > 50$; it is in 70's left subtree and $65 < 70$; it is in 60's right subtree and $65 > 60$. All three hold, so the tree is still a BST.", "latex": "50 < 65 < 70 \\quad\\text{and}\\quad 60 < 65" },
-        { "text": "The resulting shape has 60 with a right child 65, so the path 50 → 70 → 60 → 65 has three edges and the height rises from 2 to 3. The in-order traversal is now 20, 30, 40, 50, 60, 65, 70, 80 — still sorted, as it must be." }
+        {
+          "text": "Insertion always creates a leaf, so the algorithm walks down as if searching for 65 and attaches the node where the search falls off the tree. Start at the root."
+        },
+        {
+          "text": "At 50: $65 > 50$, so 65 must belong in the right subtree. Move to 70."
+        },
+        {
+          "text": "At 70: $65 < 70$, so 65 belongs in 70's left subtree. Move to 60."
+        },
+        {
+          "text": "At 60: $65 > 60$, so 65 belongs in 60's right subtree. But 60's right child is null — the search has fallen off the tree."
+        },
+        {
+          "text": "Attach 65 as the right child of 60. Three comparisons were made, one per node on the path."
+        },
+        {
+          "text": "Verify the invariant along the whole path, which is the only place it could break. 65 is in 50's right subtree and $65 > 50$; it is in 70's left subtree and $65 < 70$; it is in 60's right subtree and $65 > 60$. All three hold, so the tree is still a BST.",
+          "latex": "50 < 65 < 70 \\quad\\text{and}\\quad 60 < 65"
+        },
+        {
+          "text": "The resulting shape has 60 with a right child 65, so the path 50 → 70 → 60 → 65 has three edges and the height rises from 2 to 3. The in-order traversal is now 20, 30, 40, 50, 60, 65, 70, 80 — still sorted, as it must be."
+        }
       ],
       "answer": "65 becomes the right child of 60, after three comparisons; the height increases from 2 to 3."
     },
@@ -62,15 +77,63 @@
     },
     {
       "type": "table",
-      "headers": ["Operation", "Balanced BST ($h = \\Theta(\\log n)$)", "Degenerate BST ($h = n-1$)", "Sorted array", "Hash table"],
+      "headers": [
+        "Operation",
+        "Balanced BST ($h = \\Theta(\\log n)$)",
+        "Degenerate BST ($h = n-1$)",
+        "Sorted array",
+        "Hash table"
+      ],
       "rows": [
-        ["Search", "$O(\\log n)$", "$O(n)$", "$O(\\log n)$", "$O(1)$ expected"],
-        ["Insert", "$O(\\log n)$", "$O(n)$", "$O(n)$", "$O(1)$ expected"],
-        ["Delete", "$O(\\log n)$", "$O(n)$", "$O(n)$", "$O(1)$ expected"],
-        ["Minimum / maximum", "$O(\\log n)$", "$O(n)$", "$O(1)$", "$O(n)$"],
-        ["Predecessor / successor", "$O(\\log n)$", "$O(n)$", "$O(1)$", "$O(n)$"],
-        ["Report all keys in order", "$O(n)$", "$O(n)$", "$O(n)$", "$O(n \\log n)$"],
-        ["Range query $[a, b]$", "$O(\\log n + k)$", "$O(n)$", "$O(\\log n + k)$", "$O(n)$"]
+        [
+          "Search",
+          "$O(\\log n)$",
+          "$O(n)$",
+          "$O(\\log n)$",
+          "$O(1)$ expected"
+        ],
+        [
+          "Insert",
+          "$O(\\log n)$",
+          "$O(n)$",
+          "$O(n)$",
+          "$O(1)$ expected"
+        ],
+        [
+          "Delete",
+          "$O(\\log n)$",
+          "$O(n)$",
+          "$O(n)$",
+          "$O(1)$ expected"
+        ],
+        [
+          "Minimum / maximum",
+          "$O(\\log n)$",
+          "$O(n)$",
+          "$O(1)$",
+          "$O(n)$"
+        ],
+        [
+          "Predecessor / successor",
+          "$O(\\log n)$",
+          "$O(n)$",
+          "$O(1)$",
+          "$O(n)$"
+        ],
+        [
+          "Report all keys in order",
+          "$O(n)$",
+          "$O(n)$",
+          "$O(n)$",
+          "$O(n \\log n)$"
+        ],
+        [
+          "Range query $[a, b]$",
+          "$O(\\log n + k)$",
+          "$O(n)$",
+          "$O(\\log n + k)$",
+          "$O(n)$"
+        ]
       ],
       "caption": "Why the BST survives despite the hash table's faster lookup: only the ordered structures answer successor and range queries efficiently."
     },
@@ -82,7 +145,7 @@
     },
     {
       "type": "text",
-      "markdown": "### Restoring the logarithmic guarantee\n\n**Self-balancing** trees perform $O(1)$ local restructurings, called *rotations*, after each update to keep the height in $O(\\log n)$:\n\n- **AVL trees** require the two subtree heights of every node to differ by at most 1. The tightest balance, so the fastest lookups, at the cost of more rotations on update.\n- **Red-black trees** enforce a colouring discipline that bounds the height by $2\\log_2(n+1)$. Looser balance, fewer rotations — which is why they back most standard-library ordered maps.\n- **B-trees** raise the branching factor to hundreds so that the height is 3 or 4 even for millions of keys, minimising disk or page reads. This is the structure behind essentially every relational database index.\n\nA rotation changes the shape while preserving the in-order sequence exactly — which is the reason it cannot break the BST invariant."
+      "markdown": "### Restoring the logarithmic guarantee\n\n**Self-balancing** trees restructure themselves locally after updates to keep the height in $O(\\log n)$. Binary ones use *rotations*; B-trees split and merge nodes.\n\n- **AVL trees** require the two subtree heights of every node to differ by at most 1. The tightest balance, so the fastest lookups, at the cost of more rotations on update.\n- **Red-black trees** enforce a colouring discipline that bounds the height by $2\\log_2(n+1)$. Looser balance, fewer rotations — which is why they back most standard-library ordered maps.\n- **B-trees** raise the branching factor to hundreds so that the height is 3 or 4 even for millions of keys, minimising disk or page reads. This is the structure behind essentially every relational database index.\n\nA rotation changes the shape while preserving the in-order sequence exactly — which is the reason it cannot break the BST invariant."
     },
     {
       "type": "summary",
@@ -93,16 +156,24 @@
         "Search and insertion walk one root-to-leaf path, so both cost $O(h)$; insertion always creates a leaf.",
         "In-order traversal yields sorted output, pre-order serialises the shape, and post-order processes children before parents.",
         "Deleting a node with two children copies in its in-order successor, the minimum of the right subtree, then deletes that successor.",
-        "Sorted insertion degenerates a BST into a chain of height $n-1$; AVL, red-black and B-trees use rotations to keep the height logarithmic."
+        "Sorted insertion degenerates a BST into a chain of height $n-1$; AVL and red-black trees use rotations, and B-trees split and merge nodes, to keep the height logarithmic."
       ]
     }
   ],
   "provenance": {
     "sources": [
-      { "id": "acm-ieee-cs2023", "title": "ACM/IEEE-CS Computer Science Curricula — Fundamental Data Structures and Algorithms", "type": "syllabus" },
-      { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
+      {
+        "id": "acm-ieee-cs2023",
+        "title": "ACM/IEEE-CS Computer Science Curricula — Fundamental Data Structures and Algorithms",
+        "type": "syllabus"
+      },
+      {
+        "id": "authored-ugcs",
+        "title": "Mindspark undergraduate Computer Science pack",
+        "type": "authored"
+      }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

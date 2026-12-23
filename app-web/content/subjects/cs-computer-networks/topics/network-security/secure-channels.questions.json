@@ -29,7 +29,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is To initiate the handshake and propose security parameters..",
+      "explanation": "ClientHello is the first message of the handshake. It offers the TLS versions and cipher suites the client supports and sends a random value.",
+      "distractorRationale": {
+        "b": "The server announces the chosen cipher suite in ServerHello.",
+        "c": "The client checks the certificate after the server sends it in the Certificate message.",
+        "d": "Starting a session is only a side effect; ClientHello cannot set one up without the server's reply."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -123,7 +128,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is It issues certificates to verify the server's identity..",
+      "explanation": "A Certificate Authority checks who controls a name and signs a certificate binding it to a public key. The client trusts the CA, so it can trust that the key belongs to the server.",
+      "distractorRationale": {
+        "a": "Data is encrypted by the client and server with session keys; the CA takes no part.",
+        "c": "The server chooses the cipher suite in ServerHello.",
+        "d": "The client and server derive the session keys themselves."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -150,10 +160,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a TLS session uses a symmetric key of 256 bits for encryption, how many possible keys are there? Express your answer as a power of 2.",
-      "correctValue": 2,
+      "stem": "A TLS session uses a 256-bit symmetric key. The number of possible keys is $2^n$. What is $n$?",
+      "correctValue": 256,
       "tolerance": 0.01,
-      "explanation": "A symmetric key of 256 bits means there are $2^{256}$ possible keys. This represents the total number of combinations possible with a 256-bit key.",
+      "explanation": "Each of the 256 bits can be 0 or 1, giving $2^{256}$ keys, so $n=256$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -309,7 +319,7 @@
       "difficulty": 3,
       "stem": "A TLS session uses a 2048-bit RSA key for the server's public key. How many bits are in the modulus of this key?",
       "correctValue": 2048,
-      "tolerance": 10.24,
+      "tolerance": 0.01,
       "explanation": "The modulus of an RSA key is the same size as the key itself. Therefore, a 2048-bit RSA key has a 2048-bit modulus.",
       "misconceptionTags": [],
       "examMeta": {
@@ -339,11 +349,12 @@
       "difficulty": 3,
       "stem": "Discuss the limitations of TLS in providing non-repudiation.",
       "markingGuide": [
-        "TLS does not inherently provide non-repudiation because it does not prevent the sender from denying a message was sent.",
-        "Non-repudiation requires additional mechanisms such as digital signatures.",
-        "TLS focuses on confidentiality, integrity, and authenticity, leaving non-repudiation to other protocols."
+        "Non-repudiation means a sender cannot later deny having sent a message.",
+        "TLS protects records with symmetric keys that both sides hold, so either side could have created any message.",
+        "The handshake signature authenticates the endpoint but does not sign the application data.",
+        "Non-repudiation needs a digital signature on the message itself, made with the sender's private key."
       ],
-      "explanation": "TLS does not inherently provide non-repudiation because it lacks mechanisms to prevent a sender from denying the transmission of a message. Non-repudiation requires digital signatures or other protocols, as TLS focuses on confidentiality, integrity, and authenticity.",
+      "explanation": "Non-repudiation means a sender cannot later deny a message. TLS protects data with symmetric keys shared by both sides, so the receiver could have created any record and cannot prove to a third party who sent it. Signatures in the handshake only prove who is at the other end; they do not sign the data. The message itself must be signed with the sender's private key.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -390,7 +401,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is The completion of the handshake and the start of secure communication..",
+      "explanation": "Each side sends Finished, protected with the new keys and containing a check over the whole handshake. Once both are verified, the handshake is complete and untampered.",
+      "distractorRationale": {
+        "a": "The handshake starts with ClientHello.",
+        "c": "The server's cipher suite choice is sent in ServerHello.",
+        "d": "Finished is a check over the whole handshake, not the step where the certificate is verified."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

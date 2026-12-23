@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The CMP instruction is used to compare two values by subtracting one from the other and setting the condition flags based on the result. MOV and ADD do not set condition flags for comparisons.",
+      "explanation": "`CMP` subtracts one value from the other only to set the flags, and leaves both operands unchanged. `SUB` and `ADD` also set flags but overwrite a register, and `MOV` sets none.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -101,12 +101,34 @@
       "objectiveIds": [
         "ug.cs-computer-systems.assembly.control-in-assembly.o3"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 1,
-      "stem": "If the CMP instruction sets the Zero Flag, what is the result of the comparison? Provide your answer as a boolean (1 for true, 0 for false).",
-      "correctValue": 1,
-      "tolerance": 0.005,
-      "explanation": "The Zero Flag is set when the result of the comparison is zero, indicating that the two operands are equal. Therefore, the result of the comparison is true (1).",
+      "stem": "A `CMP` instruction sets the Zero Flag. What does this show about the two operands?",
+      "options": [
+        {
+          "id": "a",
+          "text": "They are equal."
+        },
+        {
+          "id": "b",
+          "text": "The first is greater than the second."
+        },
+        {
+          "id": "c",
+          "text": "The first is less than the second."
+        },
+        {
+          "id": "d",
+          "text": "Both are zero."
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "`CMP` subtracts the second operand from the first and keeps only the flags. A zero difference means they are equal.",
+      "distractorRationale": {
+        "b": "A greater first operand gives a non-zero difference.",
+        "c": "A smaller first operand also gives a non-zero difference.",
+        "d": "Any two equal values set the flag, not only zeros."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,13 +157,13 @@
       "difficulty": 1,
       "stem": "Explain how a `while` loop is implemented in assembly language using conditional branches.",
       "markingGuide": [
-        "Label the start of the loop.",
-        "Use CMP to set condition flags.",
-        "Use a conditional branch to exit the loop if the condition is met.",
-        "Place the loop body instructions.",
-        "Use an unconditional jump to repeat the loop."
+        "A label marks the start of the loop, where the condition is tested.",
+        "`CMP` sets the flags for the condition.",
+        "A conditional jump leaves the loop when the condition is false.",
+        "The loop body follows the conditional jump.",
+        "An unconditional jump at the end returns to the start label."
       ],
-      "explanation": "A `while` loop in assembly is implemented by labeling the start, using CMP to set flags, and a conditional jump to exit if the condition is met. The loop body is followed by an unconditional jump to the start.",
+      "explanation": "A label marks the start of the loop. `CMP` sets the flags and a conditional jump leaves the loop when the loop condition is false. The body follows, ending with an unconditional jump back to the start label. For `while (i < 10)`, the exit jump is `JGE` for signed values.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,12 +282,34 @@
       "objectiveIds": [
         "ug.cs-computer-systems.assembly.control-in-assembly.o1"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 1,
-      "stem": "How many condition flags are commonly used in x86 assembly? Provide your answer as an integer.",
-      "correctValue": 6,
-      "tolerance": 0.03,
-      "explanation": "In x86 assembly, there are six commonly used condition flags: Zero Flag (ZF), Sign Flag (SF), Carry Flag (CF), Overflow Flag (OF), Parity Flag (PF), and Auxiliary Carry Flag (AF).",
+      "stem": "Which of these x86 flags is not set according to the result of an arithmetic comparison?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Interrupt flag (IF)"
+        },
+        {
+          "id": "b",
+          "text": "Zero flag (ZF)"
+        },
+        {
+          "id": "c",
+          "text": "Carry flag (CF)"
+        },
+        {
+          "id": "d",
+          "text": "Overflow flag (OF)"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "The interrupt flag controls whether maskable interrupts are accepted. `CMP` does not change it.",
+      "distractorRationale": {
+        "b": "ZF is set when the result is zero.",
+        "c": "CF records an unsigned carry or borrow.",
+        "d": "OF records signed overflow."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -294,11 +338,11 @@
       "difficulty": 1,
       "stem": "Describe the role of the Zero Flag (ZF) in conditional branching.",
       "markingGuide": [
-        "Indicates equality in comparisons.",
-        "Used by conditional branches like JE and JNE.",
-        "Set when the result of a comparison is zero."
+        "ZF is set to 1 when a result is zero and cleared otherwise.",
+        "`CMP` subtracts its operands, so ZF set means they are equal.",
+        "`JE` (or `JZ`) jumps when ZF is 1, and `JNE` (or `JNZ`) jumps when ZF is 0."
       ],
-      "explanation": "The Zero Flag (ZF) is set when a comparison results in zero, indicating equality. It is used by conditional branches such as JE (Jump if Equal) and JNE (Jump if Not Equal) to determine the flow of execution.",
+      "explanation": "ZF is set to 1 when a result is zero and cleared otherwise. Since `CMP` subtracts one operand from the other, ZF set means they are equal. `JE` (or `JZ`) jumps when ZF is 1, while `JNE` (or `JNZ`) jumps when it is 0.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

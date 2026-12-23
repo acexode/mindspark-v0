@@ -196,9 +196,9 @@
       "type": "numeric",
       "difficulty": 3,
       "stem": "For a Markov Chain with transition matrix $P = \\begin{bmatrix} 0.8 & 0.2 \\\\ 0.1 & 0.9 \\end{bmatrix}$, starting in state 1, what is the probability of being in state 2 after 3 steps? Provide your answer to two decimal places.",
-      "correctValue": 0.296,
-      "tolerance": 0.01,
-      "explanation": "To find the probability of being in state 2 after 3 steps, first compute $P^3$, then multiply by the initial state vector $\\mathbf{v}^{(0)} = [1, 0]$. The resulting vector gives the probabilities for each state after 3 steps. The probability of being in state 2 is approximately 0.296.",
+      "correctValue": 0.44,
+      "tolerance": 0.005,
+      "explanation": "Start with $[1, 0]$ and multiply by $P$ each time: $[0.8, 0.2]$, then $[0.66, 0.34]$, then $[0.562, 0.438]$. The probability of state 2 is 0.438, which is 0.44 to two decimal places.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -227,11 +227,12 @@
       "difficulty": 2,
       "stem": "Explain why a Markov Chain with a transition matrix having all equal rows will have any initial state vector converge to the same stationary distribution.",
       "markingGuide": [
-        "Identify that all rows being equal means each state transitions to others with the same probabilities.",
-        "State that this uniformity leads to convergence to the same stationary distribution regardless of the initial state.",
-        "Mention that the stationary distribution will match the row values of the transition matrix."
+        "Equal rows mean the next state does not depend on the current state.",
+        "$vP$ is a weighted sum of the rows with weights adding to 1, so it equals the common row $r$.",
+        "So every starting vector reaches $r$ after one step.",
+        "$rP = r$, so the common row is the stationary distribution."
       ],
-      "explanation": "If all rows of a transition matrix are equal, it means that the transition probabilities are the same for each state. This uniformity ensures that, regardless of the initial state, the Markov Chain will converge to the same stationary distribution, which will be equal to the row values of the matrix.",
+      "explanation": "Let every row of $P$ be the vector $r$. Then the next state does not depend on the current state. The entries of any starting vector $v$ add to 1, so $vP = v_1 r + v_2 r + \\dots = r$. So the chain reaches $r$ after one step from any start. Also $rP = r$, so $r$ is the stationary distribution.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -311,9 +312,9 @@
       "type": "numeric",
       "difficulty": 2,
       "stem": "If a Markov Chain has a transition matrix $P = \\begin{bmatrix} 0.6 & 0.4 \\\\ 0.3 & 0.7 \\end{bmatrix}$, what is the probability of being in state 1 after 2 steps if the initial state is 2? Provide your answer to two decimal places.",
-      "correctValue": 0.42,
-      "tolerance": 0.01,
-      "explanation": "To find the probability of being in state 1 after 2 steps starting from state 2, calculate $P^2$ and multiply by the initial state vector $\\mathbf{v}^{(0)} = [0, 1]$. The resulting vector gives the probabilities for each state after 2 steps, with the probability of being in state 1 approximately 0.42.",
+      "correctValue": 0.39,
+      "tolerance": 0.005,
+      "explanation": "After one step the chain is in state 1 with probability 0.3 and in state 2 with probability 0.7. After two steps the probability of state 1 is $0.3 \\times 0.6 + 0.7 \\times 0.3 = 0.18 + 0.21 = 0.39$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -342,11 +343,12 @@
       "difficulty": 3,
       "stem": "Discuss the significance of finding a stationary distribution in the context of Markov Chains and provide an example of its application.",
       "markingGuide": [
-        "Explain that a stationary distribution indicates long-term behavior of the Markov Chain.",
-        "Describe how it can be used to predict steady-state probabilities.",
-        "Provide an example, such as predicting long-term market shares in a competitive market."
+        "A stationary distribution satisfies $\\pi P = \\pi$, with entries adding to 1.",
+        "If the chain is irreducible and aperiodic, it approaches $\\pi$ from any starting state.",
+        "Each entry gives the long-run proportion of time spent in that state.",
+        "Example: long-term market shares when customers switch between companies."
       ],
-      "explanation": "A stationary distribution in a Markov Chain provides insight into the long-term behavior of the system, indicating the proportion of time the system spends in each state. This is crucial for predicting steady-state probabilities. For example, in a competitive market, the stationary distribution can predict the long-term market shares of different companies.",
+      "explanation": "A stationary distribution $\\pi$ satisfies $\\pi P = \\pi$ with entries adding to 1. If the chain is irreducible and aperiodic, it approaches $\\pi$ from any start. The entries then give the long-run share of time in each state. For example, it predicts long-term market shares when customers switch between companies.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

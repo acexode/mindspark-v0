@@ -35,15 +35,55 @@
     },
     {
       "type": "table",
-      "headers": ["Property", "Separate chaining", "Linear probing", "Double hashing"],
+      "headers": [
+        "Property",
+        "Separate chaining",
+        "Linear probing",
+        "Double hashing"
+      ],
       "rows": [
-        ["Expected successful search", "$\\Theta(1 + \\alpha)$", "grows with clustering", "$\\approx \\frac{1}{\\alpha}\\ln\\frac{1}{1-\\alpha}$"],
-        ["Expected unsuccessful search", "$\\Theta(1 + \\alpha)$", "$\\approx \\frac{1}{2}\\left(1 + \\frac{1}{(1-\\alpha)^2}\\right)$", "$\\approx \\frac{1}{1-\\alpha}$"],
-        ["Worst case (all keys collide)", "$\\Theta(n)$", "$\\Theta(n)$", "$\\Theta(n)$"],
-        ["Maximum load factor", "unbounded", "$< 1$, resize near 0.7", "$< 1$, resize near 0.7"],
-        ["Extra space", "one pointer per entry", "none, but slack slots", "none, but slack slots"],
-        ["Cache locality", "poor — nodes scattered", "excellent — sequential probes", "moderate — strided probes"],
-        ["Deletion", "unlink from the list", "needs tombstones", "needs tombstones"]
+        [
+          "Expected successful search",
+          "$\\Theta(1 + \\alpha)$",
+          "grows with clustering",
+          "$\\approx \\frac{1}{\\alpha}\\ln\\frac{1}{1-\\alpha}$"
+        ],
+        [
+          "Expected unsuccessful search",
+          "$\\Theta(1 + \\alpha)$",
+          "$\\approx \\frac{1}{2}\\left(1 + \\frac{1}{(1-\\alpha)^2}\\right)$",
+          "$\\approx \\frac{1}{1-\\alpha}$"
+        ],
+        [
+          "Worst case (all keys collide)",
+          "$\\Theta(n)$",
+          "$\\Theta(n)$",
+          "$\\Theta(n)$"
+        ],
+        [
+          "Maximum load factor",
+          "unbounded",
+          "$< 1$, resize near 0.7",
+          "$< 1$, resize near 0.7"
+        ],
+        [
+          "Extra space",
+          "one pointer per entry",
+          "none, but slack slots",
+          "none, but slack slots"
+        ],
+        [
+          "Cache locality",
+          "poor — nodes scattered",
+          "excellent — sequential probes",
+          "moderate — strided probes"
+        ],
+        [
+          "Deletion",
+          "unlink from the list",
+          "needs tombstones",
+          "needs tombstones"
+        ]
       ],
       "caption": "Both families share the same Θ(n) worst case; they differ in the constant factors and in how gracefully they degrade."
     },
@@ -58,12 +98,25 @@
       "title": "Building a chained table for six matriculation keys",
       "prompt": "Insert the keys 20, 34, 47, 54, 61, 68 into a hash table with m = 7 buckets using h(k) = k mod 7 and separate chaining. Show the buckets and compute the load factor and expected search cost.",
       "steps": [
-        { "text": "Compute each index. $20 \\bmod 7 = 6$; $34 \\bmod 7 = 6$; $47 \\bmod 7 = 5$; $54 \\bmod 7 = 5$; $61 \\bmod 7 = 5$; $68 \\bmod 7 = 5$.", "latex": "20 = 2(7) + 6,\\quad 34 = 4(7) + 6,\\quad 47 = 6(7) + 5" },
-        { "text": "Place each key, prepending to its bucket's list. The resulting table is:\n\n```\n0: -\n1: -\n2: -\n3: -\n4: -\n5: 68 -> 61 -> 54 -> 47\n6: 34 -> 20\n```" },
-        { "text": "Load factor: $\\alpha = n/m = 6/7 \\approx 0.86$, which for chaining is a perfectly ordinary occupancy." },
-        { "text": "Expected cost under uniform hashing would be $\\Theta(1 + \\alpha) \\approx 1.86$ nodes inspected — but this table is not uniformly loaded. Five of seven buckets are empty and one holds four of the six keys, so a search for 47 inspects all four nodes." },
-        { "text": "Diagnose the cause. The keys 47, 54, 61, 68 differ by exactly 7, and a modulus of 7 maps any arithmetic progression of step 7 to a single bucket. The hash function has collided with the structure of the data, not with bad luck." },
-        { "text": "Fix it. Choose a modulus that shares no factor with the stride in the data — $m = 11$ here would give indices 9, 10, 3, 1, 6, 2, spreading all six keys into six distinct buckets. This is the practical reason table sizes are chosen prime, and why a hash must mix all of a key's information rather than a low-entropy fragment of it." }
+        {
+          "text": "Compute each index. $20 \\bmod 7 = 6$; $34 \\bmod 7 = 6$; $47 \\bmod 7 = 5$; $54 \\bmod 7 = 5$; $61 \\bmod 7 = 5$; $68 \\bmod 7 = 5$.",
+          "latex": "20 = 2(7) + 6,\\quad 34 = 4(7) + 6,\\quad 47 = 6(7) + 5"
+        },
+        {
+          "text": "Place each key, prepending to its bucket's list. The resulting table is:\n\n```\n0: -\n1: -\n2: -\n3: -\n4: -\n5: 68 -> 61 -> 54 -> 47\n6: 34 -> 20\n```"
+        },
+        {
+          "text": "Load factor: $\\alpha = n/m = 6/7 \\approx 0.86$, which for chaining is a perfectly ordinary occupancy."
+        },
+        {
+          "text": "Expected cost under uniform hashing would be $\\Theta(1 + \\alpha) \\approx 1.86$ nodes inspected — but this table is not uniformly loaded. Five of seven buckets are empty and one holds four of the six keys, so a search for 47 inspects all four nodes."
+        },
+        {
+          "text": "Diagnose the cause. The keys 47, 54, 61, 68 differ by exactly 7, and a modulus of 7 maps any arithmetic progression of step 7 to a single bucket. The hash function has collided with the structure of the data, not with bad luck."
+        },
+        {
+          "text": "Fix it. Choose a modulus that shares no factor with the stride in the data — $m = 11$ here would give indices 9, 1, 3, 10, 6, 2 (in the order of the keys), spreading all six keys into six distinct buckets. This is the practical reason table sizes are chosen prime, and why a hash must mix all of a key's information rather than a low-entropy fragment of it."
+        }
       ],
       "answer": "Bucket 5 holds 68 → 61 → 54 → 47 and bucket 6 holds 34 → 20, with $\\alpha \\approx 0.86$; the pile-up is caused by the keys' stride of 7 matching the modulus, and a prime modulus coprime to the stride disperses them."
     },
@@ -97,10 +150,18 @@
   ],
   "provenance": {
     "sources": [
-      { "id": "acm-ieee-cs2023", "title": "ACM/IEEE-CS Computer Science Curricula — Fundamental Data Structures", "type": "syllabus" },
-      { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
+      {
+        "id": "acm-ieee-cs2023",
+        "title": "ACM/IEEE-CS Computer Science Curricula — Fundamental Data Structures",
+        "type": "syllabus"
+      },
+      {
+        "id": "authored-ugcs",
+        "title": "Mindspark undergraduate Computer Science pack",
+        "type": "authored"
+      }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

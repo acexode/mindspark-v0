@@ -113,10 +113,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a process transitions from the running state to the waiting state and spends 50 ms waiting for I/O, how long does it spend in the waiting state if the total time from entering to leaving the waiting state is 70 ms? Provide your answer in milliseconds.",
+      "stem": "A process enters the waiting state for a disk read. It queues for the disk for 20 ms, and the read then takes 50 ms. How long does the process stay in the waiting state? Give your answer in milliseconds.",
       "correctValue": 70,
-      "tolerance": 1,
-      "explanation": "The process spends 50 ms waiting for I/O and 20 ms in additional overhead, totaling 70 ms in the waiting state.",
+      "tolerance": 0.01,
+      "explanation": "The process waits for the whole time until the read ends: $20 + 50 = 70$ ms.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -197,12 +197,12 @@
       "difficulty": 3,
       "stem": "Explain the role of the program counter and CPU registers in the context of a process control block. Why are they important for process management?",
       "markingGuide": [
-        "Defines the program counter as holding the address of the next instruction.",
-        "Explains CPU registers store process-specific data.",
-        "Describes how these facilitate context switching.",
-        "Discusses their role in maintaining process state during execution."
+        "The program counter holds the address of the next instruction.",
+        "The CPU registers hold the values the process is working on, such as temporary results and the stack pointer.",
+        "On a context switch both are saved in the process control block.",
+        "Restoring them lets the process continue exactly where it stopped."
       ],
-      "explanation": "The program counter and CPU registers are crucial for maintaining the state of a process. The program counter ensures that the process resumes execution from the correct point, while CPU registers store necessary data for quick access. These components are vital for efficient context switching and process management.",
+      "explanation": "The program counter holds the address of the next instruction. The registers hold working values, the stack pointer and status flags. When the OS switches away from a process, it saves these in the process control block. When the process runs again, the OS loads them back, so it continues exactly where it stopped.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -229,7 +229,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Which state transition occurs when a process is terminated?",
+      "stem": "Which state transition happens when a process executes its final instruction?",
       "options": [
         {
           "id": "a",
@@ -249,11 +249,11 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "A process transitions from the running state to the terminated state when it completes execution or is explicitly killed.",
+      "explanation": "Only a running process executes instructions, so after its final instruction it moves from Running to Terminated.",
       "distractorRationale": {
-        "b": "Processes typically do not transition directly from ready to terminated.",
-        "c": "Processes do not transition directly from waiting to terminated.",
-        "d": "A process must be executed before it can be terminated."
+        "b": "A ready process is not executing any instruction.",
+        "c": "A waiting process is not executing any instruction.",
+        "d": "A new process has not started to run."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -283,7 +283,7 @@
       "difficulty": 1,
       "stem": "If a process spends 30 ms in the ready state before moving to the running state, how long does it spend in the ready state if it was initially in the new state for 10 ms? Provide your answer in milliseconds.",
       "correctValue": 30,
-      "tolerance": 1,
+      "tolerance": 0.01,
       "explanation": "The process spends 30 ms in the ready state regardless of its time in the new state, as the question specifically asks for the ready state duration.",
       "misconceptionTags": [],
       "examMeta": {
@@ -313,11 +313,12 @@
       "difficulty": 2,
       "stem": "Describe the process creation steps and the role of the operating system in this process.",
       "markingGuide": [
-        "Lists steps: allocation of PCB, memory space, and initialization.",
-        "Explains the OS's role in resource allocation and process initialization.",
-        "Mentions the transition from new to ready state."
+        "The OS gives the new process a unique identifier and a process control block.",
+        "It sets up the address space and loads the program code and data.",
+        "It initialises the registers, program counter, stack and resources such as open files.",
+        "It moves the process from new to ready and places it in the ready queue."
       ],
-      "explanation": "Process creation involves several steps, including allocating a PCB, memory space, and initializing the process state. The operating system is responsible for managing these resources and ensuring the process is correctly initialized and transitioned from the new to the ready state.",
+      "explanation": "When a process is created, the OS gives it a unique identifier and a process control block. It sets up an address space and loads or copies the program code and data. It initialises the stack, the program counter, the registers and resources such as open files. The process then moves from new to ready and joins the ready queue.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -398,11 +399,12 @@
       "difficulty": 3,
       "stem": "Explain the significance of the process state diagram in understanding process management in operating systems.",
       "markingGuide": [
-        "Describes how the diagram illustrates state transitions.",
-        "Explains its role in visualizing process lifecycle.",
-        "Discusses its use in diagnosing process management issues."
+        "The states are new, ready, running, waiting and terminated.",
+        "The diagram shows which events move a process between states, such as dispatch, time-out, I/O request and I/O completion.",
+        "It shows that a waiting process cannot run directly but must first become ready.",
+        "It helps diagnosis: many ready processes suggest a CPU shortage, and many waiting ones suggest an I/O bottleneck."
       ],
-      "explanation": "The process state diagram is significant because it visually represents the lifecycle of a process, including all possible states and transitions. This helps in understanding how processes are managed and can be used to diagnose issues related to process scheduling and resource allocation.",
+      "explanation": "The diagram shows the states new, ready, running, waiting and terminated, and the events that move a process between them. Dispatch takes a process from ready to running, a time-out sends it back, an I/O request makes it wait, and I/O completion makes it ready again. So a waiting process never goes straight to running. It also helps diagnosis: many ready processes suggest a CPU shortage, and many waiting ones suggest slow I/O.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

@@ -107,7 +107,7 @@
       "options": [
         {
           "id": "a",
-          "text": "Because it is a repeating decimal in binary."
+          "text": "Because its binary expansion repeats for ever."
         },
         {
           "id": "b",
@@ -119,11 +119,16 @@
         },
         {
           "id": "d",
-          "text": "Because it requires more bits than available."
+          "text": "Because binary cannot represent any fraction."
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The decimal fraction 0.1 cannot be represented exactly in binary because it is a repeating decimal in binary form. In binary, 0.1 becomes an infinite repeating sequence, similar to how 1/3 is a repeating decimal in base 10. This leads to rounding errors when attempting to represent it with a finite number of bits.",
+      "explanation": "In binary, 0.1 is $0.000110011\\ldots$, where the pattern 0011 repeats for ever. A computer keeps only a fixed number of bits, so the stored value is slightly wrong.",
+      "distractorRationale": {
+        "b": "0.1 is well within the range of floating-point numbers.",
+        "c": "0.1 is positive, and sign is stored separately anyway.",
+        "d": "Fractions such as 0.5 and 0.25 are exact in binary."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -152,7 +157,7 @@
       "difficulty": 3,
       "stem": "Calculate the stored exponent for a floating-point number with an actual exponent of -3 in IEEE 754 single-precision. Provide your answer as an integer.",
       "correctValue": 124,
-      "tolerance": 0.62,
+      "tolerance": 0.01,
       "explanation": "In IEEE 754 single-precision, the bias is 127. The stored exponent is calculated as the actual exponent plus the bias: -3 + 127 = 124.",
       "misconceptionTags": [],
       "examMeta": {
@@ -200,7 +205,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is The smaller number is ignored due to precision limits..",
+      "explanation": "The exponents must first be made equal, so the bits of the smaller number are shifted right. If they fall past the end of the mantissa they are lost: in single precision, $10^8 + 1$ gives $10^8$.",
+      "distractorRationale": {
+        "b": "The larger number survives, so the result is not zero.",
+        "c": "Addition does not average its operands.",
+        "d": "It is the low-order bits of the smaller number that are shifted out, not the larger number."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -229,11 +239,11 @@
       "difficulty": 3,
       "stem": "Explain why floating-point arithmetic can lead to rounding errors. Provide an example to illustrate your explanation.",
       "markingGuide": [
-        "Explanation of finite precision in floating-point representation.",
-        "Discussion of binary approximation of decimal fractions.",
-        "Example illustrating a rounding error in computation."
+        "A floating-point number has a fixed number of significand bits, so results must be rounded.",
+        "Many decimal fractions, such as 0.1, repeat for ever in binary and are stored only approximately.",
+        "For example, `0.1 + 0.2` gives `0.30000000000000004`, which is not equal to `0.3`."
       ],
-      "explanation": "Floating-point arithmetic can lead to rounding errors because of the finite number of bits available to represent numbers. Many decimal fractions cannot be represented exactly in binary, leading to small errors. For example, adding 0.1 and 0.2 results in a binary sum that is slightly off from 0.3 due to these approximations.",
+      "explanation": "A floating-point number has a fixed number of significand bits, so any value needing more must be rounded. Many decimal fractions, such as 0.1, repeat for ever in binary and are stored only approximately. In double precision `0.1 + 0.2` gives `0.30000000000000004`, which does not equal `0.3`.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -386,11 +396,12 @@
       "difficulty": 3,
       "stem": "Discuss the impact of floating-point precision limits on scientific computations. How can these limits affect the results of numerical simulations?",
       "markingGuide": [
-        "Explanation of precision limits in floating-point representation.",
-        "Discussion of cumulative errors in scientific computations.",
-        "Examples of how precision limits can affect numerical simulations."
+        "Only a fixed number of significant digits is kept, about 7 in single and 16 in double precision.",
+        "Rounding errors can build up over many operations, for example when adding many small values to a large total.",
+        "Subtracting nearly equal numbers cancels leading digits and leaves a large relative error.",
+        "In sensitive simulations such as weather models, tiny differences can grow into very different results."
       ],
-      "explanation": "Floating-point precision limits can significantly impact scientific computations by introducing rounding errors. These errors can accumulate over many operations, potentially leading to incorrect results. In numerical simulations, precision limits can cause small discrepancies that grow over time, affecting the accuracy of the simulation outcomes.",
+      "explanation": "Single precision keeps about 7 significant digits and double about 16, so results are rounded. Over millions of operations the errors can build up, and small values added to a large total may be lost. Subtracting nearly equal numbers cancels leading digits and leaves a large relative error. In sensitive simulations such as weather models, these tiny differences can grow into very different predictions.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

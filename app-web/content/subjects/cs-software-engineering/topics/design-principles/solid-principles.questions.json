@@ -60,7 +60,7 @@
       "options": [
         {
           "id": "a",
-          "text": "A subclass overrides a method to throw an exception."
+          "text": "A subclass overrides a method to throw an exception that callers of the superclass do not expect."
         },
         {
           "id": "b",
@@ -72,11 +72,16 @@
         },
         {
           "id": "d",
-          "text": "A subclass uses different parameter types in overridden methods."
+          "text": "A subclass accepts a wider range of inputs in an overridden method."
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The Liskov Substitution Principle (LSP) is violated when a subclass changes the behavior of a superclass method in a way that breaks the expected behavior, such as throwing an exception instead of performing the intended action.",
+      "explanation": "Code that works with the superclass must still work when it is given the subclass. An unexpected exception breaks what callers rely on.",
+      "distractorRationale": {
+        "b": "Extra methods do not change how the inherited ones behave.",
+        "c": "Inheriting behaviour unchanged keeps the subclass substitutable.",
+        "d": "Accepting more inputs still handles everything callers of the superclass send."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,12 +187,12 @@
       "difficulty": 3,
       "stem": "Explain how the Interface Segregation Principle can improve software design. Provide an example scenario.",
       "markingGuide": [
-        "Definition of Interface Segregation Principle.",
-        "Explanation of how it reduces dependencies.",
-        "Example scenario illustrating its application.",
-        "Discussion of benefits such as reduced impact of changes."
+        "Clients should not be forced to depend on methods they do not use.",
+        "Example: one `Machine` interface with `print`, `scan` and `fax` forces a simple printer to implement methods it cannot support.",
+        "Splitting it into small interfaces lets each class implement only what it needs.",
+        "A change to one interface then affects only the classes that use it."
       ],
-      "explanation": "The Interface Segregation Principle (ISP) suggests that clients should not be forced to depend on interfaces they do not use. By splitting large interfaces into smaller, more specific ones, classes implement only the methods they need. This reduces unnecessary dependencies and the impact of changes. For example, a `Printer` interface with methods `print`, `scan`, and `fax` can be split into `Printable`, `Scannable`, and `Faxable` interfaces, allowing a class to implement only the relevant methods.",
+      "explanation": "The Interface Segregation Principle says that clients should not be forced to depend on methods they do not use. Small role interfaces mean a change to one method affects only the classes that use it. For example, a `Machine` interface with `print`, `scan` and `fax` forces a simple printer to fake scanning. Split it into `Printer`, `Scanner` and `Fax`, and the simple printer implements only `Printer`.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -308,7 +313,7 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a class `C` implements two interfaces, `I1` and `I2`, and `I2` is split into two smaller interfaces `I2a` and `I2b`, how many interfaces does class `C` implement now?",
+      "stem": "A class `C` implements two interfaces, `I1` and `I2`. `I2` is split into `I2a` and `I2b`, and `C` still needs the methods of both. How many interfaces does `C` implement now?",
       "correctValue": 3,
       "tolerance": 0.015,
       "explanation": "Initially, class `C` implements two interfaces: `I1` and `I2`. After splitting `I2` into `I2a` and `I2b`, class `C` now implements `I1`, `I2a`, and `I2b`, totaling three interfaces. This change adheres to the Interface Segregation Principle.",
@@ -340,12 +345,12 @@
       "difficulty": 3,
       "stem": "Discuss how violating the Single Responsibility Principle can affect software maintainability. Provide an example.",
       "markingGuide": [
-        "Explanation of Single Responsibility Principle.",
-        "Discussion of how multiple responsibilities increase complexity.",
-        "Example illustrating the impact of violating SRP.",
-        "Explanation of maintainability issues such as increased coupling."
+        "A class should have only one reason to change.",
+        "Example: a `UserManager` that both stores user data and handles login has two responsibilities.",
+        "A change for one responsibility can break the other.",
+        "The class is harder to understand and test, and more code depends on it."
       ],
-      "explanation": "Violating the Single Responsibility Principle (SRP) means a class has multiple responsibilities, leading to increased complexity and coupling. This makes the class harder to maintain and extend. For example, a `UserManager` class handling both user data and authentication logic can cause changes in one area to affect the other, complicating maintenance and testing.",
+      "explanation": "The Single Responsibility Principle says a class should have only one reason to change. A `UserManager` that stores users and also checks logins has two. A change to the database code can then break login. The class is harder to understand and test, and more code depends on it. Splitting it into `UserRepository` and `AuthService` solves this.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

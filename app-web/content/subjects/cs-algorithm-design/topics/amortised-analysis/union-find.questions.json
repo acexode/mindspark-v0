@@ -29,7 +29,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is To reduce the height of the trees and improve efficiency..",
+      "explanation": "Union by rank hangs the root of lower rank under the root of higher rank. This keeps tree height at $O(\\log n)$, so find follows fewer links.",
+      "distractorRationale": {
+        "a": "It is the reverse: the shallower tree goes under the deeper one.",
+        "c": "Flattening during find is path compression, not union by rank.",
+        "d": "It adds no extra union operations; it only decides which root goes on top."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -76,7 +81,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is It decreases the time complexity of future find operations..",
+      "explanation": "Path compression points the nodes visited by a find straight (or closer) to the root, so later finds on them follow fewer links.",
+      "distractorRationale": {
+        "a": "It lowers the cost of later finds rather than raising it.",
+        "c": "It does change the cost: together with union by rank it gives $O(\\alpha(n))$ amortised time.",
+        "d": "It makes trees flatter, not taller."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -103,9 +113,9 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a union-find structure initially has 15 disjoint sets, how many sets will remain after performing 10 union operations? Provide your answer as an integer.",
+      "stem": "A union-find structure starts with 15 disjoint sets. It performs 10 union operations, each joining two different sets. How many sets remain?",
       "correctValue": 5,
-      "tolerance": 0.025,
+      "tolerance": 0.01,
       "explanation": "Each union operation reduces the number of disjoint sets by one. Starting with 15 sets and performing 10 unions leaves 5 sets.",
       "misconceptionTags": [],
       "examMeta": {
@@ -135,12 +145,12 @@
       "difficulty": 3,
       "stem": "Explain how path compression works in the union-find data structure and why it is beneficial.",
       "markingGuide": [
-        "Path compression flattens the tree structure during find operations.",
-        "It makes each node point directly to the root.",
+        "It happens during a find, while following parent links to the root.",
+        "Every node on the find path is made to point directly to the root.",
         "This reduces the depth of the tree.",
-        "Future find operations become faster as a result."
+        "Later find operations become faster."
       ],
-      "explanation": "Path compression optimizes the find operation by making each node point directly to the root, thereby flattening the tree and reducing its depth. This is beneficial as it speeds up future find operations.",
+      "explanation": "During a find, the algorithm follows parent links to the root. It then makes every node on that path point directly to the root. This shortens the tree, so later finds on those nodes and their descendants are faster.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -214,10 +224,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Determine the number of find operations required to flatten a tree of height 3 using path compression. Assume the tree is initially a linear chain of 4 nodes.",
-      "correctValue": 3,
-      "tolerance": 0.015,
-      "explanation": "Each find operation compresses the path, and after performing a find on the deepest node, all nodes will point directly to the root, requiring 3 find operations.",
+      "stem": "A union-find tree is a chain of 4 nodes (height 3). Finds use full path compression. What is the smallest number of find operations that makes every node point directly to the root?",
+      "correctValue": 1,
+      "tolerance": 0.01,
+      "explanation": "One find on the deepest node visits every node on the chain. Path compression then points each of them straight at the root.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -246,12 +256,13 @@
       "difficulty": 3,
       "stem": "Describe a scenario where union by rank and path compression significantly improve the performance of a union-find data structure.",
       "markingGuide": [
-        "Scenario with a large number of elements.",
-        "Frequent union operations creating deep trees.",
-        "Path compression flattens these trees.",
-        "Union by rank prevents deep trees from forming."
+        "A concrete scenario with many unions and finds, such as Kruskal's algorithm on a large graph.",
+        "Without improvements the trees can become chains, so a find takes $O(n)$.",
+        "Union by rank keeps tree height $O(\\log n)$.",
+        "Path compression flattens the paths that finds use.",
+        "Together the amortised cost per operation is $O(\\alpha(n))$."
       ],
-      "explanation": "In scenarios with many elements and frequent union operations, trees can become deep. Path compression flattens these trees, and union by rank prevents them from becoming deep, thus significantly improving performance.",
+      "explanation": "Kruskal's algorithm on a road network with a million junctions makes many find and union calls. Without any improvement, unions can build long chains, so one find takes $O(n)$ time. Union by rank keeps each tree's height $O(\\log n)$. Path compression flattens the paths that are used. Together each operation costs $O(\\alpha(n))$ amortised, which is almost constant.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -290,7 +301,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Path compression is applied during find operations, not union operations. It optimizes the find operation by flattening the tree.",
+      "explanation": "Path compression is part of find. It happens whenever find runs, whether called directly or by union to locate the two roots, so it is not limited to union.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -317,7 +328,7 @@
       ],
       "type": "mcq",
       "difficulty": 3,
-      "stem": "In the union-find structure, what is the effect of repeatedly performing find operations on the same element?",
+      "stem": "A union-find structure uses path compression. What happens to the tree when a find is first performed on a deep element?",
       "options": [
         {
           "id": "a",
@@ -337,7 +348,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Repeatedly performing find operations on the same element causes the tree structure to become flatter due to path compression. Each find operation updates the parent pointers of the nodes along the path to point directly to the root, effectively flattening the tree and improving future find operations. The option suggesting the tree structure becomes deeper is incorrect because path compression specifically works to reduce the depth of the tree.",
+      "explanation": "The find follows the links up to the root and then points every node on that path straight at the root. The tree becomes flatter, so later finds are faster.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

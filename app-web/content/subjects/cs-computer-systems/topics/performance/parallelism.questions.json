@@ -151,9 +151,9 @@
       "type": "numeric",
       "difficulty": 1,
       "stem": "A program has 80% of its execution time parallelizable. Calculate the speedup when using 5 processors. Provide your answer to two decimal places.",
-      "correctValue": 3.23,
-      "tolerance": 0.01,
-      "explanation": "Using Amdahl's Law, the speedup $S$ is calculated as $S = \\frac{1}{(1 - 0.8) + \\frac{0.8}{5}} = \\frac{1}{0.2 + 0.16} = \\frac{1}{0.36} \\approx 3.23$.",
+      "correctValue": 2.78,
+      "tolerance": 0.005,
+      "explanation": "By Amdahl's law, $S = \\frac{1}{(1 - 0.8) + 0.8/5} = \\frac{1}{0.2 + 0.16} = \\frac{1}{0.36} = 2.78$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -259,11 +259,11 @@
       "difficulty": 1,
       "stem": "Explain why Amdahl's Law suggests that there is a limit to the speedup achievable by parallelizing a task.",
       "markingGuide": [
-        "Identify the non-parallelizable portion as the limiting factor.",
-        "Explain that as more processors are added, the impact of the non-parallelizable portion becomes more significant.",
-        "Mention that the speedup approaches a limit determined by the non-parallelizable portion."
+        "The serial (non-parallelisable) part takes the same time however many processors are used.",
+        "As processors are added the parallel time shrinks, so the serial part dominates.",
+        "With serial fraction $s$, speedup can never exceed $1/s$."
       ],
-      "explanation": "Amdahl's Law indicates that the speedup is limited by the fraction of the task that cannot be parallelized. As more processors are added, the non-parallelizable portion becomes a larger bottleneck, limiting the overall speedup.",
+      "explanation": "Amdahl's Law gives speedup as $1/(s+(1-s)/N)$, where $s$ is the serial fraction and $N$ the number of processors. The serial part takes the same time however many processors there are. As $N$ grows the parallel time shrinks towards zero, so the speedup can never exceed $1/s$. With 10% serial work the limit is 10.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -298,7 +298,7 @@
         },
         {
           "id": "b",
-          "text": "The speedup decreases as more processors are added."
+          "text": "Each extra processor adds less speedup than the one before."
         },
         {
           "id": "c",
@@ -310,7 +310,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Diminishing returns in parallel computing refer to the phenomenon where the incremental speedup decreases as more processors are added, due to the non-parallelizable portion of the task.",
+      "explanation": "Speedup still rises, but by smaller and smaller steps, because the serial part takes a growing share of the time.",
+      "distractorRationale": {
+        "a": "Cost is not what the term describes.",
+        "c": "More processors usually use more energy.",
+        "d": "Reliability is a different matter from speedup."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -338,9 +343,9 @@
       "type": "numeric",
       "difficulty": 1,
       "stem": "A task is 75% parallelizable. Calculate the speedup when using 10 processors. Provide your answer to two decimal places.",
-      "correctValue": 3.64,
-      "tolerance": 0.01,
-      "explanation": "Using Amdahl's Law, the speedup $S$ is calculated as $S = \\frac{1}{(1 - 0.75) + \\frac{0.75}{10}} = \\frac{1}{0.25 + 0.075} = \\frac{1}{0.325} \\approx 3.64$.",
+      "correctValue": 3.08,
+      "tolerance": 0.005,
+      "explanation": "By Amdahl's law, $S = \\frac{1}{(1 - 0.75) + 0.75/10} = \\frac{1}{0.25 + 0.075} = \\frac{1}{0.325} = 3.08$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -369,11 +374,11 @@
       "difficulty": 1,
       "stem": "Discuss the implications of Amdahl's Law on the design of parallel computing systems.",
       "markingGuide": [
-        "Mention the importance of identifying parallelizable portions of tasks.",
-        "Discuss the impact on hardware design, such as the number of cores.",
-        "Explain the need for optimizing both parallel and non-parallel portions of tasks."
+        "Designers should find and enlarge the parallel fraction of the workload.",
+        "Adding cores gives diminishing gains, so core count should match the parallel fraction.",
+        "Reducing the serial part, for example with a faster core or less synchronisation, raises the speedup limit."
       ],
-      "explanation": "Amdahl's Law implies that to maximize speedup, designers must focus on increasing the parallelizable portion of tasks. This affects hardware design, encouraging the development of systems with more cores, but also highlights the importance of optimizing non-parallelizable portions to avoid bottlenecks.",
+      "explanation": "Designers should measure how much of the workload is parallel and try to increase it. Extra cores give smaller and smaller gains, so the core count should suit that fraction. Speeding up the serial part, with a fast core or less synchronisation, raises the limit. This is one reason for chips with a few large cores and many small ones.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

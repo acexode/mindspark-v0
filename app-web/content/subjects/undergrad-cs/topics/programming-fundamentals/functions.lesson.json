@@ -34,12 +34,37 @@
     },
     {
       "type": "table",
-      "headers": ["Mechanism", "What the parameter is", "Assignment to the parameter visible to caller?", "Mutation through the parameter visible to caller?"],
+      "headers": [
+        "Mechanism",
+        "What the parameter is",
+        "Assignment to the parameter visible to caller?",
+        "Mutation through the parameter visible to caller?"
+      ],
       "rows": [
-        ["Pass-by-value", "A fresh copy of the argument's value", "No", "No (there is nothing shared to mutate)"],
-        ["Pass-by-reference", "An alias for the caller's variable itself", "Yes", "Yes"],
-        ["Pass-by-object-reference", "A fresh name bound to the same object", "No", "Yes, if the object is mutable"],
-        ["Pass-by-name (Algol 60)", "The unevaluated argument expression, re-evaluated at each use", "Yes", "Yes"]
+        [
+          "Pass-by-value",
+          "A fresh copy of the argument's value",
+          "No",
+          "No (there is nothing shared to mutate)"
+        ],
+        [
+          "Pass-by-reference",
+          "An alias for the caller's variable itself",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "Pass-by-object-reference",
+          "A fresh name bound to the same object",
+          "No",
+          "Yes, if the object is mutable"
+        ],
+        [
+          "Pass-by-name (Algol 60)",
+          "The unevaluated argument expression, re-evaluated at each use",
+          "Yes",
+          "Yes"
+        ]
       ],
       "caption": "Java, Python, JavaScript and Ruby all use pass-by-object-reference for objects; C is pass-by-value throughout, with pointers used to simulate references."
     },
@@ -56,14 +81,26 @@
     {
       "type": "worked_example",
       "title": "Why pass-by-value swap fails, and three ways to fix it",
-      "prompt": "In a pass-by-value language, `procedure swap(a, b) { t = a; a = b; b = t }` is called as swap(x, y) with x = 1, y = 2. Explain the outcome and give correct alternatives.",
+      "prompt": "In a pass-by-value language, this procedure is called as `swap(x, y)` with x = 1 and y = 2:\n\n```\nprocedure swap(a, b) {\n    t = a\n    a = b\n    b = t\n}\n```\n\nExplain the outcome and give correct alternatives.",
       "steps": [
-        { "text": "At the call, two fresh locations are created in the callee's frame and initialised by copying: `a` receives 1, `b` receives 2. Nothing links them to `x` and `y`." },
-        { "text": "The body executes on the copies: `t` becomes 1, `a` becomes 2, `b` becomes 1." },
-        { "text": "On return the frame is popped, destroying `a`, `b` and `t`. The caller's `x` is still 1 and `y` is still 2 — the procedure had no effect whatsoever." },
-        { "text": "Fix 1, explicit indirection (C). Pass addresses and dereference: `void swap(int *a, int *b) { int t = *a; *a = *b; *b = t; }`, called as `swap(&x, &y)`. The pointers are still copied, but they point at the caller's storage." },
-        { "text": "Fix 2, true reference parameters (C++, Pascal `var`, C# `ref`). Declare `void swap(int &a, int &b)`; the parameters alias the caller's variables directly." },
-        { "text": "Fix 3, return instead of mutate. Make the function pure: `function swapped(a, b) { return (b, a) }`, called as `(x, y) = swapped(x, y)`. This is preferable where the language supports it, because the contract is visible in the signature." }
+        {
+          "text": "At the call, two fresh locations are created in the callee's frame and initialised by copying: `a` receives 1, `b` receives 2. Nothing links them to `x` and `y`."
+        },
+        {
+          "text": "The body executes on the copies: `t` becomes 1, `a` becomes 2, `b` becomes 1."
+        },
+        {
+          "text": "On return the frame is popped, destroying `a`, `b` and `t`. The caller's `x` is still 1 and `y` is still 2 — the procedure had no effect whatsoever."
+        },
+        {
+          "text": "Fix 1, explicit indirection (C). Pass addresses and dereference: `void swap(int *a, int *b) { int t = *a; *a = *b; *b = t; }`, called as `swap(&x, &y)`. The pointers are still copied, but they point at the caller's storage."
+        },
+        {
+          "text": "Fix 2, true reference parameters (C++, Pascal `var`, C# `ref`). Declare `void swap(int &a, int &b)`; the parameters alias the caller's variables directly."
+        },
+        {
+          "text": "Fix 3, return instead of mutate. Make the function pure: `function swapped(a, b) { return (b, a) }`, called as `(x, y) = swapped(x, y)`. This is preferable where the language supports it, because the contract is visible in the signature."
+        }
       ],
       "answer": "`x = 1` and `y = 2` are unchanged: the swap operates on copies that are destroyed when the frame is popped. Correct versions need pointers, reference parameters, or a returned pair."
     },
@@ -102,10 +139,18 @@
   ],
   "provenance": {
     "sources": [
-      { "id": "acm-ieee-cs2023", "title": "ACM/IEEE-CS Computer Science Curricula — Software Development Fundamentals and Programming Languages", "type": "syllabus" },
-      { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
+      {
+        "id": "acm-ieee-cs2023",
+        "title": "ACM/IEEE-CS Computer Science Curricula — Software Development Fundamentals and Programming Languages",
+        "type": "syllabus"
+      },
+      {
+        "id": "authored-ugcs",
+        "title": "Mindspark undergraduate Computer Science pack",
+        "type": "authored"
+      }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

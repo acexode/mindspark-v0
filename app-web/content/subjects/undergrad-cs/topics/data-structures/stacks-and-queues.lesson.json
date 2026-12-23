@@ -20,12 +20,47 @@
     },
     {
       "type": "table",
-      "headers": ["ADT", "Insert", "Remove", "Inspect", "Discipline", "All operations"],
+      "headers": [
+        "ADT",
+        "Insert",
+        "Remove",
+        "Inspect",
+        "Discipline",
+        "All operations"
+      ],
       "rows": [
-        ["Stack", "`push(v)`", "`pop()`", "`peek()`", "LIFO", "$O(1)$"],
-        ["Queue", "`enqueue(v)`", "`dequeue()`", "`front()`", "FIFO", "$O(1)$"],
-        ["Deque", "`pushFront`, `pushBack`", "`popFront`, `popBack`", "both ends", "either", "$O(1)$"],
-        ["Priority queue", "`insert(v, p)`", "`extractMin()`", "`min()`", "by priority", "$O(\\log n)$ with a binary heap"]
+        [
+          "Stack",
+          "`push(v)`",
+          "`pop()`",
+          "`peek()`",
+          "LIFO",
+          "$O(1)$"
+        ],
+        [
+          "Queue",
+          "`enqueue(v)`",
+          "`dequeue()`",
+          "`front()`",
+          "FIFO",
+          "$O(1)$"
+        ],
+        [
+          "Deque",
+          "`pushFront`, `pushBack`",
+          "`popFront`, `popBack`",
+          "both ends",
+          "either",
+          "$O(1)$"
+        ],
+        [
+          "Priority queue",
+          "`insert(v, p)`",
+          "`extractMin()`",
+          "`min()`",
+          "by priority",
+          "$O(\\log n)$ to insert or extract, $O(1)$ for min, with a binary heap"
+        ]
       ],
       "caption": "A priority queue is included for contrast: it is the one member of the family whose operations are not constant time."
     },
@@ -53,13 +88,30 @@
       "title": "Evaluating a postfix expression with a stack",
       "prompt": "Evaluate the reverse Polish expression 5 3 2 * + 4 - using a single stack, showing the stack contents after each token.",
       "steps": [
-        { "text": "Rule: an operand is pushed; an operator pops two operands, applies itself, and pushes the result. Critically, the *first* value popped is the **right-hand** operand, which matters for the non-commutative operators $-$ and $/$." },
-        { "text": "Token `5` → push. Stack (bottom to top): [5]." },
-        { "text": "Token `3` → push. Stack: [5, 3]. Token `2` → push. Stack: [5, 3, 2]." },
-        { "text": "Token `*` → pop 2 (right), pop 3 (left), push $3 \\times 2$. Stack: [5, 6].", "latex": "3 \\times 2 = 6" },
-        { "text": "Token `+` → pop 6 (right), pop 5 (left), push $5 + 6$. Stack: [11].", "latex": "5 + 6 = 11" },
-        { "text": "Token `4` → push. Stack: [11, 4]. Token `-` → pop 4 (right), pop 11 (left), push $11 - 4$. Stack: [7].", "latex": "11 - 4 = 7" },
-        { "text": "Input is exhausted and the stack holds exactly one value, which is the result. Two validity checks fall out of the trace: an operator finding fewer than two operands means the expression is malformed, and more than one value left at the end means the same. The equivalent infix expression is $5 + 3 \\times 2 - 4$, and postfix needs no parentheses because token order alone fixes the grouping." }
+        {
+          "text": "Rule: an operand is pushed; an operator pops two operands, applies itself, and pushes the result. Critically, the *first* value popped is the **right-hand** operand, which matters for the non-commutative operators $-$ and $/$."
+        },
+        {
+          "text": "Token `5` → push. Stack (bottom to top): [5]."
+        },
+        {
+          "text": "Token `3` → push. Stack: [5, 3]. Token `2` → push. Stack: [5, 3, 2]."
+        },
+        {
+          "text": "Token `*` → pop 2 (right), pop 3 (left), push $3 \\times 2$. Stack: [5, 6].",
+          "latex": "3 \\times 2 = 6"
+        },
+        {
+          "text": "Token `+` → pop 6 (right), pop 5 (left), push $5 + 6$. Stack: [11].",
+          "latex": "5 + 6 = 11"
+        },
+        {
+          "text": "Token `4` → push. Stack: [11, 4]. Token `-` → pop 4 (right), pop 11 (left), push $11 - 4$. Stack: [7].",
+          "latex": "11 - 4 = 7"
+        },
+        {
+          "text": "Input is exhausted and the stack holds exactly one value, which is the result. Two validity checks fall out of the trace: an operator finding fewer than two operands means the expression is malformed, and more than one value left at the end means the same. The equivalent infix expression is $5 + 3 \\times 2 - 4$, and postfix needs no parentheses because token order alone fixes the grouping."
+        }
       ],
       "answer": "7"
     },
@@ -84,7 +136,7 @@
       "type": "callout",
       "variant": "key-point",
       "title": "The frontier's discipline *is* the traversal",
-      "text": "Breadth-first and depth-first search are the same algorithm; the only difference is whether the frontier is a queue or a stack. If you can state that sentence and justify it, you understand both algorithms and both ADTs."
+      "text": "Breadth-first and depth-first search are the same algorithm; the main difference is whether the frontier is a queue or a stack. For true depth-first order, the stack version must also mark a vertex as visited when it is removed, not when it is added. If you can state that sentence and justify it, you understand both algorithms and both ADTs."
     },
     {
       "type": "callout",
@@ -101,16 +153,24 @@
         "A circular buffer advances indices modulo the capacity, which prevents a queue from drifting off the end of its array.",
         "Full and empty give the same index configuration, so an explicit count or one sacrificed slot is required.",
         "Postfix evaluation pushes operands and applies operators to the top two, with the first value popped being the right-hand operand.",
-        "A queue frontier yields breadth-first search and a stack frontier yields depth-first search — otherwise the algorithms are identical."
+        "A queue frontier yields breadth-first search and a stack frontier yields depth-first search — the algorithms are otherwise almost the same (depth-first search marks a vertex when it is removed, not when it is added)."
       ]
     }
   ],
   "provenance": {
     "sources": [
-      { "id": "acm-ieee-cs2023", "title": "ACM/IEEE-CS Computer Science Curricula — Fundamental Data Structures", "type": "syllabus" },
-      { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
+      {
+        "id": "acm-ieee-cs2023",
+        "title": "ACM/IEEE-CS Computer Science Curricula — Fundamental Data Structures",
+        "type": "syllabus"
+      },
+      {
+        "id": "authored-ugcs",
+        "title": "Mindspark undergraduate Computer Science pack",
+        "type": "authored"
+      }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

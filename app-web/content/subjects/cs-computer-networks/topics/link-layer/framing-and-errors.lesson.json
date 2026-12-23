@@ -71,19 +71,19 @@
       "prompt": "Calculate the CRC for the data bits 1101011011 using the generator polynomial 1011.",
       "steps": [
         {
-          "text": "Append three zeros (degree of polynomial) to the data: 1101011011000."
+          "text": "Append three zeros (the degree of the generator 1011) to the data: 1101011011000."
         },
         {
-          "text": "Perform binary division of 1101011011000 by 1011."
+          "text": "Divide by 1011 using XOR: wherever the leading bit is 1, XOR 1011 under it; where it is 0, move one bit right."
         },
         {
-          "text": "Subtract (XOR) the divisor from the dividend starting from the leftmost bit."
+          "text": "At bit positions 1, 2, 3 and 4 the four-bit groups are 1101, 1100, 1111 and 1001. XOR with 1011 gives 0110, 0111, 0100 and 0010."
         },
         {
-          "text": "Continue the division process until the remainder is less than the divisor."
+          "text": "At position 6 the group is 1001, giving 0010. At position 8 it is 1010, giving 0001."
         },
         {
-          "text": "The remainder is the CRC: 100."
+          "text": "No leading 1 is left to divide. The last three bits, the remainder, are 100."
         }
       ],
       "answer": "100"
@@ -104,12 +104,12 @@
         [
           "Checksum",
           "Multiple-bit errors",
-          "Medium"
+          "Low (usually 16 bits)"
         ],
         [
           "CRC",
           "Burst errors",
-          "High"
+          "Low (usually 16 or 32 bits)"
         ]
       ],
       "caption": "Comparison of Error Detection Methods"

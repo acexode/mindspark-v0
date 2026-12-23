@@ -135,12 +135,12 @@
       "difficulty": 3,
       "stem": "Explain how NULL values are handled in SQL `WHERE` clauses and provide an example query that correctly checks for NULL values.",
       "markingGuide": [
-        "Mention that NULL represents an unknown or missing value.",
-        "Explain that comparisons with NULL are not straightforward.",
-        "State that `IS NULL` or `IS NOT NULL` should be used to check for NULL values.",
-        "Provide a correct example query using `IS NULL` or `IS NOT NULL`."
+        "`NULL` means a value is unknown or missing.",
+        "A comparison such as `= NULL` gives unknown, even for `NULL = NULL`.",
+        "`WHERE` keeps only rows whose condition is true, so unknown rows are left out.",
+        "Use `IS NULL`, for example `SELECT * FROM users WHERE email IS NULL;`."
       ],
-      "explanation": "In SQL, `NULL` represents an unknown or missing value. Comparisons with `NULL` using standard operators like `=` or `!=` do not behave as expected, as `NULL` is not equal to any value, including itself. To check for `NULL` values, use `IS NULL` or `IS NOT NULL`. For example, to find records with a `NULL` value in the `email` column, use: `SELECT * FROM users WHERE email IS NULL;`.",
+      "explanation": "`NULL` means a value is unknown or missing. Comparing with it using `=` or `<>` gives unknown, even for `NULL = NULL`. `WHERE` keeps only rows whose condition is true, so such rows are dropped. To test for it use `IS NULL` or `IS NOT NULL`, for example `SELECT * FROM users WHERE email IS NULL;`.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -187,7 +187,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is SELECT * FROM employees ORDER BY last_name ASC, first_name DESC;.",
+      "explanation": "`ASC` after `last_name` sorts surnames from A to Z. `DESC` after `first_name` sorts rows with the same surname by first name from Z to A.",
+      "distractorRationale": {
+        "b": "This has both directions the wrong way round.",
+        "c": "With no direction given, both columns sort ascending.",
+        "d": "This sorts by `first_name` first, so `last_name` only breaks ties."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -293,12 +298,12 @@
       "difficulty": 3,
       "stem": "Discuss the potential performance impact of using the `DISTINCT` keyword in a SQL query. Include considerations of data size and indexing.",
       "markingGuide": [
-        "Mention that `DISTINCT` can be performance-intensive.",
-        "Explain how it requires sorting or hashing operations.",
-        "Discuss the impact on large datasets.",
-        "Consider the role of indexing in optimizing performance."
+        "`DISTINCT` usually needs a sort or a hash table to find duplicates.",
+        "The cost grows with the number of rows and can spill to disk for large results.",
+        "An index on the selected columns can supply the values already in order and avoid the sort.",
+        "It should be left out when the rows are already unique."
       ],
-      "explanation": "Using `DISTINCT` can significantly impact query performance, especially on large datasets. It often requires sorting or hashing operations to eliminate duplicates, which can be computationally expensive. The performance cost increases with the size of the data. Indexing relevant columns can help improve performance by reducing the amount of data that needs to be processed to find unique values.",
+      "explanation": "`DISTINCT` usually needs a sort or a hash table to find duplicates. The cost grows with the number of rows, and large results may spill to disk. An index on the selected columns can supply values already in order, which avoids the sort. When a key already makes the rows unique, `DISTINCT` should be left out.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

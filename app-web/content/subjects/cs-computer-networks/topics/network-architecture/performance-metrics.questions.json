@@ -168,7 +168,7 @@
       "difficulty": 2,
       "stem": "Calculate the bandwidth-delay product for a network with a bandwidth of 50 Mbps and a round-trip time of 100 ms. Provide your answer in bits.",
       "correctValue": 5000000,
-      "tolerance": 1000,
+      "tolerance": 0.01,
       "explanation": "Convert bandwidth to bits per second: $50 \\text{ Mbps} = 50,000,000 \\text{ bps}$. Convert RTT to seconds: $100 \\text{ ms} = 0.1 \\text{ s}$. Calculate the product: $50,000,000 \\text{ bps} \\times 0.1 \\text{ s} = 5,000,000 \\text{ bits}$.",
       "misconceptionTags": [],
       "examMeta": {
@@ -292,11 +292,16 @@
         },
         {
           "id": "d",
-          "text": "High bandwidth-delay product"
+          "text": "A very low bit error rate"
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Network congestion can cause a network with high bandwidth to have low throughput, as data packets are delayed or lost, reducing the actual data transfer rate.",
+      "explanation": "When routers are congested, packets wait in queues or are dropped and sent again. Less useful data gets through each second, even though the links are fast.",
+      "distractorRationale": {
+        "a": "Low latency helps a sender get more data through, not less.",
+        "c": "Jitter is variation in delay. It mainly harms real-time playback rather than the data rate.",
+        "d": "Fewer errors mean fewer retransmissions, which helps throughput."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -325,7 +330,7 @@
       "difficulty": 3,
       "stem": "A network link has a bandwidth of 200 Mbps and a latency of 20 ms. Calculate the maximum amount of data (in bits) that can be in transit at any time.",
       "correctValue": 4000000,
-      "tolerance": 1000,
+      "tolerance": 0.01,
       "explanation": "Convert bandwidth to bits per second: $200 \\text{ Mbps} = 200,000,000 \\text{ bps}$. Convert latency to seconds: $20 \\text{ ms} = 0.02 \\text{ s}$. Calculate the bandwidth-delay product: $200,000,000 \\text{ bps} \\times 0.02 \\text{ s} = 4,000,000 \\text{ bits}$.",
       "misconceptionTags": [],
       "examMeta": {
@@ -355,11 +360,11 @@
       "difficulty": 3,
       "stem": "How does the bandwidth-delay product affect the design of network protocols?",
       "markingGuide": [
-        "Protocols must account for the amount of data in transit.",
-        "High bandwidth-delay product requires larger window sizes for flow control.",
-        "Affects the efficiency of data transmission and congestion control mechanisms."
+        "The bandwidth-delay product is the amount of data that can be in transit, unacknowledged, on the path.",
+        "The sender's window must be at least this large to keep the link busy.",
+        "Large values need extensions such as TCP window scaling, because the basic window field stops at 65,535 bytes."
       ],
-      "explanation": "The bandwidth-delay product affects protocol design by determining the amount of data that can be in transit. High values require larger window sizes for flow control, impacting the efficiency of data transmission and congestion control mechanisms.",
+      "explanation": "The bandwidth-delay product is the amount of data that can be in transit on a path. A sender's window must be at least this large, otherwise it stops to wait for acknowledgements and the link sits idle. On long, fast paths this needs extensions such as TCP window scaling, because the basic window field only reaches 65,535 bytes.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

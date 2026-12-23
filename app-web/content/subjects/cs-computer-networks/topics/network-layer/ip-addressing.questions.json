@@ -88,11 +88,11 @@
       "difficulty": 3,
       "stem": "Explain how Network Address Translation (NAT) conserves IPv4 addresses and discuss one potential drawback of NAT.",
       "markingGuide": [
-        "NAT allows multiple devices to share a single public IP address.",
-        "This reduces the number of public IP addresses required.",
-        "A potential drawback is that NAT can complicate peer-to-peer communications."
+        "NAT lets many devices with private addresses share one public IPv4 address.",
+        "The router rewrites addresses and port numbers and keeps a table to send replies to the right device.",
+        "A drawback: hosts outside cannot easily start a connection to an inside device without port forwarding or similar."
       ],
-      "explanation": "NAT works by mapping multiple private IP addresses to a single public IP address, conserving public IP addresses. However, NAT can make direct device-to-device communication difficult, as it requires additional configuration to handle incoming connections.",
+      "explanation": "NAT lets many devices with private addresses share one public IPv4 address. The router rewrites the source address and port of outgoing packets and records them in a table, so that replies reach the right device. A drawback is that outside hosts cannot easily start a connection to an inside device, which complicates peer-to-peer and server use.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -168,7 +168,7 @@
       "difficulty": 2,
       "stem": "For the network 10.0.0.0/8, how many total IP addresses are available? Provide your answer as a whole number.",
       "correctValue": 16777216,
-      "tolerance": 83886.08,
+      "tolerance": 0.01,
       "explanation": "A /8 network has 24 bits for host addresses (32-8=24). The total number of addresses is $2^{24} = 16,777,216$.",
       "misconceptionTags": [],
       "examMeta": {
@@ -369,11 +369,16 @@
         },
         {
           "id": "d",
-          "text": "Is incompatible with IPv4"
+          "text": "Uses 48-bit addresses"
         }
       ],
       "correctOptionId": "c",
-      "explanation": "IPv6 has a larger address space than IPv4, using 128-bit addresses compared to IPv4's 32-bit addresses. This allows for a vastly greater number of unique IP addresses. IPv6 does not natively support NAT, and it is designed to be compatible with IPv4 through various transition mechanisms, contrary to the incorrect options.",
+      "explanation": "IPv6 addresses have 128 bits, so there are $2^{128}$ of them. IPv4 addresses have 32 bits, which gives only $2^{32}$.",
+      "distractorRationale": {
+        "a": "32-bit addresses belong to IPv4.",
+        "b": "IPv6 has so many addresses that NAT is not needed, and it was not designed around it.",
+        "d": "48 bits is the length of a MAC address. IPv6 addresses are 128 bits long."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

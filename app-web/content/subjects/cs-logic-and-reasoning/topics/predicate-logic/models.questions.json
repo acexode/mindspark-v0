@@ -13,7 +13,7 @@
       "options": [
         {
           "id": "a",
-          "text": "A model is a specific interpretation of a logical formula."
+          "text": "A truth table that lists the value of each connective."
         },
         {
           "id": "b",
@@ -31,7 +31,7 @@
       "correctOptionId": "b",
       "explanation": "A model in predicate logic consists of a domain of discourse and an interpretation function that assigns meanings to the symbols in the language.",
       "distractorRationale": {
-        "a": "This describes an interpretation, not a model.",
+        "a": "A truth table deals with propositional connectives and gives no domain or meaning for predicates.",
         "c": "A model is not just a set of formulas; it includes a domain and interpretation.",
         "d": "A model is not a proof; it is a context for evaluating formulas."
       },
@@ -84,7 +84,7 @@
       "explanation": "The formula $\\forall x (P(x) \\rightarrow Q(x))$ is true if for every element in the domain, whenever $P(x)$ is true, $Q(x)$ is also true.",
       "distractorRationale": {
         "a": "The truth of $P(x)$ for all $x$ is not required for the implication to hold.",
-        "c": "The implication can be true even if $P(x)$ is false for some $x$.",
+        "c": "One element with $P(x)$ false is not enough: another element could have $P(x)$ true and $Q(x)$ false, which makes the formula false.",
         "d": "The implication does not require $Q(x)$ to be true for all $x$, only when $P(x)$ is true."
       },
       "misconceptionTags": [],
@@ -113,10 +113,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "Given a model with domain {1, 2, 3, 4} and a predicate $R(x)$ true for $x = 2$ and $x = 4$, how many elements satisfy $\\exists x R(x)$? Provide your answer as a number.",
+      "stem": "A model has domain {1, 2, 3, 4} and a predicate $R(x)$ that is true for $x = 2$ and $x = 4$ only. How many elements of the domain satisfy $R(x)$?",
       "correctValue": 2,
       "tolerance": 0.01,
-      "explanation": "The existential quantifier $\\exists x R(x)$ is satisfied if there is at least one element in the domain for which $R(x)$ is true. In this case, $R(x)$ is true for 2 and 4, so two elements satisfy the formula.",
+      "explanation": "$R(x)$ is true for 2 and 4 only, so 2 elements satisfy it. This also makes $\\exists x R(x)$ true.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -228,10 +228,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "In a model with domain {a, b, c}, if $P(a)$ and $P(b)$ are true, and $P(c)$ is false, how many elements satisfy $\\forall x P(x)$? Provide your answer as a number.",
-      "correctValue": 0,
-      "tolerance": 1e-9,
-      "explanation": "The universal quantifier $\\forall x P(x)$ requires that $P(x)$ be true for all elements in the domain. Since $P(c)$ is false, the formula $\\forall x P(x)$ is not satisfied by any elements.",
+      "stem": "A model has domain {a, b, c}. $P(a)$ and $P(b)$ are true and $P(c)$ is false. How many elements of the domain satisfy $P(x)$?",
+      "correctValue": 2,
+      "tolerance": 0.01,
+      "explanation": "Only a and b satisfy $P(x)$, so the answer is 2. Because c does not, $\\forall x P(x)$ is false in this model.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,11 +260,12 @@
       "difficulty": 3,
       "stem": "Construct a model for the formula $\\forall x (P(x) \\lor \\neg Q(x))$ that makes the formula false. Describe the domain and interpretation.",
       "markingGuide": [
-        "Select a domain with at least one element.",
-        "Ensure $P(x)$ is false and $Q(x)$ is true for at least one element.",
-        "Describe the domain and interpretation clearly."
+        "The domain has at least one element, for example {a}.",
+        "$P(a)$ is false.",
+        "$Q(a)$ is true, so $\\lnot Q(a)$ is false.",
+        "Then $P(a) \\lor \\lnot Q(a)$ is false, so the universal formula is false."
       ],
-      "explanation": "To falsify $\\forall x (P(x) \\lor \\neg Q(x))$, choose a domain such as {a} and set $P(a)$ = false and $Q(a)$ = true. This makes $P(a) \\lor \\neg Q(a)$ false, falsifying the formula.",
+      "explanation": "Take the domain {a}. Let $P(a)$ be false and $Q(a)$ be true. Then $\\lnot Q(a)$ is false, so $P(a) \\lor \\lnot Q(a)$ is false. One element fails, so $\\forall x (P(x) \\lor \\lnot Q(x))$ is false in this model.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -291,7 +292,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Which of the following is necessary for a formula $\\exists x (P(x) \\land Q(x))$ to be true in a model?",
+      "stem": "Which condition is both necessary and sufficient for $\\exists x (P(x) \\land Q(x))$ to be true in a model?",
       "options": [
         {
           "id": "a",
@@ -315,7 +316,7 @@
       "distractorRationale": {
         "b": "The existential quantifier does not require all elements to satisfy the condition.",
         "c": "If no elements satisfy the condition, the formula is false.",
-        "d": "The formula requires both $P(x)$ and $Q(x)$ to be true for at least one element."
+        "d": "This is needed but not enough: one element may satisfy only P and no element satisfy both."
       },
       "misconceptionTags": [],
       "examMeta": {

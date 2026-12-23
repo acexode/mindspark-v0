@@ -46,13 +46,13 @@
           "text": "Define the states: \\( q_0 \\) (start), \\( q_1 \\) (seen 'a'), \\( q_2 \\) (seen 'ab', accepting)."
         },
         {
-          "text": "Define transitions: from \\( q_0 \\), 'a' goes to \\( q_1 \\); from \\( q_1 \\), 'b' goes to \\( q_2 \\); from \\( q_2 \\), 'a' goes to \\( q_1 \\), 'b' goes to \\( q_0 \\)."
+          "text": "Define transitions: from \\( q_0 \\), 'a' goes to \\( q_1 \\), 'b' stays at \\( q_0 \\); from \\( q_1 \\), 'a' stays at \\( q_1 \\), 'b' goes to \\( q_2 \\); from \\( q_2 \\), 'a' goes to \\( q_1 \\), 'b' goes to \\( q_0 \\)."
         },
         {
           "text": "Mark \\( q_2 \\) as the accepting state."
         }
       ],
-      "answer": "The DFA has states \\( \\{q_0, q_1, q_2\\} \\), transitions \\( \\{(q_0, a, q_1), (q_1, b, q_2), (q_2, a, q_1), (q_2, b, q_0)\\} \\), and \\( q_2 \\) as the accepting state."
+      "answer": "The DFA has states \\( \\{q_0, q_1, q_2\\} \\), start state \\( q_0 \\), transitions \\( \\{(q_0, a, q_1), (q_0, b, q_0), (q_1, a, q_1), (q_1, b, q_2), (q_2, a, q_1), (q_2, b, q_0)\\} \\), and \\( q_2 \\) as the accepting state."
     },
     {
       "type": "text",
@@ -61,25 +61,25 @@
     {
       "type": "worked_example",
       "title": "NFA to DFA Conversion",
-      "prompt": "Convert the following NFA to a DFA. The NFA has states \\( \\{q_0, q_1, q_2\\} \\), transitions \\( \\{(q_0, a, q_0), (q_0, a, q_1), (q_1, b, q_2)\\} \\), and \\( q_2 \\) as the accepting state.",
+      "prompt": "Convert the following NFA to a DFA. The alphabet is \\( \\{a, b\\} \\). The NFA has states \\( \\{q_0, q_1, q_2\\} \\), start state \\( q_0 \\), transitions \\( \\{(q_0, a, q_0), (q_0, a, q_1), (q_1, b, q_2)\\} \\), and \\( q_2 \\) as the accepting state.",
       "steps": [
         {
-          "text": "Start with the initial state of the DFA as \\( \\{q_0\\} \\)."
+          "text": "Start with the initial state of the DFA as \\( \\{q_0\\} \\). There are no ε-transitions, so it is its own ε-closure."
         },
         {
-          "text": "Compute the ε-closure of \\( \\{q_0\\} \\), which is \\( \\{q_0\\} \\) since there are no ε-transitions."
+          "text": "From \\( \\{q_0\\} \\): on 'a' reach \\( \\{q_0, q_1\\} \\); on 'b' reach the empty set \\( \\emptyset \\)."
         },
         {
-          "text": "For each input symbol, compute the set of reachable states and repeat until no new states are added."
+          "text": "From \\( \\{q_0, q_1\\} \\): on 'a' reach \\( \\{q_0, q_1\\} \\); on 'b' reach \\( \\{q_2\\} \\)."
         },
         {
-          "text": "Define transitions based on these sets. For example, from \\( \\{q_0\\} \\) on 'a', reach \\( \\{q_0, q_1\\} \\)."
+          "text": "From \\( \\{q_2\\} \\) and from \\( \\emptyset \\), both 'a' and 'b' lead to \\( \\emptyset \\). No new sets appear."
         },
         {
-          "text": "Mark any set containing \\( q_2 \\) as an accepting state."
+          "text": "Only \\( \\{q_2\\} \\) contains \\( q_2 \\), so it is the accepting state."
         }
       ],
-      "answer": "The resulting DFA has states \\( \\{\\{q_0\\}, \\{q_0, q_1\\}, \\{q_2\\}\\} \\), transitions \\( \\{(\\{q_0\\}, a, \\{q_0, q_1\\}), (\\{q_0, q_1\\}, b, \\{q_2\\})\\} \\), and \\( \\{q_2\\} \\) as the accepting state."
+      "answer": "The DFA has states \\( \\{q_0\\} \\) (start), \\( \\{q_0, q_1\\} \\), \\( \\{q_2\\} \\) (accepting) and the dead state \\( \\emptyset \\). On 'a' then 'b': \\( \\{q_0\\} \\) goes to \\( \\{q_0, q_1\\} \\) and \\( \\emptyset \\); \\( \\{q_0, q_1\\} \\) goes to itself and \\( \\{q_2\\} \\); \\( \\{q_2\\} \\) and \\( \\emptyset \\) both go to \\( \\emptyset \\)."
     },
     {
       "type": "text",

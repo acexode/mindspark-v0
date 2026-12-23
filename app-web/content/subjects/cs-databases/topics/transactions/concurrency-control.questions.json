@@ -76,7 +76,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Two-phase locking ensures serialisability by structuring transactions into two phases: a growing phase where locks can be acquired but not released, and a shrinking phase where locks can be released but not acquired. This prevents interleaving that could lead to anomalies.",
+      "explanation": "Under 2PL a transaction takes all its locks (growing phase) before it releases any (shrinking phase). This rule guarantees that any interleaving of the transactions is equivalent to some serial order.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -150,7 +150,7 @@
       ],
       "type": "mcq",
       "difficulty": 3,
-      "stem": "In a schedule with transactions T1 and T2, T1 reads a value, T2 updates it, and T1 reads it again with different results. Which anomaly is this?",
+      "stem": "Transaction T1 reads a value. T2 then updates it and commits. T1 reads the value again and gets a different result. Which anomaly is this?",
       "options": [
         {
           "id": "a",
@@ -195,12 +195,34 @@
       "objectiveIds": [
         "ug.cs-databases.transactions.concurrency-control.o2"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 2,
-      "stem": "If a transaction under 'Repeatable Read' isolation level reads a value twice and the second read returns a different value, what anomaly is occurring? Provide the anomaly name as a number (1 for Lost update, 2 for Dirty read, 3 for Non-repeatable read, 4 for Phantom read).",
-      "correctValue": 3,
-      "tolerance": 0.015,
-      "explanation": "Under the 'Repeatable Read' isolation level, non-repeatable reads are not possible because the same data value cannot change between reads within a transaction. If a different value is read, it indicates a non-repeatable read anomaly.",
+      "stem": "A transaction reads the same row twice and, because another transaction committed an update in between, gets a different value. Which anomaly is this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Lost update"
+        },
+        {
+          "id": "b",
+          "text": "Dirty read"
+        },
+        {
+          "id": "c",
+          "text": "Non-repeatable read"
+        },
+        {
+          "id": "d",
+          "text": "Phantom read"
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "The same row gave two different committed values. Repeatable Read is meant to prevent this.",
+      "distractorRationale": {
+        "a": "A lost update is one write overwriting another.",
+        "b": "A dirty read is reading uncommitted data.",
+        "d": "A phantom read is new or missing rows when a query is repeated."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -229,12 +251,12 @@
       "difficulty": 3,
       "stem": "Explain why the 'Serializable' isolation level is considered the most restrictive. Discuss its impact on concurrency and consistency.",
       "markingGuide": [
-        "Serializable is the most restrictive isolation level because it prevents all anomalies.",
-        "It ensures complete isolation by serialising transactions, effectively making them execute one after another.",
-        "This level provides the highest consistency as no anomalies can occur.",
-        "However, it reduces concurrency because transactions cannot interleave, leading to potential performance bottlenecks."
+        "Serialisable prevents dirty reads, non-repeatable reads and phantom reads.",
+        "The outcome must equal that of running the transactions one at a time in some order.",
+        "It needs stricter control, such as range locks or aborting conflicting transactions.",
+        "So concurrency and throughput fall, through more waiting, deadlocks or retries."
       ],
-      "explanation": "The 'Serializable' isolation level is the most restrictive because it prevents all anomalies, including dirty reads, non-repeatable reads, and phantom reads. By ensuring transactions are serialised, it offers the highest consistency but at the cost of reduced concurrency, as transactions cannot interleave, which can lead to performance issues.",
+      "explanation": "Serialisable is the strictest level. It prevents dirty, non-repeatable and phantom reads, because the outcome must equal that of some serial order. Transactions may still interleave, but the system needs range locks or must abort conflicting transactions. This causes more waiting, deadlocks or retries, so concurrency and throughput fall.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -306,12 +328,34 @@
       "objectiveIds": [
         "ug.cs-databases.transactions.concurrency-control.o2"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 2,
-      "stem": "A database transaction reads uncommitted data and then the modifying transaction is rolled back. What anomaly has occurred? Provide the anomaly name as a number (1 for Lost update, 2 for Dirty read, 3 for Non-repeatable read, 4 for Phantom read).",
-      "correctValue": 2,
-      "tolerance": 0.01,
-      "explanation": "A dirty read occurs when a transaction reads data that has been modified by another transaction that has not yet been committed. If the modifying transaction is rolled back, the data read was incorrect, confirming the dirty read anomaly.",
+      "stem": "A transaction reads data written by another transaction that has not committed, and that transaction then rolls back. Which anomaly has occurred?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Lost update"
+        },
+        {
+          "id": "b",
+          "text": "Dirty read"
+        },
+        {
+          "id": "c",
+          "text": "Non-repeatable read"
+        },
+        {
+          "id": "d",
+          "text": "Phantom read"
+        }
+      ],
+      "correctOptionId": "b",
+      "explanation": "The value read never became part of the database, so the read was dirty.",
+      "distractorRationale": {
+        "a": "A lost update is one write overwriting another.",
+        "c": "A non-repeatable read is the same row giving a different committed value.",
+        "d": "A phantom read is new or missing rows when a query is repeated."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -340,12 +384,12 @@
       "difficulty": 2,
       "stem": "Describe the main differences between 'Read Committed' and 'Repeatable Read' isolation levels in terms of the anomalies they permit.",
       "markingGuide": [
-        "Read Committed allows non-repeatable reads and phantom reads.",
-        "Repeatable Read prevents non-repeatable reads but allows phantom reads.",
-        "Read Committed ensures that only committed data is read, preventing dirty reads.",
-        "Repeatable Read ensures that data read by a transaction remains consistent throughout the transaction."
+        "Both levels prevent dirty reads.",
+        "Read Committed allows non-repeatable reads: rereading a row can give a new committed value.",
+        "Repeatable Read prevents non-repeatable reads.",
+        "In the SQL standard both still allow phantom reads."
       ],
-      "explanation": "The 'Read Committed' isolation level allows non-repeatable reads and phantom reads but prevents dirty reads by ensuring that only committed data is read. In contrast, 'Repeatable Read' prevents non-repeatable reads by maintaining consistent data throughout a transaction but still allows phantom reads.",
+      "explanation": "Both levels prevent dirty reads. Read Committed allows non-repeatable reads, so reading a row twice can give two committed values. Repeatable Read prevents this. In the SQL standard both still allow phantoms, where a repeated query returns new rows.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

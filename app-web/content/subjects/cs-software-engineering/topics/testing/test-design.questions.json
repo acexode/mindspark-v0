@@ -197,10 +197,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "A function accepts an integer input ranging from 1 to 100. Using boundary value analysis, determine the minimum number of test cases needed. Provide your answer as a whole number.",
-      "correctValue": 6,
-      "tolerance": 0.03,
-      "explanation": "Boundary value analysis suggests testing just below, at, and just above the boundaries. For the range 1 to 100, test cases should include: 0, 1, 2, 99, 100, and 101, totaling 6 test cases.",
+      "stem": "A function accepts integers from 1 to 100. Two-value boundary value analysis tests each boundary and its nearest invalid neighbour. How many test cases does this need?",
+      "correctValue": 4,
+      "tolerance": 0.01,
+      "explanation": "The lower boundary gives 0 and 1. The upper boundary gives 100 and 101. That is 4 test cases.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -231,7 +231,7 @@
       "options": [
         {
           "id": "a",
-          "text": "They provide predefined responses to method calls."
+          "text": "They measure which lines of code the tests have run."
         },
         {
           "id": "b",
@@ -247,7 +247,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Mocks are used in testing to verify that certain interactions between objects occur as expected. They are distinct from stubs, which provide predefined responses.",
+      "explanation": "A mock records the calls made to it, so a test can check that the unit interacted with it as expected.",
+      "distractorRationale": {
+        "a": "This is the job of a coverage tool.",
+        "c": "Mocks do not make sure every branch runs.",
+        "d": "Boundary testing is a way of choosing inputs."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -276,11 +281,12 @@
       "difficulty": 3,
       "stem": "Explain how test doubles can be used to isolate a unit under test. Provide examples of two types of test doubles.",
       "markingGuide": [
-        "Explanation of test doubles isolating units by simulating dependencies.",
-        "Example of a mock and its use in verifying interactions.",
-        "Example of a stub and its use in providing predefined responses."
+        "A test double replaces a real dependency, such as a database, so the unit is tested alone.",
+        "A stub returns preset answers, for example a payment gateway that always says success.",
+        "A mock checks interactions, for example that `sendEmail` was called exactly once.",
+        "Doubles make tests fast and repeatable, and a failure points to the unit itself."
       ],
-      "explanation": "Test doubles are used to simulate components that a unit under test interacts with, allowing for isolation. Mocks verify that interactions occur as expected, while stubs provide predefined responses to method calls.",
+      "explanation": "A test double replaces a real dependency, so the unit can be tested without databases or networks. A stub returns fixed answers, for example a payment gateway that always returns success. A mock checks calls, for example that `sendEmail` was called once after sign-up. A failure then points to the unit itself. Doubles also make tests fast and repeatable.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -307,10 +313,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "For a function that processes input values from 1 to 50, how many equivalence partitions would you expect? Provide your answer as a whole number.",
+      "stem": "A function accepts integers from 1 to 50. Counting both valid and invalid partitions, how many equivalence partitions are there?",
       "correctValue": 3,
-      "tolerance": 0.015,
-      "explanation": "Equivalence partitioning divides inputs into sets that are expected to be treated the same. Here, the partitions could be: less than 1, between 1 and 50, and greater than 50, resulting in 3 partitions.",
+      "tolerance": 0.01,
+      "explanation": "The partitions are values below 1, values from 1 to 50, and values above 50. That is 3.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -386,11 +392,12 @@
       "difficulty": 1,
       "stem": "Describe the difference between a mock and a stub in software testing.",
       "markingGuide": [
-        "Definition of a mock and its verification role.",
-        "Definition of a stub and its response role.",
-        "Example of when each might be used."
+        "A stub returns preset responses to calls.",
+        "A mock verifies that expected calls were made, and the test fails if not.",
+        "Stub example: always return a fixed exchange rate to check a price calculation.",
+        "Mock example: check that `save` was called once with the new order."
       ],
-      "explanation": "Mocks are used to verify that certain interactions between objects occur, while stubs provide predefined responses to method calls. Mocks are useful for testing interactions, whereas stubs are useful for isolating functionality by simulating responses.",
+      "explanation": "A stub gives preset responses so the unit can run, for example returning a fixed exchange rate. A mock has expectations about how it is called, and the test fails if they are not met, for example `save` must be called once. Use a stub to check results and a mock to check interactions.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

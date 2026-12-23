@@ -42,10 +42,10 @@
           "text": "Add edges between vertices of different clauses if the literals do not contradict each other."
         },
         {
-          "text": "Find a clique of size $m$ in this graph. If such a clique exists, it corresponds to a satisfying assignment of the 3-SAT instance."
+          "text": "The formula is satisfiable exactly when the graph has a clique of size $m$. A satisfying assignment gives one true literal per clause, and these are all joined. A clique of size $m$ has one literal per clause with no contradiction, so they can all be made true."
         }
       ],
-      "answer": "This reduction shows that if we can solve the CLIQUE problem efficiently, we can solve the 3-SAT problem efficiently, demonstrating CLIQUE's NP-completeness."
+      "answer": "This reduction shows that CLIQUE is NP-hard. A proposed clique can be checked in polynomial time, so CLIQUE is in NP and is therefore NP-complete."
     },
     {
       "type": "callout",
@@ -58,28 +58,28 @@
       "headers": [
         "Problem",
         "Description",
-        "Known Reduction"
+        "Standard reduction"
       ],
       "rows": [
         [
           "3-SAT",
           "Satisfiability of boolean formulas in conjunctive normal form with 3 literals per clause",
-          "CLIUQE"
+          "From SAT"
         ],
         [
           "Vertex Cover",
           "Finding a minimum vertex cover in a graph",
-          "3-SAT"
+          "From 3-SAT"
         ],
         [
           "Hamiltonian Cycle",
           "Determining if a graph contains a Hamiltonian cycle",
-          "3-SAT"
+          "From 3-SAT"
         ],
         [
           "Subset Sum",
           "Determining if a subset of numbers sums to a given value",
-          "3-SAT"
+          "From 3-SAT"
         ]
       ],
       "caption": "Standard NP-Complete Problems and Their Known Reductions"
@@ -90,19 +90,19 @@
       "prompt": "Show that the Vertex Cover problem is NP-complete by reducing the 3-SAT problem to it.",
       "steps": [
         {
-          "text": "Start with a 3-SAT instance with clauses $C_1, C_2, \\ldots, C_m$."
+          "text": "Start with a 3-SAT instance with variables $x_1, \\ldots, x_n$ and clauses $C_1, \\ldots, C_m$."
         },
         {
-          "text": "For each clause $C_i$, create a triangle of vertices representing the literals in $C_i$."
+          "text": "For each variable, add two vertices $x_i$ and $\\neg x_i$ joined by an edge. For each clause, add a triangle with one vertex for each of its literals."
         },
         {
-          "text": "Connect vertices between triangles if they represent the same variable or its negation."
+          "text": "Join each triangle vertex to the variable vertex that carries the same literal."
         },
         {
-          "text": "A vertex cover of size $m + n$ (where $n$ is the number of variables) corresponds to a satisfying assignment of the 3-SAT instance."
+          "text": "Ask for a vertex cover of size $n + 2m$: it needs at least one vertex per variable edge and two per triangle. Such a cover exists exactly when the formula is satisfiable."
         }
       ],
-      "answer": "The reduction shows that solving Vertex Cover efficiently would solve 3-SAT efficiently, proving its NP-completeness."
+      "answer": "Vertex Cover is in NP, and this polynomial-time reduction shows it is NP-hard, so it is NP-complete."
     },
     {
       "type": "callout",

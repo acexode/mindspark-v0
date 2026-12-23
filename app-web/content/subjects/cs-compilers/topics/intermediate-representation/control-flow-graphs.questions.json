@@ -29,7 +29,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is A sequence of statements with no branches except at the end..",
+      "explanation": "A basic block is straight-line code: control enters only at its first statement and leaves only at its last, so all of it runs in order.",
+      "distractorRationale": {
+        "b": "A block can hold many statements.",
+        "c": "It is a unit of code, not of memory.",
+        "d": "A function call is one operation, not a block."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -72,11 +77,11 @@
         },
         {
           "id": "d",
-          "text": "The last instruction of a basic block."
+          "text": "An instruction in the middle of a straight run that no jump targets."
         }
       ],
       "correctOptionId": "d",
-      "explanation": "In a sequence of code, leaders are the first instruction of the program, instructions that are targets of jumps, and instructions following conditional jumps. These instructions mark the beginning of basic blocks. The last instruction of a basic block is not a leader because it does not start a new block; instead, it concludes the current block.",
+      "explanation": "A leader starts a basic block. The first instruction, the target of a jump and the instruction after a conditional jump each start one. An instruction in the middle of a straight run follows the one before it in the same block.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -123,7 +128,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is A possible flow of control between basic blocks..",
+      "explanation": "An edge from block A to block B means that execution can go from the end of A to the start of B.",
+      "distractorRationale": {
+        "a": "Instruction sequences are the nodes.",
+        "c": "Assignments sit inside blocks.",
+        "d": "Calls are instructions; edges show where control can go next."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -150,10 +160,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Given a CFG with 5 nodes and 6 edges, how many possible paths exist from the entry node to the exit node if all nodes are connected linearly? Assume no loops. Provide your answer as an integer.",
-      "correctValue": 1,
-      "tolerance": 0.005,
-      "explanation": "In a linear CFG without loops, there is only one path from the entry to the exit node as each node is connected sequentially.",
+      "stem": "A control flow graph has edges B1→B2, B1→B3, B2→B4, B3→B4, B4→B5 and B1→B4. How many different paths go from B1 to B5?",
+      "correctValue": 3,
+      "tolerance": 0.01,
+      "explanation": "B4 can be reached from B1 directly, through B2 or through B3. Each path then goes to B5, so there are 3 paths.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,11 +192,12 @@
       "difficulty": 3,
       "stem": "Explain how loops are identified in a control flow graph.",
       "markingGuide": [
-        "Identify strongly connected components.",
-        "Look for back edges in the graph.",
-        "Define a loop as a path that starts and ends at the same node."
+        "Node d dominates n if every path from the entry to n goes through d.",
+        "A back edge is an edge n to d where d dominates n.",
+        "The target of the back edge is the loop header.",
+        "The loop is the header plus all nodes that can reach n without passing through the header."
       ],
-      "explanation": "Loops in CFGs can be identified by detecting cycles or back edges. A loop occurs when there is a path that starts and ends at the same node, indicating a cycle in the graph.",
+      "explanation": "A node d dominates node n if every path from the entry to n passes through d. A back edge is an edge n to d where d dominates n. Each back edge gives a natural loop with header d. The loop holds d, n and every node that can reach n without passing through d.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -307,10 +318,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "A CFG has 4 basic blocks connected in a diamond shape. How many edges does this CFG have? Provide your answer as an integer.",
-      "correctValue": 5,
-      "tolerance": 0.025,
-      "explanation": "A diamond-shaped CFG typically has 5 edges: 1 entry to 2 branches, 2 branches to 1 merge, and 1 merge to the exit.",
+      "stem": "An `if-else` statement gives a CFG of 4 basic blocks in a diamond shape: the condition, the two branches and the block where they join. How many edges are there between these 4 blocks?",
+      "correctValue": 4,
+      "tolerance": 0.01,
+      "explanation": "There are 2 edges from the condition to the branches and 2 edges from the branches to the joining block, which makes 4.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -339,11 +350,12 @@
       "difficulty": 2,
       "stem": "Describe the process of partitioning code into basic blocks.",
       "markingGuide": [
-        "Identify leaders in the code sequence.",
-        "Partition code based on these leaders.",
-        "Ensure each block has a single entry and exit point."
+        "The first instruction is a leader.",
+        "The target of any jump is a leader.",
+        "The instruction after a conditional or unconditional jump is a leader.",
+        "A block runs from a leader up to the next leader."
       ],
-      "explanation": "Partitioning involves identifying leaders such as the first instruction, jump targets, and post-jump instructions, then grouping instructions into blocks that start with a leader and end before the next leader.",
+      "explanation": "First find the leaders. The first instruction is a leader. So is any target of a jump, and any instruction just after a jump. Each block starts at a leader and runs up to, but not including, the next leader. Control then enters only at the top and leaves only at the bottom.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

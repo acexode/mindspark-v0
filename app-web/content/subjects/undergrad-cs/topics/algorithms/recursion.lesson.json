@@ -12,7 +12,7 @@
   "blocks": [
     {
       "type": "hook",
-      "text": "The naive recursive definition of the Fibonacci numbers is three lines long, obviously correct, and takes longer than the age of the universe to compute the hundredth term. Adding a five-line cache makes it instantaneous. Nothing about the mathematics changed — what changed was the recognition that the recursion was solving the same subproblem again and again."
+      "text": "The naive recursive definition of the Fibonacci numbers is three lines long, obviously correct, and would take tens of thousands of years to compute the hundredth term, even at a billion calls a second. Adding a five-line cache makes it instantaneous. Nothing about the mathematics changed — what changed was the recognition that the recursion was solving the same subproblem again and again."
     },
     {
       "type": "text",
@@ -31,7 +31,7 @@
     {
       "type": "math",
       "latex": "T(n) = a\\,T\\!\\left(\\frac{n}{b}\\right) + f(n), \\qquad a \\ge 1,\\; b > 1",
-      "caption": "The divide-and-conquer recurrence. The critical exponent is log_b a, and everything depends on how f(n) compares with n^{log_b a}."
+      "caption": "The divide-and-conquer recurrence. The critical exponent is the log of a to base b, and everything depends on how f(n) compares with n raised to that power."
     },
     {
       "type": "text",
@@ -42,12 +42,26 @@
       "title": "From exponential to linear: memoising Fibonacci",
       "prompt": "The definition fib(n) = fib(n-1) + fib(n-2) with fib(0) = 0 and fib(1) = 1 takes exponential time. Quantify the waste and remove it.",
       "steps": [
-        { "text": "Count the invocations. Let $C(n)$ be the total calls to compute `fib(n)`. Then $C(0) = C(1) = 1$ and $C(n) = 1 + C(n-1) + C(n-2)$, giving $C(2) = 3$, $C(3) = 5$, $C(4) = 9$, $C(5) = 15$." },
-        { "text": "Recognise the growth. The recurrence has the same shape as the Fibonacci recurrence itself, so $C(n) = 2F(n+1) - 1 = \\Theta(\\varphi^{\\,n})$ with $\\varphi = \\frac{1+\\sqrt{5}}{2} \\approx 1.618$.", "latex": "T(n) = T(n-1) + T(n-2) + \\Theta(1) \\;=\\; \\Theta(\\varphi^{\\,n})" },
-        { "text": "Locate the waste. Expanding `fib(5)` shows `fib(3)` evaluated twice, `fib(2)` three times and `fib(1)` five times. The tree has exponentially many nodes but only $n+1$ *distinct* subproblems — the subproblems **overlap**." },
-        { "text": "Memoise. Keep a table, return the stored value if present, otherwise compute and store it:\n\n```\nmemo = empty map\nfib(n):\n    if n <= 1: return n\n    if n in memo: return memo[n]\n    memo[n] = fib(n-1) + fib(n-2)\n    return memo[n]\n```" },
-        { "text": "Re-count. Each of the $n+1$ distinct subproblems is computed once, at $O(1)$ cost given its two predecessors; every further request is a lookup. So the running time falls to $\\Theta(n)$ and the space rises to $\\Theta(n)$ — a deliberate time–space trade.", "latex": "\\Theta(\\varphi^{\\,n}) \\;\\longrightarrow\\; \\Theta(n)" },
-        { "text": "Optionally convert to bottom-up iteration. Fill the table from 0 upwards, and observe that only the two most recent values are ever needed, so the space drops to $\\Theta(1)$ while the time stays $\\Theta(n)$. This is the standard top-down-to-bottom-up transformation of dynamic programming." }
+        {
+          "text": "Count the invocations. Let $C(n)$ be the total calls to compute `fib(n)`. Then $C(0) = C(1) = 1$ and $C(n) = 1 + C(n-1) + C(n-2)$, giving $C(2) = 3$, $C(3) = 5$, $C(4) = 9$, $C(5) = 15$."
+        },
+        {
+          "text": "Recognise the growth. The recurrence has the same shape as the Fibonacci recurrence itself, so $C(n) = 2F(n+1) - 1 = \\Theta(\\varphi^{\\,n})$ with $\\varphi = \\frac{1+\\sqrt{5}}{2} \\approx 1.618$.",
+          "latex": "T(n) = T(n-1) + T(n-2) + \\Theta(1) \\;=\\; \\Theta(\\varphi^{\\,n})"
+        },
+        {
+          "text": "Locate the waste. Expanding `fib(5)` shows `fib(3)` evaluated twice, `fib(2)` three times and `fib(1)` five times. The tree has exponentially many nodes but only $n+1$ *distinct* subproblems — the subproblems **overlap**."
+        },
+        {
+          "text": "Memoise. Keep a table, return the stored value if present, otherwise compute and store it:\n\n```\nmemo = empty map\nfib(n):\n    if n <= 1: return n\n    if n in memo: return memo[n]\n    memo[n] = fib(n-1) + fib(n-2)\n    return memo[n]\n```"
+        },
+        {
+          "text": "Re-count. Each of the $n+1$ distinct subproblems is computed once, at $O(1)$ cost given its two predecessors; every further request is a lookup. So the running time falls to $\\Theta(n)$ and the space rises to $\\Theta(n)$ — a deliberate time–space trade.",
+          "latex": "\\Theta(\\varphi^{\\,n}) \\;\\longrightarrow\\; \\Theta(n)"
+        },
+        {
+          "text": "Optionally convert to bottom-up iteration. Fill the table from 0 upwards, and observe that only the two most recent values are ever needed, so the space drops to $\\Theta(1)$ while the time stays $\\Theta(n)$. This is the standard top-down-to-bottom-up transformation of dynamic programming."
+        }
       ],
       "answer": "Naive evaluation makes $2F(n+1) - 1$ calls — 15 for `fib(5)` — and runs in $\\Theta(\\varphi^n)$; memoisation reduces this to $\\Theta(n)$ time and $\\Theta(n)$ space, and a bottom-up loop reduces the space to $\\Theta(1)$."
     },
@@ -63,16 +77,61 @@
     },
     {
       "type": "table",
-      "headers": ["Algorithm", "Recurrence", "Master theorem case", "Solution"],
+      "headers": [
+        "Algorithm",
+        "Recurrence",
+        "Master theorem case",
+        "Solution"
+      ],
       "rows": [
-        ["Binary search", "$T(n) = T(n/2) + \\Theta(1)$", "2, $k=0$", "$\\Theta(\\log n)$"],
-        ["Linear recursion (factorial)", "$T(n) = T(n-1) + \\Theta(1)$", "not applicable — unroll", "$\\Theta(n)$"],
-        ["Merge sort", "$T(n) = 2T(n/2) + \\Theta(n)$", "2, $k=0$", "$\\Theta(n \\log n)$"],
-        ["Quicksort, balanced pivots", "$T(n) = 2T(n/2) + \\Theta(n)$", "2, $k=0$", "$\\Theta(n \\log n)$"],
-        ["Quicksort, worst pivots", "$T(n) = T(n-1) + \\Theta(n)$", "not applicable — unroll", "$\\Theta(n^2)$"],
-        ["Karatsuba multiplication", "$T(n) = 3T(n/2) + \\Theta(n)$", "1", "$\\Theta(n^{\\log_2 3}) \\approx \\Theta(n^{1.585})$"],
-        ["Strassen matrix product", "$T(n) = 7T(n/2) + \\Theta(n^2)$", "1", "$\\Theta(n^{\\log_2 7}) \\approx \\Theta(n^{2.807})$"],
-        ["Naive Fibonacci", "$T(n) = T(n-1) + T(n-2) + \\Theta(1)$", "not applicable", "$\\Theta(\\varphi^{\\,n})$"]
+        [
+          "Binary search",
+          "$T(n) = T(n/2) + \\Theta(1)$",
+          "2, $k=0$",
+          "$\\Theta(\\log n)$"
+        ],
+        [
+          "Linear recursion (factorial)",
+          "$T(n) = T(n-1) + \\Theta(1)$",
+          "not applicable — unroll",
+          "$\\Theta(n)$"
+        ],
+        [
+          "Merge sort",
+          "$T(n) = 2T(n/2) + \\Theta(n)$",
+          "2, $k=0$",
+          "$\\Theta(n \\log n)$"
+        ],
+        [
+          "Quicksort, balanced pivots",
+          "$T(n) = 2T(n/2) + \\Theta(n)$",
+          "2, $k=0$",
+          "$\\Theta(n \\log n)$"
+        ],
+        [
+          "Quicksort, worst pivots",
+          "$T(n) = T(n-1) + \\Theta(n)$",
+          "not applicable — unroll",
+          "$\\Theta(n^2)$"
+        ],
+        [
+          "Karatsuba multiplication",
+          "$T(n) = 3T(n/2) + \\Theta(n)$",
+          "1",
+          "$\\Theta(n^{\\log_2 3}) \\approx \\Theta(n^{1.585})$"
+        ],
+        [
+          "Strassen matrix product",
+          "$T(n) = 7T(n/2) + \\Theta(n^2)$",
+          "1",
+          "$\\Theta(n^{\\log_2 7}) \\approx \\Theta(n^{2.807})$"
+        ],
+        [
+          "Naive Fibonacci",
+          "$T(n) = T(n-1) + T(n-2) + \\Theta(1)$",
+          "not applicable",
+          "$\\Theta(\\varphi^{\\,n})$"
+        ]
       ],
       "caption": "Karatsuba and Strassen both beat the naive algorithm by reducing the number of subproblems a, not by making the combine step cheaper."
     },
@@ -110,10 +169,18 @@
   ],
   "provenance": {
     "sources": [
-      { "id": "acm-ieee-cs2023", "title": "ACM/IEEE-CS Computer Science Curricula — Algorithms and Complexity", "type": "syllabus" },
-      { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
+      {
+        "id": "acm-ieee-cs2023",
+        "title": "ACM/IEEE-CS Computer Science Curricula — Algorithms and Complexity",
+        "type": "syllabus"
+      },
+      {
+        "id": "authored-ugcs",
+        "title": "Mindspark undergraduate Computer Science pack",
+        "type": "authored"
+      }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

@@ -249,12 +249,13 @@
       "difficulty": 3,
       "stem": "Discuss the potential impact of multithreading on system performance and stability. Include both advantages and risks in your answer.",
       "markingGuide": [
-        "Explanation of improved performance due to parallelism.",
-        "Discussion of better resource utilization.",
-        "Identification of risks such as race conditions.",
-        "Mention of potential deadlocks and debugging complexity."
+        "Threads can run in parallel on several cores, which raises throughput.",
+        "While one thread waits for I/O, others can keep working, which keeps the program responsive.",
+        "Unsynchronised access to shared data causes race conditions.",
+        "Threads that wait on each other's locks can deadlock.",
+        "Faults depend on timing, so they are hard to reproduce and debug, and one thread can crash the whole process."
       ],
-      "explanation": "Multithreading can significantly enhance system performance by allowing multiple tasks to be executed concurrently, leading to better resource utilization and responsiveness. However, it also introduces risks such as race conditions, where threads compete for shared resources, and deadlocks, where threads are stuck waiting for each other. Debugging multithreaded applications can also be more complex due to these concurrency issues.",
+      "explanation": "Threads can run in parallel on several cores, raising throughput. While one thread waits for I/O, others keep working, so the program stays responsive. But threads share memory, so unsynchronised access causes race conditions, and locks taken in a poor order cause deadlock. These faults depend on timing and are hard to reproduce. A bad memory access in one thread can also crash the whole process.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -387,12 +388,13 @@
       "difficulty": 3,
       "stem": "Explain how a web server might use threads to handle multiple client requests. Discuss the benefits and potential challenges of this approach.",
       "markingGuide": [
-        "Explanation of concurrent handling of requests using threads.",
-        "Discussion of improved server responsiveness and resource utilization.",
-        "Identification of challenges such as synchronization and potential race conditions.",
-        "Mention of scalability and resource management issues."
+        "The server gives each request to its own thread, often from a thread pool.",
+        "While one thread waits for the disk or network, others serve other clients.",
+        "Threads share memory, such as a cache, and are cheaper to create than processes.",
+        "Shared data needs locks to avoid race conditions.",
+        "Too many threads use much memory and switching time, so the pool size is limited."
       ],
-      "explanation": "A web server can use threads to handle multiple client requests concurrently, allowing each request to be processed independently. This improves server responsiveness and resource utilization, as threads can share resources like memory and file descriptors. However, challenges include ensuring proper synchronization to avoid race conditions, managing resources efficiently to prevent bottlenecks, and handling the complexity of debugging multithreaded applications.",
+      "explanation": "A web server hands each request to a worker thread, often from a fixed pool. While one thread waits for the disk or network, others serve other clients, so the server stays responsive. Threads share memory, such as a page cache, and cost less than processes. Shared data must be protected with locks to avoid race conditions. Too many threads waste memory and switching time, so the pool is limited.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

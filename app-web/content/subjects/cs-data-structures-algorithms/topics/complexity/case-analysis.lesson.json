@@ -45,16 +45,16 @@
       "prompt": "Analyze the best, average, and worst-case complexities of linear search in an unsorted array.",
       "steps": [
         {
-          "text": "Identify the best-case scenario.",
-          "latex": "The best-case occurs when the target element is the first element in the array, requiring only one comparison: $O(1)$."
+          "text": "Best case: the target is the first element of the array, so only one comparison is needed. This is $O(1)$.",
+          "latex": "\\text{comparisons} = 1"
         },
         {
-          "text": "Identify the average-case scenario.",
-          "latex": "Assume the target is equally likely to be at any position. On average, it will be in the middle of the array, requiring $n/2$ comparisons: $O(n)$."
+          "text": "Average case: assume the target is in the array and equally likely to be at any position. On average the search goes about halfway. This is $O(n)$.",
+          "latex": "\\text{average comparisons} = \\frac{1 + 2 + \\cdots + n}{n} = \\frac{n + 1}{2}"
         },
         {
-          "text": "Identify the worst-case scenario.",
-          "latex": "The worst-case occurs when the target is the last element or not present, requiring $n$ comparisons: $O(n)$."
+          "text": "Worst case: the target is the last element or is not present, so every element is compared. This is $O(n)$.",
+          "latex": "\\text{comparisons} = n"
         }
       ],
       "answer": "Best-case: $O(1)$, Average-case: $O(n)$, Worst-case: $O(n)$."
@@ -75,19 +75,19 @@
       "prompt": "Explain the amortised cost of appending an element to a dynamic array.",
       "steps": [
         {
-          "text": "Consider the cost of appending an element.",
-          "latex": "If the array has space, appending takes $O(1)$ time."
+          "text": "Appending when the array has space writes one element. This takes $O(1)$ time.",
+          "latex": "\\text{cost} = 1"
         },
         {
-          "text": "Consider the cost when the array is full.",
-          "latex": "When full, the array is resized (typically doubled), and all elements are copied, taking $O(n)$ time."
+          "text": "When the array is full, it is resized (typically doubled) and all elements are copied. That single append takes $O(n)$ time.",
+          "latex": "\\text{cost} = n \\text{ copies} + 1 \\text{ write}"
         },
         {
-          "text": "Calculate the amortised cost.",
-          "latex": "Over $n$ operations, resizing happens infrequently. The total cost is $O(n)$ for $n$ appends, leading to an amortised cost of $O(1)$ per append."
+          "text": "Over $n$ appends, resizing is rare. Starting from capacity 1, all the copies together are fewer than $2n$, so the total cost is $O(n)$. The amortised cost is $O(1)$ per append.",
+          "latex": "\\text{total cost} < n + 2n = 3n"
         }
       ],
-      "answer": "The amortised cost of appending to a dynamic array is $O(1)$."
+      "answer": "The amortised cost of appending to a dynamic array is $O(1)$. One single append can still cost $O(n)$, when it causes a resize."
     },
     {
       "type": "table",
@@ -128,7 +128,7 @@
       "type": "callout",
       "variant": "key-point",
       "title": "Choosing the Right Case",
-      "text": "Always consider the context in which an algorithm will be used to decide which complexity case to optimize for."
+      "text": "Always consider the context in which an algorithm will be used to decide which complexity case to optimize for. A case (best, average, worst) and a bound ($O$, $\\Omega$, $\\Theta$) are different things: you can give a Big-O bound for any case. The best case is about the easiest input of a given size $n$, not about a small input."
     },
     {
       "type": "summary",

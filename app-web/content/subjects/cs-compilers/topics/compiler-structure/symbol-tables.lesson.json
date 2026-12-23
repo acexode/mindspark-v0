@@ -33,25 +33,25 @@
       "prompt": "Consider the following pseudocode:\n\n```\nfunction foo() {\n  var x = 10;\n  function bar() {\n    var y = 20;\n    x = x + y;\n  }\n}\n```\n\nHow would the symbol table handle the nested scopes?",
       "steps": [
         {
-          "text": "1. **Global Scope**: Initialize an empty symbol table."
+          "text": "**Global Scope**: Initialize an empty symbol table."
         },
         {
-          "text": "2. **Enter `foo` Function**: Push a new frame onto the symbol table stack for `foo`."
+          "text": "**Enter `foo` Function**: Push a new frame onto the symbol table stack for `foo`."
         },
         {
-          "text": "3. **Declare `x`**: Add `x` to the `foo` frame with its value and type."
+          "text": "**Declare `x` and `bar`**: Add `x` (a variable) and `bar` (a function) to the `foo` frame, with information such as kind and type."
         },
         {
-          "text": "4. **Enter `bar` Function**: Push a new frame onto the stack for `bar`."
+          "text": "**Enter `bar` Function**: Push a new frame onto the stack for `bar`."
         },
         {
-          "text": "5. **Declare `y`**: Add `y` to the `bar` frame with its value and type."
+          "text": "**Declare `y`**: Add `y` to the `bar` frame with information such as its kind and type."
         },
         {
-          "text": "6. **Access `x` in `bar`**: Look up `x` in the current frame. If not found, check the previous frame (lexical scoping)."
+          "text": "**Access `x` in `bar`**: Look up `x` in the current frame. If not found, check the previous frame (lexical scoping)."
         }
       ],
-      "answer": "The symbol table stack will have two frames: one for `foo` with `x`, and one for `bar` with `y`. The lookup for `x` in `bar` will succeed by checking the `foo` frame."
+      "answer": "Inside `bar` the stack has three frames: global (with `foo`), `foo` (with `x` and `bar`) and `bar` (with `y`). The lookup for `x` fails in the `bar` frame and succeeds in the `foo` frame."
     },
     {
       "type": "callout",
@@ -95,16 +95,16 @@
       "prompt": "Given the following pseudocode:\n\n```\nvar a = 5;\nfunction outer() {\n  var a = 10;\n  function inner() {\n    return a;\n  }\n  return inner();\n}\n```\n\nWhat value does `outer()` return?",
       "steps": [
         {
-          "text": "1. **Global Scope**: `a` is initialized to 5."
+          "text": "**Global Scope**: `a` is initialized to 5."
         },
         {
-          "text": "2. **Enter `outer` Function**: A new scope is created, and `a` is initialized to 10."
+          "text": "**Enter `outer` Function**: A new scope is created, and `a` is initialized to 10."
         },
         {
-          "text": "3. **Enter `inner` Function**: No new `a` is declared, so it looks up the nearest `a` in the `outer` scope."
+          "text": "**Enter `inner` Function**: No new `a` is declared, so it looks up the nearest `a` in the `outer` scope."
         },
         {
-          "text": "4. **Return from `inner`**: The value of `a` in `outer`, which is 10, is returned."
+          "text": "**Return from `inner`**: The value of `a` in `outer`, which is 10, is returned."
         }
       ],
       "answer": "The function `outer()` returns 10."

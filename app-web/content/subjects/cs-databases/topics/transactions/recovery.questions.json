@@ -152,7 +152,7 @@
       "difficulty": 2,
       "stem": "A transaction updates a value from 200 to 250 but crashes before committing. If the transaction is not committed, what should the value be after recovery? (Provide the value in integer form.)",
       "correctValue": 200,
-      "tolerance": 1,
+      "tolerance": 0.01,
       "explanation": "Since the transaction was not committed, the undo operation will revert the value back to its original state, which is 200.",
       "misconceptionTags": [],
       "examMeta": {
@@ -229,11 +229,12 @@
       "difficulty": 3,
       "stem": "Explain why write-ahead logging is crucial for database recovery and describe the steps involved in this process.",
       "markingGuide": [
-        "Explanation of write-ahead logging and its purpose.",
-        "Steps involved in logging changes before applying them to the database.",
-        "Importance of logging for undo and redo operations."
+        "A log record with the old and new values reaches stable storage before the changed page does.",
+        "At commit, the log up to the commit record is forced to stable storage before commit is reported.",
+        "After a crash, committed changes are redone from the log.",
+        "Changes of uncommitted transactions are undone using the old values."
       ],
-      "explanation": "Write-ahead logging is crucial because it ensures that all changes are logged before being applied to the database, which allows for recovery through undo and redo operations. The process involves recording the transaction's intention in the log, writing the log entry to stable storage, and then updating the database.",
+      "explanation": "Write-ahead logging requires the log record, with old and new values, to reach stable storage before the changed data page does. At commit, the log up to the commit record is forced to disk before success is reported. After a crash, committed changes missing from the database are redone, and changes by unfinished transactions are undone. This gives durability and atomicity.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,10 +261,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a transaction changes a value from 300 to 350 and the system crashes after the log is written but before the database update, what should the value be after recovery? (Provide the value in integer form.)",
-      "correctValue": 300,
-      "tolerance": 1.5,
-      "explanation": "Since the database update did not occur before the crash, the value remains at its original state of 300. The log ensures that the transaction can be redone if necessary.",
+      "stem": "A transaction changes a value from 300 to 350. Its log records, including the commit record, reach stable storage, but the system crashes before the data page is written. What is the value after recovery?",
+      "correctValue": 350,
+      "tolerance": 0.01,
+      "explanation": "The transaction committed, so recovery redoes its change.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -339,11 +340,12 @@
       "difficulty": 3,
       "stem": "Describe the sequence of events that occur in a database system when a transaction is committed, focusing on the role of write-ahead logging.",
       "markingGuide": [
-        "Description of the transaction commit process.",
-        "Role of write-ahead logging in ensuring durability.",
-        "Sequence of logging and database update events."
+        "The changes are recorded in the log as the transaction runs.",
+        "At commit a commit record is added to the log.",
+        "The log up to that record is forced to stable storage before commit is acknowledged.",
+        "Data pages may be written later; after a crash the log is used to redo them."
       ],
-      "explanation": "When a transaction is committed, the system first ensures that all log entries are written to stable storage. This ensures durability, as the log can be used to recover the transaction in case of a crash. The sequence involves logging the transaction's changes, writing the log to stable storage, and then applying the changes to the database.",
+      "explanation": "As the transaction runs, each change is recorded in the log. At commit a commit record is added, and the log up to it is forced to stable storage. Only then is the commit acknowledged, which gives durability. Data pages need not be written at that moment; if a crash occurs, recovery redoes the changes from the log.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

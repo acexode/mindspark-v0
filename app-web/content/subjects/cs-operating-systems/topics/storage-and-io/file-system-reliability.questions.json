@@ -115,7 +115,7 @@
       "difficulty": 2,
       "stem": "A file system writes 100 MB of data with journalling enabled. If the journalling overhead is 10%, how much total data is written to the disk? Provide your answer in MB.",
       "correctValue": 110,
-      "tolerance": 1,
+      "tolerance": 0.01,
       "explanation": "The journalling overhead means an additional 10% of the data size is written to the journal. Thus, 100 MB + 10% of 100 MB = 110 MB is written to the disk.",
       "misconceptionTags": [],
       "examMeta": {
@@ -282,7 +282,7 @@
       "difficulty": 2,
       "stem": "If a file system with write caching enabled writes 200 MB of data and only 150 MB is committed to disk before a crash, how much data is potentially lost? Provide your answer in MB.",
       "correctValue": 50,
-      "tolerance": 1,
+      "tolerance": 0.01,
       "explanation": "With write caching, 200 MB was intended to be written, but only 150 MB was committed to disk. Thus, 200 MB - 150 MB = 50 MB of data is potentially lost.",
       "misconceptionTags": [],
       "examMeta": {
@@ -364,11 +364,12 @@
       "difficulty": 3,
       "stem": "Discuss the impact of write caching on data durability and system performance.",
       "markingGuide": [
-        "Explain that write caching improves performance by delaying writes.",
-        "Discuss the risk of data loss if a crash occurs before cache is flushed.",
-        "Mention that caching can reduce the frequency of disk writes, extending disk life."
+        "Writes return once data is in memory, so programs run faster.",
+        "Repeated and nearby writes can be combined and reordered, reducing disk operations.",
+        "Data still in the cache is lost in a crash or power failure.",
+        "`fsync` or write-through forces data to disk for durability, at the cost of speed."
       ],
-      "explanation": "Write caching improves performance by reducing the frequency of disk writes, but it risks data loss if a crash occurs before the cache is flushed. This trade-off impacts both durability and system performance.",
+      "explanation": "With write caching a write returns as soon as the data is in memory, so programs run faster. The OS can also combine and reorder writes, reducing disk operations. But data not yet flushed is lost in a crash or power cut. Programs that need durability use `fsync` or write-through, which is slower.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

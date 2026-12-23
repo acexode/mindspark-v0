@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The cut property states that for any cut in the graph, the minimum weight edge crossing the cut is part of the MST. This property is crucial for both Kruskal's and Prim's algorithms to ensure correctness.",
+      "explanation": "The cut property says that for any cut, a lightest edge crossing it belongs to some minimum spanning tree. Both Kruskal's and Prim's algorithms only ever add such an edge.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -175,7 +175,7 @@
         },
         {
           "id": "b",
-          "text": "$O(E \\log V)$"
+          "text": "$O(VE)$"
         },
         {
           "id": "c",
@@ -187,7 +187,10 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "Kruskal's algorithm sorts all the edges, which takes $O(E \\log E)$ time, and uses the union-find data structure to manage the components efficiently. The overall complexity is dominated by the sorting step.",
+      "explanation": "Kruskal's algorithm first sorts the edges, which takes $O(E \\log E)$. The union-find operations that follow take almost linear time, so sorting dominates.",
+      "distractorRationale": {
+        "b": "$VE$ grows faster than the cost of sorting the edges and doing the union-find operations."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -214,7 +217,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Which algorithm is more efficient for dense graphs when finding a minimum spanning tree?",
+      "stem": "Which algorithm is asymptotically fastest for finding a minimum spanning tree of a dense graph, where $E$ is close to $V^2$?",
       "options": [
         {
           "id": "a",
@@ -226,15 +229,20 @@
         },
         {
           "id": "c",
-          "text": "Prim's Algorithm with priority queue"
+          "text": "Prim's algorithm with a binary heap"
         },
         {
           "id": "d",
-          "text": "Both are equally efficient"
+          "text": "Prim's algorithm with a binary heap and Kruskal's algorithm, which are equally fast and faster than the others"
         }
       ],
-      "correctOptionId": "c",
-      "explanation": "For dense graphs, Prim's algorithm using a priority queue is generally more efficient because its time complexity is $O(E \\log V)$, which is better suited for graphs where the number of edges $E$ is close to $V^2$.",
+      "correctOptionId": "b",
+      "explanation": "With an adjacency matrix Prim's algorithm takes $O(V^2)$. With a binary heap it takes $O(E \\log V)$, which is about $V^2 \\log V$ when $E$ is close to $V^2$. Kruskal's algorithm has to sort about $V^2$ edges, which costs the same.",
+      "distractorRationale": {
+        "a": "Sorting about $V^2$ edges takes about $V^2 \\log V$ time.",
+        "c": "With $E$ close to $V^2$, $O(E \\log V)$ is larger than $O(V^2)$.",
+        "d": "Both take about $V^2 \\log V$ on a dense graph, which is slower than $O(V^2)$."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -380,7 +388,7 @@
         },
         {
           "id": "b",
-          "text": "Kruskal's adds edges by weight, Prim's adds vertices by weight."
+          "text": "Kruskal's adds the lightest safe edge anywhere in the graph; Prim's grows one tree by the lightest edge leaving it."
         },
         {
           "id": "c",

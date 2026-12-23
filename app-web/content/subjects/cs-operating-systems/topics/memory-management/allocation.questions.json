@@ -167,7 +167,7 @@
       "difficulty": 2,
       "stem": "A process requires 25 KB of memory. Available blocks are 10 KB, 20 KB, and 30 KB. Using the first-fit strategy, what size block is allocated? (Answer in KB)",
       "correctValue": 30,
-      "tolerance": 0.5,
+      "tolerance": 0.01,
       "explanation": "First-fit strategy allocates the first block that is large enough to accommodate the request. Here, the 30 KB block is the first block that can satisfy the 25 KB requirement.",
       "misconceptionTags": [],
       "examMeta": {
@@ -197,11 +197,12 @@
       "difficulty": 3,
       "stem": "Discuss the advantages and disadvantages of using the worst-fit memory allocation strategy.",
       "markingGuide": [
-        "Advantage: Can leave larger blocks available for future large requests.",
-        "Disadvantage: May increase fragmentation by leaving small unusable blocks.",
-        "Explanation of how it works: Allocates the largest available block."
+        "Worst fit allocates from the largest free block.",
+        "Advantage: the leftover piece is large, so it is more likely to be usable.",
+        "Disadvantage: large blocks are used up, so a later large request may fail.",
+        "Disadvantage: it must search the whole free list, or keep it sorted."
       ],
-      "explanation": "Worst-fit strategy allocates the largest available block, potentially leaving larger blocks for future requests. However, it can increase fragmentation by creating small, unusable blocks.",
+      "explanation": "Worst fit allocates from the largest free block. The leftover piece is then large and more likely to be useful than the tiny holes best fit leaves. But it breaks up the largest blocks, so a later large request may fail. It must also search the whole free list or keep it sorted. In simulations it usually performs worse than first fit or best fit.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -334,7 +335,7 @@
       "difficulty": 3,
       "stem": "A system using the worst-fit strategy has blocks of 40 KB, 50 KB, and 60 KB. A process requests 45 KB. What size block is allocated? (Answer in KB)",
       "correctValue": 60,
-      "tolerance": 0.5,
+      "tolerance": 0.01,
       "explanation": "Worst-fit strategy allocates the largest block available. Here, the 60 KB block is the largest and is allocated to the 45 KB request.",
       "misconceptionTags": [],
       "examMeta": {
@@ -364,11 +365,11 @@
       "difficulty": 3,
       "stem": "Explain why internal fragmentation can occur even when using a best-fit memory allocation strategy.",
       "markingGuide": [
-        "Best-fit allocates the smallest block that fits the request.",
-        "Internal fragmentation occurs if the allocated block is still larger than needed.",
-        "Example or explanation of a scenario where this happens."
+        "Best fit chooses the smallest free block that is large enough.",
+        "Internal fragmentation arises when a whole block or partition larger than the request is given to the process.",
+        "Example: a 10 KB request given a whole 12 KB partition wastes 2 KB inside it."
       ],
-      "explanation": "Internal fragmentation can occur in best-fit if the smallest available block is still larger than the process requires, leaving unused space within the allocated block.",
+      "explanation": "Best fit chooses the smallest free block that is large enough, but it need not be an exact fit. If blocks are fixed partitions or allocation units that are not split, the whole block goes to the process. For example, a 10 KB request given a 12 KB partition wastes 2 KB inside it. That is internal fragmentation.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

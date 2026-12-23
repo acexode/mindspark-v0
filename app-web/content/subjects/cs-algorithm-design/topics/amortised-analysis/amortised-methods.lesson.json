@@ -37,16 +37,16 @@
       "prompt": "Consider a dynamic array that doubles in size whenever it is full. Analyze the amortised cost of inserting $n$ elements.",
       "steps": [
         {
-          "text": "The cost of inserting an element is 1, unless the array is full, in which case it costs $n$ to resize and then 1 to insert."
+          "text": "Each insertion costs 1. When the array is full, it is first doubled, which also costs 1 for each element copied. Start with size 1."
         },
         {
-          "text": "Over $n$ insertions, the array resizes approximately $\\log n$ times, each costing $n$."
+          "text": "Copies happen when the array holds 1, 2, 4, 8, ... elements. All these sizes are below $n$, so the total copying cost is $1 + 2 + 4 + \\ldots < 2n$."
         },
         {
-          "text": "The total cost is $n + n \\log n$. The amortised cost is $\\frac{n + n \\log n}{n} = 1 + \\log n$."
+          "text": "The total cost is less than $n + 2n = 3n$. The amortised cost is less than $\\frac{3n}{n} = 3$."
         }
       ],
-      "answer": "The amortised cost per insertion is $1 + \\log n$."
+      "answer": "The amortised cost per insertion is less than 3, which is $O(1)$."
     },
     {
       "type": "text",
@@ -64,7 +64,7 @@
           "text": "Normal insertions cost 1, leaving 2 credits for future resizing."
         },
         {
-          "text": "When resizing occurs, we use the accumulated credits to pay for the expensive operation."
+          "text": "Suppose the size has just doubled to $m$. It fills again after $m/2$ more insertions, which save $2 \\times m/2 = m$ credits. That pays for copying all $m$ elements, so the credit never goes negative."
         }
       ],
       "answer": "The amortised cost per insertion is 3."

@@ -103,10 +103,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If a 'Library' entity has 5 attributes and a 'Book' entity has 4 attributes, how many total attributes are there in a junction table representing a many-to-many relationship between 'Library' and 'Book'? Assume the junction table only includes the necessary foreign keys. Provide the total number of attributes.",
+      "stem": "A `Library` entity (5 attributes) and a `Book` entity (4 attributes) have a many-to-many relationship. Each has a single-column primary key. The junction table holds only the foreign keys. How many columns does it have?",
       "correctValue": 2,
       "tolerance": 0.01,
-      "explanation": "In a many-to-many relationship, the junction table typically includes only the foreign keys from the related entities. Thus, the junction table will have 2 attributes: one for each foreign key from 'Library' and 'Book'.",
+      "explanation": "It needs one column for the library key and one for the book key.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,11 +182,12 @@
       "difficulty": 3,
       "stem": "Explain how a weak entity is represented in a relational database and provide an example.",
       "markingGuide": [
-        "Identify that a weak entity relies on a strong entity for identification.",
-        "Explain that a weak entity typically has a composite key including a foreign key from the strong entity.",
-        "Provide a specific example, such as 'OrderItem' in an 'Order' system."
+        "A weak entity cannot be identified by its own attributes and depends on an owner (strong) entity.",
+        "Its table includes the owner's primary key as a foreign key.",
+        "Its primary key combines that foreign key with its partial key.",
+        "Example: `OrderItem(OrderID, LineNo, Product, Quantity)` with key (`OrderID`, `LineNo`)."
       ],
-      "explanation": "A weak entity is represented by including a foreign key from the strong entity in its table. This foreign key, combined with the weak entity's partial key, forms a composite key. For example, 'OrderItem' in an 'Order' system relies on 'OrderID' to be uniquely identified.",
+      "explanation": "A weak entity cannot be identified by its own attributes and depends on an owner entity. Its table includes the owner's primary key as a foreign key, usually with cascading delete. Its primary key is that foreign key together with its partial key. For example, `OrderItem(OrderID, LineNo, Product, Quantity)` has the key (`OrderID`, `LineNo`), because line numbers repeat from order to order.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -262,7 +263,7 @@
       "difficulty": 3,
       "stem": "A database has an 'Employee' table with 100 records and a 'Department' table with 10 records. If each department can have multiple employees, how many foreign key entries are in the 'Employee' table? Assume each employee belongs to exactly one department.",
       "correctValue": 100,
-      "tolerance": 0.5,
+      "tolerance": 0.01,
       "explanation": "Since each employee belongs to exactly one department, there will be one foreign key entry per employee record in the 'Employee' table. Thus, there are 100 foreign key entries.",
       "misconceptionTags": [],
       "examMeta": {
@@ -339,11 +340,12 @@
       "difficulty": 2,
       "stem": "Describe the process of mapping an entity-relationship model to a relational database schema.",
       "markingGuide": [
-        "Identify entities and their attributes in the ER model.",
-        "Translate each entity into a table with columns for each attribute.",
-        "Map relationships using foreign keys for one-to-many and junction tables for many-to-many."
+        "Each entity becomes a table and its simple attributes become columns.",
+        "The entity's identifier becomes the table's primary key.",
+        "A one-to-many relationship becomes a foreign key on the many side.",
+        "A many-to-many relationship becomes a junction table holding both primary keys."
       ],
-      "explanation": "Mapping an ER model involves translating entities into tables, with each attribute becoming a column. Relationships are mapped using foreign keys for one-to-many and junction tables for many-to-many relationships, ensuring data integrity and proper association between entities.",
+      "explanation": "Each entity becomes a table and its simple attributes become columns. Its identifier becomes the primary key. A one-to-many relationship is mapped by putting a foreign key on the many side. A many-to-many relationship becomes a junction table that holds both primary keys as foreign keys, which together form its key.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

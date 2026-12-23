@@ -34,13 +34,43 @@
     },
     {
       "type": "table",
-      "headers": ["Construct", "Guard tested", "Minimum executions of body", "Typical use"],
+      "headers": [
+        "Construct",
+        "Guard tested",
+        "Minimum executions of body",
+        "Typical use"
+      ],
       "rows": [
-        ["`for (i = 0; i < n; i++)`", "Before each pass", "0", "Definite iteration over a known range"],
-        ["`foreach x in C`", "Before each pass", "0", "Definite iteration over a collection"],
-        ["`while (B)`", "Before each pass", "0", "Indefinite iteration; may not run at all"],
-        ["`do { } while (B)`", "After each pass", "1", "Input validation, where one attempt is always needed"],
-        ["`while (true)` with `break`", "Inside the body", "1 partial pass", "Loops whose exit point is naturally mid-body"]
+        [
+          "`for (i = 0; i < n; i++)`",
+          "Before each pass",
+          "0",
+          "Definite iteration over a known range"
+        ],
+        [
+          "`foreach x in C`",
+          "Before each pass",
+          "0",
+          "Definite iteration over a collection"
+        ],
+        [
+          "`while (B)`",
+          "Before each pass",
+          "0",
+          "Indefinite iteration; may not run at all"
+        ],
+        [
+          "`do { } while (B)`",
+          "After each pass",
+          "1",
+          "Input validation, where one attempt is always needed"
+        ],
+        [
+          "`while (true)` with `break`",
+          "Inside the body",
+          "1 partial pass",
+          "Loops whose exit point is naturally mid-body"
+        ]
       ],
       "caption": "The guard's position determines whether the body can be skipped entirely"
     },
@@ -60,13 +90,25 @@
     {
       "type": "worked_example",
       "title": "Proving a summation loop correct with an invariant",
-      "prompt": "Prove that this loop leaves `sum` equal to the total of all n elements of a[0..n-1].  `sum = 0; i = 0; while (i < n) { sum = sum + a[i]; i = i + 1 }`",
+      "prompt": "Prove that this loop leaves `sum` equal to the total of all n elements of `a[0..n-1]`.\n\n```\nsum = 0\ni = 0\nwhile (i < n) {\n    sum = sum + a[i]\n    i = i + 1\n}\n```",
       "steps": [
-        { "text": "State the invariant. At the top of every iteration, `sum` holds the total of the elements already consumed:", "latex": "I: \\quad \\mathtt{sum} = \\sum_{k=0}^{i-1} a[k] \\;\\wedge\\; 0 \\le i \\le n" },
-        { "text": "Initialisation. Before the first test, $i = 0$ and $\\mathtt{sum} = 0$. The sum over the empty range $k = 0$ to $-1$ is 0, so $I$ holds." },
-        { "text": "Maintenance. Assume $I$ holds with counter value $i < n$. The body adds $a[i]$ to `sum` and then increments $i$ to $i + 1$. So the new `sum` is $\\sum_{k=0}^{i-1} a[k] + a[i] = \\sum_{k=0}^{i} a[k]$, which is exactly $I$ restated for the new counter value.", "latex": "\\sum_{k=0}^{i-1} a[k] + a[i] = \\sum_{k=0}^{(i+1)-1} a[k]" },
-        { "text": "Termination. The variant $n - i$ is a non-negative integer that strictly decreases by 1 each pass, so the loop must exit, and it exits only when the guard fails, giving $i \\ge n$. Combined with $i \\le n$ from the invariant, this forces $i = n$." },
-        { "text": "Conclusion. Substituting $i = n$ into $I$ gives $\\mathtt{sum} = \\sum_{k=0}^{n-1} a[k]$, the required postcondition." }
+        {
+          "text": "State the invariant. At the top of every iteration, `sum` holds the total of the elements already consumed:",
+          "latex": "I: \\quad \\mathtt{sum} = \\sum_{k=0}^{i-1} a[k] \\;\\wedge\\; 0 \\le i \\le n"
+        },
+        {
+          "text": "Initialisation. Before the first test, $i = 0$ and $\\mathtt{sum} = 0$. The sum over the empty range $k = 0$ to $-1$ is 0, so $I$ holds."
+        },
+        {
+          "text": "Maintenance. Assume $I$ holds with counter value $i < n$. The body adds $a[i]$ to `sum` and then increments $i$ to $i + 1$. So the new `sum` is $\\sum_{k=0}^{i-1} a[k] + a[i] = \\sum_{k=0}^{i} a[k]$, which is exactly $I$ restated for the new counter value.",
+          "latex": "\\sum_{k=0}^{i-1} a[k] + a[i] = \\sum_{k=0}^{(i+1)-1} a[k]"
+        },
+        {
+          "text": "Termination. The variant $n - i$ is a non-negative integer that strictly decreases by 1 each pass, so the loop must exit, and it exits only when the guard fails, giving $i \\ge n$. Combined with $i \\le n$ from the invariant, this forces $i = n$."
+        },
+        {
+          "text": "Conclusion. Substituting $i = n$ into $I$ gives $\\mathtt{sum} = \\sum_{k=0}^{n-1} a[k]$, the required postcondition."
+        }
       ],
       "answer": "The invariant $\\mathtt{sum} = \\sum_{k=0}^{i-1} a[k]$ with $0 \\le i \\le n$, together with the variant $n - i$, establishes total correctness."
     },
@@ -106,10 +148,18 @@
   ],
   "provenance": {
     "sources": [
-      { "id": "acm-ieee-cs2023", "title": "ACM/IEEE-CS Computer Science Curricula — Software Development Fundamentals", "type": "syllabus" },
-      { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
+      {
+        "id": "acm-ieee-cs2023",
+        "title": "ACM/IEEE-CS Computer Science Curricula — Software Development Fundamentals",
+        "type": "syllabus"
+      },
+      {
+        "id": "authored-ugcs",
+        "title": "Mindspark undergraduate Computer Science pack",
+        "type": "authored"
+      }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

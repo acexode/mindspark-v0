@@ -36,14 +36,42 @@
     },
     {
       "type": "table",
-      "headers": ["Criterion", "Inheritance (`extends`)", "Composition (field + delegation)"],
+      "headers": [
+        "Criterion",
+        "Inheritance (`extends`)",
+        "Composition (field + delegation)"
+      ],
       "rows": [
-        ["Relationship asserted", "is-a — subtype substitutable for supertype", "has-a — one object uses another"],
-        ["Coupling", "Tight; subclass depends on superclass internals", "Loose; only the delegate's public interface"],
-        ["Bound when", "Compile time, fixed for the object's lifetime", "Run time; the delegate can be swapped"],
-        ["Effect on interface", "Every public superclass method is inherited", "Only the methods you choose to forward"],
-        ["Multiplicity", "Usually one superclass only", "Any number of collaborators"],
-        ["Correct use", "The subtype genuinely honours every supertype guarantee", "Reuse of behaviour without a subtype claim"]
+        [
+          "Relationship asserted",
+          "is-a — subtype substitutable for supertype",
+          "has-a — one object uses another"
+        ],
+        [
+          "Coupling",
+          "Tight; subclass depends on superclass internals",
+          "Loose; only the delegate's public interface"
+        ],
+        [
+          "Bound when",
+          "Compile time, fixed for the object's lifetime",
+          "Run time; the delegate can be swapped"
+        ],
+        [
+          "Effect on interface",
+          "Every public superclass method is inherited",
+          "Only the methods you choose to forward"
+        ],
+        [
+          "Multiplicity",
+          "Usually one superclass only",
+          "Any number of collaborators"
+        ],
+        [
+          "Correct use",
+          "The subtype genuinely honours every supertype guarantee",
+          "Reuse of behaviour without a subtype claim"
+        ]
       ],
       "caption": "Prefer composition to inheritance unless the is-a claim survives the substitutability test"
     },
@@ -54,13 +82,23 @@
     {
       "type": "worked_example",
       "title": "Tracing static overload resolution against dynamic override resolution",
-      "prompt": "class Base { void f(Object o) { print(\"Base-Object\") } }; class Derived extends Base { void f(String s) { print(\"Derived-String\") } }. Given Base b = new Derived(), what does b.f(\"hello\") print?",
+      "prompt": "Given these two classes:\n\n```\nclass Base {\n    void f(Object o) { print(\"Base-Object\") }\n}\n\nclass Derived extends Base {\n    void f(String s) { print(\"Derived-String\") }\n}\n```\n\nAfter `Base b = new Derived()`, what does `b.f(\"hello\")` print?",
       "steps": [
-        { "text": "Step 1 — overload resolution, at compile time. The compiler knows only the *static* type of `b`, which is `Base`. It collects the applicable methods named `f` visible on `Base`: just `f(Object)`. The signature `f(Object)` is therefore baked into the call site." },
-        { "text": "Step 2 — note what was *not* considered. `Derived.f(String)` is a different signature, so it does not override `f(Object)`; it is an overload that the compiler never sees, because it is not declared on `Base`." },
-        { "text": "Step 3 — override resolution, at run time. The virtual machine looks up `f(Object)` in the run-time class `Derived`. `Derived` provides no override for that signature, so the inherited `Base` implementation is found." },
-        { "text": "Step 4 — the body runs and prints `Base-Object`." },
-        { "text": "Step 5 — check the counterfactual. Had `Derived` declared `void f(Object o)`, step 3 would have found the override and printed the derived version. And had `b` been declared `Derived b = new Derived()`, step 1 would have selected the more specific `f(String)`." }
+        {
+          "text": "Step 1 — overload resolution, at compile time. The compiler knows only the *static* type of `b`, which is `Base`. It collects the applicable methods named `f` visible on `Base`: just `f(Object)`. The signature `f(Object)` is therefore baked into the call site."
+        },
+        {
+          "text": "Step 2 — note what was *not* considered. `Derived.f(String)` is a different signature, so it does not override `f(Object)`; it is an overload that the compiler never sees, because it is not declared on `Base`."
+        },
+        {
+          "text": "Step 3 — override resolution, at run time. The virtual machine looks up `f(Object)` in the run-time class `Derived`. `Derived` provides no override for that signature, so the inherited `Base` implementation is found."
+        },
+        {
+          "text": "Step 4 — the body runs and prints `Base-Object`."
+        },
+        {
+          "text": "Step 5 — check the counterfactual. Had `Derived` declared `void f(Object o)`, step 3 would have found the override and printed the derived version. And had `b` been declared `Derived b = new Derived()`, step 1 would have selected the more specific `f(String)`."
+        }
       ],
       "answer": "`Base-Object`. Overloading is resolved statically from the declared type; overriding is resolved dynamically from the run-time class."
     },
@@ -103,10 +141,18 @@
   ],
   "provenance": {
     "sources": [
-      { "id": "acm-ieee-cs2023", "title": "ACM/IEEE-CS Computer Science Curricula — Software Design and Programming Languages", "type": "syllabus" },
-      { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
+      {
+        "id": "acm-ieee-cs2023",
+        "title": "ACM/IEEE-CS Computer Science Curricula — Software Design and Programming Languages",
+        "type": "syllabus"
+      },
+      {
+        "id": "authored-ugcs",
+        "title": "Mindspark undergraduate Computer Science pack",
+        "type": "authored"
+      }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

@@ -40,16 +40,16 @@
     {
       "type": "worked_example",
       "title": "Detecting Deadlock in a Resource Allocation Graph",
-      "prompt": "Consider a resource allocation graph with processes P1, P2, and P3, and resources R1 and R2. P1 holds R1 and requests R2. P2 holds R2 and requests R1. P3 holds no resources and requests R1. Is there a deadlock?",
+      "prompt": "Consider a resource allocation graph with processes P1, P2, and P3, and resources R1 and R2, each with a single instance. P1 holds R1 and requests R2. P2 holds R2 and requests R1. P3 holds no resources and requests R1. Is there a deadlock?",
       "steps": [
         {
           "text": "Step 1: Identify the resources held and requested by each process."
         },
         {
-          "text": "Step 2: Check for cycles in the graph. If a cycle exists, a deadlock is present."
+          "text": "Step 2: Check for cycles in the graph. With one instance of each resource, a cycle means deadlock. With several instances, a cycle only means deadlock is possible."
         },
         {
-          "text": "In this graph, P1 -> R2, P2 -> R1, and P1 <- R1, P2 <- R2 form a cycle."
+          "text": "The edges are R1 -> P1 (held), P1 -> R2 (request), R2 -> P2 (held), P2 -> R1 (request) and P3 -> R1 (request). So there is a cycle P1 -> R2 -> P2 -> R1 -> P1. P3 waits too but is not part of the cycle."
         }
       ],
       "answer": "Yes, there is a deadlock due to the cycle between P1 and P2."
@@ -89,10 +89,10 @@
       "prompt": "A system can use deadlock prevention, avoidance, or detection. If a system has high resource utilization requirements, which strategy might be least suitable?",
       "steps": [
         {
-          "text": "Step 1: Consider the resource utilization impact of each strategy."
+          "text": "Consider the resource utilization impact of each strategy."
         },
         {
-          "text": "Step 2: Prevention often leads to resource underutilization as it restricts resource allocation."
+          "text": "Prevention often leads to resource underutilization as it restricts resource allocation."
         }
       ],
       "answer": "Prevention might be least suitable due to potential resource underutilization."
@@ -107,7 +107,7 @@
       "type": "summary",
       "points": [
         "Deadlocks occur when four necessary conditions hold simultaneously.",
-        "Resource allocation graphs can help detect deadlocks by identifying cycles.",
+        "Resource allocation graphs can help detect deadlocks by identifying cycles (a cycle proves deadlock only when each resource has one instance).",
         "Deadlock handling strategies include prevention, avoidance, and detection, each with different trade-offs."
       ]
     },

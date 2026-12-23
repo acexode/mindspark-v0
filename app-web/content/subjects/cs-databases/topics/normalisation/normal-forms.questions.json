@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1NF requires that each attribute in a relation contains only atomic (indivisible) values. This means no repeating groups or arrays are allowed in a single column. Options b, c, and d describe requirements for 2NF, 3NF, and BCNF respectively.",
+      "explanation": "1NF requires every attribute value to be atomic. Full dependence on the key belongs to 2NF, no transitive dependencies to 3NF, and every determinant being a key to BCNF.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -103,7 +103,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "A relation R(A, B, C) has functional dependencies A → B and B → C. Which normal form does R violate?",
+      "stem": "A relation R(A, B, C) in 1NF has the dependencies $A \\rightarrow B$ and $B \\rightarrow C$. What is the highest normal form it satisfies?",
       "options": [
         {
           "id": "a",
@@ -122,8 +122,13 @@
           "text": "BCNF"
         }
       ],
-      "correctOptionId": "c",
-      "explanation": "The relation R violates 3NF because there is a transitive dependency: A → B and B → C implies A → C. In 3NF, non-key attributes should not depend on other non-key attributes.",
+      "correctOptionId": "b",
+      "explanation": "A is the only key, so R is in 2NF. C depends on A through B, so R is not in 3NF.",
+      "distractorRationale": {
+        "a": "The key is the single attribute A, so there can be no partial dependency.",
+        "c": "$B \\rightarrow C$ is a transitive dependency, which 3NF forbids.",
+        "d": "B determines C but is not a key."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -158,7 +163,7 @@
         },
         {
           "id": "b",
-          "text": "3NF allows some transitive dependencies, BCNF does not."
+          "text": "3NF requires 1NF, but BCNF does not."
         },
         {
           "id": "c",
@@ -170,7 +175,12 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The key difference is that BCNF requires every determinant to be a candidate key, while 3NF allows non-candidate key determinants as long as they do not cause transitive dependencies. Option b is incorrect because 3NF does not allow transitive dependencies.",
+      "explanation": "BCNF requires the left side of every non-trivial functional dependency to be a superkey. 3NF also allows a dependency whose right side is a prime attribute (part of some candidate key), even if the left side is not a superkey.",
+      "distractorRationale": {
+        "a": "BCNF includes everything 3NF requires, so it also removes partial dependencies.",
+        "b": "BCNF builds on the lower normal forms, including 1NF.",
+        "d": "BCNF is the stricter of the two."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -227,14 +237,14 @@
       ],
       "type": "theory",
       "difficulty": 3,
-      "stem": "Explain why a relation in BCNF might not be in 3NF, and provide an example.",
+      "stem": "Explain why a relation in 3NF might not be in BCNF, and give an example.",
       "markingGuide": [
-        "BCNF is stricter than 3NF.",
-        "In BCNF, every determinant must be a candidate key.",
-        "Example of a relation that is in BCNF but not in 3NF.",
-        "Explanation of why the example satisfies BCNF but not 3NF."
+        "3NF lets a non-key determinant remain if the dependent attribute is part of a candidate key; BCNF does not.",
+        "Example: R(Student, Course, Lecturer) with {Student, Course} $\\rightarrow$ Lecturer and Lecturer $\\rightarrow$ Course.",
+        "It is in 3NF because Course is part of a candidate key.",
+        "It is not in BCNF because Lecturer determines Course but is not a superkey."
       ],
-      "explanation": "BCNF is stricter than 3NF because it requires every determinant to be a candidate key. A relation can be in BCNF but not in 3NF if it has a determinant that is not a candidate key but does not cause transitive dependency. For example, a relation R(A, B, C) with functional dependencies A → B and B → C is in BCNF if A is a candidate key, but it may not be in 3NF if B is not a candidate key.",
+      "explanation": "BCNF requires every determinant of a non-trivial dependency to be a superkey. 3NF also allows the dependency if the dependent attribute is part of a candidate key. Take R(Student, Course, Lecturer), where {Student, Course} $\\rightarrow$ Lecturer and Lecturer $\\rightarrow$ Course. The candidate keys are {Student, Course} and {Student, Lecturer}. Course is part of a key, so R is in 3NF. Lecturer is not a superkey, so R is not in BCNF.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -308,10 +318,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "A relation R has 4 attributes and is currently in 1NF. If it has 2 partial dependencies, how many more normal forms does it need to satisfy to reach BCNF?",
-      "correctValue": 2,
+      "stem": "A relation is in 1NF but not in 2NF. How many higher normal forms, up to and including BCNF, must it still be brought into?",
+      "correctValue": 3,
       "tolerance": 0.01,
-      "explanation": "To reach BCNF from 1NF, the relation must first satisfy 2NF by eliminating partial dependencies, then satisfy 3NF by eliminating transitive dependencies, and finally satisfy BCNF by ensuring every determinant is a candidate key. Therefore, it needs to satisfy 2 more normal forms: 2NF and 3NF.",
+      "explanation": "The normal forms still to reach are 2NF, 3NF and BCNF, which makes 3.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -340,13 +350,12 @@
       "difficulty": 2,
       "stem": "Describe the process of decomposing a relation into 3NF while preserving dependencies.",
       "markingGuide": [
-        "Identify all functional dependencies.",
-        "Determine candidate keys.",
-        "Eliminate partial dependencies for 2NF.",
-        "Eliminate transitive dependencies for 3NF.",
-        "Ensure lossless join and dependency preservation."
+        "Find a minimal cover of the functional dependencies.",
+        "Create one relation for each left-hand side, holding it and the attributes it determines.",
+        "If no relation contains a candidate key, add one that does, so the join is lossless.",
+        "Remove any relation contained in another; each dependency then lies within one relation."
       ],
-      "explanation": "To decompose a relation into 3NF, first identify all functional dependencies and candidate keys. Next, eliminate partial dependencies to achieve 2NF, then eliminate transitive dependencies to achieve 3NF. Ensure that the decomposition allows for a lossless join and preserves all functional dependencies to maintain the integrity and usability of the database.",
+      "explanation": "Find a minimal cover of the functional dependencies. Group dependencies with the same left-hand side and make one relation for each group. If none of these relations contains a candidate key of the original, add a relation made of a key, which makes the join lossless. Remove relations contained in others. Every dependency lies within one relation, so dependencies are preserved and each relation is in 3NF.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

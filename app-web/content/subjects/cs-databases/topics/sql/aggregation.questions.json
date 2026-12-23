@@ -63,7 +63,7 @@
       "difficulty": 2,
       "stem": "Given a table `Orders` with columns `CustomerID` and `OrderAmount`, if there are 5 orders with amounts 100, 200, NULL, 300, and 400, what is the average order amount? (in dollars)",
       "correctValue": 250,
-      "tolerance": 1,
+      "tolerance": 0.01,
       "explanation": "The average is calculated by summing the non-NULL values (100 + 200 + 300 + 400 = 1000) and dividing by the number of non-NULL values (4), resulting in 250.",
       "misconceptionTags": [],
       "examMeta": {
@@ -229,7 +229,7 @@
       "difficulty": 2,
       "stem": "In a table `Products` with columns `Category` and `Price`, there are 3 products in the 'Electronics' category with prices 150, 200, and 250. What is the total price for the 'Electronics' category? (in dollars)",
       "correctValue": 600,
-      "tolerance": 1,
+      "tolerance": 0.01,
       "explanation": "The total price is calculated by summing the prices of all products in the 'Electronics' category: 150 + 200 + 250 = 600.",
       "misconceptionTags": [],
       "examMeta": {
@@ -261,7 +261,7 @@
       "options": [
         {
           "id": "a",
-          "text": "HAVING can be used without GROUP BY."
+          "text": "HAVING is applied before WHERE."
         },
         {
           "id": "b",
@@ -277,11 +277,11 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The HAVING clause is used to filter groups that meet certain aggregate conditions, which is its primary purpose.",
+      "explanation": "`HAVING` is applied after the rows have been grouped. It keeps only the groups that meet its condition, for example `HAVING COUNT(*) > 5`.",
       "distractorRationale": {
-        "a": "HAVING is typically used with GROUP BY to filter groups.",
-        "b": "HAVING filters groups, not rows before grouping.",
-        "d": "Sorting is done by the ORDER BY clause."
+        "a": "`WHERE` is applied first, then grouping, then `HAVING`.",
+        "b": "Filtering rows before grouping is the job of `WHERE`.",
+        "d": "Sorting is done by `ORDER BY`."
       },
       "misconceptionTags": [],
       "examMeta": {
@@ -311,10 +311,11 @@
       "difficulty": 3,
       "stem": "Describe a scenario where using HAVING is necessary instead of WHERE.",
       "markingGuide": [
-        "Scenario involves filtering based on aggregate values.",
-        "Example: Finding departments with an average salary above a certain threshold."
+        "`HAVING` is needed when the condition uses an aggregate, such as `AVG`.",
+        "`WHERE` filters single rows before grouping, so it cannot use the aggregate.",
+        "Example: `SELECT dept, AVG(salary) FROM emp GROUP BY dept HAVING AVG(salary) > 50000;`"
       ],
-      "explanation": "HAVING is necessary when you need to filter groups based on aggregate calculations, such as finding departments where the average salary exceeds a certain amount. WHERE cannot be used for this purpose as it filters rows before aggregation.",
+      "explanation": "`HAVING` is needed when the condition is about a whole group. `WHERE` filters single rows before grouping, so it cannot use an aggregate. For example, `SELECT dept, AVG(salary) FROM emp GROUP BY dept HAVING AVG(salary) > 50000;` lists departments with a high average salary.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -395,7 +396,7 @@
       "difficulty": 3,
       "stem": "A table `Inventory` has columns `Category` and `Stock`. If the 'Furniture' category has stock levels of 10, 20, NULL, and 30, what is the total stock for 'Furniture'? (in units)",
       "correctValue": 60,
-      "tolerance": 1,
+      "tolerance": 0.01,
       "explanation": "The total stock is calculated by summing the non-NULL values: 10 + 20 + 30 = 60. NULL values are ignored in the SUM calculation.",
       "misconceptionTags": [],
       "examMeta": {

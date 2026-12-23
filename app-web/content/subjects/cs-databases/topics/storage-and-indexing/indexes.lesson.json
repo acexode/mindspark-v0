@@ -45,20 +45,24 @@
     {
       "type": "worked_example",
       "title": "B+ Tree Search Example",
-      "prompt": "Consider a B+ tree with an order of 4. How many nodes are accessed to find a key in a tree with 64 keys?",
+      "prompt": "A B+ tree has order 4: each node has at most 4 children and 3 keys. It holds 64 keys and its nodes are as full as possible. How many nodes are accessed to find a key?",
       "steps": [
         {
-          "text": "The order of the B+ tree is 4, meaning each node can have up to 4 children."
+          "text": "In a B+ tree every key is in a leaf, so a search goes from the root all the way to a leaf."
         },
         {
-          "text": "The height of the tree can be calculated using the formula for the height of a B+ tree: $h = \\lceil \\log_{m} n \\rceil$, where $m$ is the order and $n$ is the number of keys.",
-          "latex": "h = \\lceil \\log_{4} 64 \\rceil = \\lceil 3 \\rceil = 3"
+          "text": "A leaf holds at most 3 keys, so the number of leaves needed is:",
+          "latex": "\\lceil 64 / 3 \\rceil = 22"
         },
         {
-          "text": "Therefore, 3 nodes are accessed to find a key in the tree."
+          "text": "Each internal node has at most 4 children. The levels above need 6 nodes, then 2, then 1 (the root):",
+          "latex": "\\lceil 22/4 \\rceil = 6, \\quad \\lceil 6/4 \\rceil = 2, \\quad \\lceil 2/4 \\rceil = 1"
+        },
+        {
+          "text": "There are 4 levels, so a search reads 4 nodes (more if nodes are only partly full)."
         }
       ],
-      "answer": "3 nodes"
+      "answer": "4 nodes"
     },
     {
       "type": "text",
@@ -74,12 +78,12 @@
       "type": "callout",
       "variant": "definition",
       "title": "Secondary Index",
-      "text": "A secondary index, also known as a non-clustered index, does not affect the physical order of the data. Instead, it creates a separate object within the table that points back to the original table rows."
+      "text": "A secondary index, also known as a non-clustered index, does not affect the physical order of the data. Instead, it is a separate structure whose entries point to the table rows."
     },
     {
       "type": "worked_example",
       "title": "Clustered vs. Secondary Index Example",
-      "prompt": "Consider a table with a primary key on 'ID' and a secondary index on 'Name'. How does the DBMS use these indexes differently when querying by 'ID' versus 'Name'?",
+      "prompt": "Consider a table with a clustered index on its primary key 'ID' and a secondary index on 'Name'. How does the DBMS use these indexes differently when querying by 'ID' versus 'Name'?",
       "steps": [
         {
           "text": "When querying by 'ID', the DBMS uses the clustered index to directly access the data rows because the data is physically ordered by 'ID'."

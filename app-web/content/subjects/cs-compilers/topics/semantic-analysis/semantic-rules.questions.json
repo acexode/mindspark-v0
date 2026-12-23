@@ -29,7 +29,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is An attribute computed from the attributes of child nodes..",
+      "explanation": "A synthesised attribute of a node is worked out from the attributes of its children, so values flow up the parse tree.",
+      "distractorRationale": {
+        "a": "Values taken from siblings belong to inherited attributes.",
+        "c": "Values taken from the parent belong to inherited attributes.",
+        "d": "Attributes are usually computed from others; independence is not what 'synthesised' means."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -56,7 +61,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "In the production $A \\rightarrow B C$, if $A.val$ is a synthesized attribute, which of the following could be a valid semantic rule?",
+      "stem": "In the production $A \\rightarrow B C$, which rule computes $A.val$ as a synthesized attribute?",
       "options": [
         {
           "id": "a",
@@ -64,19 +69,24 @@
         },
         {
           "id": "b",
-          "text": "$A.val = B.inh + C.inh$"
+          "text": "$B.val = A.val$"
         },
         {
           "id": "c",
-          "text": "$A.val = A.inh + B.val$"
+          "text": "$C.val = A.val$"
         },
         {
           "id": "d",
-          "text": "$A.val = C.inh$"
+          "text": "$B.val = C.val$"
         }
       ],
       "correctOptionId": "a",
-      "explanation": "In the production $A \\rightarrow B C$, a synthesized attribute for $A$ is computed from the attributes of its children, $B$ and $C$. The rule $A.val = B.val + C.val$ is valid because it combines the values of $B$ and $C$ to compute $A.val$. The option $A.val = B.inh + C.inh$ is tempting but incorrect because it uses inherited attributes, which are not typically used to compute synthesized attributes.",
+      "explanation": "A synthesised attribute of $A$ is computed from the attributes of its children. The rule $A.val = B.val + C.val$ does this. The other rules give values to $B$ or $C$.",
+      "distractorRationale": {
+        "b": "This defines an attribute of the child B, not $A.val$.",
+        "c": "This defines an attribute of the child C, not $A.val$.",
+        "d": "This does not define any attribute of A."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -123,7 +133,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is To translate a string into another form using semantic rules..",
+      "explanation": "Syntax-directed translation attaches rules to grammar productions, so that parsing a string also produces its translation, such as postfix or three-address code.",
+      "distractorRationale": {
+        "a": "Checking syntax is the parser's job; translation adds meaning rules on top.",
+        "c": "Optimisation is a separate later stage.",
+        "d": "A parse tree may be used on the way, but it is not the aim."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,11 +197,12 @@
       "difficulty": 3,
       "stem": "Explain how inherited attributes can be used to pass information down a parse tree. Provide an example to illustrate your explanation.",
       "markingGuide": [
-        "Defines inherited attributes as those computed from parent or sibling nodes.",
-        "Explains the mechanism of passing information down the tree.",
-        "Provides a clear example, such as passing type information down to expressions."
+        "An inherited attribute is computed from the parent or siblings.",
+        "A rule on a production copies it to a child, such as `L1.inh = L.inh`.",
+        "Example: in `D -> T L`, the type from T is given to the list L.",
+        "Each identifier in the list receives that type, for example in `int a, b`."
       ],
-      "explanation": "Inherited attributes allow information to be passed from parent or sibling nodes down the parse tree. For example, in type-checking, a type attribute can be inherited by expressions to ensure type consistency.",
+      "explanation": "An inherited attribute of a node is computed from its parent or siblings. In the declaration rule `D -> T L`, T has a synthesized type. The rule `L.inh = T.type` hands it to the list. In `L -> L1 , id`, the rule `L1.inh = L.inh` passes it further down, and each `id` is entered in the symbol table with that type. So for `int a, b`, both get type int.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -279,8 +295,13 @@
           "text": "8"
         }
       ],
-      "correctOptionId": "c",
-      "explanation": "Given $S.inh = 3$, we calculate $A.inh = S.inh + 1 = 3 + 1 = 4$. Then, $B.inh = A.inh + 2 = 4 + 2 = 6$. The keyed answer of 7 is incorrect; the correct value for $B.inh$ is 6.",
+      "correctOptionId": "b",
+      "explanation": "First $A.inh = S.inh + 1 = 3 + 1 = 4$. Then $B.inh = A.inh + 2 = 4 + 2 = 6$.",
+      "distractorRationale": {
+        "a": "This is $A.inh$, one step too early.",
+        "c": "The two additions add 3 in total, not 4.",
+        "d": "The two additions add 3 in total, not 5."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

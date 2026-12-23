@@ -105,7 +105,7 @@
       "difficulty": 2,
       "stem": "A microservices architecture has 10 services, each with an average response time of 50 ms. What is the total response time if all services are called sequentially? Provide your answer in milliseconds.",
       "correctValue": 500,
-      "tolerance": 5,
+      "tolerance": 0.01,
       "explanation": "The total response time is the sum of the response times of all services. With 10 services each taking 50 ms, the total is 10 * 50 = 500 ms.",
       "misconceptionTags": [],
       "examMeta": {
@@ -135,13 +135,12 @@
       "difficulty": 3,
       "stem": "Discuss the trade-offs between using a layered architecture and an event-driven architecture for a large-scale e-commerce platform.",
       "markingGuide": [
-        "Layered architecture provides clear separation of concerns.",
-        "Event-driven architecture allows for real-time processing.",
-        "Layered architecture can become inefficient with many layers.",
-        "Event-driven architecture can be complex to implement and debug.",
-        "Consideration of scalability and maintainability."
+        "Layered: clear separation of concerns makes it easy to understand and maintain.",
+        "Layered: requests pass through each layer and the whole application is often scaled together.",
+        "Event-driven: loosely coupled consumers handle events asynchronously and can scale independently.",
+        "Event-driven: flows are harder to trace and debug, and data may be only eventually consistent."
       ],
-      "explanation": "Layered architecture offers a structured approach with clear separation of concerns, which is beneficial for maintainability. However, it can become inefficient as the number of layers increases. Event-driven architecture supports real-time processing and is highly decoupled, which is advantageous for scalability. However, it can be complex to implement and debug, especially in large-scale systems.",
+      "explanation": "Layered architecture separates presentation, business logic and data, so it is easy to understand and maintain. Requests pass through every layer, and the application is often scaled as one unit. Event-driven architecture lets services such as payment and stock react to an order event independently, so each can scale alone. It is harder to debug, and data is only eventually consistent. A large shop may combine the two.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -264,7 +263,7 @@
       "difficulty": 3,
       "stem": "A monolithic application has a codebase of 500,000 lines. If refactoring to microservices reduces the codebase by 20%, how many lines of code remain? Provide your answer in lines.",
       "correctValue": 400000,
-      "tolerance": 1000,
+      "tolerance": 0.01,
       "explanation": "Reducing the codebase by 20% means 80% of the original codebase remains. Thus, 0.8 * 500,000 = 400,000 lines of code.",
       "misconceptionTags": [],
       "examMeta": {
@@ -294,12 +293,12 @@
       "difficulty": 2,
       "stem": "Explain why a microservices architecture might be preferred over a monolithic architecture for a rapidly growing tech startup.",
       "markingGuide": [
-        "Microservices offer scalability.",
-        "Independent deployment allows for faster updates.",
-        "Facilitates the use of different technologies for different services.",
-        "Reduces the risk of a single point of failure."
+        "Busy services can be scaled on their own by running more instances.",
+        "Each service can be deployed independently, so updates are faster.",
+        "Different services can use different technologies.",
+        "A failure can be contained to one service when calls are designed to cope with it."
       ],
-      "explanation": "Microservices architecture is preferred for rapidly growing startups because it offers scalability, allowing the system to handle increased loads by adding more services. Independent deployment enables faster updates and iterations, which is crucial for startups. Additionally, microservices allow the use of different technologies for different services, optimizing performance and development. This architecture also reduces the risk of a single point of failure, enhancing system reliability.",
+      "explanation": "A startup can scale only the busy services by running more instances of them. Teams can deploy each service on its own, so updates are faster. Each service can use the technology that suits it. A failure in one service need not stop the others, if calls are designed to cope with it. The price is more operational work.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

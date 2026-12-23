@@ -76,7 +76,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is To direct queries to the appropriate TLD server..",
+      "explanation": "A root server does not know the address of each name. It refers the resolver to the servers for the top-level domain, such as `.com`, which then point to the authoritative server.",
+      "distractorRationale": {
+        "a": "No single server stores every name; the data is spread across many authoritative servers.",
+        "c": "The final address comes from the authoritative server for the domain.",
+        "d": "Caching is done mainly by resolvers and clients, not as the root server's role."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -123,7 +128,12 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is By reducing the number of queries to DNS servers..",
+      "explanation": "A resolver keeps each answer until its TTL runs out, so repeat requests are answered at once without asking the root, TLD and authoritative servers again.",
+      "distractorRationale": {
+        "b": "The TTL is set by the owner of the record; caching does not increase it.",
+        "c": "DNS caches name records, not web page content.",
+        "d": "Looking up a name from an IP address is reverse DNS, not caching."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -152,7 +162,7 @@
       "difficulty": 3,
       "stem": "If a DNS record has a TTL of 3600 seconds, how long in minutes will it be cached before requiring a refresh?",
       "correctValue": 60,
-      "tolerance": 1,
+      "tolerance": 0.01,
       "explanation": "The TTL of 3600 seconds is equivalent to 60 minutes (3600 seconds ÷ 60 seconds/minute).",
       "misconceptionTags": [],
       "examMeta": {
@@ -182,11 +192,11 @@
       "difficulty": 3,
       "stem": "Describe the potential impact on an application if a DNS server becomes unavailable.",
       "markingGuide": [
-        "Application cannot resolve domain names to IP addresses.",
-        "Results in inability to access services or websites.",
-        "May lead to service disruptions or errors such as 'Server not found'."
+        "Names cannot be turned into IP addresses, so new connections by name fail.",
+        "Users or logs see errors such as 'Server not found', even though the target server is running.",
+        "Cached records, or a second DNS server, can keep the application working for a while."
       ],
-      "explanation": "If a DNS server is unavailable, domain names cannot be resolved, leading to connectivity issues and service disruptions for applications.",
+      "explanation": "Without DNS the application cannot turn names into IP addresses, so new connections by name fail and errors such as 'Server not found' appear, even though the target server is running. Names already cached keep working until their TTL expires, and a configured secondary DNS server can take over.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -260,7 +270,7 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Which DNS server type provides the IP address for a requested domain name?",
+      "stem": "Which type of DNS server holds the official records for a domain and gives the definitive answer for its names?",
       "options": [
         {
           "id": "a",
@@ -280,7 +290,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "An authoritative server is the DNS server type that provides the IP address for a requested domain name. It contains the original source of the DNS records for a domain. While a caching server can provide cached responses, it does not hold the authoritative records. Root and TLD servers help in directing the query to the appropriate authoritative server but do not provide the final IP address themselves.",
+      "explanation": "The authoritative server stores the domain's own records. Root and TLD servers only refer queries onwards, and caching servers repeat answers learnt earlier.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -311,11 +321,11 @@
       "options": [
         {
           "id": "a",
-          "text": "The cached IP address is permanently deleted."
+          "text": "The domain name is permanently removed from the DNS."
         },
         {
           "id": "b",
-          "text": "The DNS query is repeated to refresh the cache."
+          "text": "It is no longer used, and the name is looked up again when next needed."
         },
         {
           "id": "c",
@@ -327,7 +337,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is The DNS query is repeated to refresh the cache..",
+      "explanation": "Once the TTL has passed, the cached answer may be out of date, so the next request for that name makes the resolver query DNS again and cache the new answer.",
+      "distractorRationale": {
+        "a": "Only the cached copy is dropped; the record stays on the authoritative server and can be fetched again.",
+        "c": "A resolver never makes up an address; it asks DNS for the current one.",
+        "d": "The name still resolves, because the resolver can look it up again."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -386,11 +401,12 @@
       "difficulty": 2,
       "stem": "Explain the difference between iterative and recursive DNS queries.",
       "markingGuide": [
-        "Iterative queries involve the client making multiple requests to different DNS servers.",
-        "Recursive queries involve the DNS server handling all requests and returning the final result to the client.",
-        "Iterative queries require the client to follow the DNS hierarchy, while recursive queries do not."
+        "In a recursive query the server must return the final answer or an error to the asker.",
+        "In an iterative query the server returns its best answer, often a referral to another server.",
+        "In iterative resolution the asker itself then queries root, TLD and authoritative servers in turn.",
+        "Typically a client asks its resolver recursively, and the resolver queries other servers iteratively."
       ],
-      "explanation": "In iterative queries, the client queries each DNS server in sequence, while in recursive queries, the DNS server handles all queries and returns the final result directly to the client.",
+      "explanation": "In a recursive query the server asked must return the final answer or an error. In an iterative query it returns the best it knows, often a referral, and the asker queries the next server itself: root, then TLD, then authoritative. In practice a client makes a recursive query to its resolver, and the resolver makes iterative queries to the other servers.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

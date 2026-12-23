@@ -12,7 +12,7 @@
   "blocks": [
     {
       "type": "hook",
-      "text": "A student times two programs on 1,000 records. The first takes 0.8 seconds, the second 1.2, so she ships the first. In production the dataset is 5,000,000 records: the first now needs eleven days and the second finishes in under a minute. Timing on small inputs measured the constant factor. Asymptotic analysis measures the thing that actually decided the outcome."
+      "text": "A student times two programs on 1,000 records. The first takes 0.8 seconds, the second 1.2, so she ships the first. In production the dataset is 5,000,000 records. The first program is $\\Theta(n^2)$ and now needs about 230 days. The second is $\\Theta(n \\log n)$ and finishes in under four hours. Timing on small inputs measured the constant factor. Asymptotic analysis measures the thing that actually decided the outcome."
     },
     {
       "type": "text",
@@ -35,16 +35,70 @@
     },
     {
       "type": "table",
-      "headers": ["Class", "Name", "Typical source", "$n = 10^3$", "$n = 10^6$"],
+      "headers": [
+        "Class",
+        "Name",
+        "Typical source",
+        "$n = 10^3$",
+        "$n = 10^6$"
+      ],
       "rows": [
-        ["$O(1)$", "Constant", "Array index, hash lookup (expected)", "1", "1"],
-        ["$O(\\log n)$", "Logarithmic", "Binary search, balanced tree operation", "≈ 10", "≈ 20"],
-        ["$O(n)$", "Linear", "Single scan, linear search", "$10^3$", "$10^6$"],
-        ["$O(n \\log n)$", "Linearithmic", "Merge sort, heapsort, FFT", "≈ $10^4$", "≈ $2 \\times 10^7$"],
-        ["$O(n^2)$", "Quadratic", "Two nested scans, insertion sort", "$10^6$", "$10^{12}$"],
-        ["$O(n^3)$", "Cubic", "Naive matrix multiplication", "$10^9$", "$10^{18}$"],
-        ["$O(2^n)$", "Exponential", "Exhaustive subset enumeration", "astronomical", "astronomical"],
-        ["$O(n!)$", "Factorial", "Brute-force permutation search", "astronomical", "astronomical"]
+        [
+          "$O(1)$",
+          "Constant",
+          "Array index, hash lookup (expected)",
+          "1",
+          "1"
+        ],
+        [
+          "$O(\\log n)$",
+          "Logarithmic",
+          "Binary search, balanced tree operation",
+          "≈ 10",
+          "≈ 20"
+        ],
+        [
+          "$O(n)$",
+          "Linear",
+          "Single scan, linear search",
+          "$10^3$",
+          "$10^6$"
+        ],
+        [
+          "$O(n \\log n)$",
+          "Linearithmic",
+          "Merge sort, heapsort, FFT",
+          "≈ $10^4$",
+          "≈ $2 \\times 10^7$"
+        ],
+        [
+          "$O(n^2)$",
+          "Quadratic",
+          "Two nested scans, insertion sort",
+          "$10^6$",
+          "$10^{12}$"
+        ],
+        [
+          "$O(n^3)$",
+          "Cubic",
+          "Naive matrix multiplication",
+          "$10^9$",
+          "$10^{18}$"
+        ],
+        [
+          "$O(2^n)$",
+          "Exponential",
+          "Exhaustive subset enumeration",
+          "astronomical",
+          "astronomical"
+        ],
+        [
+          "$O(n!)$",
+          "Factorial",
+          "Brute-force permutation search",
+          "astronomical",
+          "astronomical"
+        ]
       ],
       "caption": "The hierarchy 1 ≺ log n ≺ n ≺ n log n ≺ n² ≺ n³ ≺ 2ⁿ ≺ n!. Note that the gap between quadratic and linearithmic is what separates a feasible program from an infeasible one at n = 10⁶."
     },
@@ -63,15 +117,32 @@
     {
       "type": "worked_example",
       "title": "Analysing a fragment from first principles",
-      "prompt": "Derive an exact operation count and then a tight asymptotic bound for: for i = 1 to n { for j = 1 to n { s = s + 1 } }; for k = 1 to n { t = t * 2 }; m = n; while m > 1 { m = m / 2 }",
+      "prompt": "Derive an exact operation count and then a tight asymptotic bound for this fragment:\n\n```\nfor i = 1 to n {\n    for j = 1 to n {\n        s = s + 1\n    }\n}\nfor k = 1 to n {\n    t = t * 2\n}\nm = n\nwhile m > 1 {\n    m = m / 2\n}\n```\n\nHere `/` means integer division.",
       "steps": [
-        { "text": "Take the first construct. The outer loop runs $n$ times and the inner loop runs $n$ times per pass, and neither bound depends on the other counter, so the increment executes $n \\times n = n^2$ times." },
-        { "text": "Take the second construct. A single loop with bound $n$ executes its body $n$ times." },
-        { "text": "Take the third construct. `m` starts at $n$ and is halved until it is 1, so the body executes $\\lfloor \\log_2 n \\rfloor$ times.", "latex": "n \\to \\tfrac{n}{2} \\to \\tfrac{n}{4} \\to \\cdots \\to 1 \\quad\\Longrightarrow\\quad \\lfloor \\log_2 n \\rfloor \\text{ iterations}" },
-        { "text": "The three constructs are sequential, so add their costs:", "latex": "T(n) = n^2 + n + \\lfloor \\log_2 n \\rfloor" },
-        { "text": "Identify the dominant term. Since $n = o(n^2)$ and $\\log_2 n = o(n^2)$, the quadratic term dominates and the lower-order terms may be discarded." },
-        { "text": "Confirm the bound formally. For $n \\ge 2$ we have $n^2 \\le T(n) \\le 3n^2$, so with $c_1 = 1$, $c_2 = 3$ and $n_0 = 2$ the definition of $\\Theta$ is satisfied.", "latex": "1 \\cdot n^2 \\;\\le\\; n^2 + n + \\log_2 n \\;\\le\\; 3 \\cdot n^2 \\quad (n \\ge 2)" },
-        { "text": "Conclude $T(n) = \\Theta(n^2)$. Note that the logarithmic loop, though intellectually the most interesting part of the fragment, contributes nothing to the classification — a useful reminder that optimisation effort belongs on the dominant term." }
+        {
+          "text": "Take the first construct. The outer loop runs $n$ times and the inner loop runs $n$ times per pass, and neither bound depends on the other counter, so the increment executes $n \\times n = n^2$ times."
+        },
+        {
+          "text": "Take the second construct. A single loop with bound $n$ executes its body $n$ times."
+        },
+        {
+          "text": "Take the third construct. `m` starts at $n$ and is halved until it is 1, so the body executes $\\lfloor \\log_2 n \\rfloor$ times.",
+          "latex": "\\begin{aligned} & n \\to \\tfrac{n}{2} \\to \\tfrac{n}{4} \\to \\cdots \\to 1 \\\\ & \\Longrightarrow \\\\ & \\lfloor \\log_2 n \\rfloor \\text{ iterations} \\end{aligned}"
+        },
+        {
+          "text": "The three constructs are sequential, so add their costs:",
+          "latex": "T(n) = n^2 + n + \\lfloor \\log_2 n \\rfloor"
+        },
+        {
+          "text": "Identify the dominant term. Since $n = o(n^2)$ and $\\log_2 n = o(n^2)$, the quadratic term dominates and the lower-order terms may be discarded."
+        },
+        {
+          "text": "Confirm the bound formally. For $n \\ge 2$ we have $n^2 \\le T(n) \\le 3n^2$, so with $c_1 = 1$, $c_2 = 3$ and $n_0 = 2$ the definition of $\\Theta$ is satisfied.",
+          "latex": "1 \\cdot n^2 \\;\\le\\; n^2 + n + \\log_2 n \\;\\le\\; 3 \\cdot n^2 \\quad (n \\ge 2)"
+        },
+        {
+          "text": "Conclude $T(n) = \\Theta(n^2)$. Note that the logarithmic loop, though intellectually the most interesting part of the fragment, contributes nothing to the classification — a useful reminder that optimisation effort belongs on the dominant term."
+        }
       ],
       "answer": "$T(n) = n^2 + n + \\lfloor \\log_2 n \\rfloor = \\Theta(n^2)$."
     },
@@ -111,10 +182,18 @@
   ],
   "provenance": {
     "sources": [
-      { "id": "acm-ieee-cs2023", "title": "ACM/IEEE-CS Computer Science Curricula — Algorithms and Complexity", "type": "syllabus" },
-      { "id": "authored-ugcs", "title": "Mindspark undergraduate Computer Science pack", "type": "authored" }
+      {
+        "id": "acm-ieee-cs2023",
+        "title": "ACM/IEEE-CS Computer Science Curricula — Algorithms and Complexity",
+        "type": "syllabus"
+      },
+      {
+        "id": "authored-ugcs",
+        "title": "Mindspark undergraduate Computer Science pack",
+        "type": "authored"
+      }
     ],
     "reviewStatus": "published",
-    "verified": true
+    "verified": false
   }
 }

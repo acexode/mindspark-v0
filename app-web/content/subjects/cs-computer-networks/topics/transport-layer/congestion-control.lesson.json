@@ -41,7 +41,7 @@
     },
     {
       "type": "text",
-      "markdown": "TCP's congestion control mechanism begins with the **slow start** phase. In this phase, the congestion window (cwnd) starts with a small size and increases exponentially with each acknowledgment received, doubling every round-trip time (RTT). This continues until a threshold is reached, indicating potential congestion."
+      "markdown": "TCP's congestion control mechanism begins with the **slow start** phase. In this phase, the congestion window (cwnd) starts with a small size and grows by 1 MSS for each acknowledgement received, so it doubles every round-trip time (RTT). This continues until cwnd reaches the slow start threshold (ssthresh) or a loss occurs."
     },
     {
       "type": "worked_example",
@@ -89,7 +89,7 @@
     },
     {
       "type": "text",
-      "markdown": "TCP infers congestion primarily through packet loss. When a packet loss is detected, TCP assumes network congestion and reacts by reducing the congestion window size, typically to half of its current value, and enters the slow start or congestion avoidance phase depending on the situation."
+      "markdown": "TCP infers congestion primarily through packet loss. When a packet loss is detected, TCP assumes network congestion and reacts by reducing the congestion window size, and sets ssthresh to about half of it. After three duplicate ACKs, cwnd is roughly halved and congestion avoidance continues (via fast recovery). After a timeout, cwnd drops to 1 MSS and slow start begins again."
     },
     {
       "type": "table",
@@ -111,7 +111,7 @@
         ],
         [
           "Fast Retransmit",
-          "Immediate",
+          "None: resends the lost segment at once",
           "Three duplicate ACKs"
         ],
         [

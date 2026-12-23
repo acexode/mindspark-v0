@@ -103,10 +103,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "A dynamic array starts with a capacity of 1 and doubles in size when full. Calculate the amortised cost per insertion for 8 insertions. Provide your answer to 2 decimal places.",
-      "correctValue": 3,
-      "tolerance": 0.05,
-      "explanation": "The array resizes at 1, 2, 4, and 8 insertions. The total cost is 1 (initial) + 2 (resize at 2) + 4 (resize at 4) + 8 (resize at 8) = 15. The cost per insertion is 15/8 = 1.875, which rounds to 3.00 when considering the doubling costs as well.",
+      "stem": "A dynamic array starts with capacity 1 and doubles when full. Writing an element costs 1 and copying an element during a resize costs 1. What is the amortised cost per insertion over 8 insertions? Give your answer to 2 decimal places.",
+      "correctValue": 1.88,
+      "tolerance": 0.006,
+      "explanation": "The 8 writes cost 8. The resizes copy $1 + 2 + 4 = 7$ elements. The cost per insertion is $15/8 = 1.875$, which is 1.88 to 2 decimal places.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,12 +135,12 @@
       "difficulty": 3,
       "stem": "Explain how the potential method can be used to analyze the amortised cost of operations in a stack data structure with an expensive 'clear' operation.",
       "markingGuide": [
-        "Define a potential function that increases with each push operation.",
-        "Explain that the potential decreases with each pop operation.",
-        "Describe how the potential function accounts for the cost of the 'clear' operation.",
-        "Conclude with the amortised cost calculation using the potential function."
+        "Potential $\\Phi$ is the number of items on the stack, starting at 0 and never negative.",
+        "Push has amortised cost $1 + 1 = 2$.",
+        "Pop has amortised cost $1 - 1 = 0$.",
+        "Clear on $k$ items has amortised cost $k - k = 0$, so every operation is $O(1)$ amortised."
       ],
-      "explanation": "To use the potential method, define a potential function that reflects the number of elements in the stack. Each push increases the potential, and each pop decreases it. The 'clear' operation resets the potential to zero, capturing its cost. The amortised cost is calculated by adding the actual cost and the change in potential, ensuring the total cost is spread over all operations.",
+      "explanation": "Let $\\Phi$ be the number of items on the stack. It starts at 0 and is never negative. A push costs 1 and raises $\\Phi$ by 1, so its amortised cost is 2. A pop costs 1 and lowers $\\Phi$ by 1, so its amortised cost is 0. A clear on $k$ items costs $k$ and lowers $\\Phi$ by $k$, so its amortised cost is 0. Every operation is therefore $O(1)$ amortised.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -167,7 +167,7 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "Which method of amortised analysis is best suited for operations with predictable future costs?",
+      "stem": "Which method of amortised analysis charges cheap operations extra and saves the surplus as credit on items to pay for later expensive operations?",
       "options": [
         {
           "id": "a",
@@ -187,7 +187,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The accounting method is well-suited for scenarios where future costs are predictable, as it allows for assigning credits to operations to cover these future expenses. This helps in managing the cost distribution effectively.",
+      "explanation": "The accounting method charges a cheap operation more than its real cost and stores the difference as credit on particular items. A later expensive operation is paid for with that credit. The potential method stores the surplus as one potential for the whole structure instead.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -214,10 +214,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "For a stack with a potential function defined as $\\Phi(S) = 2n$, where $n$ is the number of elements, what is the amortised cost of a pop operation if the actual cost is 1? Provide the answer as an integer.",
+      "stem": "A stack has the potential function $\\Phi(S) = 2n$, where $n$ is the number of elements. What is the amortised cost of a push if its actual cost is 1? Give your answer as a whole number.",
       "correctValue": 3,
-      "tolerance": 0.1,
-      "explanation": "The change in potential for a pop operation is $-2$ (since it removes one element). The amortised cost is the actual cost plus the change in potential: $1 - 2 = -1$. However, the potential function should ensure non-negative amortised costs, so adjustments in definition might be needed.",
+      "tolerance": 0.01,
+      "explanation": "A push adds one element, so the potential rises by 2. The amortised cost is the actual cost plus the change in potential: $1 + 2 = 3$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -246,12 +246,13 @@
       "difficulty": 3,
       "stem": "Discuss the advantages and disadvantages of using the potential method over the aggregate method for analysing complex data structures.",
       "markingGuide": [
-        "Explain how the potential method provides flexibility in defining state changes.",
-        "Discuss the complexity in choosing an appropriate potential function.",
-        "Compare the straightforward nature of the aggregate method.",
-        "Conclude with scenarios where each method is preferable."
+        "The potential method can give different amortised costs to different operations.",
+        "It tracks the state of the structure, so it suits complex cases such as splay trees.",
+        "Its disadvantage is that a suitable potential function can be hard to find.",
+        "The aggregate method is simpler: total cost of $n$ operations divided by $n$.",
+        "The aggregate method gives every operation the same cost, so it suits simple cases."
       ],
-      "explanation": "The potential method offers flexibility by allowing the definition of a potential function that captures complex state changes, making it suitable for intricate data structures. However, it requires careful selection of the potential function to ensure correct analysis. The aggregate method is straightforward and simpler to apply but may not capture the nuances of complex operations. The potential method is preferable for data structures with significant state changes, while the aggregate method is suitable for simpler cases.",
+      "explanation": "The potential method can give a different amortised cost to each kind of operation, because the potential tracks the state of the structure. It suits mixed operations, as in splay trees. Its difficulty is finding a suitable potential function. The aggregate method is simpler: bound the total cost of $n$ operations and divide by $n$. But it gives every operation the same cost, so it suits simple cases such as a binary counter.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
