@@ -3,17 +3,19 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useMemo, useState } from "react";
-import type { PublicQuestion } from "@/lib/content/schema";
+import type { Passage, PublicQuestion } from "@/lib/content/schema";
 import {
   recordTopicPracticeScore,
   type AnswerResult,
   type TopicPracticeRecordResult,
 } from "@/features/learning/server/actions";
 import { advanceSelection, initialSelectionState, selectNextQuestion } from "@/lib/domain/assessment/grading";
+import { stayOnPassage } from "@/lib/domain/assessment/passages";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import { QuestionCard } from "./question-card";
+import { WithPassage } from "./with-passage";
 
 interface PracticeSessionProps {
   title: string;
@@ -31,6 +33,8 @@ interface PracticeSessionProps {
   coverage?: { answered: number; total: number; percent: number; complete: boolean };
   /** True when every question has been seen and the bank has reopened for revision. */
   revisiting?: boolean;
+  /** Passage id → passage, for questions about one. */
+  passages?: Record<string, Passage>;
 }
 
 export function PracticeSession({
@@ -45,22 +49,26 @@ export function PracticeSession({
   gamified = true,
   coverage,
   revisiting = false,
+  passages,
 }: PracticeSessionProps) {
-  const total = Math.min(sessionLength, questions.length);
   // Shuffled after mount: a different random order on the server and the client would break hydration.
   const [pool, setPool] = useState<typeof questions | null>(null);
-  useEffect(() => setPool(shuffle(questions)), [questions]);
+  // Shuffled once per session. Grading an answer can re-render the page with a re-ordered list (unpractised first), and
+  // adopting it would swap the question the student just answered, or bring a finished session back to life.
+  useEffect(() => setPool((prev) => prev ?? shuffle(questions)), [questions]);
+  const total = Math.min(sessionLength, pool?.length ?? questions.length);
   const [state, setState] = useState(() => initialSelectionState(1));
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [answeredCurrent, setAnsweredCurrent] = useState(false);
   const [checkpoint, setCheckpoint] = useState<TopicPracticeRecordResult | null>(null);
 
   const current = useMemo(
-    () => (pool ? (selectNextQuestion(pool as never, state) as PublicQuestion | null) : null),
+    () => (pool ? (selectNextQuestion(stayOnPassage(pool, state.answeredIds) as never, state) as PublicQuestion | null) : null),
     [pool, state],
   );
 
-  const finished = pool !== null && (results.length >= total || current === null);
+  // Not while the last answer is still on screen: its explanation comes before the summary.
+  const finished = pool !== null && ((results.length >= total && !answeredCurrent) || current === null);
   /** Manual-review questions carry no correctness signal, so accuracy and the topic checkpoint exclude them. */
   const scoredResults = results.filter((r) => !r.pendingReview);
   const correctCount = scoredResults.filter((r) => r.correct).length;
@@ -176,7 +184,7 @@ export function PracticeSession({
         </div>
         <div className="practice-counter">
           <span>
-            Question {results.length + 1} of {total} · Difficulty {state.difficulty}
+            Question {results.length + (answeredCurrent ? 0 : 1)} of {total} · Difficulty {state.difficulty}
           </span>
           {coverage && coverage.total > 0 && (
             <small>
@@ -188,11 +196,13 @@ export function PracticeSession({
         </div>
       </header>
 
-      <QuestionCard key={current.id} question={current} onAnswered={handleAnswered} />
+      <WithPassage question={current} passages={passages}>
+        <QuestionCard key={current.id} question={current} onAnswered={handleAnswered} />
+      </WithPassage>
 
       {answeredCurrent && (
         <button type="button" className="primary-action" onClick={next}>
-          {results.length + 1 >= total ? "Finish session" : "Next question"}
+          {results.length >= total ? "Finish session" : "Next question"}
         </button>
       )}
     </section>

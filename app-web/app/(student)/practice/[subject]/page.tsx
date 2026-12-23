@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getQuestionsForSubject, resolveSubjectSlug, idSlug } from "@/lib/content/loader";
+import { passagesFor } from "@/lib/content/passages";
 import { toPublicQuestion } from "@/lib/content/schema";
 import { filterQuestionsByClass } from "@/lib/content/class-visibility";
 import { filterQuestionsByUnlockedTopics, progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
@@ -43,9 +44,11 @@ export default async function SubjectPracticePage({
   return (
     <div className="page" style={{ ["--accent" as string]: subject.accentColor }}>
       <PracticeSession
+        key={subject.id}
         title={`${subject.name} — mixed practice`}
         scopeLabel={subject.name}
         questions={questions.map(toPublicQuestion)}
+        passages={passagesFor(questions)}
         backHref="/practice"
         subjectSlug={idSlug(subject.id)}
         sessionLength={experience.practiceSessionLength}

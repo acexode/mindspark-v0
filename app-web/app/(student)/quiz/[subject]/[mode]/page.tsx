@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getQuestionsForSubject, getQuestionsForTopic, idSlug, resolveSubjectSlug, resolveTopicSlug } from "@/lib/content/loader";
+import { passagesFor } from "@/lib/content/passages";
 import { toPublicQuestion } from "@/lib/content/schema";
 import { filterQuestionsByClass } from "@/lib/content/class-visibility";
 import { filterQuestionsByUnlockedTopics, progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
@@ -69,10 +70,12 @@ export default async function QuizPage({
   return (
     <div className="page" style={{ ["--accent" as string]: subject.accentColor }}>
       <QuizSession
+        key={`${subject.id}:${topic?.id ?? "all"}:${label}:${difficulty}`}
         title={`${topic ? topic.name : subject.name} — ${label}`}
         subjectName={subject.name}
         subjectSlug={idSlug(subject.id)}
         questions={questions.map(toPublicQuestion)}
+        passages={passagesFor(questions)}
         durationSeconds={Math.round(questions.length * minutesPerQuestion * 60)}
         difficultyLabel={DIFFICULTY_LABELS[difficulty]}
         gamified={experienceFor(profile).gamification}

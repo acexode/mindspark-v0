@@ -6,6 +6,7 @@ import {
   resolveSubtopicSlug,
   resolveTopicSlug,
 } from "@/lib/content/loader";
+import { passagesFor } from "@/lib/content/passages";
 import { toPublicQuestion } from "@/lib/content/schema";
 import { classLevelsForSubtopic, filterQuestionsByClass, isClassVisible, isTopicVisibleToClass, isYearGated } from "@/lib/content/class-visibility";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
@@ -119,9 +120,11 @@ export default async function TopicPracticePage({
     <div className="page" style={{ ["--accent" as string]: subject.accentColor }}>
       {allQuestions.some((q) => isDraftContent(subject.level, q.provenance)) && <DraftBadge />}
       <PracticeSession
+        key={subtopic?.id ?? topic.id}
         title={subtopic ? subtopic.name : topic.name}
         scopeLabel={scopeLabel}
         questions={questions.map(toPublicQuestion)}
+        passages={passagesFor(questions)}
         backHref={`/library/${subjectSlug}/${topicSlug}`}
         subjectSlug={idSlug(subject.id)}
         sessionLength={experience.practiceSessionLength}

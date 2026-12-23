@@ -3,11 +3,13 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useState, useTransition } from "react";
-import type { PublicQuestion } from "@/lib/content/schema";
+import type { Passage, PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
+import { groupByPassage } from "@/lib/domain/assessment/passages";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import { submitQuiz, type QuizReviewItem } from "@/features/quiz/server/actions";
+import { WithPassage } from "@/features/practice/components/with-passage";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 
 interface QuizSessionProps {
@@ -20,6 +22,8 @@ interface QuizSessionProps {
   difficultyLabel?: string;
   /** Score celebrations. Off for undergraduates. */
   gamified?: boolean;
+  /** Passage id → passage, for questions about one. */
+  passages?: Record<string, Passage>;
 }
 
 type Answers = Record<string, { optionId?: string; value?: string }>;
@@ -32,15 +36,19 @@ export function QuizSession({
   durationSeconds,
   difficultyLabel,
   gamified = true,
+  passages,
 }: QuizSessionProps) {
   // Shuffled after mount: a different random order on the server and the client would break hydration.
   const [shuffled, setShuffled] = useState<typeof questions | null>(null);
   useEffect(() => {
+    // Once per quiz: a page refresh brings a new random set, which must not replace the paper being answered.
     setShuffled(
-      shuffle(questions).map((question) => ({
-        ...question,
-        options: question.options?.length ? shuffle(question.options) : question.options,
-      })),
+      (prev) =>
+        prev ??
+        groupByPassage(shuffle(questions)).map((question) => ({
+          ...question,
+          options: question.options?.length ? shuffle(question.options) : question.options,
+        })),
     );
   }, [questions]);
   const paper = shuffled ?? [];
@@ -106,6 +114,7 @@ export function QuizSession({
         Question {index + 1} of {paper.length} · {answeredCount} answered
       </p>
 
+      <WithPassage question={question} passages={passages}>
       <div className="quiz-question">
         <p className="question-stem">
           <MathText text={question.stem} />
@@ -140,6 +149,7 @@ export function QuizSession({
           </label>
         )}
       </div>
+      </WithPassage>
 
       <nav className="quiz-nav">
         <button type="button" className="secondary-action" disabled={index === 0} onClick={() => setIndex(index - 1)}>
