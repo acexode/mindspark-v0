@@ -48,8 +48,8 @@ export function NodePanel({ node, courseOrder, onClose }: { node: MapNodeData | 
         </button>
       </div>
 
-      <div className="kg-panel__mastery">
-        <span className={`kg-panel__score is-${node.state.replace("_", "-")}`}>{started ? `${node.score}%` : "—"}</span>
+      <div className="kg-panel__mastery" data-placed={node.placedPast || undefined}>
+        {!node.placedPast && <span className={`kg-panel__score is-${node.state.replace("_", "-")}`}>{started ? `${node.score}%` : "—"}</span>}
         <div>
           <strong>{started ? masteryLabel(node.state) : node.placedPast ? "Placed past" : "Not started"}</strong>
           {node.placedPast ? (
