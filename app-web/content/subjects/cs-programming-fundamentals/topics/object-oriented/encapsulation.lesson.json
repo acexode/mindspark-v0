@@ -42,7 +42,7 @@
           "text": "Provide methods to access and modify the width and height, ensuring they maintain the invariant."
         }
       ],
-      "answer": "```java\npublic class Rectangle {\n    private double width;\n    private double height;\n\n    public Rectangle(double width, double height) {\n        if (width <= 0 || height <= 0) {\n            throw new IllegalArgumentException(\"Width and height must be positive.\");\n        }\n        this.width = width;\n        this.height = height;\n    }\n\n    public double getWidth() {\n        return width;\n    }\n\n    public void setWidth(double width) {\n        if (width <= 0) {\n            throw new IllegalArgumentException(\"Width must be positive.\");\n        }\n        this.width = width;\n    }\n\n    public double getHeight() {\n        return height;\n    }\n\n    public void setHeight(double height) {\n        if (height <= 0) {\n            throw new IllegalArgumentException(\"Height must be positive.\");\n        }\n        this.height = height;\n    }\n}\n```"
+      "answer": "```\npublic class Rectangle {\n    private double width;\n    private double height;\n\n    public Rectangle(double width, double height) {\n        if (width <= 0 || height <= 0) {\n            throw new IllegalArgumentException(\"Width and height must be positive.\");\n        }\n        this.width = width;\n        this.height = height;\n    }\n\n    public double getWidth() {\n        return width;\n    }\n\n    public void setWidth(double width) {\n        if (width <= 0) {\n            throw new IllegalArgumentException(\"Width must be positive.\");\n        }\n        this.width = width;\n    }\n\n    public double getHeight() {\n        return height;\n    }\n\n    public void setHeight(double height) {\n        if (height <= 0) {\n            throw new IllegalArgumentException(\"Height must be positive.\");\n        }\n        this.height = height;\n    }\n}\n```"
     },
     {
       "type": "callout",
@@ -57,19 +57,19 @@
     {
       "type": "worked_example",
       "title": "Using Visibility Modifiers",
-      "prompt": "Modify the `Rectangle` class to demonstrate how visibility modifiers protect its invariant.",
+      "prompt": "Show how visibility modifiers protect the invariant of the `Rectangle` class above.",
       "steps": [
         {
           "text": "Ensure width and height are private."
         },
         {
-          "text": "Provide public methods to access and modify width and height."
+          "text": "Change width and height only through public methods such as `setWidth`."
         },
         {
-          "text": "Ensure these methods maintain the invariant."
+          "text": "Try both a direct change and an invalid change through a method."
         }
       ],
-      "answer": "```java\n// The Rectangle class already uses visibility modifiers correctly.\n// Width and height are private, and public methods ensure the invariant.\n```"
+      "answer": "```\nRectangle r = new Rectangle(2, 3);\nr.width = -1;    // outside Rectangle: does not compile, width is private\nr.setWidth(-1);  // throws IllegalArgumentException, width stays 2\n```"
     },
     {
       "type": "text",

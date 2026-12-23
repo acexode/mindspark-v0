@@ -100,3 +100,19 @@ describe("MathText delimiters", () => {
     expect(container.querySelector(".katex")).toBeNull();
   });
 });
+
+describe("MathText code blocks", () => {
+  it("keeps the lines and indentation of a fenced block, and reads nothing in it as maths or emphasis", () => {
+    const { container } = render(
+      <MathText text={"What does it print?\n```python\nfor i in range(3):\n    print(i * 2 * $x)\n```\nThe cost is $n^2$."} />,
+    );
+    expect(container.querySelector(".code-block code")!.textContent).toBe("for i in range(3):\n    print(i * 2 * $x)");
+    expect(container.querySelectorAll(".katex").length).toBe(1);
+    expect(container.querySelector("em")).toBeNull();
+    expect(container.textContent).not.toContain("```");
+  });
+  it("leaves an unclosed fence as plain text while streaming", () => {
+    const { container } = render(<MathText text={"Look:\n```python\nprint(1)"} />);
+    expect(container.querySelector(".code-block")).toBeNull();
+  });
+});
