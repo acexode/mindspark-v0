@@ -1238,8 +1238,8 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 
 ### From round 13: answers, JSS, joins and university
 
-- [ ] **Check the answers of the other 20 university courses on disk, and those in `content.db`.** In the six courses checked, about a quarter of the numeric answers were wrong, and many worked examples in their lessons. This is the most urgent content job left. Use the same method: blind solving, then judge the disagreements, lessons included.
-- [ ] **The other JAMB past papers.** 6,050 multiple-choice ones were not checked. English is the one worth doing (2,195 left, about 90 likely to have two right answers); at least 19 pairs repeat between the 2012 and 2019 papers.
+- [x] **Check the answers of the other 20 university courses on disk, and those in `content.db`.** In the six courses checked, about a quarter of the numeric answers were wrong, and many worked examples in their lessons. This is the most urgent content job left. Use the same method: blind solving, then judge the disagreements, lessons included. *Done in round 14 for the 20 on disk (`reports/answer-check-round14-cs.md`, `-cve.md`): wrong keys on 15% of computing and 30% of civil number questions. The medical and mechanical courses in `content.db` were sampled: 0 wrong keys in 430, so no full check is planned.*
+- [x] **The other JAMB past papers.** 6,050 multiple-choice ones were not checked. English is the one worth doing (2,195 left, about 90 likely to have two right answers); at least 19 pairs repeat between the 2012 and 2019 papers. *English done in round 14 (`reports/answer-check-round14-english.md`). The other five subjects were only sampled in round 13, with no wrong key.*
 - [ ] **A teacher should settle** the list at the end of `reports/answer-check-round13.md`, and read a sample of the 127 rewritten theory guides. The set novel's notes still need a person with the book.
 - [ ] **A lecturer should read** the 98 university mistake patterns, the 589 new questions and the 684 prerequisite links.
 - [ ] **Mistake patterns for the other 20 university courses**, and a map of a whole programme now that courses link to each other.
@@ -1254,3 +1254,13 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **Lessons with code** (about 21 files) now show it as a code block; look over the ones outside the six courses.
 - [ ] **Screen readers miss formulas outside questions.** KaTeX output is hidden from them. Question stems, options and explanations in practice, quizzes and timed papers now carry the words (`components/ui/spoken-maths.tsx`); lessons, worked examples, the tutor, the Arena and review pages do not yet.
 - [ ] **The "topic is locked" card on a phone**: its button sits off centre to the right when the topic name is long.
+
+### From round 14: answer checks
+
+- [ ] **The longest option is too often the right one** (chance is 25%; real past papers 17%): medical 67%, Government 54%, mechanical 53%, marketing 47%, Economics 44%. Agreed for round 15, starting with medical, mechanical, Government and Economics. The answers stay the same.
+- [ ] **Medical and mechanical lessons:** 3 of 30 sampled had a wrong or doubtful fact. Fix those and check more in round 15. `content.db` is not in git, so first decide how fixes to it are kept and shared. 24 explanations there name an option letter. Postmenopausal ovarian cyst risk score: 250 is used where RCOG prefers 200; a doctor should confirm.
+- [ ] **Which design code civil engineering follows.** Structural design now uses Eurocodes 2 and 3 throughout; BS 8110 and BS 5950 are still common in Nigeria. A lecturer should decide. Some coefficients and section properties are quoted from memory.
+- [ ] **Lesson objectives nothing teaches**, such as Bayes' theorem, specific gravity and slab distribution steel. They need new lesson blocks.
+- [ ] **About 1,200 English past questions** have notes that only say an option "does not fit".
+- [ ] **For an English teacher:** nine points at the end of the English report, first the seven changed keys. Two of our own pronoun questions disagree ("his or her" against "their" after "everyone").
+- [ ] **For a lecturer or engineer:** the lists at the end of the two university reports.
