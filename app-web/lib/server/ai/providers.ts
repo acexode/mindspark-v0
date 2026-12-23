@@ -1,6 +1,6 @@
 import "server-only";
 import { createOpenAI } from "@ai-sdk/openai";
-import type { LanguageModelV1 } from "ai";
+import { wrapLanguageModel, type LanguageModelV1 } from "ai";
 import { STUDENT_CLOUD_BASE_URL, STUDENT_CLOUD_MODEL } from "@/lib/domain/tutor/cloud-key";
 
 /** "ollama" is the local model, "cloud" is any OpenAI-compatible hosted API, "ai" is OpenAI itself. */
@@ -44,22 +44,42 @@ export function providerOrder(env: Record<string, string | undefined> = process.
  * enabled by setting CLOUD_AI_BASE_URL, CLOUD_AI_API_KEY and CLOUD_AI_MODEL together.
  */
 /**
- * Which OpenAI model a call gets on the operator's key. Tutor replies are what students read, so they get the stronger
- * model (`OPENAI_TUTOR_MODEL`, default gpt-4o: in a side-by-side test gpt-4o-mini contradicted the lesson it was given).
- * Everything else (suggestions, the scope check, marking, the study lab, drafting) is the helper model
- * (`OPENAI_HELPER_MODEL`, default gpt-4o-mini), where the cheaper model does well. Judging a student's drawing needs a
- * model that can follow lines (`OPENAI_DRAWING_MODEL`): asked about 16 drawings with known mistakes, gpt-4o and
- * gpt-4o-mini called right circuits wrong and wrong ones right, while the default below got all 16 every time.
+ * Which OpenAI model a call gets on the operator's key, by what the call has to get right:
+ * - "reply": the tutor's own words to a student (`OPENAI_TUTOR_MODEL`, default gpt-4o).
+ * - "careful": anything with a right answer (working out, marking, reading a photo, judging a drawing), and anything a
+ *   student keeps and learns from (`OPENAI_CAREFUL_MODEL`, default gpt-5.6-luna; `OPENAI_DRAWING_MODEL`, its first name,
+ *   still works). Tried on cases with known answers, gpt-4o-mini got a third of homework answers wrong and this one none:
+ *   see reports/AI answers check.html, and `npm run ai:check` to try it again.
+ * - "helper": small jobs where wording is enough (follow-up chips, the scope check, drafting) (`OPENAI_HELPER_MODEL`,
+ *   default gpt-4o-mini).
  */
-export type ModelTier = "reply" | "helper" | "drawing";
+export type ModelTier = "reply" | "helper" | "careful";
 
 export const DEFAULT_REPLY_MODEL = "gpt-4o";
 export const DEFAULT_HELPER_MODEL = "gpt-4o-mini";
-export const DEFAULT_DRAWING_MODEL = "gpt-5.6-luna";
+export const DEFAULT_CAREFUL_MODEL = "gpt-5.6-luna";
 
 export function openaiModelFor(tier: ModelTier, env: Record<string, string | undefined> = process.env): string {
-  if (tier === "drawing") return env.OPENAI_DRAWING_MODEL ?? DEFAULT_DRAWING_MODEL;
+  if (tier === "careful") return env.OPENAI_CAREFUL_MODEL ?? env.OPENAI_DRAWING_MODEL ?? DEFAULT_CAREFUL_MODEL;
   return tier === "reply" ? (env.OPENAI_TUTOR_MODEL ?? DEFAULT_REPLY_MODEL) : (env.OPENAI_HELPER_MODEL ?? DEFAULT_HELPER_MODEL);
+}
+
+/** Models that think before they answer. Their thinking counts towards the reply's token limit. */
+export const isReasoningModel = (modelId: string) => /^(?:o\d|gpt-5)/.test(modelId);
+
+/** Tokens allowed for thinking, on top of what a caller allows for its reply, so a small limit never cuts the reply off. */
+export const REASONING_ROOM = 3_000;
+
+/** The operator's OpenAI model; one that reasons is asked for brief thinking and given room for it, whatever the feature. */
+function openaiModel(modelId: string, apiKey: string): LanguageModelV1 {
+  const reasons = isReasoningModel(modelId);
+  // "strict" asks OpenAI to report token usage on streamed replies too, which the usage meter needs.
+  const model = createOpenAI({ apiKey, compatibility: "strict" })(modelId, reasons ? { reasoningEffort: "low" } : {});
+  if (!reasons) return model;
+  return wrapLanguageModel({
+    model,
+    middleware: { transformParams: async ({ params }) => (params.maxTokens ? { ...params, maxTokens: params.maxTokens + REASONING_ROOM } : params) },
+  });
 }
 
 export function tutorProviders(
@@ -95,12 +115,11 @@ export function tutorProviders(
   }
 
   if (env.OPENAI_API_KEY) {
-    const openaiModel = openaiModelFor(tier, env);
+    const modelId = openaiModelFor(tier, env);
     available.ai = {
       name: "ai",
-      modelId: openaiModel,
-      // "strict" asks OpenAI to report token usage on streamed replies too, which the usage meter needs.
-      model: createOpenAI({ apiKey: env.OPENAI_API_KEY, compatibility: "strict" })(openaiModel, tier === "drawing" ? { reasoningEffort: "low" } : {}),
+      modelId,
+      model: openaiModel(modelId, env.OPENAI_API_KEY),
       timeoutMs: 30_000,
       billing: "operator",
     };

@@ -138,6 +138,13 @@ export function bracketSignSlips(json: MathJson): Array<{ bracket: MathJson; sli
       const [, a, bracket] = node as [string, MathJson, MathJson];
       found.push({ bracket: ["Negate", bracket], slipped: replace(["Add", a, wrongly(-1, bracket)]) });
     }
+    // a − 2(b − c) written as a − 2b − 2c
+    if (headOf(node) === "Subtract" && (node as MathJson[]).length === 3) {
+      const [, a, product] = node as [string, MathJson, MathJson];
+      const p = headOf(product) === "InvisibleOperator" || headOf(product) === "Multiply" ? (product as MathJson[]).slice(1) : [];
+      const k = p.length === 2 && isSum(p[1]!) ? numberValue(p[0]!) : null;
+      if (k !== null && k > 0) found.push({ bracket: ["Negate", product], slipped: replace(["Add", a, wrongly(-k, p[1]!)]) });
+    }
   }
   return found;
 }

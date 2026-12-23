@@ -32,7 +32,9 @@ export async function solveQuestion(text: string, options: { providers?: readonl
     prompt: "Work out the answer to the student's homework question.",
     data: [{ label: "homework", text }],
     order: "online-first",
-    maxTokens: 500,
+    // Room for the working that comes before the answer.
+    maxTokens: 1_500,
+    tier: "careful",
     temperature: 0,
     providers: options.providers,
   });

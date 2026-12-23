@@ -4,10 +4,10 @@ import { useEffect, useRef } from "react";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import type { Passage } from "@/lib/content/schema";
-import type { PublicPaperQuestion } from "@/lib/server/utme/bank";
+import type { ExamQuestion } from "./types";
 
 interface Props {
-  question: PublicPaperQuestion;
+  question: ExamQuestion;
   passage: Passage | null;
   number: number;
   total: number;

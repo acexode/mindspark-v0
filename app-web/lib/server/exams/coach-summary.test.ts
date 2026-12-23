@@ -37,7 +37,7 @@ describe("writeCoachSummary", () => {
   it("stores a clean paragraph with the prompt version", async () => {
     const f = fake([JSON.stringify({ summary: `Nine questions held you up on this paper, 14 minutes more than your usual pace.${tail}` })]);
     const s = await writeCoachSummary(facts, [f.provider]);
-    expect(s?.version).toBe("coach-summary-v1");
+    expect(s?.version).toBe("coach-summary-v2");
     expect(s?.source).toBe("ai");
     expect(s?.text).toMatch(/^Nine questions/);
   });

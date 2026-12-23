@@ -11,8 +11,12 @@ describe("attempt review with the step checker", () => {
     expect(checkableFor("Solve $2x + 3 = 13$.")).toEqual({ kind: "solve", start: "2x + 3 = 13", variable: "x" });
     expect(checkableFor("Solve 5x - 7 = 3x + 9")).toMatchObject({ kind: "solve", variable: "x" });
     expect(checkableFor("Evaluate $\\frac{3}{4} + \\frac{1}{8}$")).toMatchObject({ kind: "evaluate" });
-    // Two unknowns, or no maths at all: the tutor reviews these.
-    expect(checkableFor("Solve $2x + y = 7$ and $x - y = -1$")).toBeNull();
+    expect(checkableFor("Solve $2x + y = 7$ and $x - y = -1$")).toMatchObject({ kind: "system", find: ["x", "y"] });
+    expect(checkableFor("If 2x + y = 7 and x − y = −1, find the value of y")).toMatchObject({ kind: "system", find: ["y"] });
+    expect(checkableFor("Factorise x² + 5x + 6")).toMatchObject({ kind: "rewrite", goal: "factorise", start: "x^2 + 5x + 6" });
+    expect(checkableFor("Simplify $2^3 \\times 2^2$")).toMatchObject({ kind: "evaluate" });
+    // A curve and a line, or no maths at all: the tutor reviews these.
+    expect(checkableFor("Solve $x^2 + y = 7$ and $x - y = -1$")).toBeNull();
     expect(checkableFor("Explain osmosis.")).toBeNull();
   });
 
@@ -28,6 +32,16 @@ describe("attempt review with the step checker", () => {
     const right = reviewMaths(problem, ["2x = 10", "x = 5"]);
     expect(right.check.solved).toBe(true);
     expect(right.message).toMatch(/checks out/);
+  });
+
+  it("follows a pair of equations and a factorisation", () => {
+    const pair = checkableFor("Solve $2x + y = 7$ and $x - y = -1$")!;
+    expect(reviewMaths(pair, ["3x = 6", "x = 2", "2 - y = -1", "y = 3", "2(2) + 3 = 7"]).check.solved).toBe(true);
+    expect(reviewMaths(pair, ["3x = 8", "x = 8/3"]).message).toMatch(/first line/);
+    const factors = checkableFor("Factorise x² + 5x + 6")!;
+    expect(reviewMaths(factors, ["x^2 + 2x + 3x + 6", "(x + 2)(x + 3)"]).check.solved).toBe(true);
+    expect(reviewMaths(factors, ["x^2 + 2x + 3x + 6"]).message).toMatch(/equal to the question/);
+    expect(reviewMaths(factors, ["(x + 1)(x + 6)"]).check.firstProblem).toBe(0);
   });
 });
 

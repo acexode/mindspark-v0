@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CaretRight } from "@phosphor-icons/react";
-import { isActivePath, isGroup, type NavEntry, type NavItem } from "@/lib/domain/student/navigation";
+import { isCurrentItem, isGroup, type NavEntry, type NavItem } from "@/lib/domain/student/navigation";
 import { navIcon } from "./nav-icons";
 
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
 function NavLink({ item, pathname, size }: { item: NavItem; pathname: string; size: number }) {
   const Icon = navIcon(item.icon);
   return (
-    <Link href={item.href} className="nav__item" aria-current={isActivePath(pathname, item.href) ? "page" : undefined} title={item.label}>
+    <Link href={item.href} className="nav__item" aria-current={isCurrentItem(pathname, item) ? "page" : undefined} title={item.label}>
       <Icon size={size} aria-hidden />
       <span className="nav__label">{item.label}</span>
     </Link>
@@ -28,7 +28,7 @@ export function NavList({ entries, pathname, openGroup, onToggle, idPrefix }: Pr
     if (!isGroup(entry)) return <NavLink key={entry.href} item={entry} pathname={pathname} size={24} />;
     const Icon = navIcon(entry.icon);
     const open = openGroup === entry.id;
-    const current = entry.items.some((item) => isActivePath(pathname, item.href));
+    const current = entry.items.some((item) => isCurrentItem(pathname, item));
     const listId = `${idPrefix}-nav-${entry.id}`;
     return (
       <div key={entry.id} className="nav__group">

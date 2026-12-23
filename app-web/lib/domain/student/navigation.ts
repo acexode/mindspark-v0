@@ -10,6 +10,8 @@ export interface NavItem {
   label: string;
   /** Phosphor icon name, resolved by the sidebar. */
   icon: string;
+  /** Marked as the current page only at this very address, not at the pages under it. */
+  exact?: boolean;
 }
 
 export interface NavGroup {
@@ -37,6 +39,7 @@ const only = (show: boolean | undefined, item: NavItem): NavItem[] => (show ? [i
 
 const MISTAKES: NavItem = { href: "/mistakes", label: "Mistakes", icon: "Notebook" };
 const CHALLENGES: NavItem = { href: "/challenges", label: "Challenges", icon: "Mountains" };
+const CLASSES: NavItem = { href: "/classes", label: "Classes", icon: "ChalkboardTeacher" };
 const ARENA: NavItem = { href: "/arena", label: "Arena", icon: "Sword" };
 const TUTOR: NavItem = { href: "/tutor", label: "Tutor", icon: "ChatsCircle" };
 const BOARD: NavItem = { href: "/board", label: "Board", icon: "Scribble" };
@@ -63,7 +66,7 @@ function secondaryNav(options: NavOptions): NavEntry[] {
       id: "practise",
       label: "Practise",
       icon: "PencilSimpleLine",
-      items: [{ href: "/practice", label: "Practice", icon: "PencilSimpleLine" }, { href: "/quiz", label: "Quiz", icon: "Exam" }, MISTAKES, CHALLENGES],
+      items: [{ href: "/practice", label: "Practice", icon: "PencilSimpleLine" }, { href: "/quiz", label: "Quiz", icon: "Exam" }, CLASSES, MISTAKES, CHALLENGES],
     },
     ARENA,
     {
@@ -86,7 +89,7 @@ function undergraduateNav(options: NavOptions): NavEntry[] {
       id: "practise",
       label: "Practise",
       icon: "PencilSimpleLine",
-      items: [{ href: "/practice", label: "Practice", icon: "PencilSimpleLine" }, { href: "/quiz", label: "Assessments", icon: "Exam" }, MISTAKES, CHALLENGES],
+      items: [{ href: "/practice", label: "Practice", icon: "PencilSimpleLine" }, { href: "/quiz", label: "Assessments", icon: "Exam" }, CLASSES, MISTAKES, CHALLENGES],
     },
     ARENA,
     {
@@ -122,7 +125,11 @@ export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+export function isCurrentItem(pathname: string, item: NavItem): boolean {
+  return item.exact ? pathname === item.href : isActivePath(pathname, item.href);
+}
+
 /** The group holding the page the student is on, so the sidebar can open it. */
 export function activeGroupId(entries: NavEntry[], pathname: string): string | null {
-  return entries.filter(isGroup).find((group) => group.items.some((item) => isActivePath(pathname, item.href)))?.id ?? null;
+  return entries.filter(isGroup).find((group) => group.items.some((item) => isCurrentItem(pathname, item)))?.id ?? null;
 }

@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { username } from "better-auth/plugins/username";
+import type { AccountRole } from "@/lib/domain/auth/validation";
 import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH, MIN_PASSWORD_LENGTH, MIN_USERNAME_LENGTH } from "@/lib/domain/auth/validation";
 import type { Db } from "@/lib/server/db/client";
 import { authAccounts, authRateLimits, authSessions, authUsers, authVerifications } from "@/lib/server/db/schema";
@@ -33,11 +34,12 @@ export const SESSION_RENEW_AFTER_DAYS = SESSION_DAYS / 2;
 export const NO_EMAIL_DOMAIN = "no-email.mindspark.invalid";
 
 /**
- * Facts for the current call that must not come from the request body: the profile a new user points at, and the
- * origin the browser should be on. Set by db-backend.ts around each call.
+ * Facts for the current call that must not come from the request body: the profile a new user points at, whether they
+ * are a teacher, and the origin the browser should be on. Set by db-backend.ts around each call.
  */
 export interface AuthCallContext {
   profileId?: string;
+  role?: AccountRole;
   expectedOrigin: string | null;
 }
 // One per process, on globalThis: the Better Auth instance is shared the same way (instance.ts), and Next can load
@@ -77,6 +79,7 @@ export function createMindsparkAuth(db: Db, secret: string) {
       additionalFields: {
         // Set only by the hook below, never from the request body.
         profileId: { type: "string", required: false, input: false },
+        role: { type: "string", required: false, input: false },
       },
     },
     session: {
@@ -118,9 +121,9 @@ export function createMindsparkAuth(db: Db, secret: string) {
       user: {
         create: {
           before: async (user) => {
-            const profileId = authCallContext.getStore()?.profileId;
+            const { profileId, role = "student" } = authCallContext.getStore() ?? {};
             if (!profileId) throw new Error("A user must be created with a profile id (lib/server/auth).");
-            return { data: { ...user, profileId } };
+            return { data: { ...user, profileId, role } };
           },
         },
       },

@@ -1,5 +1,5 @@
 import "server-only";
-import { MAP_SYSTEM, decideMapping, mapPrompt, mapSchema, rankSubtopics, type RankedSubtopic, type SubtopicEntry } from "@/lib/domain/homework/mapping";
+import { MAP_SYSTEM, decideMapping, mapPrompt, mapSchema, rankSubtopics, settlePick, type RankedSubtopic, type SubtopicEntry } from "@/lib/domain/homework/mapping";
 import type { HomeworkMapping } from "@/lib/domain/homework/types";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { runStructuredTask } from "@/lib/server/ai/structured";
@@ -9,7 +9,8 @@ import { entryById, levelEntries, ownEntries } from "./catalogue";
 /**
  * Places each confirmed question in the curriculum: the word ranking over the student's own subjects (or, when
  * nothing there fits, every subject at their level), then one model call for all the questions together, which may
- * only choose among each question's candidates. With no model the word ranking decides alone, and a weak match is
+ * only choose among each question's candidates. It also names the school topic, and those words are ranked
+ * the same way, so a question whose own words mislead still finds its place, and the place always comes from the curriculum. With no model the word ranking decides alone, and a weak match is
  * left unmapped rather than guessed.
  */
 const CANDIDATES = 8;
@@ -40,14 +41,20 @@ export async function mapQuestions(
       system: MAP_SYSTEM,
       prompt: mapPrompt(asking.map(({ r }) => ({ candidates: r.map((c) => entryById(c.id)).filter((e): e is SubtopicEntry => e !== null) }))),
       data: asking.map(({ i }, n) => ({ label: `question-${n + 1}`, text: texts[i]! })),
-      maxTokens: 600,
+      tier: "careful",
+      maxTokens: 1_200,
       providers: options.providers,
     });
     if (result.ok) {
       picks = new Map();
       for (const pick of result.value.picks) {
         const at = asking[pick.question - 1];
-        if (at) picks.set(at.i, pick.subtopic);
+        if (!at) continue;
+        const named = pick.topic ? rank(pick.topic, own, all) : [];
+        const chosen = settlePick(at.r.some((r) => r.id === pick.subtopic) ? pick.subtopic : null, named);
+        // A place found by its name joins the candidates with its nearest neighbour; the word matches stay behind them, under "Not this?".
+        if (chosen && !at.r.some((r) => r.id === chosen)) ranked[at.i] = [...named.slice(0, 2), ...at.r.filter((r) => !named.slice(0, 2).some((n) => n.id === r.id))];
+        picks.set(at.i, chosen);
       }
     }
   }

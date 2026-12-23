@@ -57,9 +57,12 @@ test("the map works by keyboard and leads to Why am I stuck?", async ({ page }) 
   await expect(node).toHaveAttribute("aria-pressed", "true");
 
   // The chosen node is not hidden under the panel that lies over the map.
-  const nodeBox = await node.boundingBox();
-  const panelBox = await panel.boundingBox();
-  expect(nodeBox!.x + nodeBox!.width).toBeLessThanOrEqual(panelBox!.x);
+  // The map moves just after the panel appears, so this waits for it to settle.
+  await expect(async () => {
+    const nodeBox = await node.boundingBox();
+    const panelBox = await panel.boundingBox();
+    expect(nodeBox!.x + nodeBox!.width).toBeLessThanOrEqual(panelBox!.x);
+  }).toPass({ timeout: 2_000 });
 
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);

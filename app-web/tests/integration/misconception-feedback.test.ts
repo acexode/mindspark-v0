@@ -22,7 +22,7 @@ const MISCONCEPTION = {
   remedy: { lessonIds: [`${SUB}.lesson`], probeQuestionIds: [MCQ.id] },
 };
 const PLACE = {
-  subject: { id: "sec.mathematics" }, topic: { id: "sec.mathematics.algebra" }, subtopic: { id: SUB, name: "Linear equations" },
+  subject: { id: "sec.mathematics", level: "secondary" }, topic: { id: "sec.mathematics.algebra", classLevels: ["SS1"] }, subtopic: { id: SUB, name: "Linear equations" },
 };
 
 const state = vi.hoisted(() => ({ profile: null as unknown as StudentProfile }));

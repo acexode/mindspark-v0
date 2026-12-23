@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { getPrivacyNotice } from "@/lib/content/legal";
-import { consentErrors, consentRecord, safeNextPath, type ConsentErrors } from "@/lib/domain/privacy/consent";
+import { CONSENT_MESSAGES, consentErrors, consentRecord, safeNextPath, type ConsentErrors } from "@/lib/domain/privacy/consent";
 import { confirmPassword, currentAccount, currentProfileId, signOut } from "@/lib/server/auth";
+import { teacherAccess } from "@/lib/server/classes/access";
+import { classRepo } from "@/lib/server/classes/store";
 import { deleteEverything } from "@/lib/server/erasure";
 import { readProfile, updateProfile } from "@/lib/server/profile/store";
 
@@ -13,7 +15,14 @@ export interface AgreeState {
 
 /** An existing account agrees to the current privacy notice (asked once, after signing in). */
 export async function agreeToNotice(_previous: AgreeState, formData: FormData): Promise<AgreeState> {
-  if (!(await currentAccount())) redirect("/login");
+  const account = await currentAccount();
+  if (!account) redirect("/login");
+  if (account.role === "teacher") {
+    if (formData.get("notice") !== "on") return { errors: { notice: CONSENT_MESSAGES.notice } };
+    const access = await teacherAccess();
+    if (access.ok) await classRepo().putTeacher({ ...access.teacher, consent: { at: new Date().toISOString(), noticeVersion: getPrivacyNotice().version } });
+    redirect("/teach");
+  }
   const profile = await readProfile();
   const level = profile?.educationLevel ?? "secondary";
   const input = { level, agreedToNotice: formData.get("notice") === "on", guardianAware: formData.get("guardian") === "on" };
@@ -41,7 +50,7 @@ const MESSAGES = {
 } as const;
 
 /**
- * Deletes the student's account and everything in it, in every store (lib/server/erasure). An account must retype its
+ * Deletes a student's or a teacher's account and everything in it, in every store (lib/server/erasure). An account must retype its
  * password; a guest ticks the same "I understand" box. The browser is signed out first, so nothing it sends while the
  * deletion runs can write under the old id again; the account itself goes last, so a failure leaves a way back in.
  */
@@ -65,5 +74,6 @@ export async function deleteMyAccount(_previous: DeleteState, formData: FormData
     console.error("[privacy] a deletion did not finish:", error instanceof Error ? error.message : String(error));
     return { error: MESSAGES.failed };
   }
+  if (account?.role === "teacher") redirect("/account-deleted?teacher=1");
   redirect(account ? "/account-deleted" : "/account-deleted?guest=1");
 }

@@ -1,8 +1,12 @@
 /** Pure sign-up and log-in rules, shared by the forms (instant hints) and the server actions (the authority). */
+import { LIMITS, textProblem, tidy } from "@/lib/domain/classes/words";
 import { CONSENT_MESSAGES } from "@/lib/domain/privacy/consent";
 import { isCommonPassword } from "./common-passwords";
 
 export type AccountLevel = "secondary" | "undergraduate";
+
+/** Who an account belongs to. Every account made before teachers existed is a student's. */
+export type AccountRole = "student" | "teacher";
 
 /** How someone signs in: secondary students with a username (many have no email), university students with email. */
 export type SignInKind = "username" | "email";
@@ -82,6 +86,33 @@ export function passwordError(password: string, identifier?: string): string | u
     return "Don't use your username as your password.";
   }
   return undefined;
+}
+
+export interface TeacherSignUpInput {
+  name: string;
+  school: string;
+  /** A username or an email: teachers may have either. */
+  identifier: string;
+  password: string;
+  terms: boolean;
+}
+
+export type TeacherSignUpErrors = Partial<Record<"name" | "school" | "identifier" | "password" | "terms", string>>;
+
+export function validateTeacherSignUp(input: TeacherSignUpInput): TeacherSignUpErrors {
+  const errors: TeacherSignUpErrors = {};
+  const name = textProblem(tidy(input.name), "Your name", LIMITS.teacherName);
+  if (name) errors.name = name;
+  const school = tidy(input.school);
+  const schoolProblem = school ? textProblem(school, "The school name", LIMITS.school) : null;
+  if (schoolProblem) errors.school = schoolProblem;
+  const identifier = input.identifier.trim();
+  const problem = !identifier ? "Enter a username or an email. You will use it to log in." : signInKindOf(identifier) === "email" ? emailError(identifier) : usernameError(identifier);
+  if (problem) errors.identifier = problem;
+  const password = passwordError(input.password, identifier || undefined);
+  if (password) errors.password = password;
+  if (!input.terms) errors.terms = "Please read the privacy notice and tick the box to continue.";
+  return errors;
 }
 
 export function validateSignUp(input: SignUpInput): SignUpErrors {

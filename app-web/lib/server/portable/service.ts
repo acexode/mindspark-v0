@@ -62,7 +62,8 @@ const HAS_PROGRESS_MESSAGE =
 
 async function decodeFor(bytes: Uint8Array, password: string | undefined) {
   const account = await currentAccount();
-  if (!account) return { ok: false as const, status: 403, problem: "guest" as const, message: GUEST_MESSAGE };
+  // A teacher has no student progress to bring in or to hold.
+  if (!account || account.role === "teacher") return { ok: false as const, status: 403, problem: "guest" as const, message: GUEST_MESSAGE };
   const decoded = await decodeExport(bytes, password || undefined);
   if (!decoded.ok) {
     const status = decoded.problem === "too-big" ? 413 : decoded.problem === "password-needed" || decoded.problem === "wrong-password" ? 401 : 422;

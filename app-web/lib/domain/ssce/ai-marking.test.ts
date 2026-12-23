@@ -16,6 +16,11 @@ describe("AI theory marking", () => {
     expect(m?.comment).toBe("Add units.");
   });
 
+  it("does not award a point whose words the model could not find in the answer", () => {
+    const m = parseMarking('{"points":[{"index":0,"found":"","met":true,"reason":"implied"},{"index":1,"found":"it stretches","met":true}],"comment":"c"}', 2);
+    expect(m?.points.map((p) => p.met)).toEqual([false, true]);
+  });
+
   it("rejects replies with no usable points", () => {
     expect(parseMarking("no json here", 3)).toBeNull();
     expect(parseMarking('{"points":[]}', 3)).toBeNull();

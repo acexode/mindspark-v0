@@ -66,6 +66,14 @@ const vivaSession = z
   .refine((value) => JSON.stringify(value).length <= 1_000_000, "viva session too large");
 /** Version 5: drawing boards, checked in full, since a board is painted straight from what it holds. */
 export const MAX_EXPORTED_BOARDS = 200;
+/** Version 6: a readable record of classes and class-test marks. Nothing of anyone else's, and nothing to restore. */
+const classRecord = z.object({
+  name: z.string().max(200),
+  teacher: z.string().max(200),
+  school: z.string().max(200).optional(),
+  joinedAs: z.string().max(200),
+  tests: z.array(z.object({ title: z.string().max(200), subject: z.string().max(200), closedAt: iso, right: z.number().int().min(0), total: z.number().int().min(1) })).max(2_000),
+});
 export type SessionStoreName = (typeof SESSION_STORES)[number];
 
 export const payloadV1Schema = z.object({
@@ -84,6 +92,8 @@ export const payloadV1Schema = z.object({
   viva: z.array(vivaSession).max(MAX_EXPORTED_VIVA).optional(),
   // Version 5 (drawing boards).
   boards: z.array(boardSchema).max(MAX_EXPORTED_BOARDS).optional(),
+  // Version 6 (classes, as a record).
+  classes: z.array(classRecord).max(100).optional(),
 });
 
 export type ExportPayload = z.infer<typeof payloadV1Schema>;

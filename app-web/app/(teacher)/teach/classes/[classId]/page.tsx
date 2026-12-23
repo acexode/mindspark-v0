@@ -1,0 +1,44 @@
+import { notFound } from "next/navigation";
+import { ClassBoard, ClassTabs, readTab } from "@/features/classes/components/teacher/class-board";
+import { OverviewTab } from "@/features/classes/components/teacher/overview-tab";
+import { SettingsTab } from "@/features/classes/components/teacher/settings-tab";
+import { StudentsTab } from "@/features/classes/components/teacher/students-tab";
+import { EmptyClass, TestsTab } from "@/features/classes/components/teacher/tests-tab";
+import { dayWords } from "@/lib/domain/classes/schedule";
+import { subjectNames } from "@/lib/server/classes/home";
+import { requireTeacher } from "@/lib/server/classes/require-teacher";
+import { classOverview, topicName } from "@/lib/server/classes/results";
+import { classRepo } from "@/lib/server/classes/store";
+import { classFor } from "@/lib/server/classes/teacher";
+
+export const metadata = { title: "Class — Mindspark" };
+
+interface Props {
+  params: Promise<{ classId: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}
+
+export default async function ClassPage({ params, searchParams }: Props) {
+  const teacher = await requireTeacher();
+  const { classId } = await params;
+  const room = await classFor(teacher.id, classId);
+  if (!room) notFound();
+  const tab = readTab((await searchParams).tab);
+  const now = Date.now();
+  const [members, tests] = await Promise.all([classRepo().membersOf([room.id]), classRepo().testsOf([room.id])]);
+  const overview = tab === "tests" || tab === "overview" ? await classOverview(room, now) : null;
+  const byName = [...members].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+
+  return (
+    <section className="page tch">
+      <ClassBoard room={room} subjects={subjectNames(room.subjectIds)} students={members.length} />
+      <ClassTabs classId={room.id} tab={tab} />
+      {tab === "tests" && <TestsTab room={room} tests={tests} students={members.length} averages={Object.fromEntries(overview!.tests.map((t) => [t.id, t.average]))} now={now} />}
+      {tab === "students" && (members.length === 0 ? <EmptyClass room={room} /> : <StudentsTab classId={room.id} members={byName.map((m) => ({ id: m.id, name: m.name, joined: dayWords(m.joinedAt) }))} />)}
+      {tab === "overview" && (
+        <OverviewTab classId={room.id} className={room.name} school={teacher.school} overview={overview!} topicNames={Object.fromEntries(overview!.weakTopics.map((t) => [t.subtopicId, topicName(t.subtopicId)]))} today={dayWords(new Date(now).toISOString())} />
+      )}
+      {tab === "settings" && <SettingsTab key={room.name} classId={room.id} name={room.name} code={room.code} joining={room.joining} students={members.length} tests={tests.length} />}
+    </section>
+  );
+}

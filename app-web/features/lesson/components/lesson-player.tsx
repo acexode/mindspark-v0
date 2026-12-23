@@ -5,11 +5,13 @@ import type { Route } from "next";
 import { useRef, useState, type ReactNode } from "react";
 import type {
   ContentBlock,
+  Passage,
   PublicLesson,
   PublicQuestion,
 } from "@/lib/content/schema";
 import { ContentBlockView } from "./content-block";
 import { QuestionCard } from "@/features/practice/components/question-card";
+import { WithPassage } from "@/features/practice/components/with-passage";
 import { recordLessonVisit } from "@/features/learning/server/actions";
 import { useEffect } from "react";
 import { LessonTutor } from "@/features/tutor/components/lesson-tutor";
@@ -27,6 +29,8 @@ interface AdjacentUnit {
 interface LessonPlayerProps {
   lesson: PublicLesson;
   checkQuestions: PublicQuestion[];
+  /** Passage id → passage, for quick checks about one. */
+  passages?: Record<string, Passage>;
   subjectId: string;
   subjectName: string;
   topicName: string;
@@ -56,6 +60,7 @@ interface LessonPlayerProps {
 export function LessonPlayer({
   lesson,
   checkQuestions,
+  passages,
   subjectId,
   subjectName,
   topicName,
@@ -122,6 +127,7 @@ export function LessonPlayer({
               <LessonBlock
                 block={block}
                 checkQuestions={checkQuestions}
+                passages={passages}
                 onCheckAnswered={(id) =>
                   setCompletedChecks((current) =>
                     current.includes(id) ? current : [...current, id],
@@ -186,10 +192,12 @@ export function LessonPlayer({
 function LessonBlock({
   block,
   checkQuestions,
+  passages,
   onCheckAnswered,
 }: {
   block: ContentBlock;
   checkQuestions: PublicQuestion[];
+  passages?: Record<string, Passage>;
   onCheckAnswered: (questionId: string) => void;
 }) {
   if (block.type === "check") {
@@ -198,12 +206,14 @@ function LessonBlock({
     return (
       <section className="lesson-check">
         <h3>Quick check</h3>
-        <QuestionCard
-          question={question}
-          onAnswered={() => onCheckAnswered(question.id)}
-          surface="lesson"
-          compact
-        />
+        <WithPassage question={question} passages={passages} stacked>
+          <QuestionCard
+            question={question}
+            onAnswered={() => onCheckAnswered(question.id)}
+            surface="lesson"
+            compact
+          />
+        </WithPassage>
       </section>
     );
   }

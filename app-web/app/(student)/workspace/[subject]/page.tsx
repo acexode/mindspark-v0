@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
+import { visibleSubtopicIds } from "@/lib/content/class-visibility";
 import { idSlug, resolveSubjectSlug } from "@/lib/content/loader";
 import { problemsForSubject } from "@/lib/server/maths-workspace/problems";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
@@ -21,7 +22,8 @@ export default async function WorkspaceListPage({
   const profile = await readProfileOrDefault();
   const subject = resolveSubjectSlug(subjectSlug, profile.educationLevel);
   if (!subject) notFound();
-  const problems = problemsForSubject(subject.id);
+  const visible = visibleSubtopicIds(subject, profile.classLevel);
+  const problems = problemsForSubject(subject.id).filter((p) => visible.has(p.subtopicId ?? ""));
   if (problems.length === 0) notFound();
 
   const answered = new Set(Object.values(profile.answeredQuestionIds ?? {}).flat());
@@ -41,6 +43,7 @@ export default async function WorkspaceListPage({
               ref: p.ref,
               start: p.start,
               kind: p.kind,
+              goal: p.goal,
               done: answered.has(p.questionId ?? ""),
               href: `/workspace/${subjectSlug}/${idSlug(topic.id)}/${idSlug(subtopic.id)}/${idSlug(p.questionId ?? "")}`,
             })),

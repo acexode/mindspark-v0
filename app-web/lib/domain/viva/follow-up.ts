@@ -9,6 +9,8 @@ import type { PersonaId, PlannedQuestion, VivaEngine, VivaKind, VivaSession, Viv
  * worth asking and writes it; the quote it gives must be in the student's answer or the source, or it is dropped.
  */
 export const followUpReplySchema = z.object({
+  /** What the panel made of the answer, decided before the follow-up so that one follows from the other. */
+  answerIs: z.preprocess((v) => (typeof v === "string" ? v.trim().toLowerCase() : v), z.enum(["complete", "vague", "off the question", "unsupported", "contradicts the source"])).optional(),
   followUp: z.boolean(),
   examiner: z.string().max(40).optional(),
   quoteFrom: z.enum(["answer", "source"]).optional(),
@@ -35,7 +37,7 @@ export function mayFollowUp(session: Pick<VivaSession, "turns">, kind: VivaKind,
 
 /** The follow-up the model proposed, if it holds up: an examiner on the panel, a real question, a quote that is there. */
 export function acceptFollowUp(reply: FollowUpReply | null, kind: VivaKind, session: Pick<VivaSession, "sections" | "turns">, turn: VivaTurn): PlannedQuestion | null {
-  if (!reply?.followUp || !reply.question || !reply.quote) return null;
+  if (!reply?.followUp || reply.answerIs === "complete" || !reply.question || !reply.quote) return null;
   const question = reply.question.replace(/\s+/g, " ").trim().slice(0, 400);
   if (question.length < 8) return null;
   const personaId: PersonaId = examinerOf(reply.examiner, kind) ?? turn.personaId;

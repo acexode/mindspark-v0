@@ -81,7 +81,7 @@ export interface TutorMisconception {
   studentWording: string;
 }
 
-export const PROMPT_VERSION = "tutor-v3.3.0";
+export const PROMPT_VERSION = "tutor-v3.4.0";
 
 /**
  * Deterministic replies used whenever no AI provider is configured or a call

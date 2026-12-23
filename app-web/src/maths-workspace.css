@@ -192,7 +192,11 @@ body:has(.mw-page) {
 }
 .mw-problem-link:hover { border-color: var(--brand); box-shadow: var(--sh-2); }
 .mw-problem-link__verb { grid-area: verb; font: 600 var(--fs-2xs)/1.4 var(--font-ui); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--text-muted); }
-.mw-problem-link__math { grid-area: math; min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; font-size: var(--fs-lg); scrollbar-width: none; }
+.mw-problem-link__math { grid-area: math; min-width: 0; padding: 2px 0; font-size: var(--fs-lg); line-height: 1.5; }
+
+.mw-problem-link__line {
+  display: block;
+}
 .mw-problem-link__go { grid-area: end; color: var(--text-muted); }
 .mw-problem-link:hover .mw-problem-link__go { color: var(--brand); }
 .mw-problem-link__done { grid-area: end; display: inline-flex; align-items: center; gap: 4px; font: 600 var(--fs-xs)/1 var(--font-ui); color: var(--success); }
@@ -232,4 +236,6 @@ body:has(.mw-page) {
 [data-contrast="high"] .mw-line.is-wrong, [data-contrast="high"] .mw-line.is-unreadable { border-left-width: 5px; }
 
 /* Long lines scroll sideways rather than wrapping a formula mid-way. */
-.mw-problem-link__math .katex, .mw-line__math .katex, .mw-finish__title .katex { white-space: nowrap; }
+.mw-line__math .katex, .mw-finish__title .katex { white-space: nowrap; }
+/* In a card a long expression goes on to a second line at an operator (KaTeX keeps each piece whole), never cut off. */
+.mw-problem-link__math .katex { white-space: normal; }

@@ -34,6 +34,7 @@ export async function writeCoachSummary(facts: SummaryFacts, providers?: Structu
     prompt: summaryPrompt(facts),
     order: "online-first",
     maxTokens: 400,
+    tier: "careful",
     temperature: 0.2,
     providers,
   });

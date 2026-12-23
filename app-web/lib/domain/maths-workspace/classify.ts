@@ -36,6 +36,7 @@ export type SlipKind =
   | "square-of-sum"
   | "fraction-cancel"
   | "log-of-sum"
+  | "lost-factor"
   | "expansion"
   | "divided-by-variable"
   | "lost-negative-root"
@@ -111,9 +112,9 @@ function sideSlip(before: MathJson, after: MathJson, side: "left" | "right", oth
   return slip("arithmetic", `The ${side} side doesn't simplify to that. Check your working on that side.`);
 }
 
-const LOG_TEXT = "The log laws work on products and quotients, not sums: $\\log a + \\log b = \\log(ab)$, and $\\log(a+b)$ does not split.";
+export const LOG_TEXT = "The log laws work on products and quotients, not sums: $\\log a + \\log b = \\log(ab)$, and $\\log(a+b)$ does not split.";
 
-function cancelText(fraction: MathJson): string {
+export function cancelText(fraction: MathJson): string {
   const [, , bottom] = fraction as [string, MathJson, MathJson];
   return `In ${tex(fraction)} you can only cancel a factor of the whole top and the whole bottom. Divide every term on top by ${tex(bottom)}, or none.`;
 }

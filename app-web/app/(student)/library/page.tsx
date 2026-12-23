@@ -4,7 +4,7 @@ import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { EmptyState } from "@/components/ui/empty-state";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { CourseCatalogue } from "@/features/undergrad/courses/course-catalogue";
-import { LibrarySubjectCard, OtherSubjectList, shortSummary } from "@/features/library/components/library-subjects";
+import { LibrarySubjectCard, OtherSubjectList, summaryFor } from "@/features/library/components/library-subjects";
 
 export const metadata = { title: "Library — Mindspark" };
 
@@ -14,6 +14,7 @@ export default async function LibraryPage() {
     return <CourseCatalogue profile={profile} />;
   }
 
+  const junior = profile.classLevel.startsWith("JSS");
   const all = filterSubjectsForClass(getSubjects(profile.educationLevel), profile.classLevel);
   const chosen = (id: string) => profile.selectedSubjectIds.indexOf(id);
   const mine = all.filter((s) => chosen(s.id) >= 0).sort((a, b) => chosen(a.id) - chosen(b.id));
@@ -49,7 +50,7 @@ export default async function LibraryPage() {
             key={subject.id}
             subject={buildSubjectOverview(subject, profile)}
             stats={getSubjectStats(subject)}
-            summary={shortSummary(subject.description)}
+            summary={summaryFor(subject, junior)}
           />
         ))}
       </div>
@@ -64,7 +65,7 @@ export default async function LibraryPage() {
               slug: idSlug(subject.id),
               name: subject.name,
               accent: subject.accentColor,
-              summary: shortSummary(subject.description),
+              summary: summaryFor(subject, junior),
               stats: getSubjectStats(subject),
             }))}
           />

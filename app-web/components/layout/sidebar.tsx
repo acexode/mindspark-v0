@@ -2,27 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Fire, GraduationCap, Lightning, SidebarSimple, Sparkle } from "@phosphor-icons/react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { SidebarSimple, Sparkle } from "@phosphor-icons/react";
 import { activeGroupId, type NavEntry } from "@/lib/domain/student/navigation";
-import { levelProgress } from "@/lib/domain/student/level";
 import { NavList } from "./nav-list";
 import { ThemeToggle } from "./theme-toggle";
 
-export interface AcademicSummary {
-  programmeShortName: string;
-  year: string;
-  semester: 1 | 2;
-  enrolledCount: number;
-  totalUnits: number;
-}
-
 interface SidebarProps {
   nav: NavEntry[];
-  xp: number;
-  streak: number;
-  /** Present only for undergraduates — replaces the XP/streak footer. */
-  summary?: AcademicSummary;
+  homeHref: string;
+  /** What sits at the foot: a student's streak or programme, a teacher's name and school. */
+  footer: ReactNode;
 }
 
 const PIN_KEY = "ms.sidebar.pinned";
@@ -35,7 +25,7 @@ export function LogoMark({ size = 20 }: { size?: number }) {
   return <Sparkle size={size} weight="fill" aria-hidden />;
 }
 
-export function Sidebar({ nav, xp, streak, summary }: SidebarProps) {
+export function Sidebar({ nav, homeHref, footer }: SidebarProps) {
   const pathname = usePathname();
   const forceCollapsed = COLLAPSED_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
   const [pinned, setPinned] = useState<boolean | null>(null);
@@ -136,7 +126,6 @@ export function Sidebar({ nav, xp, streak, summary }: SidebarProps) {
     }
   }
 
-  const progress = levelProgress(xp);
   const expanded = state === "expanded";
 
   return (
@@ -151,7 +140,7 @@ export function Sidebar({ nav, xp, streak, summary }: SidebarProps) {
         onBlur={onBlur}
         onKeyDown={onKeyDown}
       >
-        <Link href="/home" className="logo" aria-label="Mindspark home">
+        <Link href={homeHref} className="logo" aria-label="Mindspark home">
           <span className="logo__mark">
             <LogoMark />
           </span>
@@ -163,45 +152,7 @@ export function Sidebar({ nav, xp, streak, summary }: SidebarProps) {
         </nav>
 
         <div className="sidebar__footer">
-          {summary ? (
-            <>
-              <div className="sidebar__full">
-                <strong className="sidebar__programme">{summary.programmeShortName}</strong>
-                <span className="sidebar__meta">
-                  {summary.year} · Semester {summary.semester}
-                  <br />
-                  {summary.enrolledCount} course{summary.enrolledCount === 1 ? "" : "s"} · {summary.totalUnits} unit
-                  {summary.totalUnits === 1 ? "" : "s"}
-                </span>
-              </div>
-              <div className="sidebar__mini" title={`${summary.programmeShortName} · ${summary.year}`}>
-                <GraduationCap size={22} aria-hidden />
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="sidebar__full">
-                <div className="sidebar__row">
-                  <span className="sidebar__streak">
-                    <Fire size={18} weight="fill" aria-hidden /> {streak} day{streak === 1 ? "" : "s"}
-                  </span>
-                  <span className="sidebar__xp">
-                    <Lightning size={13} weight="fill" aria-hidden /> {xp.toLocaleString("en")} XP
-                  </span>
-                </div>
-                <div className="sidebar__level">
-                  Level {progress.level} <span>· {progress.toNext} XP to level {progress.level + 1}</span>
-                </div>
-                <div className="sidebar__progress" role="img" aria-label={`${progress.percent}% of the way to level ${progress.level + 1}`}>
-                  <span className="sidebar__progress-fill" style={{ ["--p" as string]: progress.percent }} />
-                </div>
-              </div>
-              <div className="sidebar__mini" title={`${streak} day streak · ${xp} XP`}>
-                <Fire size={20} weight="fill" aria-hidden />
-                {streak}
-              </div>
-            </>
-          )}
+          {footer}
           <div className="sidebar__tools">
             <ThemeToggle />
             <button

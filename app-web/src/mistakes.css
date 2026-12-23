@@ -86,6 +86,21 @@
 .mk-strip__text small { font-size: var(--fs-sm); color: var(--text-muted); }
 .mk-strip__go { display: inline-flex; align-items: center; gap: 6px; font: 600 var(--fs-sm)/1 var(--font-ui); color: var(--brand); }
 
+/* The same side-by-side layout for passage questions in practice and quizzes; stacked inside a lesson. */
+.practice-session:has(.passage-split), .quiz-session:has(.passage-split) { max-width: 1180px; }
+.passage-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.passage-stack { display: grid; gap: 18px; }
+.passage-stack .qv-passage { position: static; max-height: 340px; }
+.passage-stack .qv-passage h3 { font: 600 var(--fs-md)/1.25 var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--text); margin: 8px 0 12px; }
+.review-passage > summary { cursor: pointer; font: 500 var(--fs-sm)/1.5 var(--font-ui); color: var(--brand); }
+.review-passage[open] > summary { margin-bottom: 12px; }
+/* Poems and scenes keep their lines. */
+.qv-passage__text p { white-space: pre-line; }
+@media (max-width: 900px) {
+  .passage-split { grid-template-columns: 1fr; }
+  .passage-split .qv-passage { position: static; max-height: none; }
+}
+
 @media (max-width: 900px) {
   .mk-review__split { grid-template-columns: 1fr; }
   .mk-review__split .qv-passage { position: static; max-height: none; }

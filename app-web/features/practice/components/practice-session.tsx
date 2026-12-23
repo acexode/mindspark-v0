@@ -3,16 +3,18 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useMemo, useState } from "react";
-import type { PublicQuestion } from "@/lib/content/schema";
+import type { Passage, PublicQuestion } from "@/lib/content/schema";
 import { recordTopicPracticeScore, type TopicPracticeRecordResult } from "@/features/learning/server/actions";
 import type { AnswerResult } from "@/features/learning/server/answer-actions";
 import { advanceSelection, initialSelectionState, selectNextQuestion } from "@/lib/domain/assessment/grading";
+import { stayOnPassage } from "@/lib/domain/assessment/passages";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
 import { signedDelta } from "@/lib/domain/mastery/describe";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
 import { NextOffer } from "./next-offer";
 import { QuestionCard } from "./question-card";
+import { WithPassage } from "./with-passage";
 import { PatternCheckCard } from "@/features/mistakes/components/patterns/pattern-check-card";
 import { StuckOffers } from "@/features/knowledge-graph/components/stuck-offers";
 
@@ -36,6 +38,8 @@ interface PracticeSessionProps {
   revisiting?: boolean;
   /** Question id → its step-by-step workspace, for questions that can be worked line by line. */
   workspaceHrefs?: Record<string, string>;
+  /** Passage id → passage, for questions about one. */
+  passages?: Record<string, Passage>;
 }
 
 /** Enough answers, and enough of them right, for the topic to be worth taking further today. */
@@ -55,14 +59,17 @@ export function PracticeSession({
   coverage,
   revisiting = false,
   workspaceHrefs,
+  passages,
 }: PracticeSessionProps) {
-  const total = Math.min(sessionLength, questions.length);
   // Shuffled after mount: a different random order on the server and the client would break hydration.
   const [pool, setPool] = useState<typeof questions | null>(null);
   // Shuffled once per session. A server action can re-render the page (setting a cookie does) with a re-ordered list
   // (unpractised first), and adopting it would swap the question the student just answered for another. The page
   // keys this component by its scope, so a different topic starts a new session.
   useEffect(() => setPool((prev) => prev ?? shuffle(questions)), [questions]);
+  // From the session's own questions: answering the last unseen one re-renders the page with the whole bank again,
+  // and a finished session would come back to life.
+  const total = Math.min(sessionLength, pool?.length ?? questions.length);
   const [state, setState] = useState(() => initialSelectionState(1));
   const [results, setResults] = useState<AnswerResult[]>([]);
   /** Subtopics answered (and marked) this session: the summary offers Why am I stuck? for the ones left low. */
@@ -71,7 +78,7 @@ export function PracticeSession({
   const [checkpoint, setCheckpoint] = useState<TopicPracticeRecordResult | null>(null);
 
   const current = useMemo(
-    () => (pool ? (selectNextQuestion(pool as never, state) as PublicQuestion | null) : null),
+    () => (pool ? (selectNextQuestion(stayOnPassage(pool, state.answeredIds) as never, state) as PublicQuestion | null) : null),
     [pool, state],
   );
 
@@ -206,7 +213,9 @@ export function PracticeSession({
         </div>
       </header>
 
-      <QuestionCard key={current.id} question={current} onAnswered={handleAnswered} workspaceHref={workspaceHrefs?.[current.id]} />
+      <WithPassage question={current} passages={passages}>
+        <QuestionCard key={current.id} question={current} onAnswered={handleAnswered} workspaceHref={workspaceHrefs?.[current.id]} />
+      </WithPassage>
 
       {answeredCurrent && (
         <button type="button" className="primary-action" onClick={next}>

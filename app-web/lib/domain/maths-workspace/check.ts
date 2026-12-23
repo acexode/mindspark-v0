@@ -3,17 +3,21 @@ import { classifyEquationStep, classifyValueStep, type Slip } from "./classify";
 import { evaluate, freeSymbols, sameNumber } from "./evaluate";
 import { isPlainValue, isSolvedForm } from "./final";
 import { readLine, type Equation, type Line } from "./line";
+import { checkRewrite, type RewriteGoal } from "./rewrite";
 import { missingFrom, sameSet, solutionSet, type SolutionSet } from "./solutions";
+import { checkSystem } from "./system";
 import { fnOf, hasRadicalIn, minus, ratio, same } from "./terms";
 
 /**
  * Checks a student's working line by line. Every line must be equivalent to the line before it (or to the question
  * itself, which lets a student reject a root that does not fit after squaring):
  * - solve: the same real solutions;
- * - evaluate: the same value.
+ * - evaluate: the same value;
+ * - system: two linear equations, where every line must be true at their one solution (system.ts);
+ * - rewrite: simplify, expand or factorise, where every line must equal the expression (rewrite.ts).
  * Only the first line that goes wrong is judged; lines after it wait until it is fixed.
  */
-export type ProblemKind = "solve" | "evaluate";
+export type ProblemKind = "solve" | "evaluate" | "system" | "rewrite";
 
 export interface CheckableProblem {
   kind: ProblemKind;
@@ -21,6 +25,11 @@ export interface CheckableProblem {
   start: string;
   /** The unknown, for "solve". */
   variable?: string;
+  /** For "system": the letters asked for (both, unless the question wants one). */
+  find?: string[];
+  /** For "rewrite": what is asked for, and the key's expression when there is one (never sent to the browser). */
+  goal?: RewriteGoal;
+  key?: string;
 }
 
 export type LineStatus = "ok" | "caution" | "unchecked" | "wrong" | "unreadable" | "waiting";
@@ -32,6 +41,8 @@ export interface LineCheck {
   slip?: Slip;
   /** The line is an answer (x = 3, or a plain value) that fits the question. */
   final?: boolean;
+  /** True, with no letters in it, such as putting an answer back in: not a step towards the answer or away from it. */
+  aside?: boolean;
 }
 
 export interface WorkCheck {
@@ -39,6 +50,8 @@ export interface WorkCheck {
   solved: boolean;
   /** Index of the first line that is wrong or unreadable, or null. */
   firstProblem: number | null;
+  /** The answer in LaTeX once the work is finished: the last line, or for "system" the values from wherever they were found. */
+  answer?: string;
 }
 
 const lineName = (i: number) => (i < 0 ? "the question" : `line ${i + 1}`);
@@ -48,7 +61,13 @@ const SQUARING =
   "Squaring both sides is fine, but it can add a solution that doesn't fit the question. Check each answer in the question at the end.";
 const EXTRA_ROOT = "One of these answers doesn't fit the question. Put each one back into the question to see which.";
 const TRUSTED = "I can't check this line, so it is taken on trust.";
+const SIDE_SUM = "True, but it isn't equal to the question, so it is taken as working on the side.";
 const NEED_EQUATION = "Write this line as an equation, with an = sign.";
+
+/** An equation with no letters whose two sides agree. */
+function isTrueSum(e: Equation): boolean {
+  return freeSymbols(e.lhs).size === 0 && freeSymbols(e.rhs).size === 0 && sameNumber(evaluate(e.lhs), evaluate(e.rhs));
+}
 
 function proportional(a: Equation, b: Equation, variable: string): boolean {
   const f = minus(fnOf(a.lhs, variable), fnOf(a.rhs, variable));
@@ -83,6 +102,11 @@ function checkSolve(problem: CheckableProblem, lines: readonly string[]): LineCh
     const line = readLine(lines[i]!);
     if (line.kind === "unreadable") return finish(out, lines.length, { status: "unreadable", message: line.reason });
     if (line.kind !== "equations") return finish(out, lines.length, { status: "unreadable", message: NEED_EQUATION });
+    // 3(4) + 2 = 14, putting an answer back or working a number out on the side: true, and nothing to compare.
+    if (line.equations.every((e) => isTrueSum(e))) {
+      out.push({ status: "ok", aside: true });
+      continue;
+    }
     const set = solutionSet(line.equations, variable);
     const solved = isSolvedForm(lines[i]!, variable);
 
@@ -132,6 +156,11 @@ function checkEvaluate(problem: CheckableProblem, lines: readonly string[]): Lin
     if (line.kind === "unreadable") return finish(out, lines.length, { status: "unreadable", message: line.reason });
     const parts: MathJson[] =
       line.kind === "expression" ? line.parts : line.equations.flatMap((e) => [e.lhs, e.rhs]);
+    // 3 × 4 = 12, a sum on the side: true, but not the value being worked out.
+    if (line.kind === "equations" && !variable && line.equations.every(isTrueSum) && !sameNumber(evaluate(parts[0]!), target(0))) {
+      out.push({ status: "unchecked", message: SIDE_SUM });
+      continue;
+    }
     for (const part of parts) {
       const value = valueOf(part, variable);
       const fits = variable ? same(value, target) : sameNumber(value(0), target(0));
@@ -156,13 +185,23 @@ function finish(out: LineCheck[], total: number, problem: LineCheck): LineCheck[
   return out;
 }
 
+function checkLines(problem: CheckableProblem, lines: readonly string[]): { lines: LineCheck[]; answer?: string } {
+  if (problem.kind === "system") return checkSystem(problem, lines);
+  if (problem.kind === "rewrite") return { lines: checkRewrite(problem, lines) };
+  return { lines: problem.kind === "solve" ? checkSolve(problem, lines) : checkEvaluate(problem, lines) };
+}
+
 export function checkWork(problem: CheckableProblem, lines: readonly string[]): WorkCheck {
-  const checked = problem.kind === "solve" ? checkSolve(problem, lines) : checkEvaluate(problem, lines);
+  const { lines: checked, answer } = checkLines(problem, lines);
+  const stopped = checked.length;
+  while (checked.length < lines.length) checked.push({ status: "waiting", message: `Fix line ${stopped} first.` });
   const firstProblem = checked.findIndex((l) => l.status === "wrong" || l.status === "unreadable");
-  const last = checked[checked.length - 1];
+  const last = checked.map((l) => !l.aside).lastIndexOf(true);
+  const solved = firstProblem === -1 && Boolean(checked[last]?.final);
   return {
     lines: checked,
-    solved: firstProblem === -1 && Boolean(last?.final),
+    solved,
     firstProblem: firstProblem === -1 ? null : firstProblem,
+    ...(solved ? { answer: answer ?? lines[last]! } : {}),
   };
 }

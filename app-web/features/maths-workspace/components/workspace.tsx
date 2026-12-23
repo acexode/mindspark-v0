@@ -28,6 +28,20 @@ interface WorkspaceProps {
   initialLines?: string[];
 }
 
+/** What a finished last line looks like for this kind of problem. */
+function doneWhen(problem: WorkspaceProblem): string {
+  const letter = problem.variable ?? "x";
+  if (problem.kind === "solve") return `When your last line is the answer, like $${letter} = 2$ or $${letter} = 3$, you are done.`;
+  if (problem.kind === "evaluate") return "When your last line is a plain value, like $8$ or $\\frac{3}{4}$, you are done.";
+  if (problem.kind === "system") {
+    const [first, second] = problem.find ?? ["x", "y"];
+    return second ? `When you have found both $${first}$ and $${second}$, on one line or two, you are done.` : `When you have found $${first}$, you are done.`;
+  }
+  if (problem.goal === "factorise") return "When your last line is fully factorised, like $2(x + 1)(x - 3)$, you are done.";
+  if (problem.goal === "expand") return "When there are no brackets left and like terms are collected, you are done.";
+  return "When your last line is as simple as it can be, you are done.";
+}
+
 export function Workspace({ problem, graded, backHref, backLabel, nextHref, initialLines = [] }: WorkspaceProps) {
   const input = useRef<MathInputHandle>(null);
   const finish = useRef<HTMLDivElement>(null);
@@ -171,6 +185,7 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
           {!locked && !solved && (
             <Compose
               input={input}
+              kind={problem.kind}
               count={lines.length}
               editing={editing}
               draft={draft}
@@ -197,7 +212,7 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
           <div ref={finish}>
             <FinishCard
               graded={graded}
-              answer={lines[lines.length - 1] ?? ""}
+              answer={work?.answer ?? lines[lines.length - 1] ?? ""}
               pending={submitting}
               result={result}
               error={submitError}
@@ -216,16 +231,14 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
         <section className="mw-card mw-how">
           <h2 className="mw-card__title">How it works</h2>
           <ul>
-            <li>Write one step per line. Each line is checked against the one before it.</li>
+            <li>
+              {problem.kind === "system"
+                ? "Write the equation you get from each step on its own line. Each one is checked against the two equations."
+                : "Write one step per line. Each line is checked against the one before it."}
+            </li>
             <li>A line that doesn&apos;t follow is marked, with the likely slip. Edit it, or remove it and try again.</li>
             <li>
-              <MathText
-                text={
-                  problem.kind === "solve"
-                    ? `When your last line is the answer, like $${problem.variable ?? "x"} = 2$ or $${problem.variable ?? "x"} = 3$, you are done.`
-                    : "When your last line is a plain value, like $8$ or $\\frac{3}{4}$, you are done."
-                }
-              />
+              <MathText text={doneWhen(problem)} />
             </li>
           </ul>
         </section>

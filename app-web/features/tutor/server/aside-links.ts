@@ -1,11 +1,11 @@
 import "server-only";
-import { getMisconception, getSubtopic, getWorkedExamples, idSlug } from "@/lib/content/loader";
+import { getSubtopic, getWorkedExamples, idSlug } from "@/lib/content/loader";
 import { learnHref } from "@/lib/content/navigation";
 import { saysStuck, type TutorAsideLink } from "@/lib/domain/tutor/aside-links";
 import type { TutorContext } from "@/lib/domain/tutor/fallback";
 import { pickExample } from "@/lib/domain/worked-examples/walked";
 import { linksFor, whyStuck } from "@/lib/server/knowledge-graph/service";
-import { remedyWalkthrough } from "@/lib/server/misconceptions/service";
+import { misconceptionFor, remedyWalkthrough } from "@/lib/server/misconceptions/service";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { walkedExampleIds } from "@/lib/server/worked-examples/walked";
 import type { TutorRequest } from "./request";
@@ -42,7 +42,7 @@ export async function asideLinksFor(request: TutorRequest, context: TutorContext
 }
 
 async function exampleLink(subtopicId: string, misconceptionId: string | undefined): Promise<TutorAsideLink | null> {
-  const misconception = misconceptionId ? getMisconception(misconceptionId) : null;
+  const misconception = misconceptionId ? misconceptionFor(await readProfileOrDefault(), misconceptionId) : null;
   const remedy = misconception ? remedyWalkthrough(misconception) : null;
   if (remedy) return { kind: "example", title: `Worked example: ${remedy.title}`, detail: "See it done, one step at a time", href: remedy.href };
 

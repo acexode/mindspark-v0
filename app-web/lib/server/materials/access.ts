@@ -36,7 +36,7 @@ export async function textMayLeaveThisLaptop(): Promise<boolean> {
 export async function providersForStudent(feature: AiFeature = "study-lab"): Promise<{ providers: TutorProvider[]; limited: LimitKind | null }> {
   const key = (await getTutorKey()) ?? undefined;
   const model = key ? await resolveCloudModel(key) : undefined;
-  return meter(feature, tutorProviders(process.env, key, model), { level: "undergraduate" });
+  return meter(feature, tutorProviders(process.env, key, model, "careful"), { level: "undergraduate" });
 }
 
 /** Topic guides are written from the model's own knowledge, so the better online model goes first and the local one is the fallback. */

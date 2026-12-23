@@ -11,7 +11,7 @@ import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression"
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { TopicTrail } from "@/features/study/components/topic-trail";
 import { subjectStateLabel } from "@/features/study/labels";
-import { shortSummary } from "@/features/library/components/library-subjects";
+import { summaryFor } from "@/features/library/components/library-subjects";
 import { TopicOutline, type OutlineTopic } from "@/features/library/components/topic-outline";
 import { problemsForSubject } from "@/lib/server/maths-workspace/problems";
 import { subjectMapData } from "@/lib/server/knowledge-graph/subject-map";
@@ -42,9 +42,11 @@ export default async function SubjectPage({
   const subject = progression.subject;
   if (subject.topics.length === 0) notFound();
   const isUndergraduate = profile.educationLevel === "undergraduate";
+  const junior = !isUndergraduate && profile.classLevel.startsWith("JSS");
   const overview = buildSubjectOverview(raw, profile);
   const nextLocked = overview.topics.find((t) => t.status === "locked");
-  const stepByStep = problemsForSubject(raw.id).length > 0;
+  const visible = new Set(subject.topics.flatMap((t) => t.subtopics.map((s) => s.id)));
+  const stepByStep = problemsForSubject(raw.id).some((p) => visible.has(p.subtopicId ?? ""));
 
   const topics: OutlineTopic[] = subject.topics.map((topic) => {
     const readiness = isUndergraduate ? progression.readiness(topic.id) : null;
@@ -67,7 +69,7 @@ export default async function SubjectPage({
             <span>{subject.name}</span>
           </nav>
           <h1>{subject.name}</h1>
-          <p>{shortSummary(subject.description)}</p>
+          <p>{summaryFor(subject, junior)}</p>
           <p className="subject-page-meta">
             {isUndergraduate ? (
               <>
@@ -78,7 +80,8 @@ export default async function SubjectPage({
             ) : (
               <>Showing {profile.classLevel} topics</>
             )}
-            {subject.curricula.map((c) => (
+            {/* WAEC, NECO and JAMB are senior exams: a junior student is shown the curriculum only. */}
+            {subject.curricula.filter((c) => !junior || c === "NERDC").map((c) => (
               <span key={c} className="tag">
                 {c}
               </span>

@@ -87,6 +87,25 @@ export async function writeProfileById(sessionId: string, profile: StudentProfil
   await repo().put(sessionId, profile);
 }
 
+/**
+ * `updateProfile` for a profile named by the caller rather than the request, with no cookie touched: for work a page does
+ * while it is drawn (a closed class test counted into the student's own record). Null, changing nothing, when there is no
+ * such profile. The id must come from lib/server/auth or a store, never from a browser.
+ */
+export async function updateProfileById(profileId: string, updater: (current: StudentProfile) => StudentProfile): Promise<StudentProfile | null> {
+  const gone = new Error("no such profile");
+  try {
+    return await repo().update(profileId, (current) => {
+      // Thrown rather than returned, so a profile being deleted at this moment is not written back.
+      if (!current) throw gone;
+      return updater(withDefaults(current));
+    });
+  } catch (error) {
+    if (error === gone) return null;
+    throw error;
+  }
+}
+
 /** The profile's part in deleting a student (lib/server/erasure). */
 export const profileEraser: ProfileEraser = {
   name: "profile",

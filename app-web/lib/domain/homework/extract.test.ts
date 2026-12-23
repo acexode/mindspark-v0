@@ -59,3 +59,20 @@ describe("confirmed questions from the browser", () => {
     expect(sessionTitle([{ text: "Solve $5x - 7 = 3x + 9$." }, { text: "Find x." }, { text: "Find y." }])).toBe("Solve 5x - 7 = 3x + 9 and 2 more");
   });
 });
+
+describe("tidying what the model read from a sheet", () => {
+  it("puts a stem listed alone in front of each of its parts", () => {
+    const read = cleanExtracted([
+      { label: "1", text: "In the triangle PQR, |PQ| = 8 cm and |PR| = 17 cm. Find:" },
+      { label: "1(a)", text: "the length of QR" },
+      { label: "1(b)", text: "$\\tan R$" },
+      { label: "2", text: "Factorise $x^2 - 9$" },
+    ]);
+    expect(read.map((q) => q.label)).toEqual(["1(a)", "1(b)", "2"]);
+    expect(read[0]!.text).toBe("In the triangle PQR, |PQ| = 8 cm and |PR| = 17 cm. Find: the length of QR");
+    expect(read[2]!.text).toBe("Factorise $x^2 - 9$");
+  });
+  it("turns LaTeX's own brackets into $ signs and keeps a part's bracket", () => {
+    expect(cleanExtracted([{ label: "2(a).", text: "Solve \\(x + 1 = 4\\) for x" }])).toEqual([{ label: "2(a)", text: "Solve $x + 1 = 4$ for x" }]);
+  });
+});

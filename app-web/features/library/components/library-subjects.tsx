@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import type { SubjectStats } from "@/lib/content/loader";
+import type { Subject } from "@/lib/content/schema";
 import type { SubjectOverview } from "@/lib/content/study-overview";
 import { TopicTrail } from "@/features/study/components/topic-trail";
 import { subjectStateLabel } from "@/features/study/labels";
@@ -69,7 +70,7 @@ export function OtherSubjectList({ subjects }: { subjects: OtherSubject[] }) {
             <strong>{subject.name}</strong>
             <span className="library-others-summary">{subject.summary}</span>
             <small>
-              {subject.stats.topicCount} topics · {subject.stats.lessonCount} lessons ·{" "}
+              {subject.stats.topicCount} {subject.stats.topicCount === 1 ? "topic" : "topics"} · {subject.stats.lessonCount} lessons ·{" "}
               {subject.stats.questionCount.toLocaleString("en-NG")} questions
             </small>
           </Link>
@@ -87,4 +88,12 @@ export function shortSummary(description: string): string {
   const cut = description.search(/\s+(for the Nigerian|aligned to)|,\s+aligned to|\s+—\s+aligned to/i);
   const text = (cut > 0 ? description.slice(0, cut) : description).replace(/[.,;:\s]+$/, "");
   return text.length > 140 ? `${text.slice(0, 137).replace(/[,\s]+\S*$/, "")}…` : `${text}.`;
+}
+
+/**
+ * What a subject covers, for this student. The written description is about senior secondary work, so a junior student
+ * gets the names of the topics their own class sees instead ("Number Work; Measurement; Statistics and Chance").
+ */
+export function summaryFor(subject: Pick<Subject, "description" | "topics">, junior: boolean): string {
+  return junior && subject.topics.length > 0 ? shortSummary(subject.topics.map((t) => t.name).join("; ")) : shortSummary(subject.description);
 }

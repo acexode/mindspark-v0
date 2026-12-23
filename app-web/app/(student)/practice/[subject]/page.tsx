@@ -1,3 +1,4 @@
+import { passagesFor } from "@/lib/content/passages";
 import { notFound } from "next/navigation";
 import { getQuestionsForSubject, resolveSubjectSlug, idSlug } from "@/lib/content/loader";
 import { toPublicQuestion } from "@/lib/content/schema";
@@ -47,6 +48,7 @@ export default async function SubjectPracticePage({
         title={`${subject.name} — mixed practice`}
         scopeLabel={subject.name}
         questions={questions.map(toPublicQuestion)}
+        passages={passagesFor(questions)}
         backHref="/practice"
         subjectSlug={idSlug(subject.id)}
         sessionLength={experience.practiceSessionLength}

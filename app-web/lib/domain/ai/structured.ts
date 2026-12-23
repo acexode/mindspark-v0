@@ -42,9 +42,27 @@ export function buildStructuredPrompt(system: string, prompt: string, data: read
 
 export type JsonExtraction = { ok: true; value: unknown } | { ok: false; error: string };
 
+/**
+ * LaTeX commands whose first letter makes a valid JSON escape: \frac with one backslash reads as a form feed and "rac".
+ * \nu and \ne are left out: "\nu = 5" is a new line and a speed far more often than a Greek letter.
+ */
+const LATEX = /^(?:frac|forall|times|text|tan|theta|tau|therefore|to|triangle|tfrac|beta|bar|binom|begin|big|boxed|bot|rho|right|rightarrow|rightleftharpoons|rm|neq|nabla|not|ngeq|nleq|newline)(?![a-z])/;
+
+/**
+ * Models often write LaTeX in JSON with one backslash where JSON needs two. \sqrt then fails to parse, and \frac and
+ * \times parse into broken text, so a lone backslash that starts a LaTeX command or no JSON escape is doubled first.
+ */
+export function mendBackslashes(json: string): string {
+  return json.replace(/\\(\\|["/]|u[0-9a-fA-F]{4}|[\s\S]|$)/g, (all: string, next: string, at: number) => {
+    if (next === "\\" || next === '"' || next === "/" || next.length === 5) return all;
+    if (!/[bfnrt]/.test(next)) return `\\${all}`;
+    return LATEX.test(json.slice(at + 1, at + 20)) ? `\\${all}` : all;
+  });
+}
+
 function tryParse(text: string): JsonExtraction {
   try {
-    return { ok: true, value: JSON.parse(text) };
+    return { ok: true, value: JSON.parse(mendBackslashes(text)) };
   } catch {
     return { ok: false, error: "The reply was not valid JSON." };
   }

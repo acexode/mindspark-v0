@@ -3,7 +3,7 @@ import type { SubmittedAnswer } from "@/lib/domain/assessment/grading";
 import { matchOption } from "./answers";
 import { evaluate } from "./evaluate";
 import { readLine } from "./line";
-import type { WorkspaceProblem } from "./problems";
+import type { KeyedProblem, WorkspaceProblem } from "./problems";
 import { solutionSet } from "./solutions";
 
 /**
@@ -12,10 +12,15 @@ import { solutionSet } from "./solutions";
  * an answer we can read.
  */
 export function answerFromLine(
-  problem: Pick<WorkspaceProblem, "kind" | "variable">,
+  problem: Pick<KeyedProblem, "kind" | "variable"> & Partial<Pick<KeyedProblem, "answer">>,
   question: Pick<Question, "type" | "options" | "correctOptionId">,
   line: string,
 ): SubmittedAnswer | null {
+  // Finished work of these kinds has reached the key (that is what "finished" means there), often over several lines.
+  if (problem.kind === "system" || problem.kind === "rewrite") {
+    if (question.type === "mcq") return { optionId: question.correctOptionId };
+    return problem.answer?.length === 1 ? { value: problem.answer[0]! } : null;
+  }
   const values = valuesOf(problem, line);
   if (!values || values.length === 0) return null;
   if (question.type === "mcq") return { optionId: matchOption(question.options ?? [], question.correctOptionId, values, problem.variable) };

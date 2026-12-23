@@ -980,7 +980,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 
 ### From the tutor model decision (21 December 2026)
 
-- [ ] **Check the other features on the helper model.** Only tutor replies moved to gpt-4o. Teach Me Back marking, theory pre-marking, the coach summary, sticky notes and the Study lab still run on gpt-4o-mini; give each the same side-by-side test (`reports/Tutor model comparison.html`) with real answers, and move any that get facts wrong.
+- [x] **Check the other features on the helper model.** Done 22 December 2026 (round 11, `reports/AI answers check.html`); most moved to the new "careful" tier. Only tutor replies moved to gpt-4o. Teach Me Back marking, theory pre-marking, the coach summary, sticky notes and the Study lab still run on gpt-4o-mini; give each the same side-by-side test (`reports/Tutor model comparison.html`) with real answers, and move any that get facts wrong.
 - [ ] **Repeat the model comparison when OpenAI's line-up or prices change.** Ten turns is a small sample: add questions per subject, and try newer models against gpt-4o on quality and cost before pricing is settled.
 - [ ] **Price the plans.** Pricing is still to be discussed; the research and measured costs are in `reports/Mindspark willingness to pay Nigeria.md`.
 
@@ -996,7 +996,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 ### From round 6: workspace (`round6/workspace`)
 
 - [x] **Wire worked examples in.** `problemFromStatement()` (statement + known final answer) and the `ex:` reference are ready; `resolveProblem()` still returns null for `ex:` until the worked-example work is merged. *Already done, ticked in round 10: commit 82fe854. `resolveProblem("ex:…")` reads the example through `problemFromStatement()`, and `/workspace/…/we01` opens it, ungraded.*
-- [ ] **More problems.** 95 of 2,809 Mathematics questions are workable today (solve one equation in one unknown, or work out a value). Next: plain-text stems beyond "Solve the equation …", simplify and factorise with variables (equivalent expressions), simultaneous equations, inequalities (said "can't be checked yet"), and Further Mathematics and Physics formula rearranging.
+- [ ] **More problems.** *Partly done in round 11: simultaneous linear equations and simplify, expand and factorise; 192 problems now. Inequalities, plain-text stems and formula rearranging are left.* 95 of 2,809 Mathematics questions are workable today (solve one equation in one unknown, or work out a value). Next: plain-text stems beyond "Solve the equation …", simplify and factorise with variables (equivalent expressions), simultaneous equations, inequalities (said "can't be checked yet"), and Further Mathematics and Physics formula rearranging.
 - [ ] **University courses.** Off on purpose (`subjectHasWorkspace` is secondary only): their banks are in the content database and few have a single checkable answer.
 - [x] **Slips the classifier doesn't name yet.** Wrong inverse for division (`x/2 = 6 → x = 3`), cancelling terms across a fraction, logs (`log(a+b) = log a + log b`). They are still marked as not following; only the named reason is missing. *Done in `round8/followups`: wrong inverse for division, cancelling across a fraction (`fraction-cancel`) and log of a sum or product (`log-of-sum`, mapped to `log-laws-applied-to-the-numbers`); value steps are classified against the line as written (`raw`), not the canonical form. Cancelling has no catalogue entry yet (below).*
 - [x] **Save work in progress.** Lines live in the page only; a reload starts again. A per-problem draft in the session store would let a student come back. *Done in `round8/followups`: a per-problem draft in the session store under "workspace-drafts" (`lib/server/maths-workspace/drafts.ts`, both store modes, sessions eraser), saved 0.8 s after a change, brought back and re-checked with "Start again", cleared on submit. Not in the export file.*
@@ -1168,7 +1168,7 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 ### From round 10: board (`round10/board`)
 
 - [x] **Notes on a drawing against a real model.** Done 22 December 2026 (`fix/board-notes`): 16 drawings, half with a known mistake, drawn by code. The helper model and gpt-4o misjudged circuits and forces, so notes now have their own model (`OPENAI_DRAWING_MODEL`, default gpt-5.6-luna) which works through checks before it writes: right on all 16 in four passes, about $0.001 a look.
-- [ ] **Try the notes on students' own handwriting**, drawn with a finger or stylus. The test drawings were neat and labelled with typed words. Homework photos still use the helper model; test it the same way.
+- [ ] **Try the notes on students' own handwriting**, drawn with a finger or stylus. The test drawings were neat and labelled with typed words. Homework photos were tested the same way in round 11 and moved to the same model; real handwriting is still untried there too.
 - [ ] **A person to try the pen on a real tablet and a weak laptop.** Pressure, palm rejection (a stylus turns fingers into the hand) and pinch were written to the browser's rules but tried only with a simulated mouse.
 - [ ] **A teacher to read the eleven constructions**: the step wording, the "what is missing" messages and the exam tips.
 - [ ] **More constructions**: 120° and 15°, copying an angle, dividing a line in a ratio, a quadrilateral from given measures, tangents from a point, loci (shading a region needs a new fact).
@@ -1178,3 +1178,47 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 - [ ] **Export version 5** (boards and `constructions`). If another round 10 branch also bumps to 5, keep one step at merge. The table is migration `0007_boards`; regenerate if another branch adds a 0007.
 - [ ] **`db:import-dev` does not copy boards** (nor viva sessions) from `.dev-data` into the database.
 - [ ] **The privacy notice does not mention boards**, or that "Ask about my drawing" sends a picture (homework photos and viva sessions are missing too). Left alone because changing its `version` asks every account to agree again: add all three at the legal review.
+
+### From round 11: classes (`round11/classes`)
+
+Built: teacher accounts, classes joined by code, timed class tests, results and a mark book (plan §6.3, first slice).
+
+- [ ] **Anyone can sign up as a teacher.** Nothing checks that they are one. A student sees the name and school the teacher typed, and agrees before joining. Decide on checking (a school account, or an invitation) before the public launch.
+- [ ] **More time after a power cut.** A test that has opened can only be closed early. Extending the closing time, or giving one student a second try, needs a rule that is fair to those who have finished.
+- [ ] **Teachers can't open lessons.** They see questions and explanations, but not the lesson behind "Teach again". A read-only lesson view would help.
+- [ ] **A teacher's own questions, and theory questions,** in a class test. Only reviewed multiple choice today; passage questions are left out.
+- [ ] **Results of labs, challenges and homework per class** (asked for under rounds 6 to 8). Each needs its own agreement from the student, because joining promises the teacher sees tests only.
+- [ ] **Teachers in the Arena**: open a room without a seat, lock it, see who is who (rounds 9 and 10). Teacher accounts now exist; the Arena does not use them yet.
+- [ ] **A QR code** beside the class code (same need as the Arena's).
+- [ ] **A school account and parents.** Classes belong to one teacher; there are no shared classes, deputies or handing over a class.
+- [ ] **"Start again" takes a student out of their classes** and deletes their attempts, like everything else it clears.
+- [ ] **`db:import-dev` does not copy teachers, classes and tests** from `.dev-data` into the database.
+- [ ] **The privacy notice has two new sections, not yet read by a lawyer.** Its version was kept because agreement is given on the join screen (hosting checklist §7).
+- [ ] **A real class on real phones.** Tried with 40 simulated students and two real browser sessions on one laptop, not with 40 phones on school wifi.
+- [ ] **A teacher should read the wording** of the results ("Who needs help", "Worth a word", "Teach again") and try setting a test without help.
+
+### From round 11: ai-check (`round11/ai-check`)
+
+- [ ] **Decide the tutor's model.** gpt-5.6-luna was right on 34 of 36 test turns and gpt-4o on 33, at about a tenth of the cost and the same time to the first word. But its tone is plainer, and it gave way 2 times in 3 when a tired student pressed for the answer. Tighten the hint rule and read its replies before switching. The default is still gpt-4o; look again when pricing is decided. `OPENAI_TUTOR_MODEL=gpt-5.6-luna` tries it.
+- [ ] **Test on cases the prompts have not seen.** The prompts were improved on the same cases that scored them. Write a second set for `scripts/ai-check/cases/`, with real (anonymous, permitted) handwriting for homework photos.
+- [ ] **Topic guides still slip.** A strict checker passed 6 of 12; three had a real mistake (acid-base figures that do not fit together, for one). A second model pass over a finished guide would catch most, at roughly double the cost and time.
+- [ ] **The viva panel presses a complete answer** once more, every time in the test. A real examiner may too; decide whether that is wanted.
+- [ ] **Homework about a ladder goes to Trigonometric Functions**, not Trigonometric Ratios, two times in three. The two lessons overlap; a line in each summary saying what it covers may settle it.
+- [ ] **Not tested:** the tutor's follow-up chips, the scope check and drafting (still gpt-4o-mini), and every feature on the local model or a student's own key with the new prompts.
+
+### From round 11: JSS Mathematics and English
+
+A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 17 and 13; JSS2 sees 30 and 22, JSS3 38 and 28 (a class also sees the years before it). 54 lessons are new and the 12 old ones were rewritten. Scope follows NERDC Basic 7 to 9 through the published Lagos State unified schemes of work; NERDC's own document was not found online. 1,616 questions: 1,232 are new and 307 of the 384 older ones were reworded or replaced under the same id (so an answer a student gave before counts towards a different question).
+
+- [ ] **A teacher should read these first:** Bearings and Angles of Elevation, Construction with Ruler and Compasses, Sine, Cosine and Tangent, Proportion and Compound Interest, Stress and Intonation, Consonant Sounds, Reported Speech, and the three literature lessons with their original poems and scene. Nothing here has been read by a teacher (`verified: false`).
+- [ ] **A JSS3 student starts at JSS1 work.** Topics hold all three years and unlock in order, so a new JSS3 student is first sent to Place Value. They can clear a topic with 50% in its practice. A short placement test, or starting at the student's own class, would be kinder.
+- [ ] **JSS3 no longer sees senior topics** (number and numeration, sets, parts of speech, punctuation were tagged JSS3 and SS1). Their own lessons replace them, except sets, which the junior schemes of work we used do not list.
+- [x] **Subject descriptions were written for seniors.** A junior student now reads the names of their own topics, sees NERDC only, and the constructions shelf no longer names WAEC and NECO (`summaryFor`).
+- [ ] **No worked examples, revision cards, labs or challenges for JSS** in the new topics.
+- [ ] **Listening is tested by reading.** The listening questions print the announcement; they need recorded audio.
+- [x] **Quiz review shows the passage again** ("Read … again").
+- [ ] **Homework, step-by-step and "welcome back" question pickers leave passage questions out.**
+- [x] **Mistake patterns mixed junior and senior work.** 43 of the 83 Mathematics patterns gained JSS questions but kept senior fix-it lessons. `fitToClass` (`lib/content/misconception-class.ts`) now fits a pattern to the student's class. JSS has no worked examples, so a junior fix-it page has no walkthrough.
+- [x] **The step-by-step maths list showed every class's problems.** It now follows the student's class.
+- [ ] **English Arena cities moved** when four topics were added: the light a student has won stays with its topic, but the topic may now be another city.
+- [x] **`lib/server/secrets/sealed.test.ts` failed about 1 run in 64.** Fixed.

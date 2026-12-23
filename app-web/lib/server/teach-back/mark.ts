@@ -36,7 +36,8 @@ export async function markExplanation({ spec, answer, lesson, audience, provider
     prompt: markingPrompt(spec, lesson),
     data: [{ label: "answer", text: answer }],
     order: "online-first",
-    maxTokens: 900,
+    maxTokens: 1_800,
+    tier: "careful",
     temperature: 0,
     providers,
   });

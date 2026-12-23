@@ -87,6 +87,9 @@ export function guidePartPrompt({ spec, part, index, total, written, reference }
       "Use simple, everyday words and short sentences; the guide must be easy to read for someone meeting the topic for the first time. " +
       "Keep technical terms, but explain each one right away. Give real-life examples from daily life where they help, introduced with 'For example' or 'Think of'. " +
       "Only state facts you are confident are correct and standard in university textbooks. If you are unsure of something, leave it out rather than guess. " +
+      "When an example has numbers, settle the numbers first: they must fit the formula and each other, and the words must match them (a pipe that rises ends higher than it starts). " +
+      "Write every equation exactly, never as a loose 'proportional to'. Use an everyday comparison only when it really works the same way. " +
+      "Write money in words or with ₦, never with a $ sign, because $ starts maths. " +
       "Use '- ' for list items and $...$ for maths. Write only the requested section's content: no heading, no greeting and no closing remarks.",
     prompt:
       `Topic: ${spec.topic}\nSection ${index} of ${total}: ${part.heading}\nWrite: ${part.brief}\n` +

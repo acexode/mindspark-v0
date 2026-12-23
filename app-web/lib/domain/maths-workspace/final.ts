@@ -1,4 +1,4 @@
-import { parseLatexRaw, type MathJson } from "./engine";
+import { cleanLatex, parseLatexRaw, toLatex, type MathJson } from "./engine";
 import { freeSymbols, numberValue } from "./evaluate";
 
 /**
@@ -122,4 +122,24 @@ export function isSolvedForm(latex: string, variable: string): boolean {
     found.length > 0 &&
     found.every((eq) => eq.length === 3 && ((eq[1] === variable && isAnswerValue(eq[2]!)) || (eq[2] === variable && isAnswerValue(eq[1]!))))
   );
+}
+
+/**
+ * The letters a line gives a value to, each with that value in LaTeX as written: "x = 3, y = 1", "x = 6/2 = 3" (the
+ * last part counts) and "(x, y) = (3, 1)". Empty when the line is still working, such as y = 7 − 2x.
+ */
+export function answerLetters(latex: string, letters: readonly string[]): Map<string, string> {
+  const named = new Map<string, string>();
+  const pair = /^\(\s*([a-z])\s*,\s*([a-z])\s*\)\s*=\s*\(([^,]+),([^,]+)\)$/i.exec(cleanLatex(latex));
+  const json = parseLatexRaw(pair ? `${pair[1]}=${pair[3]},${pair[2]}=${pair[4]}` : latex);
+  if (json === null) return named;
+  const found: MathJson[][] = [];
+  equalities(json, found);
+  for (const eq of found) {
+    const sides = eq.slice(1);
+    const letter = sides.find((side): side is string => typeof side === "string" && letters.includes(side));
+    const value = sides[0] === letter ? sides[sides.length - 1]! : sides[0]!;
+    if (letter && value !== letter && isAnswerValue(value)) named.set(letter, toLatex(value));
+  }
+  return named;
 }

@@ -1,4 +1,4 @@
-import type { SignInKind } from "@/lib/domain/auth/validation";
+import type { AccountRole, SignInKind } from "@/lib/domain/auth/validation";
 
 /** What the rest of the app may know about a signed-in person. Never the password, the session token or the user id. */
 export interface AccountSummary {
@@ -7,6 +7,8 @@ export interface AccountSummary {
   kind: SignInKind;
   /** The name they log in with: a username, or an email. */
   signInName: string;
+  /** A teacher has no student profile: see `currentProfileId`. */
+  role: AccountRole;
   createdAt: string;
 }
 
@@ -17,6 +19,8 @@ export interface NewAccount {
   name: string;
   password: string;
   profileId: string;
+  /** Fixed at sign-up. Left out means a student. */
+  role?: AccountRole;
 }
 
 export type SignUpOutcome = { ok: true } | { ok: false; reason: "taken" | "rate-limited" | "refused" };

@@ -30,6 +30,7 @@ export function explainPrompt(section: string, info: SectionInfo): { system: str
       "'For example' or 'Think of'. An example must only illustrate what the material says; it must never add new facts or claims. " +
       "Write a one-sentence summary, then the key ideas as a short list (start each with '- '), then a clear explanation " +
       "in short paragraphs with the examples placed next to the ideas they illustrate. Write maths as $...$. " +
+      "Write money in the material's own currency, in words or with ₦, never with a $ sign, because $ starts maths. " +
       "If the material is unclear or incomplete, say so instead of guessing. " +
       "No greeting and no closing remarks.",
     prompt: `Material title: ${info.title}\nPart ${info.index} of ${info.total}.\n\n${fenced(section)}`,
@@ -42,7 +43,7 @@ export function questionPrompt(section: string, info: SectionInfo, count = QUEST
       "You write exam-style multiple choice questions for a university student. " +
       DATA_RULE +
       ` Write exactly ${count} questions that can be answered from the material alone. Each has four options with one clearly correct answer ` +
-      "and three plausible but wrong ones. Reply with JSON only, in this shape: " +
+      "and three plausible but wrong ones: check each of the three against the material, and change any that could also be called right. Reply with JSON only, in this shape: " +
       '{"questions":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"why the answer is right",' +
       '"evidence":"a short sentence copied word for word from the material that supports the answer"}]}. ' +
       "`answer` is the 0-based position of the correct option. The evidence must be copied from the material, not invented." +

@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import type { PublicQuestion } from "@/lib/content/schema";
+import type { Passage, PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
+import { groupByPassage } from "@/lib/domain/assessment/passages";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { useAsksConfidence } from "@/features/learning/components/confidence-context";
 import type { Confidence } from "@/lib/domain/confidence/confidence";
 import { submitQuiz, type QuizReviewItem } from "@/features/quiz/server/actions";
+import { WithPassage } from "@/features/practice/components/with-passage";
 import { QuizReview, type QuizAnswers } from "./quiz-review";
 
 interface QuizSessionProps {
@@ -20,6 +22,8 @@ interface QuizSessionProps {
   difficultyLabel?: string;
   /** Score celebrations. Off for undergraduates. */
   gamified?: boolean;
+  /** Passage id → passage, for questions about one. */
+  passages?: Record<string, Passage>;
 }
 
 
@@ -31,6 +35,7 @@ export function QuizSession({
   durationSeconds,
   difficultyLabel,
   gamified = true,
+  passages,
 }: QuizSessionProps) {
   // Shuffled after mount: a different random order on the server and the client would break hydration.
   const [shuffled, setShuffled] = useState<typeof questions | null>(null);
@@ -40,7 +45,7 @@ export function QuizSession({
     setShuffled(
       (prev) =>
         prev ??
-        shuffle(questions).map((question) => ({
+        groupByPassage(shuffle(questions)).map((question) => ({
           ...question,
           options: question.options?.length ? shuffle(question.options) : question.options,
         })),
@@ -98,8 +103,9 @@ export function QuizSession({
   }
 
   if (review) {
+    const read = Object.fromEntries(paper.flatMap((q) => (q.passageId && passages?.[q.passageId] ? [[q.id, passages[q.passageId]!]] : [])));
     const touched = paper.filter((q) => answers[q.id]).map((q) => q.subtopicId);
-    return <QuizReview title={title} items={review} answers={answers} subjectSlug={subjectSlug} gamified={gamified} subtopicIds={touched} />;
+    return <QuizReview title={title} items={review} answers={answers} subjectSlug={subjectSlug} gamified={gamified} subtopicIds={touched} passages={read} />;
   }
 
   return (
@@ -121,50 +127,52 @@ export function QuizSession({
         Question {index + 1} of {paper.length} · {answeredCount} answered
       </p>
 
-      <div className="quiz-question" data-conf-scope>
-        <p className="question-stem">
-          <MathText text={question.stem} />
-        </p>
+      <WithPassage question={question} passages={passages}>
+        <div className="quiz-question" data-conf-scope>
+          <p className="question-stem">
+            <MathText text={question.stem} />
+          </p>
 
-        {question.options?.length ? (
-          <div className="option-list" role="radiogroup" aria-label="Answer options">
-            {question.options.map((option, optionIndex) => (
-              <button
-                key={option.id}
-                type="button"
-                role="radio"
-                aria-checked={answers[question.id]?.optionId === option.id}
-                className={`option ${answers[question.id]?.optionId === option.id ? "is-selected" : ""}`}
-                onClick={() => record({ optionId: option.id })}
-              >
-                <span className="option-key">{String.fromCharCode(65 + optionIndex)}</span>
-                <MathText text={option.text} />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <label className="numeric-answer">
-            <span className="sr-only">Your answer</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={answers[question.id]?.value ?? ""}
-              onChange={(e) => record({ value: e.target.value })}
-              placeholder="Type your answer"
+          {question.options?.length ? (
+            <div className="option-list" role="radiogroup" aria-label="Answer options">
+              {question.options.map((option, optionIndex) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={answers[question.id]?.optionId === option.id}
+                  className={`option ${answers[question.id]?.optionId === option.id ? "is-selected" : ""}`}
+                  onClick={() => record({ optionId: option.id })}
+                >
+                  <span className="option-key">{String.fromCharCode(65 + optionIndex)}</span>
+                  <MathText text={option.text} />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <label className="numeric-answer">
+              <span className="sr-only">Your answer</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={answers[question.id]?.value ?? ""}
+                onChange={(e) => record({ value: e.target.value })}
+                placeholder="Type your answer"
+              />
+            </label>
+          )}
+
+          {asks && (
+            <ConfidenceChips
+              key={question.id}
+              waiting={!answers[question.id]}
+              chosen={ratings[question.id] ?? null}
+              actionLabel={isLast ? "keep your answer" : "go to the next question"}
+              onChoose={rate}
             />
-          </label>
-        )}
-
-        {asks && (
-          <ConfidenceChips
-            key={question.id}
-            waiting={!answers[question.id]}
-            chosen={ratings[question.id] ?? null}
-            actionLabel={isLast ? "keep your answer" : "go to the next question"}
-            onChoose={rate}
-          />
-        )}
-      </div>
+          )}
+        </div>
+      </WithPassage>
 
       <nav className="quiz-nav">
         <button type="button" className="secondary-action" disabled={index === 0} onClick={() => setIndex(index - 1)}>

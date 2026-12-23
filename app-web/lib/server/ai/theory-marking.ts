@@ -4,7 +4,7 @@ import { buildMarkingMessages, parseMarking, type AiMarking } from "@/lib/domain
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { resolveCloudModel } from "./cloud-models";
 import type { AiFeature, LimitKind } from "@/lib/domain/ai-usage/limits";
-import { tutorProviders } from "./providers";
+import { tutorProviders, type TutorProvider } from "./providers";
 import { meter, type Metered } from "./usage/meter";
 
 /**
@@ -14,7 +14,7 @@ import { meter, type Metered } from "./usage/meter";
 async function onlineProviders(feature: AiFeature): Promise<Metered> {
   const key = (await getTutorKey()) ?? undefined;
   const model = key ? await resolveCloudModel(key) : undefined;
-  return meter(feature, tutorProviders(process.env, key, model).filter((p) => p.name !== "ollama"));
+  return meter(feature, tutorProviders(process.env, key, model, "careful").filter((p) => p.name !== "ollama"));
 }
 
 export async function aiMarkingAvailable(): Promise<boolean> {
@@ -29,15 +29,16 @@ export async function aiMarkingAvailable(): Promise<boolean> {
 export async function markTheoryAnswer(
   input: { subject: string; stem: string; guide: readonly string[]; answer: string },
   feature: AiFeature = "theory-marking",
+  options: { providers?: readonly TutorProvider[] } = {},
 ): Promise<{ marking: AiMarking | null; limited: LimitKind | null }> {
-  const { providers, limited } = await onlineProviders(feature);
+  const { providers, limited } = options.providers ? { providers: options.providers, limited: null } : await onlineProviders(feature);
   for (const provider of providers) {
     try {
       const { text } = await generateText({
         model: provider.model,
         messages: buildMarkingMessages(input),
         temperature: 0,
-        maxTokens: 900,
+        maxTokens: 1_400,
         abortSignal: AbortSignal.timeout(provider.timeoutMs),
       });
       const marking = parseMarking(text, input.guide.length);

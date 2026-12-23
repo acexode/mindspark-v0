@@ -22,12 +22,14 @@ describe("tutorProviders", () => {
 });
 
 describe("model tiers on the operator's OpenAI key", () => {
-  const openai = (env: Record<string, string>, tier?: "reply" | "helper" | "drawing") => tutorProviders(env, undefined, undefined, tier).find((p) => p.name === "ai")?.modelId;
+  const openai = (env: Record<string, string>, tier?: "reply" | "helper" | "careful") => tutorProviders(env, undefined, undefined, tier).find((p) => p.name === "ai")?.modelId;
   it("gives tutor replies the stronger model and everything else the helper model", () => {
     expect(openai({ OPENAI_API_KEY: "sk" }, "reply")).toBe("gpt-4o");
     expect(openai({ OPENAI_API_KEY: "sk" }, "helper")).toBe("gpt-4o-mini");
-    expect(openai({ OPENAI_API_KEY: "sk" }, "drawing")).toBe("gpt-5.6-luna");
-    expect(openai({ OPENAI_API_KEY: "sk", OPENAI_DRAWING_MODEL: "gpt-7" }, "drawing")).toBe("gpt-7");
+    expect(openai({ OPENAI_API_KEY: "sk" }, "careful")).toBe("gpt-5.6-luna");
+    // OPENAI_DRAWING_MODEL was this tier's first name and still works.
+    expect(openai({ OPENAI_API_KEY: "sk", OPENAI_DRAWING_MODEL: "gpt-7" }, "careful")).toBe("gpt-7");
+    expect(openai({ OPENAI_API_KEY: "sk", OPENAI_DRAWING_MODEL: "gpt-7", OPENAI_CAREFUL_MODEL: "gpt-8" }, "careful")).toBe("gpt-8");
     expect(openai({ OPENAI_API_KEY: "sk" })).toBe("gpt-4o-mini");
   });
   it("lets the operator choose each model", () => {

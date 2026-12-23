@@ -55,6 +55,9 @@ const COVERED: Record<string, string> = {
   "lib/server/arena-live/store.ts": "arena-rooms",
   "lib/server/board/store.ts": "boards",
   "lib/server/board/board-repo.ts": "boards",
+  "lib/server/classes/store.ts": "class-member",
+  "lib/server/classes/file-repo.ts": "class-member",
+  "lib/server/classes/db-repo.ts": "class-member",
   "lib/server/viva/store.ts": "viva",
   "lib/server/viva/viva-repo.ts": "viva",
 };

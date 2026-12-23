@@ -14,23 +14,28 @@ import type { HelpMode, PrivateAnswer } from "./types";
  * already in the question (restating the question is not a leak). Teach me works a different example, so its numbers
  * and the example's are allowed; only the student's answer is checked there.
  */
+/** "5/14" as written in a string, which is how a fraction fits in JSON. */
+const asNumber = (raw: unknown) => (typeof raw === "string" ? toNumber(raw) : raw);
+
 export const solutionSchema = z.object({
+  /** The model's own working, written before the answer so that the answer follows from it. Never kept or shown. */
+  working: z.string().max(6_000).nullish(),
   finalAnswer: z.string().min(1).max(300),
-  values: z.array(z.number().finite()).max(12),
+  values: z.array(z.preprocess(asNumber, z.number().finite())).max(12),
   option: z.string().max(2).nullish(),
   keyPhrases: z.array(z.string().max(80)).max(6),
 });
 
-export const SOLVE_PROMPT_VERSION = "homework-solve-v1";
+export const SOLVE_PROMPT_VERSION = "homework-solve-v2";
 
 export const SOLVE_SYSTEM = [
   "You are checking a homework question so that a tutor can make sure it never gives the answer away.",
-  "Work out the correct final answer carefully. Check each calculation.",
+  'First, in "working", solve the question step by step in short lines, writing every calculation out. Read exactly what is asked (the original or the new value, the interest or the amount, "not", with or without replacement), and put the answer back into the question to check it: reject a root that does not fit.',
   "finalAnswer: the final answer only, in a few words or LaTeX (no working).",
-  "values: only the number or numbers IN the final answer, as plain numbers (for x = 2 or x = -3, give [2, -3]; for 25%, give [25]; for 4 m/s^2, give [4]). Never the numbers given in the question. [] when the answer is not numerical.",
+  "values: only the number or numbers IN the final answer, as plain numbers (for x = 2 or x = -3, give [2, -3]; for 25%, give [25]; for 4 m/s^2, give [4]; for a fraction, a string: [\"5/14\"]). Never the numbers given in the question. [] when the answer is not numerical.",
   "option: the letter of the correct option when the question lists options, otherwise null.",
   "keyPhrases: one to four short words or phrases that would give a worded answer away (the name, term or fact asked for). [] for a purely numerical answer.",
-  'Reply as {"finalAnswer": "...", "values": [...], "option": null, "keyPhrases": [...]}.',
+  'Reply as {"working": "...", "finalAnswer": "...", "values": [...], "option": null, "keyPhrases": [...]}.',
 ].join("\n");
 
 /**
@@ -64,6 +69,8 @@ const NUMBER = String.raw`[-−–]?\s*\d[\d,]*(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)
 export function plainMaths(text: string): string {
   return text
     .replace(/\$+/g, " ")
+    // The short form \frac12, which models write for a half.
+    .replace(/\\(?:d|t)?frac\s*(\d)\s*(\d)(?!\d)/g, "$1/$2")
     .replace(/\\(?:d|t)?frac\s*\{\s*(-?\d+(?:\.\d+)?)\s*\}\s*\{\s*(\d+(?:\.\d+)?)\s*\}/g, "$1/$2")
     .replace(/\\(?:d|t)?frac\s*\{\s*([^{}]+?)\s*\}\s*\{\s*([^{}]+?)\s*\}/g, "($1)/($2)")
     .replace(/\\(?:left|right|,|;|!|quad|qquad)/g, " ")

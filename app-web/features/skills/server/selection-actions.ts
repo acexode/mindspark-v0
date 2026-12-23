@@ -49,6 +49,7 @@ export async function makeSelectionNotes(input: unknown): Promise<SelectionNotes
     prompt: selectionNotesPrompt(selection.passage),
     data: [{ label: "highlight", text: selection.quote }],
     maxTokens: 700,
+    tier: "careful",
   });
   if (!result.ok) return result.limited ? { status: "unavailable", reason: "limited", kind: result.limited } : { status: "unavailable", reason: "no-model" };
   const set = groundLiveNotes(result.value, selection.passage, selection.quote);

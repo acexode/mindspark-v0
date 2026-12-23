@@ -11,7 +11,7 @@ import { submitAnswer, type AnswerContext, type AnswerResult } from "@/features/
 import { logEvidence } from "@/lib/server/evidence/store";
 import { getMisconception, probePool } from "@/lib/server/misconceptions/catalogue";
 import { statusEvents } from "@/lib/server/misconceptions/record";
-import { agendaFor, patternsOf, probesFor, type PatternSummary } from "@/lib/server/misconceptions/service";
+import { agendaFor, misconceptionFor, patternsOf, probesFor, type PatternSummary } from "@/lib/server/misconceptions/service";
 import { currentSessionId, readProfileOrDefault, updateProfile } from "@/lib/server/profile/store";
 
 const ID = /^(sec|ug)\.[a-z0-9-]+\.mc\.[a-z0-9-]+$/;
@@ -61,9 +61,9 @@ export async function snoozePattern(id: string): Promise<void> {
 
 /** Starts the three-question check, choosing its questions now so a reload asks the same ones. */
 export async function startPatternCheck(id: string): Promise<{ ok: boolean; message?: string }> {
-  const misconception = typeof id === "string" ? getMisconception(id) : null;
-  if (!misconception) return { ok: false, message: "That pattern is not in our list any more." };
   const profile = await readProfileOrDefault();
+  const misconception = typeof id === "string" ? misconceptionFor(profile, id) : null;
+  if (!misconception) return { ok: false, message: "That pattern is not in our list any more." };
   const stored = patternsOf(profile)[id];
   if (!stored) return { ok: false, message: "There is nothing to check for this one yet." };
   const questions = probesFor(profile, misconception, stored);

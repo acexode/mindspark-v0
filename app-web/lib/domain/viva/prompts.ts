@@ -5,7 +5,7 @@ import type { PersonaId, VivaEngine, VivaKind, VivaSection, VivaTurn } from "./t
  * The panel's prompts, built by code from the session kind, its examiners and the level. The student's document and
  * answers always travel as fenced data (runStructuredTask), never inside these instructions.
  */
-export const VIVA_PROMPT_VERSION = "viva-2";
+export const VIVA_PROMPT_VERSION = "viva-3";
 
 /** How much of the source the panel reads, by engine: the local model reads a few pages at most. */
 export const DIGEST_CHARS: Record<VivaEngine, number> = { online: 16_000, local: 4_500 };
@@ -55,13 +55,15 @@ export function followUpSystem(kind: VivaKind): string {
     `You are the examiners on a ${kind.occasion} panel. The student has just answered a question. Decide whether one examiner should press with a follow-up.`,
     "The panel:",
     ...kind.panel.map(panelLine),
+    'First decide what the answer is, in "answerIs": "complete" (it answers what was asked and gives a reason, with a figure, a fact or a source behind it), "vague", "off the question", "unsupported" or "contradicts the source" (check every figure and which group it belongs to). ' +
+      "An answer is complete even when you can think of something more to ask.",
     "Ask a follow-up when the answer is vague, does not answer what was asked, makes a claim without a reason or evidence, or does not match the source. " +
       "Do not ask one when the answer is clear and complete; then set followUp to false.",
     "A follow-up must pick up something the student actually wrote: quote 4 to 12 of their own words, copied exactly, in `quote` with quoteFrom \"answer\" " +
       "(the quote is shown beside the question, so word the question naturally without repeating it). " +
       "If it is about the source instead, quote the source and set quoteFrom \"source\". Never reveal the right answer in the question.",
     tone(kind),
-    'Reply in this shape: {"followUp":true,"examiner":"<examiner id>","quoteFrom":"answer","quote":"...","question":"..."} or {"followUp":false}.',
+    'Reply in this shape: {"answerIs":"vague","followUp":true,"examiner":"<examiner id>","quoteFrom":"answer","quote":"...","question":"..."} or {"answerIs":"complete","followUp":false}.',
   ].join("\n");
 }
 
@@ -80,8 +82,8 @@ export function followUpPrompt(turn: VivaTurn, askedBy: string, passage: string 
 export function reportSystem(kind: VivaKind, aboutDocument: boolean): string {
   return [
     `You are the examiners on a ${kind.occasion} panel, writing feedback for the student after the session.`,
-    "For every answered question (numbered Q1, Q2…), score four things from 1 to 4 (1 needs work, 2 getting there, 3 good, 4 strong): " +
-      "clarity (easy to follow, well organised), accuracy (correct and consistent with the source), depth (reasons, evidence, examples), " +
+    "For every answered question (numbered Q1, Q2…), check each figure and claim in the answer against the source, then score four things from 1 to 4 (1 needs work, 2 getting there, 3 good, 4 strong): " +
+      "clarity (easy to follow, well organised), accuracy (correct and consistent with the source: 1 when the main claim or figure contradicts it, however well it is put), depth (reasons, evidence, examples), " +
       "and challenge (stays calm and reasoned when pressed; for a first question, how well it anticipates doubts). " +
       "Add a one-sentence comment and one concrete way to make that answer stronger (better).",
     "Then list 3 to 5 questions the student should prepare for before the real thing (prepare), each with the section id it is about when it is about one, and why.",
