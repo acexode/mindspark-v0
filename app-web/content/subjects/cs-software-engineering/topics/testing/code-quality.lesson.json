@@ -30,19 +30,19 @@
     {
       "type": "worked_example",
       "title": "Conducting a Code Review",
-      "prompt": "Review the following code snippet for adherence to quality criteria: readability, maintainability, and performance.",
+      "prompt": "Review this code for readability, maintainability and performance. Here `x1` is a list of words and `y1` is a long list of known words.\n```python\ndef f(x1, y1):\n    r = []\n    for a in x1:\n        if a in y1:\n            r.append(a.strip().lower())\n    for b in x1:\n        if b not in y1:\n            print(b.strip().lower())\n    return r\n```",
       "steps": [
         {
-          "text": "Identify any unclear variable names or complex logic that reduces readability."
+          "text": "Readability: the names `f`, `x1`, `y1` and `r` say nothing. Names such as `find_known`, `words` and `known_words` would."
         },
         {
-          "text": "Check for repeated code blocks that could be refactored for maintainability."
+          "text": "Maintainability: `.strip().lower()` is written twice and the same list is looped over twice. Put the clean-up in one function and use one loop with `if` and `else`."
         },
         {
-          "text": "Evaluate if there are any inefficient algorithms or data structures affecting performance."
+          "text": "Performance: `a in y1` searches a list item by item every time. Turn `y1` into a set once, so each check takes about constant time."
         }
       ],
-      "answer": "The code uses unclear variable names like 'x1', 'y1'. It has repeated code blocks in the loop that can be refactored into a function. The use of a list instead of a set for membership checks affects performance."
+      "answer": "The names are unclear, the clean-up code and the loop are repeated, and searching a list for each word is slow. A set is better for membership checks."
     },
     {
       "type": "callout",
@@ -57,16 +57,16 @@
     {
       "type": "worked_example",
       "title": "Refactoring Example",
-      "prompt": "Refactor the following code to improve its structure without changing its behavior.",
+      "prompt": "Refactor this function to improve its structure without changing its behaviour.\n```python\ndef report(orders):\n    total = 0\n    for o in orders:\n        total += o.price * o.qty\n    if total > 100:\n        total = total * 0.9\n    print(\"Total: \" + str(total))\n```",
       "steps": [
         {
-          "text": "Identify code smells such as long methods or duplicated code."
+          "text": "Find the code smell: one function adds up the orders, applies a discount and prints the result."
         },
         {
-          "text": "Apply refactoring techniques like method extraction and renaming for clarity."
+          "text": "Extract a method for each calculation and use clear names:\n```python\ndef subtotal(orders):\n    return sum(o.price * o.qty for o in orders)\n\ndef apply_discount(amount):\n    return amount * 0.9 if amount > 100 else amount\n\ndef report(orders):\n    total = apply_discount(subtotal(orders))\n    print(\"Total: \" + str(total))\n```"
         }
       ],
-      "answer": "The original method is too long and performs multiple tasks. By extracting parts of the code into separate methods with descriptive names, the structure is improved while maintaining behavior."
+      "answer": "The original function did three jobs. Each calculation now has its own well named function, and `report` prints the same output as before."
     },
     {
       "type": "callout",

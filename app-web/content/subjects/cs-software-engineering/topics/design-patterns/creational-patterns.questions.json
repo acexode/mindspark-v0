@@ -123,7 +123,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "A common drawback of the Singleton Pattern is that it introduces global state, which can lead to issues with testing and concurrency. By ensuring only one instance of a class exists, it effectively creates a global point of access, which can make the system harder to manage and test. The option about increasing the number of classes is incorrect, as the Singleton Pattern typically involves fewer classes.",
+      "explanation": "A Singleton gives one instance with a global access point, so it acts as global state. Code that uses it has a hidden dependency, which makes tests harder to isolate.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -148,16 +148,34 @@
       "objectiveIds": [
         "ug.cs-software-engineering.design-patterns.creational-patterns.o1"
       ],
-      "type": "numeric",
+      "type": "mcq",
       "difficulty": 3,
-      "stem": "If a system requires creating 1000 instances of a class at runtime, which pattern would be least suitable and why? Provide a brief explanation.",
-      "correctValue": 1,
-      "tolerance": 0.005,
-      "markingGuide": [
-        "Identifies Singleton Pattern as least suitable.",
-        "Explains Singleton Pattern restricts to one instance."
+      "stem": "A system must create 1000 separate instances of a class at run time. Which pattern is least suitable?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Singleton"
+        },
+        {
+          "id": "b",
+          "text": "Factory"
+        },
+        {
+          "id": "c",
+          "text": "Prototype"
+        },
+        {
+          "id": "d",
+          "text": "Builder"
+        }
       ],
-      "explanation": "This answer is correct for Creational Patterns because it matches the syllabus definition; the other options mix up related but different ideas.",
+      "correctOptionId": "a",
+      "explanation": "Singleton allows only one instance of a class, so it cannot give 1000 separate instances.",
+      "distractorRationale": {
+        "b": "A factory can create as many instances as needed.",
+        "c": "A prototype can be cloned many times.",
+        "d": "A builder can be used again to build each instance."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -186,11 +204,12 @@
       "difficulty": 2,
       "stem": "Explain how the Factory Pattern can help in decoupling the instantiation of objects from their usage.",
       "markingGuide": [
-        "Describes how Factory Pattern provides an interface for creating objects.",
-        "Explains that it allows subclasses to decide which class to instantiate.",
-        "Mentions that client code interacts with interfaces, not concrete classes."
+        "The client calls a factory method instead of a constructor.",
+        "The client uses the returned object through an interface, not a concrete class.",
+        "The factory or its subclass decides which concrete class to create.",
+        "New product types can be added without changing the client code."
       ],
-      "explanation": "This answer is correct for Creational Patterns because it matches the syllabus definition; the other options mix up related but different ideas.",
+      "explanation": "The client asks a factory for an object through a creation method, instead of calling a constructor. The factory returns it through a shared interface, so the client never names the concrete class. In Factory Method, subclasses decide which class to create. A new type can then be added without changing the client code.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -284,7 +303,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is When requiring multiple instances for different configurations..",
+      "explanation": "A Singleton allows only one instance. If different configurations need their own objects, one shared instance cannot serve them.",
+      "distractorRationale": {
+        "a": "One shared resource is a usual reason to consider a Singleton.",
+        "c": "A single point of control is exactly what one instance gives.",
+        "d": "A Singleton provides a global access point."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -313,11 +337,12 @@
       "difficulty": 3,
       "stem": "Discuss the trade-offs involved in using the Factory Pattern in a large-scale software system.",
       "markingGuide": [
-        "Mentions decoupling of instantiation and usage.",
-        "Discusses potential for complex class hierarchies.",
-        "Considers flexibility in changing object creation logic."
+        "Benefit: clients do not depend on concrete classes.",
+        "Benefit: creation logic is in one place, so it can be changed or extended easily.",
+        "Cost: more classes and interfaces, which adds complexity.",
+        "Cost: indirection makes it harder to see which object is created, so it is not worth it for simple cases."
       ],
-      "explanation": "This answer is correct for Creational Patterns because it matches the syllabus definition; the other options mix up related but different ideas.",
+      "explanation": "A factory keeps creation logic in one place and separates clients from concrete classes. So the type created can change without editing every caller. The cost is more classes and interfaces, sometimes parallel hierarchies. The extra indirection makes code harder to trace. It is worth it when types vary, and not for simple objects that rarely change.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -347,7 +372,7 @@
       "stem": "A Builder Pattern is used to construct an object with 5 optional features. If each feature can be included or excluded, how many different configurations are possible? Provide the answer as a number.",
       "correctValue": 32,
       "tolerance": 0.16,
-      "explanation": "This answer is correct for Creational Patterns because it matches the syllabus definition; the other options mix up related but different ideas.",
+      "explanation": "Each of the 5 features has 2 choices, in or out, and the choices are independent. So there are $2^5 = 32$ configurations.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -394,7 +419,12 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is To create objects without specifying the exact class..",
+      "explanation": "A factory lets the caller ask for an object by its interface. The factory decides which concrete class to create.",
+      "distractorRationale": {
+        "a": "Keeping only one instance is the job of Singleton.",
+        "c": "Building a complex object step by step is the job of Builder.",
+        "d": "Converting one interface to another is the job of Adapter."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
