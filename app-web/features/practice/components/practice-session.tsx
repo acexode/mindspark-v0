@@ -30,6 +30,8 @@ interface PracticeSessionProps {
   /** When set, this session is the topic checkpoint that can unlock the next topic. */
   checkpointTopicId?: string;
   nextTopicName?: string | null;
+  /** The next topic was already open (the placement check opened it), so clearing this one unlocks nothing new. */
+  nextTopicOpen?: boolean;
   /** XP totals and score celebrations. Off for undergraduates. */
   gamified?: boolean;
   /** How much of this scope's bank the student has answered at least once. */
@@ -55,6 +57,7 @@ export function PracticeSession({
   topicId,
   checkpointTopicId,
   nextTopicName,
+  nextTopicOpen = false,
   gamified = true,
   coverage,
   revisiting = false,
@@ -82,7 +85,8 @@ export function PracticeSession({
     [pool, state],
   );
 
-  const finished = pool !== null && (results.length >= total || current === null);
+  // Not while the last answer is still on screen: its explanation comes before the summary.
+  const finished = pool !== null && ((results.length >= total && !answeredCurrent) || current === null);
   /** Manual-review questions carry no correctness signal, so accuracy and the topic checkpoint exclude them. */
   const scoredResults = results.filter((r) => !r.pendingReview);
   const correctCount = scoredResults.filter((r) => r.correct).length;
@@ -164,9 +168,9 @@ export function PracticeSession({
           <p className={`checkpoint-note ${passed ? "is-passed" : ""}`}>
             {passed
               ? nextTopicName
-                ? `You scored ${accuracy}%. ${nextTopicName} is now unlocked.`
+                ? `You scored ${accuracy}%. ${nextTopicOpen ? `${nextTopicName} comes next.` : `${nextTopicName} is now unlocked.`}`
                 : `You scored ${accuracy}%. You have completed the last topic in this sequence.`
-              : `You scored ${accuracy}%. Score at least ${TOPIC_PRACTICE_UNLOCK_PERCENT}% to master this topic and unlock the next one.`}
+              : `You scored ${accuracy}%. Score at least ${TOPIC_PRACTICE_UNLOCK_PERCENT}% to ${nextTopicOpen ? "clear this topic" : "master this topic and unlock the next one"}.`}
           </p>
         )}
 

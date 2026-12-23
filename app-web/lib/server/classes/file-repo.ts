@@ -141,25 +141,40 @@ export function createFileClassRepo(dataDir: () => string): ClassRepo {
       write(doc);
     },
 
-    insertAttempt: async (attempt) => {
-      const all = readAttempts(attempt.testId);
-      if (all[attempt.profileId]) return false;
-      writeAttempts(attempt.testId, { ...all, [attempt.profileId]: attempt });
-      return true;
+    startAttempt: async (testId, fn) => {
+      const all = readAttempts(testId);
+      const { result, write: attempt } = fn(read().tests.find((t) => t.id === testId) ?? null);
+      if (attempt && !all[attempt.profileId]) writeAttempts(testId, { ...all, [attempt.profileId]: attempt });
+      return result;
     },
     getAttempt: async (testId, profileId) => readAttempts(testId)[profileId] ?? null,
     attemptsFor: async (ids) => ids.flatMap((id) => Object.values(readAttempts(id))),
     attemptsBy: async (profileId) => testIds().flatMap((id) => readAttempts(id)[profileId] ?? []),
     changeAttempt: async (testId, profileId, fn) => {
       const all = readAttempts(testId);
-      const out = fn(all[profileId] ?? null);
+      const out = fn(all[profileId] ?? null, read().tests.find((t) => t.id === testId) ?? null);
       if (out.write && all[profileId]) writeAttempts(testId, { ...all, [profileId]: out.write });
+      return out.result;
+    },
+    changeSittings: async (testId, fn) => {
+      const doc = read();
+      const at = doc.tests.findIndex((t) => t.id === testId);
+      const all = readAttempts(testId);
+      const out = fn(doc.tests[at] ?? null, Object.values(all));
+      if (at === -1) return out.result;
+      if (out.attempts?.length) writeAttempts(testId, { ...all, ...Object.fromEntries(out.attempts.map((a) => [a.profileId, a])) });
+      if (out.test) {
+        doc.tests[at] = out.test;
+        write(doc);
+      }
       return out.result;
     },
 
     removeStudent: async (profileId) => {
       const doc = read();
-      if (doc.members.some((m) => m.profileId === profileId)) write({ ...doc, members: doc.members.filter((m) => m.profileId !== profileId) });
+      const timed = doc.tests.filter((t) => t.extra?.people[profileId]);
+      for (const test of timed) delete test.extra!.people[profileId];
+      if (timed.length > 0 || doc.members.some((m) => m.profileId === profileId)) write({ ...doc, members: doc.members.filter((m) => m.profileId !== profileId) });
       for (const id of testIds()) {
         const all = readAttempts(id);
         if (!all[profileId]) continue;

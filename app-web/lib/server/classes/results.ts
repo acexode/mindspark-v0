@@ -3,7 +3,8 @@ import { getMisconception, getSubtopic } from "@/lib/content/loader";
 import type { Question } from "@/lib/content/schema";
 import { analyseTest, type Sitting, type TestAnalysis } from "@/lib/domain/classes/analysis";
 import { overviewOf, type ClassOverview } from "@/lib/domain/classes/overview";
-import { attemptEnd, testState } from "@/lib/domain/classes/schedule";
+import { attemptStatus } from "@/lib/domain/classes/extra-time";
+import { attemptEnd, closesFor, testState } from "@/lib/domain/classes/schedule";
 import type { ClassMember, ClassRoom, ClassTest, TestAttempt } from "@/lib/domain/classes/types";
 import { questionsFor } from "./bank";
 import { finished } from "./settle";
@@ -18,7 +19,14 @@ export function sittingsOf(test: ClassTest, members: ClassMember[], attempts: Te
     const attempt = byProfile.get(m.profileId);
     if (!attempt && m.joinedAt > test.closesAt) return [];
     const over = attempt && finished(attempt, test, now);
-    return [{ memberId: m.id, name: m.name, attempt: over ? { marks: over.marks!, answers: over.answers, startedAt: over.startedAt, submittedAt: over.submittedAt! } : undefined }];
+    const who = { memberId: m.id, name: m.name };
+    if (over) {
+      const { marks, answers, startedAt, submittedAt, resumedAt, satMs, extraMinutes } = over;
+      return [{ ...who, attempt: { marks: marks!, answers, startedAt, submittedAt: submittedAt!, resumedAt, satMs, extraMinutes } }];
+    }
+    // No mark yet, but not absent either: a teacher gave them time that has not run out.
+    const until = attempt ? attemptEnd(attempt, test) : closesFor(test, m.profileId);
+    return [attempt || until > now ? { ...who, until: new Date(until).toISOString() } : who];
   });
 }
 
@@ -45,16 +53,39 @@ export interface LiveRow {
   memberId: string;
   name: string;
   state: "not-started" | "working" | "handed-in";
+  /** Time ran out before they handed it in, so they can be let back in. */
+  ranOut?: true;
+  /** When a working student's time ends; for one who has not started, when the test closes for them if later than for the class. */
+  until?: string;
+  /** Minutes added to their attempt, in all. */
+  extra?: number;
+  /** Minutes given to them alone. */
+  given?: number;
+  /** They have opened Mindspark since the answers came out. */
+  maySeeAnswers?: true;
 }
 
-/** Who is where while a test is open. Progress only: no marks and no answers until it closes. */
+/** Who is where, while a test is open or before giving someone more time. Progress only: no marks and no answers. */
 export async function testProgress(test: ClassTest, now = Date.now()): Promise<LiveRow[]> {
   const [members, attempts] = await Promise.all([classRepo().membersOf([test.classId]), classRepo().attemptsFor([test.id])]);
   const byProfile = new Map(attempts.map((a) => [a.profileId, a]));
   return members
+    .filter((m) => m.joinedAt <= test.closesAt || byProfile.has(m.profileId))
     .map((m): LiveRow => {
       const attempt = byProfile.get(m.profileId);
-      return { memberId: m.id, name: m.name, state: !attempt ? "not-started" : attempt.submittedAt || now >= attemptEnd(attempt, test) ? "handed-in" : "working" };
+      const status = attemptStatus(attempt, test, now);
+      const own = test.extra?.people[m.profileId];
+      const until = status === "working" ? attemptEnd(attempt!, test) : status === "not-started" && own ? closesFor(test, m.profileId) : null;
+      return {
+        memberId: m.id,
+        name: m.name,
+        state: status === "cut-off" ? "handed-in" : status,
+        ...(status === "cut-off" ? { ranOut: true } : {}),
+        ...(until ? { until: new Date(until).toISOString() } : {}),
+        ...(attempt?.extraMinutes ? { extra: attempt.extraMinutes } : {}),
+        ...(own ? { given: own.minutes } : {}),
+        ...(attempt?.countedAt ? { maySeeAnswers: true } : {}),
+      };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }

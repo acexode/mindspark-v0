@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaretLeft } from "@phosphor-icons/react/dist/ssr";
+import { AddTime } from "@/features/classes/components/teacher/add-time";
 import { DeleteTestButton, TestControls } from "@/features/classes/components/teacher/test-controls";
 import { LiveView } from "@/features/classes/components/teacher/live-view";
 import { QuestionList } from "@/features/classes/components/teacher/question-list";
 import { ResultsSheet } from "@/features/classes/components/teacher/results-sheet";
+import { runningWords } from "@/features/classes/components/teacher/running-words";
 import { StateTag } from "@/features/classes/components/teacher/state-tag";
 import { WhenPanel } from "@/features/classes/components/teacher/when-panel";
 import { RefreshAt } from "@/features/classes/components/refresh-at";
 import { PrintButton } from "@/features/revision/components/print-button";
 import { getSubject } from "@/lib/content/loader";
+import { canReopen, extraOf, waitingUntil } from "@/lib/domain/classes/extra-time";
 import { plural } from "@/lib/domain/classes/labels";
-import { resultsAt, testState, whenWords } from "@/lib/domain/classes/schedule";
+import { GRACE_MS, resultsAt, testState, whenWords } from "@/lib/domain/classes/schedule";
 import { questionsFor } from "@/lib/server/classes/bank";
 import { requireTeacher } from "@/lib/server/classes/require-teacher";
 import { misconceptionName, testProgress, testResults, topicName } from "@/lib/server/classes/results";
@@ -42,13 +45,15 @@ export default async function TeacherTestPage({ params, searchParams }: Props) {
   );
 
   if (state === "closed") {
-    const { questions, analysis } = await testResults(test, now);
+    const [{ questions, analysis }, rows] = await Promise.all([testResults(test, now), testProgress(test, now)]);
+    const nextEnd = analysis.working[0]?.until;
     const topicNames = Object.fromEntries([...new Set(questions.map((q) => q.subtopicId))].map((id) => [id, topicName(id)]));
     const ideas = Object.fromEntries(analysis.missed.flatMap((q) => (q.topWrong?.misconceptionId ? [[q.topWrong.misconceptionId, misconceptionName(q.topWrong.misconceptionId) ?? ""]] : [])).filter(([, name]) => name));
     const showQuestions = (await searchParams).view === "questions";
     return (
       <section className="page tch">
         {back}
+        {nextEnd && <RefreshAt at={Date.parse(nextEnd) + GRACE_MS} now={now} />}
         <div className="rpt-toolbar no-print">
           <nav className="rpt-toggle" aria-label="View">
             <Link href={here} aria-current={showQuestions ? undefined : "page"}>
@@ -59,6 +64,7 @@ export default async function TeacherTestPage({ params, searchParams }: Props) {
             </Link>
           </nav>
           <div className="tch-actions">
+            {!showQuestions && canReopen(test, now) && rows.some((r) => r.ranOut || r.state !== "handed-in") && <AddTime test={{ id: test.id, minutes: test.minutes, closesAt: test.closesAt, extra: extraOf(test).minutes, times: extraOf(test).times }} mode="closed" initial={rows} now={now} />}
             {!showQuestions && <PrintButton label="Print results" />}
             <DeleteTestButton testId={test.id} title={test.title} taken={analysis.students.length} />
           </div>
@@ -80,6 +86,8 @@ export default async function TeacherTestPage({ params, searchParams }: Props) {
   const questions = questionsFor(test.questionIds);
   const topicNames = Object.fromEntries([...new Set(questions.map((q) => q.subtopicId))].map((id) => [id, topicName(id)]));
   const running = state === "open" || state === "closing";
+  const rows = running ? await testProgress(test, now) : [];
+  const waiting = waitingUntil(test, now);
   const students = running ? 0 : (await classRepo().membersOf([room.id])).length;
   return (
     <section className="page tch">
@@ -114,15 +122,16 @@ export default async function TeacherTestPage({ params, searchParams }: Props) {
           <TestControls
             testId={test.id}
             state={state}
+            waiting={waiting !== null}
             words={
               state === "scheduled"
                 ? `Opens ${whenWords(test.opensAt, now)} and closes ${whenWords(test.closesAt, now)}. ${plural(students, "student")} will see it in Classes and on their home page.`
-                : state === "open"
-                  ? `Closes ${whenWords(test.closesAt, now)}. Results appear here half a minute later.`
-                  : "Taking in the last answers. Results appear in a few seconds."
+                : runningWords(test, rows, now)
             }
-          />
-          {running && <LiveView testId={test.id} initial={await testProgress(test, now)} />}
+          >
+            <AddTime test={{ id: test.id, minutes: test.minutes, closesAt: test.closesAt, extra: extraOf(test).minutes, times: extraOf(test).times }} mode={state === "open" ? "open" : "waiting"} initial={rows} now={now} />
+          </TestControls>
+          {running && <LiveView testId={test.id} times={extraOf(test).times} initial={rows} />}
           <details className="tch-fold" open={state === "scheduled"}>
             <summary>The questions and answers</summary>
             <QuestionList testId={test.id} questions={questions} topicNames={topicNames} />

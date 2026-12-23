@@ -21,16 +21,18 @@ interface TopicOutlineProps {
   subjectSlug: string;
   topics: OutlineTopic[];
   mastery: MasteryMap;
+  /** Subtopics before the student's starting point and never practised. */
+  placedPast: ReadonlySet<string>;
   isUndergraduate: boolean;
 }
 
-const STATUS_LABEL = { cleared: "Cleared", current: "Current", open: "Open", locked: "Locked" } as const;
+const STATUS_LABEL = { cleared: "Cleared", placed: "Placed past", current: "Current", open: "Open", locked: "Locked" } as const;
 
 /**
  * The subject as a numbered outline. Reachable topics show their units; locked topics are a
  * single line each, because the reason is the same for all of them and is stated once above.
  */
-export function TopicOutline({ subjectSlug, topics, mastery, isUndergraduate }: TopicOutlineProps) {
+export function TopicOutline({ subjectSlug, topics, mastery, placedPast, isUndergraduate }: TopicOutlineProps) {
   return (
     <ol className="outline">
       {topics.map(({ topic, overview, lessons, questionCounts, suggestion }, index) => {
@@ -68,11 +70,17 @@ export function TopicOutline({ subjectSlug, topics, mastery, isUndergraduate }: 
                 </div>
                 <div className="outline-status">
                   <span className={`topic-status is-${overview.status}`}>{STATUS_LABEL[overview.status]}</span>
-                  <MasteryBar score={overview.mastery} label={`${topic.name} mastery`} />
-                  <small>
-                    {overview.mastery}% mastery
-                    {overview.practiceBest !== null ? ` · best practice ${overview.practiceBest}%` : ""}
-                  </small>
+                  {overview.status === "placed" ? (
+                    <small>You start after this topic. Come back to it any time.</small>
+                  ) : (
+                    <>
+                      <MasteryBar score={overview.mastery} label={`${topic.name} mastery`} />
+                      <small>
+                        {overview.mastery}% mastery
+                        {overview.practiceBest !== null ? ` · best practice ${overview.practiceBest}%` : ""}
+                      </small>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -87,10 +95,10 @@ export function TopicOutline({ subjectSlug, topics, mastery, isUndergraduate }: 
                     : `/library/${subjectSlug}/${topicSlug}`;
                   return (
                     <li key={subtopic.id}>
-                      <Link href={href as Route} className={`subtopic-chip is-${record.state.replace("_", "-")}`}>
+                      <Link href={href as Route} className={`subtopic-chip is-${placedPast.has(subtopic.id) ? "placed" : record.state.replace("_", "-")}`}>
                         {subtopic.name}
                         <small>
-                          {hasLesson ? "Lesson" : "No lesson yet"} · {questionCounts[subtopic.id] ?? 0} Q
+                          {placedPast.has(subtopic.id) ? "Placed past" : hasLesson ? "Lesson" : "No lesson yet"} · {questionCounts[subtopic.id] ?? 0} Q
                         </small>
                       </Link>
                     </li>

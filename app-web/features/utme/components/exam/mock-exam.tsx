@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Calculator as CalcIcon, Flag } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/layout/sidebar";
 import { Calculator } from "./calculator";
@@ -23,6 +23,13 @@ interface Props {
   submit: SaveAction;
   /** Tells the server which question is on screen, for the exam coach. Sends no time: the server stamps it. */
   view?: ViewAction;
+  /**
+   * Used in place of `submit` when the clock runs out, where time can be added while a paper is open. Resolves to true
+   * if there is more time after all; the new deadline then comes in as a prop and the student carries on.
+   */
+  timeUp?: (id: string, answers: Record<string, string>, flagged: string[]) => Promise<boolean>;
+  /** A line between the bar and the question. */
+  notice?: ReactNode;
   /** On the button in the submit dialog. A class test shows no score until everyone has finished. */
   submitLabel?: string;
   /** Where the student lands after submitting. */
@@ -37,7 +44,7 @@ interface Props {
 
 const KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
 
-export function MockExam({ id, title, examName, save: saveAction, submit, view, submitLabel = "Submit and see my score", reviewHref, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
+export function MockExam({ id, title, examName, save: saveAction, submit, view, timeUp, notice, submitLabel = "Submit and see my score", reviewHref, candidate, sections, deadline, serverNow, initialAnswers, initialFlagged }: Props) {
   const router = useRouter();
   const [cursor, setCursor] = useState<Cursor>({ section: 0, index: 0 });
   const [answers, setAnswers] = useState(initialAnswers);
@@ -54,12 +61,19 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
   const total = useMemo(() => sections.reduce((n, s) => n + s.questions.length, 0), [sections]);
   const answeredCount = Object.keys(answers).length;
 
+  const clock = useRef(1);
   const finish = useCallback(async () => {
     setSubmitting(true);
     setUnsent(false);
     const { answers: a, flagged: f } = latest.current;
     try {
-      await submit(id, a, [...f]);
+      if (timeUp && clock.current === 0) {
+        if (await timeUp(id, a, [...f])) {
+          setSubmitting(false);
+          dialog.current?.close();
+          return;
+        }
+      } else await submit(id, a, [...f]);
       router.replace(reviewHref);
     } catch {
       // No connection. Nothing is lost: the answers are still here, and the server has the last autosave.
@@ -67,9 +81,13 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
       setUnsent(true);
       dialog.current?.showModal();
     }
-  }, [id, reviewHref, router, submit]);
+  }, [id, reviewHref, router, submit, timeUp]);
 
-  const seconds = useExamClock(deadline, serverNow, finish);
+  const seconds = useExamClock(deadline, serverNow, () => {
+    clock.current = 0;
+    void finish();
+  });
+  clock.current = seconds;
   const { saveState, dirty } = useExamRecording({ id, questionId: question.id, answers, flagged, save: saveAction, view, onEnded: () => router.replace(reviewHref) });
 
   const choose = useCallback(
@@ -160,6 +178,8 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
           </button>
         </div>
       </header>
+
+      {notice}
 
       <div className="exam__body">
         <main className="exam__main">

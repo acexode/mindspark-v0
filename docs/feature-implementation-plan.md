@@ -1183,8 +1183,8 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 
 Built: teacher accounts, classes joined by code, timed class tests, results and a mark book (plan §6.3, first slice).
 
-- [ ] **Anyone can sign up as a teacher.** Nothing checks that they are one. A student sees the name and school the teacher typed, and agrees before joining. Decide on checking (a school account, or an invitation) before the public launch.
-- [ ] **More time after a power cut.** A test that has opened can only be closed early. Extending the closing time, or giving one student a second try, needs a rule that is fair to those who have finished.
+- [ ] **Teachers must not sign themselves up (owner's decision, 23 December 2026).** Students, parents and schools sign up; a school invites its teachers. This waits for the school management system (teachers, students and other management), **deferred until it is planned properly**. Until then the teacher sign-up from round 11 still works in the app: close it, or replace it with invitations, before the public launch.
+- [x] **More time after a power cut.** A test that has opened can only be closed early. Extending the closing time, or giving one student a second try, needs a rule that is fair to those who have finished. *Done in `round12/extend`: 10, 15, 30 or 60 minutes for everyone while a test is open, or for named students who were cut off or never started, up to a week after it closed. Nobody who handed in goes back. Before the answers are out the class's results wait for the last student; after that the teacher is told classmates can see them.*
 - [ ] **Teachers can't open lessons.** They see questions and explanations, but not the lesson behind "Teach again". A read-only lesson view would help.
 - [ ] **A teacher's own questions, and theory questions,** in a class test. Only reviewed multiple choice today; passage questions are left out.
 - [ ] **Results of labs, challenges and homework per class** (asked for under rounds 6 to 8). Each needs its own agreement from the student, because joining promises the teacher sees tests only.
@@ -1196,6 +1196,14 @@ Built: teacher accounts, classes joined by code, timed class tests, results and 
 - [ ] **The privacy notice has two new sections, not yet read by a lawyer.** Its version was kept because agreement is given on the join screen (hosting checklist §7).
 - [ ] **A real class on real phones.** Tried with 40 simulated students and two real browser sessions on one laptop, not with 40 phones on school wifi.
 - [ ] **A teacher should read the wording** of the results ("Who needs help", "Worth a word", "Teach again") and try setting a test without help.
+
+### From round 12: more time for class tests (`round12/extend`)
+
+- [ ] **A named student's time starts when the teacher confirms,** not when the student is back at the screen. Fine in a classroom; for homework tests a "start when you're ready, before 8 pm" window would be kinder.
+- [ ] **Extra time given after the answers are out can't be taken back.** Before that, "End it now" ends it. A wrong name chosen late simply runs out.
+- [ ] **Results held for extra time wait for the clock,** even when the last student hands in early. The teacher's page says so and offers "End it now"; it could release them by itself.
+- [ ] **A reopened student can still meet the test's questions in ordinary practice,** as anyone can during any class test. Only the mistakes notebook leaves them out.
+- [ ] **A student is told of added time only with the page open,** within about 20 seconds, or on Home and Classes. There are no notifications.
 
 ### From round 11: ai-check (`round11/ai-check`)
 
@@ -1210,11 +1218,16 @@ Built: teacher accounts, classes joined by code, timed class tests, results and 
 
 A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 17 and 13; JSS2 sees 30 and 22, JSS3 38 and 28 (a class also sees the years before it). 54 lessons are new and the 12 old ones were rewritten. Scope follows NERDC Basic 7 to 9 through the published Lagos State unified schemes of work; NERDC's own document was not found online. 1,616 questions: 1,232 are new and 307 of the 384 older ones were reworded or replaced under the same id (so an answer a student gave before counts towards a different question).
 
-- [ ] **A teacher should read these first:** Bearings and Angles of Elevation, Construction with Ruler and Compasses, Sine, Cosine and Tangent, Proportion and Compound Interest, Stress and Intonation, Consonant Sounds, Reported Speech, and the three literature lessons with their original poems and scene. Nothing here has been read by a teacher (`verified: false`).
-- [ ] **A JSS3 student starts at JSS1 work.** Topics hold all three years and unlock in order, so a new JSS3 student is first sent to Place Value. They can clear a topic with 50% in its practice. A short placement test, or starting at the student's own class, would be kinder.
+- [x] **An AI agent, not a teacher, checked every JSS lesson** (23 December 2026): all 66 lessons, all English questions, 541 of 919 Mathematics questions. No wrong key; the revision cards were out of date and were corrected. Reports: `reports/jss-check-english.md`, `reports/jss-check-mathematics.md`.
+- [ ] **A teacher should read these first:** Bearings and Angles of Elevation, Construction with Ruler and Compasses, Sine, Cosine and Tangent, Proportion and Compound Interest, Stress and Intonation, Consonant Sounds, Reported Speech, and the three literature lessons with their original poems and scene. Nothing here has been read by a teacher (`verified: false`). Their open questions for a teacher are at the end of both reports.
+- [x] **A JSS3 student starts at JSS1 work.** Topics hold all three years and unlock in order, so a new JSS3 student was first sent to Place Value. A short placement check (round 12) now finds where a JSS2 or JSS3 student starts in each topic. Left out:
+  - [ ] **Reading comprehension is not checked.** The check leaves passage questions out, so in English the comprehension, facts-and-opinions and summary lessons are placed only through listening and speech.
+  - [ ] **The subject map does not say "Placed past".** Those lessons still read "Not started" there; the outline and topic pages say it.
+  - [ ] **The report and teacher class pages do not mention the starting point.**
+  - [ ] **The starting rules are tested on simulated students only.** Watch where the first real ones land, and whether they go back to lessons they were placed past.
 - [ ] **JSS3 no longer sees senior topics** (number and numeration, sets, parts of speech, punctuation were tagged JSS3 and SS1). Their own lessons replace them, except sets, which the junior schemes of work we used do not list.
 - [x] **Subject descriptions were written for seniors.** A junior student now reads the names of their own topics, sees NERDC only, and the constructions shelf no longer names WAEC and NECO (`summaryFor`).
-- [ ] **No worked examples, revision cards, labs or challenges for JSS** in the new topics.
+- [ ] **No worked examples, revision cards, labs or challenges for JSS** in the new topics. The three older English cards cover only their JSS1 lessons, so JSS2 and JSS3 students see the same card as JSS1.
 - [ ] **Listening is tested by reading.** The listening questions print the announcement; they need recorded audio.
 - [x] **Quiz review shows the passage again** ("Read … again").
 - [ ] **Homework, step-by-step and "welcome back" question pickers leave passage questions out.**

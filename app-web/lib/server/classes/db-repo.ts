@@ -22,6 +22,11 @@ function isTaken(error: unknown): boolean {
 export function createDbClassRepo(getDb: () => Promise<Db>): ClassRepo {
   const room = (row: { data: unknown } | undefined) => (row ? (row.data as ClassRoom) : null);
   const oneAttempt = (testId: string, profileId: string) => and(eq(classAttempts.testId, testId), eq(classAttempts.profileId, profileId));
+  /** The test, held still against a change of times but not against other students: they share this lock. */
+  const heldTest = async (db: Db, testId: string) => {
+    const [row] = await db.select({ data: classTests.data }).from(classTests).where(eq(classTests.id, testId)).for("share");
+    return row ? (row.data as ClassTest) : null;
+  };
 
   return {
     getTeacher: async (id) => {
@@ -130,14 +135,13 @@ export function createDbClassRepo(getDb: () => Promise<Db>): ClassRepo {
       await (await getDb()).delete(classTests).where(eq(classTests.id, id));
     },
 
-    insertAttempt: async (attempt) => {
-      const made = await (await getDb())
-        .insert(classAttempts)
-        .values({ testId: attempt.testId, profileId: attempt.profileId, data: attempt, startedAt: attempt.startedAt })
-        .onConflictDoNothing()
-        .returning({ id: classAttempts.testId });
-      return made.length > 0;
-    },
+    startAttempt: (testId, fn) =>
+      inTransaction(async () => {
+        const db = await getDb();
+        const { result, write: attempt } = fn(await heldTest(db, testId));
+        if (attempt) await db.insert(classAttempts).values({ testId, profileId: attempt.profileId, data: attempt, startedAt: attempt.startedAt }).onConflictDoNothing();
+        return result;
+      }),
     getAttempt: async (testId, profileId) => {
       const [row] = await (await getDb()).select({ data: classAttempts.data }).from(classAttempts).where(oneAttempt(testId, profileId));
       return row ? (row.data as TestAttempt) : null;
@@ -154,9 +158,20 @@ export function createDbClassRepo(getDb: () => Promise<Db>): ClassRepo {
     changeAttempt: (testId, profileId, fn) =>
       inTransaction(async () => {
         const db = await getDb();
+        const test = await heldTest(db, testId);
         const [row] = await db.select({ data: classAttempts.data }).from(classAttempts).where(oneAttempt(testId, profileId)).for("update");
-        const out = fn(row ? (row.data as TestAttempt) : null);
+        const out = fn(row ? (row.data as TestAttempt) : null, test);
         if (out.write && row) await db.update(classAttempts).set({ data: out.write }).where(oneAttempt(testId, profileId));
+        return out.result;
+      }),
+    changeSittings: (testId, fn) =>
+      inTransaction(async () => {
+        const db = await getDb();
+        const [row] = await db.select({ data: classTests.data }).from(classTests).where(eq(classTests.id, testId)).for("update");
+        const attempts = await db.select({ data: classAttempts.data }).from(classAttempts).where(eq(classAttempts.testId, testId)).for("update");
+        const out = fn(row ? (row.data as ClassTest) : null, attempts.map((a) => a.data as TestAttempt));
+        for (const attempt of out.attempts ?? []) await db.update(classAttempts).set({ data: attempt }).where(oneAttempt(testId, attempt.profileId));
+        if (out.test && row) await db.update(classTests).set({ data: out.test }).where(eq(classTests.id, testId));
         return out.result;
       }),
 
@@ -165,6 +180,10 @@ export function createDbClassRepo(getDb: () => Promise<Db>): ClassRepo {
         const db = await getDb();
         await db.delete(classMembers).where(eq(classMembers.profileId, profileId));
         await db.delete(classAttempts).where(eq(classAttempts.profileId, profileId));
+        await db
+          .update(classTests)
+          .set({ data: sql`${classTests.data} #- array['extra', 'people', ${profileId}]::text[]` })
+          .where(sql`${classTests.data} #> array['extra', 'people', ${profileId}]::text[] is not null`);
       }),
   };
 }

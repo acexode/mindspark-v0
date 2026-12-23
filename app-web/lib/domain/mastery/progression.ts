@@ -19,6 +19,16 @@ export interface TopicProgressItem {
   name: string;
   subtopicIds: string[];
   questionCount: number;
+  /** Subtopics before the student's starting point (lib/domain/placement). They need no work, and prove no mastery. */
+  pastSubtopicIds?: readonly string[];
+  /** The placement check opened this topic, whatever comes before it. */
+  openByPlacement?: boolean;
+}
+
+/** Every subtopic lies before the student's starting point: the topic holds nobody up, though it was never studied here. */
+export function isTopicPlacedPast(topic: TopicProgressItem): boolean {
+  const past = topic.pastSubtopicIds ?? [];
+  return topic.subtopicIds.length > 0 && topic.subtopicIds.every((id) => past.includes(id));
 }
 
 export function sortTopicsForProgression<T extends { order: number }>(topics: readonly T[]): T[] {
@@ -28,9 +38,14 @@ export function sortTopicsForProgression<T extends { order: number }>(topics: re
 /**
  * A topic is cleared — and the next one unlocks — when the student scores
  * at least 50% on that topic's practice checkpoint. Topics with no questions
- * cannot block the sequence.
+ * cannot block the sequence, and neither can one the student was placed past.
  */
 export function isTopicCleared(topic: TopicProgressItem, practiceBest: Record<string, number>): boolean {
+  return isTopicPlacedPast(topic) || isTopicClearedByWork(topic, practiceBest);
+}
+
+/** Cleared by the student's own answers, leaving placement out of it. */
+export function isTopicClearedByWork(topic: TopicProgressItem, practiceBest: Record<string, number>): boolean {
   if (topic.questionCount === 0) return true;
   return (practiceBest[topic.id] ?? 0) >= TOPIC_PRACTICE_UNLOCK_PERCENT;
 }
@@ -44,13 +59,17 @@ export function isTopicCleared(topic: TopicProgressItem, practiceBest: Record<st
  * read every lesson and practised every subtopic to mastery therefore stayed
  * locked out of the next topic — they had proved far more than the gate asked
  * for, through the route the product itself steers them down.
+ *
+ * A student placed part-way into a topic only has the rest of it to work through.
  */
 export function isTopicMastered(topic: TopicProgressItem, mastery: MasteryMap): boolean {
-  if (topic.subtopicIds.length === 0) return false;
-  const everySubtopicAttempted = topic.subtopicIds.every((id) => getRecord(mastery, id).evidenceCount > 0);
+  const past = topic.pastSubtopicIds ?? [];
+  const ahead = topic.subtopicIds.filter((id) => !past.includes(id));
+  if (ahead.length === 0) return false;
+  const everySubtopicAttempted = ahead.every((id) => getRecord(mastery, id).evidenceCount > 0);
   if (!everySubtopicAttempted) return false;
-  const total = topic.subtopicIds.reduce((sum, id) => sum + getRecord(mastery, id).score, 0);
-  return Math.round(total / topic.subtopicIds.length) >= TOPIC_PRACTICE_UNLOCK_PERCENT;
+  const total = ahead.reduce((sum, id) => sum + getRecord(mastery, id).score, 0);
+  return Math.round(total / ahead.length) >= TOPIC_PRACTICE_UNLOCK_PERCENT;
 }
 
 /**
@@ -59,7 +78,8 @@ export function isTopicMastered(topic: TopicProgressItem, mastery: MasteryMap): 
  *
  *  - a topic mastered across all of its subtopics counts as cleared, and
  *  - students who practised a later topic before sequencing existed are not
- *    locked out of finishing it.
+ *    locked out of finishing it. A topic the placement check opened says nothing about the ones before it, so
+ *    starting there credits nothing.
  *
  * Every gate reads through here, so crediting a topic in this one place keeps
  * `isTopicUnlocked`, `blockingTopic` and the pickers consistent.
@@ -80,6 +100,7 @@ export function effectivePracticeBest(
     }
   });
 
+  if (topics[furthestStarted]?.openByPlacement) return best;
   for (let index = 0; index < furthestStarted; index += 1) {
     const topic = topics[index];
     if (!topic) continue;
@@ -98,7 +119,7 @@ export function isTopicUnlocked(
 ): boolean {
   const index = topics.findIndex((topic) => topic.id === topicId);
   if (index < 0) return false;
-  if (index === 0) return true;
+  if (index === 0 || topics[index]?.openByPlacement) return true;
   return topics.slice(0, index).every((topic) => isTopicCleared(topic, practiceBest));
 }
 
@@ -128,7 +149,7 @@ export function blockingTopic(
   practiceBest: Record<string, number>,
 ): TopicProgressItem | null {
   const index = topics.findIndex((topic) => topic.id === topicId);
-  if (index <= 0) return null;
+  if (index <= 0 || topics[index]?.openByPlacement) return null;
   return topics.slice(0, index).find((topic) => !isTopicCleared(topic, practiceBest)) ?? null;
 }
 

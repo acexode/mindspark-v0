@@ -47,6 +47,9 @@ async function practiseFirstLesson(page: Page) {
   await expect(page.locator(".question-card")).toBeVisible();
 }
 
+/** The date decides which questions also ask how sure you are; those have three buttons in place of "Check answer". */
+const CHECK = /^(Check answer|Fairly sure)/i;
+
 /**
  * A click that lands before hydration selects nothing, so retry until "Check answer" is enabled. On a cold dev server the
  * page first finishes compiling (a hot update mid-answer would cancel the grading request).
@@ -55,7 +58,7 @@ async function chooseFirstOption(page: Page) {
   await page.waitForLoadState("networkidle");
   await expect(async () => {
     await page.locator(".question-card .option").first().click();
-    await expect(page.getByRole("button", { name: /Check answer/i })).toBeEnabled({ timeout: 1000 });
+    await expect(page.getByRole("button", { name: CHECK })).toBeEnabled({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
 }
 
@@ -137,7 +140,7 @@ test.describe("Learn then practise", () => {
     await onboard(page, "Answer Student", 3);
     await practiseFirstLesson(page);
     await chooseFirstOption(page);
-    await page.getByRole("button", { name: /Check answer/i }).click();
+    await page.getByRole("button", { name: CHECK }).click();
 
     const feedback = page.locator(".feedback");
     // The first answer compiles the grading action on a cold dev server.
@@ -211,7 +214,7 @@ test.describe("Progress", () => {
     await onboard(page, "Progress Student", 3);
     await practiseFirstLesson(page);
     await chooseFirstOption(page);
-    await page.getByRole("button", { name: /Check answer/i }).click();
+    await page.getByRole("button", { name: CHECK }).click();
     await expect(page.locator(".feedback")).toBeVisible();
 
     await openFromGroup(page, "My progress", "Progress");
@@ -359,7 +362,7 @@ test.describe("Ask the tutor", () => {
     await expect(card.locator(".question-help")).toHaveCount(0);
 
     await card.locator(".option").first().click();
-    await card.getByRole("button", { name: /Check answer/i }).click();
+    await card.getByRole("button", { name: CHECK }).click();
     await expect(card.locator(".feedback")).toBeVisible();
 
     await card.locator(".question-help button").first().click();

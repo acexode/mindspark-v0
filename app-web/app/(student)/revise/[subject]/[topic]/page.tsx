@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getLesson, getRevisionCard, idSlug, resolveSubjectSlug, resolveTopicSlug } from "@/lib/content/loader";
 import { filterTopicsForClass, isYearGated } from "@/lib/content/class-visibility";
 import { citedSubtopicIds } from "@/lib/content/revision-schema";
+import { cardForSubtopics } from "@/lib/domain/revision/for-class";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RevisionSheet } from "@/features/revision/components/revision-sheet";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
@@ -27,7 +28,8 @@ export default async function RevisePage({ params }: { params: Params }) {
   if (!topic) notFound();
 
   const topicHref = `/library/${subjectSlug}/${topicSlug}`;
-  const card = getRevisionCard(topic.id);
+  const written = getRevisionCard(topic.id);
+  const card = written && cardForSubtopics(written, topic.subtopics);
   if (!card) {
     return (
       <section className="page">

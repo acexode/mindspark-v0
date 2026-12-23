@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CaretRight, Plus } from "@phosphor-icons/react/dist/ssr";
 import { showClassCode } from "@/lib/domain/classes/code";
 import { plural } from "@/lib/domain/classes/labels";
-import { dayWords, testState, whenWords } from "@/lib/domain/classes/schedule";
+import { waitingUntil } from "@/lib/domain/classes/extra-time";
+import { clockWords, dayWords, testState, whenWords } from "@/lib/domain/classes/schedule";
 import type { ClassRoom, ClassTest } from "@/lib/domain/classes/types";
 import { StateTag } from "./state-tag";
 
@@ -45,7 +46,8 @@ function timing(test: ClassTest, now: number): string {
   if (state === "draft") return "Not set yet";
   if (state === "scheduled") return `Opens ${whenWords(test.opensAt, now)}`;
   if (state === "closed") return `Closed ${dayWords(test.closesAt)}`;
-  return `Closes ${whenWords(test.closesAt, now)}`;
+  const waiting = waitingUntil(test, now);
+  return waiting ? `Extra time until ${clockWords(new Date(waiting).toISOString())}` : `Closes ${whenWords(test.closesAt, now)}`;
 }
 
 export function TestsTab({ room, tests, students, averages, now }: Props) {

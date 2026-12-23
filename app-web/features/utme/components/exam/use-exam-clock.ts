@@ -11,7 +11,8 @@ export function useExamClock(deadline: string, serverNow: string, onExpire: () =
   const end = Date.parse(deadline);
   const left = () => Math.max(0, Math.round((end - (Date.now() + offset.current)) / 1000));
   const [seconds, setSeconds] = useState(left);
-  const expired = useRef(false);
+  // Which deadline has been dealt with: one that is moved later can run out again.
+  const expired = useRef<number | null>(null);
   const expire = useRef(onExpire);
   expire.current = onExpire;
 
@@ -19,8 +20,8 @@ export function useExamClock(deadline: string, serverNow: string, onExpire: () =
     const tick = () => {
       const s = left();
       setSeconds(s);
-      if (s === 0 && !expired.current) {
-        expired.current = true;
+      if (s === 0 && expired.current !== end) {
+        expired.current = end;
         expire.current();
       }
     };

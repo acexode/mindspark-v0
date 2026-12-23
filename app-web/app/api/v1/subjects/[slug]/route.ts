@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getLesson, getQuestions, idSlug, resolveSubjectSlug } from "@/lib/content/loader";
 import { aggregateMastery, getRecord, isUnlocked, lockReason } from "@/lib/domain/mastery/mastery";
+import { placedPastIds } from "@/lib/domain/placement/state";
 import { progressionContextFor, subjectProgression } from "@/lib/content/topic-progress";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 
@@ -11,6 +12,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   if (!subject) return NextResponse.json({ error: "Subject not found" }, { status: 404 });
 
   const progression = subjectProgression(subject, progressionContextFor(profile));
+  const placedPast = placedPastIds(profile.placement, profile.mastery);
   const nameById = new Map(
     subject.topics.flatMap((t) => t.subtopics.map((s) => [s.id, s.name] as const)),
   );
@@ -38,9 +40,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
           hasLesson: Boolean(getLesson(subtopic.id)),
           questionCount: getQuestions(subtopic.id).length,
           mastery: { score: record.score, state: record.state },
-          unlocked: topicUnlocked && isUnlocked(profile.mastery, subtopic.prerequisites),
+          placedPast: placedPast.has(subtopic.id),
+          unlocked: topicUnlocked && isUnlocked(profile.mastery, subtopic.prerequisites, placedPast),
           lockReason: topicUnlocked
-            ? lockReason(profile.mastery, subtopic.prerequisites, (id) => nameById.get(id) ?? id)
+            ? lockReason(profile.mastery, subtopic.prerequisites, (id) => nameById.get(id) ?? id, placedPast)
             : progression.lockReason(topic.id),
         };
       }),

@@ -12,6 +12,8 @@ export function PracticeSubject({ subject, openModules }: { subject: SubjectOver
   const practisable = subject.topics.filter((t) => t.questionCount > 0);
   const cleared = practisable.filter((t) => t.status === "cleared");
   const locked = practisable.filter((t) => t.status === "locked");
+  // Only the last open topic unlocks the next one; after a placement there can be several.
+  const lastOpen = practisable.filter((t) => t.status === "current" || t.status === "open").length === 1;
   const current = subject.current && subject.current.questionCount > 0 ? subject.current : null;
 
   return (
@@ -29,7 +31,7 @@ export function PracticeSubject({ subject, openModules }: { subject: SubjectOver
       {openModules ? (
         <ModuleList topics={practisable} />
       ) : current ? (
-        <CurrentTopic topic={current} nextTopic={locked[0] ?? null} mixedHref={subject.practiceHref} />
+        <CurrentTopic topic={current} nextTopic={lastOpen ? (locked[0] ?? null) : null} mixedHref={subject.practiceHref} />
       ) : (
         <p className="practice-subject-done">Every topic is cleared. Mixed practice keeps it all fresh.</p>
       )}

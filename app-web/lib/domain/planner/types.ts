@@ -57,6 +57,8 @@ export interface PlannerState {
 export interface PlannerSubject {
   id: string;
   name: string;
+  /** Subtopics before the student's starting point and never practised: not planned as new work, not counted as weak. */
+  placedPast?: ReadonlySet<string>;
   /** Route slug, for the whole-subject quiz link. */
   slug: string;
   accent: string;

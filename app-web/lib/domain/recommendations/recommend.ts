@@ -40,13 +40,18 @@ export function recommendNext(
   options: {
     /** Subtopics already suggested elsewhere on the page (Home's root-cause card), so not offered twice. */
     alreadySuggested?: ReadonlySet<string>;
+    /** Subtopics before the student's starting points: not offered as new, and no reason to hold later ones back. */
+    placedPast?: ReadonlySet<string>;
+    /** Where the placement check starts the student in each topic, with why: ready now, whatever comes before. */
+    startingPoints?: ReadonlyMap<string, string>;
   } = {},
 ): Recommendation | null {
   const skip = options.alreadySuggested;
   if (skip?.size) candidates = candidates.filter((c) => !skip.has(c.subtopicId));
   if (candidates.length === 0) return null;
 
-  const unlocked = candidates.filter((c) => isUnlocked(mastery, c.prerequisites));
+  const { placedPast, startingPoints } = options;
+  const unlocked = candidates.filter((c) => startingPoints?.has(c.subtopicId) || isUnlocked(mastery, c.prerequisites, placedPast));
   const pool = unlocked.length > 0 ? unlocked : candidates;
 
   const weak = pool
@@ -89,9 +94,8 @@ export function recommendNext(
 
   // Fall back across the whole set, not just unlocked candidates: a prerequisite
   // whose lesson has not been authored yet must never strand the student.
-  const nextToLearn =
-    pool.find((c) => getRecord(mastery, c.subtopicId).evidenceCount === 0 && c.hasLesson) ??
-    candidates.find((c) => getRecord(mastery, c.subtopicId).evidenceCount === 0 && c.hasLesson);
+  const isNew = (c: RecommendationCandidate) => getRecord(mastery, c.subtopicId).evidenceCount === 0 && c.hasLesson && !placedPast?.has(c.subtopicId);
+  const nextToLearn = pool.find(isNew) ?? candidates.find(isNew);
 
   if (nextToLearn) {
     return {
@@ -101,9 +105,10 @@ export function recommendNext(
       description: `Start ${nextToLearn.subtopicName} in ${nextToLearn.topicName}.`,
       href: learnHref(nextToLearn),
       reason:
-        nextToLearn.prerequisites.length > 0
+        startingPoints?.get(nextToLearn.subtopicId) ??
+        (nextToLearn.prerequisites.length > 0
           ? "You have met the prerequisites for this subtopic."
-          : "This is the next subtopic in your curriculum sequence.",
+          : "This is the next subtopic in your curriculum sequence."),
       subtopicId: nextToLearn.subtopicId,
     };
   }

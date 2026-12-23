@@ -43,6 +43,18 @@ export interface ClassMember {
   joinedAt: string;
 }
 
+/** Time added to a test after it was set (extra-time.ts). */
+export interface ExtraTime {
+  /** How many times time has been added. A screen says how many it had seen, so two tabs can't add twice by accident. */
+  times: number;
+  /** Added for everyone, in all. */
+  minutes: number;
+  /** Profile id -> time given to that student alone: how much in all, and when the test closes for them. */
+  people: Record<string, { minutes: number; until: string }>;
+  /** Set when someone's own time runs past closing and the answers were not out yet: the whole class's results wait. */
+  resultsHeldUntil?: string;
+}
+
 export interface ClassTest {
   id: string;
   classId: string;
@@ -59,6 +71,7 @@ export interface ClassTest {
   minutes: number;
   opensAt: string;
   closesAt: string;
+  extra?: ExtraTime;
   createdAt: string;
 }
 
@@ -81,8 +94,17 @@ export interface TestAttempt {
   flagged: string[];
   /** When it was handed in, or when time ran out if it never was. */
   submittedAt?: string;
+  /** Who ended it. A student who handed it in themselves is never let back in. Missing on attempts from before extra time. */
+  endedBy?: "student" | "time";
   /** Question id -> right. Worked out on the server; sent to nobody before the test closes. */
   marks?: Record<string, boolean>;
   /** Set once the answers have gone into the student's own practice record, so they count once. */
   countedAt?: string;
+  /** Questions counted before a teacher reopened this attempt; they are never counted again. */
+  counted?: string[];
+  /** Minutes the teacher has added to this attempt, in all. */
+  extraMinutes?: number;
+  /** A reopened attempt: when it carried on, and how long was spent before that. */
+  resumedAt?: string;
+  satMs?: number;
 }

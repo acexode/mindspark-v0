@@ -6,7 +6,8 @@ import { openFromGroup } from "./helpers/nav";
 
 /**
  * A whole class test, three people in three browsers: a teacher signs up, makes a class and sets a test; two students
- * sign up, join with the code, take it and hand it in; the teacher closes it and reads who needs help.
+ * sign up, join with the code and take it; the teacher adds time while they work, closes it, reads who needs help, and lets
+ * the one who was cut off carry on.
  */
 
 const PASSWORD = "harmattan mornings";
@@ -68,6 +69,7 @@ async function join(page: Page, code: string, name: string) {
   await expect(page.getByText(`Mrs Adeyemi sees you as ${name}`)).toBeVisible();
 }
 
+/** Starts the test and answers some of it, leaving it running. */
 async function sit(page: Page, answers: number) {
   await page.goto("/home");
   await page.getByRole("link", { name: "Take the test" }).click();
@@ -86,6 +88,9 @@ async function sit(page: Page, answers: number) {
   await expect(page.getByText("All answers saved")).toBeAttached({ timeout: 15_000 });
   await page.reload({ waitUntil: "networkidle" });
   await expect(page.locator(".exam__tab").first()).toContainText(`${answers}/5`);
+}
+
+async function handIn(page: Page) {
   await page.getByRole("button", { name: /submit/i }).first().click();
   await page.getByRole("button", { name: "Hand it in" }).click();
   await expect(page.getByText("You've handed it in.")).toBeVisible({ timeout: 30_000 });
@@ -145,6 +150,18 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await expect(page.getByText("of 2 handed in")).toBeVisible({ timeout: 30_000 });
 
   await sit(ada.page, 5);
+  const closing = page.locator(".tch-controls > p").first();
+  const closedAt = await closing.innerText();
+  await page.getByRole("button", { name: "Add time" }).click();
+  await accessible(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Add 15 minutes" }).click();
+  await expect(page.getByText("15 minutes added for everyone")).toBeVisible({ timeout: 30_000 });
+  await expect(closing).not.toHaveText(closedAt);
+  // Ada hears of it within half a minute, with every answer still in place.
+  await expect(ada.page.getByText("Your teacher added 15 minutes.")).toBeVisible({ timeout: 45_000 });
+  await expect(ada.page.locator(".exam__tab").first()).toContainText("5/5");
+  await accessible(ada.page);
+  await handIn(ada.page);
   // On a phone, with nothing cut off at the side.
   await bola.page.setViewportSize({ width: 390, height: 844 });
   await sit(bola.page, 1);
@@ -166,6 +183,29 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await expect(page.getByRole("heading", { name: "Every mark, by name" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("rowheader", { name: "Ada Obi" })).toBeVisible();
   await expect(page.locator(".tch-help", { hasText: "Bola Ade" })).toContainText("blank");
+  await accessible(page);
+
+  // Bola was cut off. The teacher is told the answers are out, then lets them carry on.
+  await page.getByRole("button", { name: "Give more time" }).click();
+  const more = page.getByRole("dialog");
+  await expect(more.getByText("The answers are already out.")).toBeVisible();
+  await expect(more.getByRole("checkbox")).toHaveCount(1); // Ada handed in, so is not offered
+  await more.getByRole("checkbox", { name: /Bola Ade/ }).check();
+  await accessible(page);
+  await more.getByRole("button", { name: "Give 1 student 15 minutes" }).click();
+  await expect(page.getByText("Still working in extra time:")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".tch-help", { hasText: "Bola Ade" })).toHaveCount(0);
+  await bola.page.goto("/home");
+  await bola.page.getByRole("link", { name: "Carry on" }).click();
+  await bola.page.waitForURL("**/sit", { timeout: 60_000 });
+  await expect(bola.page.getByText("Your teacher gave you more time.")).toBeVisible();
+  await expect(bola.page.locator(".exam__tab").first()).toContainText("1/5");
+  await bola.page.waitForLoadState("networkidle");
+  await bola.page.getByRole("button", { name: /submit/i }).first().click();
+  await bola.page.getByRole("button", { name: "Hand it in" }).click();
+  await expect(bola.page.locator(".cls-result__mark")).toContainText("of 5", { timeout: 60_000 });
+  await page.reload();
+  await expect(page.getByRole("rowheader", { name: "Bola Ade" })).toContainText("+15 min");
   await accessible(page);
 
   await ada.page.reload();

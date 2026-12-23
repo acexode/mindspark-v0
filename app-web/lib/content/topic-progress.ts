@@ -18,6 +18,7 @@ import {
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import { experienceFor } from "@/lib/domain/student/experience";
 import type { StudentProfile } from "@/lib/domain/student/types";
+import type { PlacementState } from "@/lib/domain/placement/types";
 
 export function topicProgressItems(topics: readonly Topic[]): TopicProgressItem[] {
   return sortTopicsForProgression(topics).map((topic) => ({
@@ -36,6 +37,8 @@ export interface ProgressionContext {
   mode?: ProgressionMode;
   /** Defaults to "secondary", which keeps the JSS/SS year-band filtering. */
   educationLevel?: StudentProfile["educationLevel"];
+  /** Where the placement check started the student, by subject. */
+  placement?: PlacementState;
 }
 
 /** The one place a profile becomes a progression policy. */
@@ -46,13 +49,17 @@ export function progressionContextFor(profile: StudentProfile): ProgressionConte
     topicPracticeBest: profile.topicPracticeBest,
     mode: experienceFor(profile).progressionMode,
     educationLevel: profile.educationLevel,
+    placement: profile.placement,
   };
 }
 
 export function subjectProgression(subject: Subject, ctx: ProgressionContext) {
   const scoped = scopeSubjectForStudent(subject, ctx.classLevel, ctx.educationLevel ?? "secondary");
   const ordered = { ...scoped, topics: sortTopicsForProgression(scoped.topics) };
-  const items = topicProgressItems(ordered.topics);
+  const placed = ctx.placement?.[subject.id]?.result;
+  const items = topicProgressItems(ordered.topics).map((item) =>
+    placed ? { ...item, pastSubtopicIds: placed.pastSubtopicIds, openByPlacement: placed.openTopicIds.includes(item.id) } : item,
+  );
   const open = ctx.mode === "open";
 
   /**
