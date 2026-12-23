@@ -38,16 +38,16 @@
       "prompt": "Consider a transaction that updates a bank account balance. Explain the steps involved in write-ahead logging for this transaction.",
       "steps": [
         {
-          "text": "1. Write a log record with the old and new balance."
+          "text": "Write a log record with the old and new balance."
         },
         {
-          "text": "2. Flush that log record to stable storage before the changed data page reaches disk."
+          "text": "Flush that log record to stable storage before the changed data page reaches disk."
         },
         {
-          "text": "3. Update the account balance in the database."
+          "text": "Update the account balance in the database."
         },
         {
-          "text": "4. To commit, write a commit record, flush it to stable storage, and only then report success."
+          "text": "To commit, write a commit record, flush it to stable storage, and only then report success."
         }
       ],
       "answer": "After a crash, if the commit record is in the log, the change is redone from the log. If it is not, the transaction is incomplete and its change is undone."
@@ -68,13 +68,13 @@
       "prompt": "A transaction updates a value from 100 to 150 but crashes before committing. Describe the undo and redo process.",
       "steps": [
         {
-          "text": "1. Check if the transaction was committed before the crash."
+          "text": "Check if the transaction was committed before the crash."
         },
         {
-          "text": "2. If not committed, undo the change by reverting the value to 100."
+          "text": "If not committed, undo the change by reverting the value to 100."
         },
         {
-          "text": "3. If committed, redo the change by ensuring the value is 150."
+          "text": "If committed, redo the change by ensuring the value is 150."
         }
       ],
       "answer": "Since the transaction was not committed, the system undoes the change, reverting the value to 100."
