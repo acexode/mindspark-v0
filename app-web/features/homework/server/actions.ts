@@ -10,6 +10,7 @@ import { submitAnswer, type AnswerContext, type AnswerResult } from "@/features/
 import { homeworkAccess } from "@/lib/server/homework/access";
 import { requestHelp, reviewAttempt } from "@/lib/server/homework/help";
 import { bankSetOf, chooseSubtopic, confirmSession, recordBankAnswer, skipCheck } from "@/lib/server/homework/session";
+import { deleteBoard, linkedId } from "@/lib/server/board/store";
 import { deleteHomework, getHomework } from "@/lib/server/homework/store";
 import { buildSessionView, type SessionView } from "@/lib/server/homework/view";
 
@@ -105,7 +106,9 @@ export async function submitHomeworkAnswer(
 export async function deleteHomeworkSession(id: string): Promise<{ ok: boolean }> {
   const access = await homeworkAccess();
   if (!access.ok || !ID.test(id)) return { ok: false };
+  const session = await getHomework(access.profileId, id);
   const ok = await deleteHomework(access.profileId, id);
+  if (ok) for (const item of session?.items ?? []) await deleteBoard(access.profileId, linkedId({ kind: "homework", ref: `${id}:${item.id}` }));
   revalidatePath("/homework");
   return { ok };
 }

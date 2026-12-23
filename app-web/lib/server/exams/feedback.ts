@@ -1,4 +1,5 @@
 import "server-only";
+import { constructionFor } from "@/lib/content/constructions";
 import { experimentFor } from "@/lib/content/labs";
 import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import type { Question } from "@/lib/content/schema";
@@ -17,6 +18,8 @@ export interface ExamPracticeFeedback {
   misconception?: MisconceptionNote;
   /** A virtual practical about this question's experiment: "Try this experiment". */
   experiment?: { title: string; href: string };
+  /** The Board's task for a question about a construction: "Construct it yourself". */
+  construction?: { title: string; href: string };
 }
 
 export function examPracticeFeedback(
@@ -34,5 +37,6 @@ export function examPracticeFeedback(
     confidenceNote: confidenceFeedback(grade.correct, confidence) ?? undefined,
     misconception: misconceptionNote(question, optionId, grade.correct) ?? undefined,
     experiment: experimentFor(question),
+    construction: constructionFor(question),
   };
 }

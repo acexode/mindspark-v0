@@ -31,6 +31,38 @@ function scopeOf(s: typeof physics, extra: Partial<MapScope> = {}): MapScope {
   };
 }
 
+describe("lessons before the student's starting point", () => {
+  const placedPast = new Set(["sec.physics.motion.speed", "sec.maths.graphs.gradient"]);
+  const scope = scopeOf(physics, { placedPast });
+
+  it("are placed past on the map, own and from elsewhere, and never a mastery state", () => {
+    const nodes = new Map(buildMapView(graph, scope).nodes.map((n) => [n.id, n]));
+    expect(nodes.get("sec.physics.motion.speed")).toMatchObject({ placedPast: true, state: "not_started", score: 0 });
+    expect(nodes.get("sec.maths.graphs.gradient")?.placedPast).toBe(true);
+    expect(nodes.get("sec.physics.motion.graphs")?.placedPast).toBe(false);
+  });
+
+  it("have their own mark on the mini-map and add nothing to the topic's score", () => {
+    const [motion] = buildMapView(graph, scope).clusters;
+    expect(motion).toMatchObject({ states: ["placed", "not_started", "not_started"], score: 0 });
+  });
+
+  it("read as placed past in the list", () => {
+    const [motion] = buildListView(graph, scope);
+    expect(motion!.items[0]).toMatchObject({ placedPast: true, started: false, text: "Speed, placed past" });
+  });
+
+  it("do not hold the map on a topic with nothing else left", () => {
+    const many = subject("sec.big", [
+      { slug: "one", subtopics: [sub("sec.big.one.a", 1)] },
+      { slug: "two", subtopics: Array.from({ length: CLUSTER_ABOVE }, (_, i) => sub(`sec.big.two.s${i}`, i + 1)) },
+    ]);
+    const big = buildGraph([many], "secondary");
+    expect(buildMapView(big, scopeOf(many)).focusTopicId).toBe("sec.big.one");
+    expect(buildMapView(big, scopeOf(many, { placedPast: new Set(["sec.big.one.a"]) })).focusTopicId).toBe("sec.big.two");
+  });
+});
+
 describe("layout", () => {
   const input = {
     lanes: [

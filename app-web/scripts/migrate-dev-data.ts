@@ -1,5 +1,6 @@
 /**
- * Copies `.dev-data` JSON (profiles, accounts, tutor keys, mock sessions, materials) into the database.
+ * Copies `.dev-data` JSON (profiles, accounts, tutor keys, mock sessions, materials, vivas, boards, and teachers with
+ * their classes and tests) into the database.
  *
  *   npm run db:import-dev                     # into PGlite at MINDSPARK_DB_DIR (default .dev-data/db)
  *   npm run db:import-dev -- --dry-run        # count only, write nothing

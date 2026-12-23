@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { CONFIDENCE_LEVELS, type Confidence } from "@/lib/domain/confidence/confidence";
+import { sketchIsOpen } from "@/lib/utils/sketch-open";
 
 interface ConfidenceChipsProps {
   /** Called with the chosen level. In practice this checks the answer; in a quiz it records the rating and moves on. */
@@ -41,7 +42,7 @@ export function ConfidenceChips({ onChoose, waiting = false, pending = false, ch
   useEffect(() => {
     if (!keyboard || !ready) return;
     function onKey(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || isTyping(event.target)) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || isTyping(event.target) || sketchIsOpen()) return;
       // With several questions on a page (lesson checks), only the one being worked on listens.
       const scope = root.current?.closest("[data-conf-scope]");
       const active = document.activeElement;

@@ -1,4 +1,5 @@
 import { narrate } from "@/lib/domain/report/narrative";
+import { startingPointsLine } from "@/lib/domain/report/starting-points";
 import type { Audience, ReportData, SchoolBranding } from "@/lib/domain/report/types";
 import { ReportExams } from "./report-exams";
 import { ReportTeachBack } from "./report-teach-back";
@@ -35,6 +36,7 @@ export function ReportSheet({ data, audience, school }: { data: ReportData; audi
   const shown = data.subjects.slice(0, MAX_SUBJECT_ROWS);
   const hidden = data.subjects.length - shown.length;
   const noun = data.undergraduate ? "Course" : "Subject";
+  const started = startingPointsLine(data.startingPoints ?? [], audience);
   const maxWeek = Math.max(1, ...data.activity.weeks.map((w) => w.answered));
 
   return (
@@ -54,6 +56,11 @@ export function ReportSheet({ data, audience, school }: { data: ReportData; audi
           {data.classLabel} · {data.levelLabel}
         </p>
         <p className="rpt-lead">{headline}</p>
+        {started && (
+          <p className="rpt-results">
+            <b>{audience === "parent" ? "Where they started" : "Where you started"}</b> {started}
+          </p>
+        )}
         {data.schoolResults && (
           <p className="rpt-results">
             <b>School results</b> {data.schoolResults}

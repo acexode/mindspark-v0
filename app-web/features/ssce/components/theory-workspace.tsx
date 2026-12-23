@@ -5,8 +5,6 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import type { CSSProperties } from "react";
 import { ArrowRight, Sparkle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
-import { QuestionFigure } from "@/components/ui/question-figure";
-import type { InlineMedia, Passage } from "@/lib/content/schema";
 import type { AiMarking } from "@/lib/domain/ssce/ai-marking";
 import {
   revealTheoryKey,
@@ -15,22 +13,13 @@ import {
   type TheoryKey,
 } from "@/features/ssce/server/theory-actions";
 import { MarkingGuide } from "./marking-guide";
+import { TheoryQuestion, type TheoryQuestionProps } from "./theory-question";
 
-interface Props {
-  question: {
-    id: string;
-    stem: string;
-    media?: InlineMedia;
-    lineTitle: string;
-    board: string;
-  };
-  passage: Passage | null;
-  marks: number;
+interface Props extends TheoryQuestionProps {
   suggestedMinutes: number;
   aiAvailable: boolean;
   accent: string;
   nextHref: string;
-  previous: { marks: number; at: string } | null;
 }
 
 type Stage = "writing" | "marking" | "saved";
@@ -45,6 +34,7 @@ export function TheoryWorkspace({
   accent,
   nextHref,
   previous,
+  construction,
 }: Props) {
   const draftKey = `ssce-draft:${question.id}`;
   const [answer, setAnswer] = useState("");
@@ -59,14 +49,16 @@ export function TheoryWorkspace({
   const [elapsed, setElapsed] = useState(0);
   const [pending, start] = useTransition();
 
-  // A draft survives a closed lid or a reload; it is cleared once the marks are saved.
+  // A draft survives a closed lid or a reload; it is cleared once the marks are saved. It is written as the student types
+  // and not in an effect, which would overwrite it with an empty answer before it had been read.
   useEffect(
     () => setAnswer(window.localStorage.getItem(draftKey) ?? ""),
     [draftKey],
   );
-  useEffect(() => {
-    if (stage === "writing") window.localStorage.setItem(draftKey, answer);
-  }, [answer, draftKey, stage]);
+  const write = (text: string) => {
+    setAnswer(text);
+    window.localStorage.setItem(draftKey, text);
+  };
   useEffect(() => {
     if (stage !== "writing") return;
     const t = window.setInterval(() => setElapsed((s) => s + 1), 1000);
@@ -125,29 +117,14 @@ export function TheoryWorkspace({
       style={{ "--s": accent } as CSSProperties}
       data-stage={stage}
     >
-      <article className="card theory__question subject">
-        <div className="theory__meta">
-          <span className="qv__line">{question.lineTitle}</span>
-          <span className="theory__marks num">{marks} marks</span>
-        </div>
-        {passage && (
-          <details className="theory__passage" open={stage === "writing"}>
-            <summary>{passage.title}</summary>
-            <div className="qv-passage__text">
-              <MathText text={passage.text} />
-            </div>
-          </details>
-        )}
-        <div className="theory__stem">
-          <MathText text={question.stem} />
-        </div>
-        {question.media && <QuestionFigure media={question.media} />}
-        <p className="theory__fine">
-          {question.board}-style practice question, written by Mindspark. Not
-          from a real paper.
-          {previous && ` Last time: ${previous.marks} of ${marks}.`}
-        </p>
-      </article>
+      <TheoryQuestion
+        question={question}
+        passage={passage}
+        marks={marks}
+        previous={previous}
+        construction={construction}
+        writing={stage === "writing"}
+      />
 
       <div className="theory__work">
         <section className="card theory__answer" aria-label="Your answer">
@@ -164,7 +141,7 @@ export function TheoryWorkspace({
           <textarea
             className="theory__input"
             value={answer}
-            onChange={(e) => setAnswer(e.target.value)}
+            onChange={(e) => write(e.target.value)}
             readOnly={stage !== "writing"}
             placeholder="Write it as you would in the exam: definitions, working, units, labelled parts (a), (b)…"
             aria-label="Your answer"

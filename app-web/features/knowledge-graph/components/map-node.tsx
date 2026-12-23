@@ -28,10 +28,12 @@ export function MapNodeButton({
         : `${node.subjectName} · ${node.topicName}`
       : started
         ? `${node.score}% · ${masteryLabel(node.state)}`
-        : "Not started";
+        : node.placedPast
+          ? "Placed past"
+          : "Not started";
   const label = [
     node.name,
-    started ? `${node.score}%, ${masteryLabel(node.state).toLowerCase()}` : "not started",
+    started ? `${node.score}%, ${masteryLabel(node.state).toLowerCase()}` : node.placedPast ? "placed past" : "not started",
     node.role !== "own" ? `from ${node.subjectName}, ${node.topicName}` : "",
     node.laterLabel ?? "",
     node.locked ? "topic not open yet" : "",
@@ -41,7 +43,7 @@ export function MapNodeButton({
 
   const cls = [
     "kg-node",
-    `is-${node.state.replace("_", "-")}`,
+    `is-${node.placedPast ? "placed" : node.state.replace("_", "-")}`,
     `role-${node.role}`,
     node.laterInSchool ? "is-later" : "",
     node.locked ? "is-locked" : "",

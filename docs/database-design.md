@@ -95,6 +95,10 @@ MINDSPARK_STORE=db npm run dev       # PowerShell: $env:MINDSPARK_STORE="db"; np
 Back to files: unset `MINDSPARK_STORE`. The JSON files are never changed by the import, so switching back is safe,
 but anything done while on the database stays in the database (there is no export back to JSON).
 
+It copies profiles, accounts, tutor keys, exam sessions, materials, vivas, boards, and teachers with their classes,
+members, tests and answers. A class comes across whole, and only if the database does not have it: a second run never
+puts back a student who has left since. The evidence log is not copied.
+
 Hosted (Neon): set `DATABASE_URL` and `MINDSPARK_STORE=db`, run `npm run db:migrate` once per release before the new
 code serves, then `npm run db:import-dev -- --from <folder>` for any desktop data being moved online.
 

@@ -65,6 +65,7 @@ const NO_STUDENT_DATA: Record<string, string> = {
   "lib/server/ai/usage/reply-cache-repo.ts": "model replies shared by every student, keyed by a prompt that holds nothing of a student's",
   "lib/server/auth/import-accounts.ts": "copies local accounts into the auth tables, which the account eraser covers",
   "lib/server/auth/instance.ts": "writes the server's own auth secret, not a student's",
+  "lib/server/db/import-classes.ts": "copies classes into the database tables, which the class erasers cover",
   "lib/server/db/import-dev-data.ts": "copies .dev-data into the database tables, each covered by its own eraser",
   "lib/server/secrets/secret-key.ts": "writes the server's own encryption key, not a student's",
 };

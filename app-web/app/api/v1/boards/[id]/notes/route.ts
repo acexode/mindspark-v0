@@ -32,7 +32,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const value = form?.get(key);
     return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
   };
-  const question = board.link && board.link.kind !== "construction" ? getQuestionById(board.link.ref)?.stem : undefined;
+  const question = board.link?.kind === "question" || board.link?.kind === "workspace" ? getQuestionById(board.link.ref)?.stem : undefined;
   const result = await notesOn({ picture: { data, mimeType }, objects: words("objects", 4_000) ?? "", ask: words("ask", MAX_ASK), question });
   return result.ok ? NextResponse.json({ notes: result.notes }) : fail(result.message, 503, result.limited);
 }

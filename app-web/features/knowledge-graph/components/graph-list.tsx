@@ -27,7 +27,7 @@ export function GraphList({
           <ul>
             {group.items.map((item) => {
               return (
-                <li key={item.id} className={`kg-list__item is-${item.state.replace("_", "-")}`}>
+                <li key={item.id} className={`kg-list__item is-${item.placedPast ? "placed" : item.state.replace("_", "-")}`}>
                   <span className="kg-list__dot" aria-hidden />
                   <div className="kg-list__body">
                     <span className="kg-list__line">
@@ -41,7 +41,7 @@ export function GraphList({
                           <span className="sr-only">{item.text}</span>
                         </>
                       )}
-                      <span aria-hidden className="kg-list__score">{item.started ? `${item.score}% · ${masteryLabel(item.state)}` : "Not started"}</span>
+                      <span aria-hidden className="kg-list__score">{item.started ? `${item.score}% · ${masteryLabel(item.state)}` : item.placedPast ? "Placed past" : "Not started"}</span>
                     </span>
                     {item.needs.length > 0 && (
                       <span aria-hidden className="kg-list__needs">

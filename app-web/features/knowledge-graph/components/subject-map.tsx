@@ -70,7 +70,7 @@ export function SubjectMap({ data, subjectName, asked }: { data: SubjectMapData;
         <div className="kg-body">
           <div className="kg-stage-wrap">
             <MapCanvas data={data} chosen={chosen} onChoose={setChosen} />
-            <MapLegend courseOrder={data.courseOrder} />
+            <MapLegend courseOrder={data.courseOrder} placed={data.nodes.some((n) => n.placedPast) || (data.mode === "cluster" && data.clusters.some((c) => c.states.includes("placed")))} />
           </div>
           <NodePanel node={node} courseOrder={data.courseOrder} onClose={() => setChosen(null)} />
         </div>
