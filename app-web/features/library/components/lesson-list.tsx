@@ -12,6 +12,8 @@ export interface LessonListItem {
   record: MasteryRecord;
   /** Lesson opened or practised: the student has been here. */
   reached: boolean;
+  /** Before the student's starting point and never practised here. */
+  placedPast?: boolean;
   learnHref: string | null;
   practiceHref: string | null;
   questionCount: number;
@@ -59,10 +61,10 @@ export function LessonList({ items }: { items: LessonListItem[] }) {
             {item.suggestion && <p className="readiness-note">{item.suggestion}</p>}
           </div>
           <div className="lesson-row-side">
-            <MasteryBadge state={item.record.state} score={item.record.score} />
+            {item.placedPast ? <span className="mastery-badge is-placed">Placed past</span> : <MasteryBadge state={item.record.state} score={item.record.score} />}
             <div className="lesson-row-actions">
               {item.learnHref ? (
-                <Link className={item.reached ? "secondary-action" : "primary-action"} href={item.learnHref as Route}>
+                <Link className={item.reached || item.placedPast ? "secondary-action" : "primary-action"} href={item.learnHref as Route}>
                   {item.reached ? "Review" : "Learn"}
                 </Link>
               ) : (

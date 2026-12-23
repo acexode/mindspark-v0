@@ -1,6 +1,7 @@
 import { getSubject } from "@/lib/content/loader";
 import { buildCandidates } from "@/lib/content/navigation";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
+import { placementGuide } from "@/lib/content/placement";
 import { recommendNext } from "@/lib/domain/recommendations/recommend";
 import { CheckCircle, Fire, Lightning } from "@phosphor-icons/react/dist/ssr";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -25,6 +26,8 @@ import { noticeOf } from "@/lib/domain/classes/notice";
 import { classStudentAccess } from "@/lib/server/classes/access";
 import { countClosedTests } from "@/lib/server/classes/settle";
 import { myClasses } from "@/lib/server/classes/sitting";
+import { PlacementOffer } from "@/features/placement/components/placement-offer";
+import { placementOffers } from "@/lib/server/placement/service";
 import { HomeworkPrompt } from "@/features/homework/components/homework-prompt";
 
 export const metadata = { title: "Today — Mindspark" };
@@ -92,7 +95,7 @@ export default async function HomePage() {
   const candidates = buildCandidates(profile.selectedSubjectIds, profile.classLevel).filter((c) =>
     unlockedTopicIds.has(c.topicId),
   );
-  const recommendation = recommendNext(candidates, profile.mastery, { alreadySuggested: new Set(rootCard && cause ? [cause.subtopicId] : []) });
+  const recommendation = recommendNext(candidates, profile.mastery, { ...placementGuide(profile), alreadySuggested: new Set(rootCard && cause ? [cause.subtopicId] : []) });
   const answered = subjects.reduce((sum, s) => sum + s.answeredCount, 0);
 
   return (
@@ -138,6 +141,7 @@ export default async function HomePage() {
       ) : (
         <div className="today-grid">
           <div className="today-main">
+            <PlacementOffer offers={placementOffers(profile, subjects)} />
             {rootCard}
             {recommendation && (
               <NextUp

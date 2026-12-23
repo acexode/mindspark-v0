@@ -2,6 +2,7 @@ import type { TopicOverview, TopicStatus } from "@/lib/content/study-overview";
 
 const STATUS_LABEL: Record<TopicStatus, string> = {
   cleared: "cleared",
+  placed: "placed past",
   current: "current topic",
   open: "open",
   locked: "locked",

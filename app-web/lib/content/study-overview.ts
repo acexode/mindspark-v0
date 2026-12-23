@@ -4,15 +4,16 @@ import { learnHref, practiceHref, topicHref } from "./navigation";
 import type { Subject } from "./schema";
 import { progressionContextFor, subjectProgression } from "./topic-progress";
 import { aggregateMastery, getRecord, type MasteryState } from "@/lib/domain/mastery/mastery";
-import { isTopicCleared } from "@/lib/domain/mastery/progression";
+import { isTopicClearedByWork, isTopicPlacedPast } from "@/lib/domain/mastery/progression";
 import { coveredSubtopicIds } from "@/lib/domain/student/coverage";
 import type { StudentProfile } from "@/lib/domain/student/types";
 
 /**
  * cleared: passed its checkpoint. current: the one topic a sequential student is working on.
  * open: unlocked but not cleared (open-mode modules, or cleared-order gaps). locked: not reachable yet.
+ * placed: all of it lies before the student's starting point (lib/domain/placement). Open, not studied, not mastered.
  */
-export type TopicStatus = "cleared" | "current" | "open" | "locked";
+export type TopicStatus = "cleared" | "placed" | "current" | "open" | "locked";
 
 export interface TopicOverview {
   id: string;
@@ -49,6 +50,8 @@ export interface SubjectOverview {
   topics: TopicOverview[];
   current: TopicOverview | null;
   clearedCount: number;
+  /** Topics wholly before the student's starting point. Never part of `clearedCount`. */
+  placedCount: number;
   lockedCount: number;
   mastery: { score: number; state: MasteryState };
   /** How many in-scope subtopics sit in each mastery band. */
@@ -93,7 +96,8 @@ export function buildSubjectOverview(subject: Subject, profile: StudentProfile):
 
     let status: TopicStatus;
     if (!progression.isUnlocked(topic.id)) status = "locked";
-    else if (item && questions.length > 0 && isTopicCleared(item, progression.practiceBest)) status = "cleared";
+    else if (item && questions.length > 0 && isTopicClearedByWork(item, progression.practiceBest)) status = "cleared";
+    else if (item && isTopicPlacedPast(item)) status = "placed";
     else if (sequential && !currentAssigned && questions.length > 0) status = "current";
     else status = "open";
     if (status === "current") currentAssigned = true;
@@ -131,6 +135,7 @@ export function buildSubjectOverview(subject: Subject, profile: StudentProfile):
     topics,
     current: topics.find((t) => t.status === "current") ?? topics.find((t) => t.status === "open") ?? null,
     clearedCount: topics.filter((t) => t.status === "cleared").length,
+    placedCount: topics.filter((t) => t.status === "placed").length,
     lockedCount: topics.filter((t) => t.status === "locked").length,
     mastery: aggregateMastery(profile.mastery, subtopicIds),
     distribution,

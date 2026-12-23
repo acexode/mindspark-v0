@@ -150,6 +150,14 @@ The review pages of UTME mocks and WAEC/NECO objective papers have a *Coach* tab
 - **Timed drill**: `/utme/drill?subject=<slug>&pace=<s>` and `/ssce/<slug>/drill?pace=<s>`, linked from findings. Ten questions graded as ordinary practice; the pace only drives the on-screen clock.
 - UI is `features/exam-coach/`, styles `src/coach.css`.
 
+### Placement check (JSS2 and JSS3)
+
+JSS topics hold three years' subtopics, so a short check (8 to 12 questions, no clock) finds where a JSS2 or JSS3 student starts in each topic. `/placement/[subject]`, result at `/placement/[subject]/result`; offered once per class on Home and the subject page to students with little progress, and always reachable from the subject page. Any subject with enough junior work qualifies; no slug is named.
+- **Pure logic** is in `lib/domain/placement/`: `check.ts` (`nextStop`: the end of the class before in each topic, then up or down; stops after 8 with none right), `place.ts` (where each topic starts; this year's lessons are passed only by a right answer on each; lone right answers are not relied on when the student looks to be guessing), `words.ts` (reasons, never pass or fail), `state.ts` (stored shape, offers). Tracks and the guide for recommendations are in `lib/content/placement.ts`; questions, grading and views in `lib/server/placement/service.ts`. The seed and the answers decide every question, so a reload continues the same check.
+- **It is never mastery.** State is `StudentProfile.placement` only (export version 7). Answers are not written as evidence, mastery, XP, coverage or mistakes: one miss would put a never-taught lesson under "revise", and one right answer would ask for practice on work just passed over.
+- **Who reads it**: `progression.ts` (`pastSubtopicIds`, `openByPlacement`; topic status `placed`), `recommendNext` (`placementGuide`), the planner (`placedPast`: not planned as new or counted as weak; today's kept sessions stay) and prerequisite notes. A subtopic shows "Placed past" until the student answers a question on it; then its own record speaks. Root causes ignore placement on purpose, so a wrong placement can still be found.
+- `PLACEMENT_TABLE=1 npx vitest run lib/server/placement/simulate.test.ts` prints where simulated students land. Run it after changing a rule. Styles: `src/placement.css`.
+
 ### Knowledge graph
 
 The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).

@@ -135,6 +135,7 @@ export default async function TopicPracticePage({
         workspaceHrefs={workspaceLinks(questions.map((q) => q.id), subject.id)}
         topicId={topic.id}
         checkpointTopicId={isCheckpoint ? topic.id : undefined}
+        nextTopicOpen={nextTopic ? Boolean(nextTopic.openByPlacement) : false}
         nextTopicName={isCheckpoint ? (nextTopic?.name ?? null) : undefined}
       />
     </div>

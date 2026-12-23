@@ -9,6 +9,7 @@ import { academicPlannerPriorities } from "@/lib/server/academics/service";
 import type { PlannerState, PlannerSubject, WeekPlan } from "@/lib/domain/planner/types";
 import { getRecord } from "@/lib/domain/mastery/mastery";
 import { isStuck, rootCauses } from "@/lib/domain/knowledge-graph/root-causes";
+import { placedPastIds } from "@/lib/domain/placement/state";
 import { updateProfile } from "@/lib/server/profile/store";
 import { graphFor, rootCauseInputFor } from "@/lib/server/knowledge-graph/service";
 
@@ -20,6 +21,7 @@ export function plannerSubjects(profile: StudentProfile): PlannerSubject[] {
   const ctx = progressionContextFor(profile);
   // University: courses that matter more for the CGPA (units × room to improve, from the GPA page) get more time.
   const priorities = academicPlannerPriorities(profile);
+  const placedPast = placedPastIds(profile.placement, profile.mastery);
   return profile.selectedSubjectIds.flatMap((id) => {
     const subject = getSubject(id);
     if (!subject) return [];
@@ -30,7 +32,7 @@ export function plannerSubjects(profile: StudentProfile): PlannerSubject[] {
       .map((c, i) => ({ c, i }))
       .sort((a, b) => (topicOrder.get(a.c.topicId) ?? 0) - (topicOrder.get(b.c.topicId) ?? 0) || a.i - b.i)
       .map(({ c }) => c);
-    return [{ id, name: subject.name, slug: idSlug(id), accent: subject.accentColor, candidates, gradePriority: priorities[id], rootCauses: causesFor(profile, candidates) }];
+    return [{ id, name: subject.name, slug: idSlug(id), accent: subject.accentColor, candidates, placedPast, gradePriority: priorities[id], rootCauses: causesFor(profile, candidates) }];
   });
 }
 

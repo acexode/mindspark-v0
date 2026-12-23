@@ -7,6 +7,7 @@ import { subjectStateLabel } from "@/features/study/labels";
 
 const STATUS_LABEL: Record<TopicStatus, string> = {
   cleared: "Cleared",
+  placed: "Placed past",
   current: "Current",
   open: "Open",
   locked: "Locked",
@@ -93,6 +94,7 @@ export function ProgressSubject({ subject, completion }: { subject: SubjectOverv
               <li key={topic.id} className={`is-${topic.status}`}>
                 {topic.name}
                 {topic.status === "locked" && <span className="sr-only"> (locked)</span>}
+                {topic.status === "placed" && " (placed past)"}
               </li>
             ))}
           </ul>
