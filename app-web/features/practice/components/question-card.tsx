@@ -6,6 +6,7 @@ import type { Route } from "next";
 import { CheckCircle, Function as FunctionIcon, XCircle } from "@phosphor-icons/react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
+import { SpokenMaths } from "@/components/ui/spoken-maths";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { submitAnswer, type AnswerResult, type AnswerSurface } from "@/features/learning/server/answer-actions";
@@ -110,7 +111,7 @@ export function QuestionCard({
       }`}
     >
       <p className="question-stem">
-        <MathText text={question.stem} />
+        <SpokenMaths text={question.stem} />
       </p>
 
       {question.media && <QuestionFigure media={question.media} />}
@@ -129,7 +130,7 @@ export function QuestionCard({
               onClick={() => select(option.id)}
             >
               <span className="option-key">{String.fromCharCode(65 + index)}</span>
-              <MathText text={option.text} />
+              <SpokenMaths text={option.text} />
               {answered && selected === option.id && !result.pendingReview && (
                 <span className="option-status">
                   {result.correct ? <CheckCircle size={18} weight="fill" aria-hidden /> : <XCircle size={18} weight="fill" aria-hidden />}
@@ -195,12 +196,12 @@ export function QuestionCard({
           {result.confidenceNote && <p className={`conf-note is-${result.confidenceNote.tone}`}>{result.confidenceNote.text}</p>}
           {result.distractorNote && (
             <p className="feedback-distractor">
-              <MathText text={result.distractorNote} />
+              <SpokenMaths text={result.distractorNote} />
             </p>
           )}
           {result.misconception && <MisconceptionNote note={result.misconception} />}
           <p className="feedback-explanation">
-            <MathText text={result.explanation} />
+            <SpokenMaths text={result.explanation} />
           </p>
           {!result.pendingReview && (
             <p className="feedback-mastery">

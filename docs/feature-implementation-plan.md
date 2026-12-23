@@ -1252,3 +1252,4 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **Homework placing with no model** is right on the lesson about half the time and on the subject 89% of the time (377 held-back bank questions, not real homework). "Not this?" covers the rest.
 - [ ] **Full JSS3 revision cards print on two pages**, and a long section can split across them.
 - [ ] **Lessons with code** (about 21 files) now show it as a code block; look over the ones outside the six courses.
+- [ ] **Screen readers miss formulas outside questions.** KaTeX output is hidden from them. Question stems, options and explanations in practice, quizzes and timed papers now carry the words (`components/ui/spoken-maths.tsx`); lessons, worked examples, the tutor, the Arena and review pages do not yet.

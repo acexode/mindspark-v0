@@ -70,7 +70,8 @@ test("a sketch in a quiz survives the next question and back, and never answers 
   await expect(sketch).toHaveText(/Open your sketch|Sketch it/);
   await sketch.click();
   await strokes(page);
-  expect(await page.locator(".quiz-timer, [role=timer]").first().textContent()).not.toBe(clock);
+  // The clock keeps running with the sketch open: everything above can fit inside one second, so give it time to tick.
+  await expect(page.locator(".quiz-timer, [role=timer]").first()).not.toHaveText(clock ?? "", { timeout: 5_000 });
 });
 
 test("a theory question about a construction opens the Board, keeps the method back and the answer safe", async ({ page, context }) => {

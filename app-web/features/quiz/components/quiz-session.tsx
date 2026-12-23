@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import type { Passage, PublicQuestion } from "@/lib/content/schema";
-import { MathText } from "@/components/ui/math-text";
+import { SpokenMaths } from "@/components/ui/spoken-maths";
 import { groupByPassage } from "@/lib/domain/assessment/passages";
 import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
@@ -134,7 +134,7 @@ export function QuizSession({
       <WithPassage question={question} passages={passages}>
         <div className="quiz-question" data-conf-scope>
           <p className="question-stem">
-            <MathText text={question.stem} />
+            <SpokenMaths text={question.stem} />
           </p>
 
           {question.media && <QuestionFigure media={question.media} />}
@@ -151,7 +151,7 @@ export function QuizSession({
                   onClick={() => record({ optionId: option.id })}
                 >
                   <span className="option-key">{String.fromCharCode(65 + optionIndex)}</span>
-                  <MathText text={option.text} />
+                  <SpokenMaths text={option.text} />
                 </button>
               ))}
             </div>

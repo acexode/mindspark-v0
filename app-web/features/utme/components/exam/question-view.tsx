@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { MathText } from "@/components/ui/math-text";
+import { SpokenMaths } from "@/components/ui/spoken-maths";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import type { Passage } from "@/lib/content/schema";
 import type { ExamQuestion } from "./types";
@@ -30,7 +31,7 @@ export function QuestionView({ question, passage, number, total, selected, onSel
         {question.lineTitle && <span className="qv__line">{question.lineTitle}</span>}
       </div>
       <div className="qv__stem">
-        <MathText text={question.stem} />
+        <SpokenMaths text={question.stem} />
       </div>
       {question.media && <QuestionFigure media={question.media} />}
       <div className="qv__options" role="radiogroup" aria-label={`Options for question ${number}`}>
@@ -57,7 +58,7 @@ export function QuestionView({ question, passage, number, total, selected, onSel
                 {LETTERS[i]}
               </span>
               <span className="qv__text">
-                <MathText text={option.text} />
+                <SpokenMaths text={option.text} />
               </span>
             </button>
           );
