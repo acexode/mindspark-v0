@@ -1227,7 +1227,7 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
   - [ ] **The starting rules are tested on simulated students only.** Watch where the first real ones land, and whether they go back to lessons they were placed past.
 - [ ] **JSS3 no longer sees senior topics** (number and numeration, sets, parts of speech, punctuation were tagged JSS3 and SS1). Their own lessons replace them, except sets, which the junior schemes of work we used do not list.
 - [x] **Subject descriptions were written for seniors.** A junior student now reads the names of their own topics, sees NERDC only, and the constructions shelf no longer names WAEC and NECO (`summaryFor`).
-- [ ] **No worked examples, revision cards, labs or challenges for JSS** in the new topics.
+- [ ] **No worked examples, revision cards, labs or challenges for JSS** in the new topics. The three older English cards cover only their JSS1 lessons, so JSS2 and JSS3 students see the same card as JSS1.
 - [ ] **Listening is tested by reading.** The listening questions print the announcement; they need recorded audio.
 - [x] **Quiz review shows the passage again** ("Read … again").
 - [ ] **Homework, step-by-step and "welcome back" question pickers leave passage questions out.**

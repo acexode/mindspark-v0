@@ -9,6 +9,8 @@ import { test, expect, type Page } from "@playwright/test";
 const dataDir = process.env.E2E_DATA_DIR ?? "";
 const SUB = "sec.english.comprehension-and-summary.cloze-passages";
 const BANK = "content/subjects/english/topics/comprehension-and-summary/cloze-passages.questions.json";
+/** Some questions also ask how sure you are, with three buttons in place of "Check answer". */
+const CHECK = /^(Check answer|Fairly sure)/i;
 const ids = () => (JSON.parse(readFileSync(path.join(process.cwd(), BANK), "utf-8")) as { questions: { id: string }[] }).questions.map((q) => q.id);
 
 async function guestWithTwoLeft(page: Page) {
@@ -45,9 +47,9 @@ test("a passage question shows its passage, and the session ends when it should"
     const stem = await page.locator(".question-card .question-stem").innerText();
     await expect(async () => {
       await page.locator(".question-card .option").first().click();
-      await expect(page.getByRole("button", { name: /Check answer/i })).toBeEnabled({ timeout: 1000 });
+      await expect(page.getByRole("button", { name: CHECK })).toBeEnabled({ timeout: 1000 });
     }).toPass({ timeout: 20_000 });
-    await page.getByRole("button", { name: /Check answer/i }).click();
+    await page.getByRole("button", { name: CHECK }).click();
     await expect(page.locator(".feedback")).toBeVisible();
     await page.waitForTimeout(700); // the refresh that used to swap the question
     expect(await page.locator(".question-card .question-stem").innerText()).toBe(stem);
