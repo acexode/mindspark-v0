@@ -51,12 +51,18 @@ export function NodePanel({ node, courseOrder, onClose }: { node: MapNodeData | 
       <div className="kg-panel__mastery">
         <span className={`kg-panel__score is-${node.state.replace("_", "-")}`}>{started ? `${node.score}%` : "—"}</span>
         <div>
-          <strong>{started ? masteryLabel(node.state) : "Not started"}</strong>
-          <MasteryBar score={node.score} label={`${node.name} mastery`} />
-          <small>
-            {node.lastPractised}
-            {started ? ` · ${node.evidenceCount} answer${node.evidenceCount === 1 ? "" : "s"}` : ""}
-          </small>
+          <strong>{started ? masteryLabel(node.state) : node.placedPast ? "Placed past" : "Not started"}</strong>
+          {node.placedPast ? (
+            <small>Before your starting point, from the questions you answered. It is open whenever you want it, and has no mastery until you practise it.</small>
+          ) : (
+            <>
+              <MasteryBar score={node.score} label={`${node.name} mastery`} />
+              <small>
+                {node.lastPractised}
+                {started ? ` · ${node.evidenceCount} answer${node.evidenceCount === 1 ? "" : "s"}` : ""}
+              </small>
+            </>
+          )}
         </div>
       </div>
 

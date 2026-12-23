@@ -3,6 +3,7 @@ import { idSlug } from "@/lib/content/loader";
 import type { Subject } from "@/lib/content/schema";
 import { buildListView, type ListGroup } from "@/lib/domain/knowledge-graph/list-view";
 import { buildMapView, type MapNode, type MapView } from "@/lib/domain/knowledge-graph/map-view";
+import { placedPastIds } from "@/lib/domain/placement/state";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { graphFor, lastPractisedLabel, linksFor } from "./service";
 
@@ -41,7 +42,7 @@ export function subjectMapData(profile: StudentProfile, progression: Progression
   const studentClass = profile.educationLevel === "secondary" ? profile.classLevel : undefined;
   const topics = subject.topics.map((t) => ({ id: t.id, name: t.name, subtopicIds: t.subtopics.map((s) => s.id) }));
   const focus = focusTopicSlug ? subject.topics.find((t) => idSlug(t.id) === focusTopicSlug)?.id : undefined;
-  const scope = { subjectId: subject.id, topics, mastery: profile.mastery, studentClass, focusTopicId: focus ?? null };
+  const scope = { subjectId: subject.id, topics, mastery: profile.mastery, studentClass, focusTopicId: focus ?? null, placedPast: placedPastIds(profile.placement, profile.mastery) };
   const view = buildMapView(graph, scope);
 
   const nodes: MapNodeData[] = view.nodes.map((node) => {

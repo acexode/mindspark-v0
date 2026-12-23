@@ -14,6 +14,8 @@ export interface ListItem {
   state: MasteryState;
   score: number;
   started: boolean;
+  /** Before the student's starting point and never practised. */
+  placedPast: boolean;
   stuck: boolean;
   /** What it builds on, each marked when the student's class has not been taught it yet. */
   needs: { id: string; label: string; laterInSchool: boolean }[];
@@ -44,13 +46,16 @@ export function buildListView(graph: KnowledgeGraph, scope: Omit<MapScope, "focu
           laterInSchool: !taughtByClass(graph.nodes.get(e.from)!, scope.studentClass),
         }));
         const name = graph.nodes.get(id)!.name;
-        return { id, name, state: record.state, score: record.score, started: record.evidenceCount > 0, stuck: isStuck(record), needs, courseOrder, text: lineText(name, record.evidenceCount > 0 ? record.score : null, needs, courseOrder) };
+        const started = record.evidenceCount > 0;
+        const placedPast = scope.placedPast?.has(id) ?? false;
+        const standing = started ? `${record.score}%` : placedPast ? "placed past" : "not started";
+        return { id, name, state: record.state, score: record.score, started, placedPast, stuck: isStuck(record), needs, courseOrder, text: lineText(name, standing, needs, courseOrder) };
       }),
   }));
 }
 
-export function lineText(name: string, score: number | null, needs: ListItem["needs"], courseOrder: boolean): string {
-  const parts = [name, score === null ? "not started" : `${score}%`];
+export function lineText(name: string, standing: string, needs: ListItem["needs"], courseOrder: boolean): string {
+  const parts = [name, standing];
   if (needs.length > 0) {
     const labels = needs.map((n) => (n.laterInSchool ? `${n.label} (later in school)` : n.label));
     parts.push(courseOrder ? `after ${joinAnd(labels)} in course order` : `needs ${joinAnd(labels)}`);
