@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import type { Passage, PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { groupByPassage } from "@/lib/domain/assessment/passages";
+import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { ConfidenceChips } from "@/components/ui/confidence-chips";
 import { useAsksConfidence } from "@/features/learning/components/confidence-context";
@@ -47,7 +48,7 @@ export function QuizSession({
         prev ??
         groupByPassage(shuffle(questions)).map((question) => ({
           ...question,
-          options: question.options?.length ? shuffle(question.options) : question.options,
+          options: question.options?.length ? mixOptions(question.options) : question.options,
         })),
     );
   }, [questions]);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pointsAtOptions } from "@/lib/domain/assessment/option-order";
 import { mendBackslashes } from "@/lib/domain/ai/structured";
 
 /**
@@ -122,7 +123,8 @@ export function parseQuestionBatch(raw: string, sectionText: string, options: Pa
       dropped++;
       continue;
     }
-    const order = shuffled(opts.map((_, i) => i), rng);
+    const places = opts.map((_, i) => i);
+    const order = pointsAtOptions(opts) ? places : shuffled(places, rng);
     questions.push({
       id: makeId(),
       stem: question.trim(),

@@ -1,3 +1,4 @@
+import { pointsAtOptions } from "@/lib/domain/assessment/option-order";
 import { seededRng, shuffled } from "@/lib/domain/utme/random";
 import type { PaperItem, TestAttempt } from "./types";
 
@@ -12,13 +13,11 @@ export interface SourceQuestion {
   explanation: string;
 }
 
-/** "All of the above", "Both A and B": these only make sense where they were written. */
-const POINTS_AT_OPTIONS = /\b(?:above|below|all of (?:these|them)|none of (?:these|them))\b|\b[A-D]\s*(?:,|and|or|&)\s*[A-D]\b|\boptions?\s*\(?[A-D]\b/i;
 /** An explanation that says "option B" has to find B where the author left it. */
 const NAMES_A_LETTER = /\b(?:[Oo]ptions?|[Aa]nswers?|[Cc]hoices?)\s*\(?[A-D]\b/;
 
 export function keepsOptionOrder(q: SourceQuestion): boolean {
-  return NAMES_A_LETTER.test(q.explanation) || q.options.some((o) => POINTS_AT_OPTIONS.test(o.text));
+  return NAMES_A_LETTER.test(q.explanation) || pointsAtOptions(q.options.map((o) => o.text));
 }
 
 export function paperFor(questions: readonly SourceQuestion[], seed: string): PaperItem[] {

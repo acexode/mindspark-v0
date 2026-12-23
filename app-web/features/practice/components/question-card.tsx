@@ -7,7 +7,7 @@ import { CheckCircle, Function as FunctionIcon, XCircle } from "@phosphor-icons/
 import type { PublicQuestion } from "@/lib/content/schema";
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
-import { shuffle } from "@/lib/domain/assessment/shuffle";
+import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { submitAnswer, type AnswerResult, type AnswerSurface } from "@/features/learning/server/answer-actions";
 import { QuestionHelp } from "@/features/tutor/components/question-help";
 import { ConfidenceChips, ConfidenceMeter } from "@/components/ui/confidence-chips";
@@ -59,7 +59,7 @@ export function QuestionCard({
   const shownAt = useRef<number | null>(null);
   useEffect(() => {
     shownAt.current = Date.now();
-    if (question.options?.length) setOptions(shuffle(question.options));
+    if (question.options?.length) setOptions(mixOptions(question.options));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question.id]);
 

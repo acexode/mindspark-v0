@@ -10,6 +10,7 @@ import { offerFor, PLACEMENT_CLASSES, readPlacement, sittingFor, type PlacementO
 import { reasonFor, toneOf, type PlacementTone } from "@/lib/domain/placement/words";
 import type { PlacementAnswer, PlacementSitting, PlacementTrack, SubjectPlacement } from "@/lib/domain/placement/types";
 import type { StudentProfile } from "@/lib/domain/student/types";
+import { mixOptions } from "@/lib/domain/assessment/option-order";
 import { seededRng, shuffled } from "@/lib/domain/utme/random";
 import { isArenaQuestion } from "@/lib/server/arena/bank";
 
@@ -110,7 +111,7 @@ export function questionView(subject: Subject, sitting: PlacementSitting): Place
     number: sitting.answers.length + 1,
     about: Math.max(expectedQuestions(tracks), sitting.answers.length + 1),
     topicName: now.topicName,
-    question: { ...question, options: shuffled(question.options ?? [], seededRng(`${sitting.seed}:${question.id}:options`)) },
+    question: { ...question, options: mixOptions(question.options ?? [], seededRng(`${sitting.seed}:${question.id}:options`)) },
   };
 }
 
