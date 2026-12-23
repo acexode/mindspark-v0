@@ -1259,8 +1259,10 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 
 - [ ] **The longest option is too often the right one** (chance is 25%; real past papers 17%): medical 67%, Government 54%, mechanical 53%, marketing 47%, Economics 44%. Agreed for round 15, starting with medical, mechanical, Government and Economics. The answers stay the same.
 - [ ] **Medical and mechanical lessons:** 3 of 30 sampled had a wrong or doubtful fact. Fix those and check more in round 15. `content.db` is not in git, so first decide how fixes to it are kept and shared. 24 explanations there name an option letter. Postmenopausal ovarian cyst risk score: 250 is used where RCOG prefers 200; a doctor should confirm.
-- [ ] **Which design code civil engineering follows.** Structural design now uses Eurocodes 2 and 3 throughout; BS 8110 and BS 5950 are still common in Nigeria. A lecturer should decide. Some coefficients and section properties are quoted from memory.
+- [ ] **Which design code civil engineering follows.** Structural design now mostly uses Eurocodes 2 and 3, but the slab lesson still has a BS 8110 example; BS 8110 and BS 5950 are still common in Nigeria. A lecturer should decide. Some coefficients and section properties are quoted from memory.
 - [ ] **Lesson objectives nothing teaches**, such as Bayes' theorem, specific gravity and slab distribution steel. They need new lesson blocks.
 - [ ] **About 1,200 English past questions** have notes that only say an option "does not fit".
 - [ ] **For an English teacher:** nine points at the end of the English report, first the seven changed keys. Two of our own pronoun questions disagree ("his or her" against "their" after "everyone").
 - [ ] **For a lecturer or engineer:** the lists at the end of the two university reports.
+- [ ] **Long formulas on phones** are cut at the edge and slide sideways, with nothing to show that they do. Give them a visible cue (round 16, phone fixes).
+- [ ] **The `free` branch** still has the old mistakes in its university lessons, and round 14's question corrections. Its lesson captions also show raw maths.
