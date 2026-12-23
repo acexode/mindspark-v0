@@ -12,6 +12,7 @@ import { courseCompletion, relativeStudyLabel, weakUnits } from "../lib/course-s
 import { HomeAlsoLine } from "@/features/home/components/home-also";
 import { CourseList, type CourseRow } from "./course-list";
 import { MistakesDueStrip } from "@/features/mistakes/components/mistakes-due-strip";
+import { withoutRunningTest } from "@/lib/server/classes/held-back";
 import { dueMistakeCount } from "@/lib/server/mistakes/view";
 import { TodayPlanCard } from "@/features/planner/components/today-plan-card";
 import { showWeekPlan } from "@/lib/server/planner/service";
@@ -89,7 +90,7 @@ export async function UndergradDashboard({ profile, welcome }: { profile: Studen
         </div>
       </header>
 
-      <MistakesDueStrip due={dueMistakeCount(profile)} />
+      <MistakesDueStrip due={dueMistakeCount(await withoutRunningTest(profile))} />
 
       {welcome}
 

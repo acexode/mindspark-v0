@@ -8,7 +8,7 @@ import { WhatTheySee } from "@/features/classes/components/student/what-they-see
 import { readClassCode, showClassCode } from "@/lib/domain/classes/code";
 import { classLevelName } from "@/lib/domain/classes/labels";
 import { classStudentAccess } from "@/lib/server/classes/access";
-import { previewClass } from "@/lib/server/classes/sitting";
+import { previewClass } from "@/lib/server/classes/membership";
 
 export const metadata = { title: "Join a class — Mindspark" };
 

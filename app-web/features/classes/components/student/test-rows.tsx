@@ -11,7 +11,8 @@ function words(t: TestCard, now: number): { line: string; action: string } {
     if (t.score) return { line: `Closed ${dayWords(t.closesAt)}`, action: `${t.score.right} of ${t.score.total}` };
     return { line: `Closed ${dayWords(t.closesAt)}`, action: "Not taken" };
   }
-  if (t.mine === "handed-in") return { line: `Handed in. Your mark appears after ${whenWords(t.closesAt, now)}.`, action: "Handed in" };
+  if (t.mine === "handed-in") return { line: `Handed in. Your mark appears after ${whenWords(t.resultsAt, now)}.`, action: "Handed in" };
+  if (t.mine === "working" && t.moreTimeUntil) return { line: `Your teacher gave you more time, until ${whenWords(t.moreTimeUntil, now)}.`, action: "Carry on" };
   if (t.mine === "working") return { line: `The clock is running. Closes ${whenWords(t.closesAt, now)}.`, action: "Carry on" };
   return { line: `${size}. Closes ${whenWords(t.closesAt, now)}.`, action: "Take the test" };
 }

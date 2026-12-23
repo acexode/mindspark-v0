@@ -1,4 +1,6 @@
+import { minutesUsed } from "./extra-time";
 import { scoreOf } from "./paper";
+import type { TestAttempt } from "./types";
 
 /**
  * What a finished test says to the teacher. Every line carries the figures behind it, and nothing ranks the class: the
@@ -9,7 +11,9 @@ export interface Sitting {
   memberId: string;
   name: string;
   /** Absent for a student who did not take it. */
-  attempt?: { marks: Record<string, boolean>; answers: Record<string, string>; startedAt: string; submittedAt: string };
+  attempt?: { marks: Record<string, boolean>; answers: Record<string, string>; submittedAt: string } & Pick<TestAttempt, "startedAt" | "resumedAt" | "satMs" | "extraMinutes">;
+  /** Set while a student has time left after the class's results are out. They have no mark yet and are not absent. */
+  until?: string;
 }
 
 export interface TestQuestion {
@@ -47,6 +51,8 @@ export interface StudentResult {
   percent: number;
   blank: number;
   minutes: number;
+  /** Minutes the teacher added for this student; 0 for most. */
+  extra: number;
 }
 
 export interface QuestionResult {
@@ -79,6 +85,8 @@ export interface HelpNote {
 export interface TestAnalysis {
   students: StudentResult[];
   absent: Array<{ memberId: string; name: string }>;
+  /** Still working in extra time, left out of every figure until they finish. Soonest to end first. */
+  working: Array<{ memberId: string; name: string; until: string }>;
   average: number;
   middle: number;
   highest: number;
@@ -109,8 +117,7 @@ type Taken = Sitting & { attempt: NonNullable<Sitting["attempt"]> };
 
 function studentResult({ memberId, name, attempt }: Taken): StudentResult {
   const blank = Object.keys(attempt.marks).filter((id) => !attempt.answers[id]).length;
-  const minutes = Math.max(1, Math.round((Date.parse(attempt.submittedAt) - Date.parse(attempt.startedAt)) / 60_000));
-  return { memberId, name, ...scoreOf(attempt.marks), blank, minutes };
+  return { memberId, name, ...scoreOf(attempt.marks), blank, minutes: minutesUsed(attempt), extra: attempt.extraMinutes ?? 0 };
 }
 
 function questionResult(q: TestQuestion, taken: Taken[]): QuestionResult {
@@ -184,7 +191,8 @@ export function analyseTest(sittings: Sitting[], questions: TestQuestion[], name
   const low = percents.filter((p) => p < LOW_PERCENT).length;
   return {
     students,
-    absent: sittings.filter((s) => !s.attempt).map(({ memberId, name }) => ({ memberId, name })).sort(byName),
+    absent: sittings.filter((s) => !s.attempt && !s.until).map(({ memberId, name }) => ({ memberId, name })).sort(byName),
+    working: sittings.flatMap(({ memberId, name, attempt, until }) => (!attempt && until ? [{ memberId, name, until }] : [])).sort((a, b) => a.until.localeCompare(b.until) || byName(a, b)),
     average,
     middle: median(percents),
     highest: percents.length ? Math.max(...percents) : 0,
@@ -206,7 +214,7 @@ const joined = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${na
 
 /** What the results say, in two or three plain sentences at the top of the sheet. */
 export function leadWords(a: TestAnalysis, nameOf: (subtopicId: string) => string): string {
-  if (a.students.length === 0) return "Nobody took this test before it closed.";
+  if (a.students.length === 0) return a.working.length > 0 ? "Nobody has finished yet." : "Nobody took this test before it closed.";
   const again = a.reteach.slice(0, 2).map((t) => nameOf(t.subtopicId));
   if (a.wholeClass) return `More than half the class got below ${LOW_PERCENT}%, so this is about the topic rather than any one student. Go over ${again.length ? joined(again) : "it"} together before moving on.`;
   const level = a.average >= 70 ? "The class has this well." : a.average >= 50 ? "Most of the class is getting there." : "The class found this hard.";

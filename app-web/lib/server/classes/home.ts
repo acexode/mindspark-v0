@@ -22,6 +22,8 @@ export interface NoticeLine {
   handedIn: number;
   students: number;
   average: number | null;
+  /** Students still in extra time after the class's results came out. */
+  working: number;
 }
 
 const FRESH_MS = 7 * 24 * 60 * 60_000;
@@ -60,8 +62,9 @@ export async function teacherHome(teacherId: string, now = Date.now()): Promise<
         className: rooms.find((r) => r.id === test.classId)?.name ?? "",
         state,
         handedIn: analysis ? analysis.students.length : progress.filter((p) => p.state === "handed-in").length,
-        students: analysis ? analysis.students.length + analysis.absent.length : progress.length,
+        students: analysis ? analysis.students.length + analysis.absent.length + analysis.working.length : progress.length,
         average: analysis && analysis.students.length > 0 ? analysis.average : null,
+        working: analysis?.working.length ?? 0,
       };
     }),
   );

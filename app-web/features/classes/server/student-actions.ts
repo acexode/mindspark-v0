@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { readClassCode } from "@/lib/domain/classes/code";
 import { classStudentAccess } from "@/lib/server/classes/access";
+import * as membership from "@/lib/server/classes/membership";
 import * as sitting from "@/lib/server/classes/sitting";
 
 /** A student's side of classes. Every action works on the signed-in student only; nothing takes a student's id. */
@@ -27,7 +28,7 @@ export async function joinClass(_previous: JoinState, form: FormData): Promise<J
   const access = await classStudentAccess();
   if (!access.ok) return { error: access.message };
   const name = str(form.get("name"));
-  const joined = await sitting.joinClass(access.profileId, str(form.get("code")), name, form.get("agree") === "on");
+  const joined = await membership.joinClass(access.profileId, str(form.get("code")), name, form.get("agree") === "on");
   if (!joined.ok) return { error: joined.message, name };
   revalidatePath("/classes", "layout");
   redirect(`/classes/${joined.classId}?joined=1`);
@@ -36,7 +37,7 @@ export async function joinClass(_previous: JoinState, form: FormData): Promise<J
 export async function leaveClass(classId: string): Promise<{ ok: false; message: string }> {
   const access = await classStudentAccess();
   if (!access.ok) return access;
-  await sitting.leaveClass(access.profileId, str(classId));
+  await membership.leaveClass(access.profileId, str(classId));
   revalidatePath("/classes", "layout");
   redirect("/classes");
 }
@@ -60,8 +61,14 @@ export async function handInTest(testId: string, answers: Record<string, string>
   return access.ok ? sitting.handIn(access.profileId, str(testId), answers, flagged) : { ok: false };
 }
 
-/** Asked every so often during a test: has the teacher closed it early, or was it handed in from another tab? */
-export async function testStillOpen(testId: string): Promise<boolean> {
+/** The clock ran out on this screen. Comes back with more time if the teacher has added some. */
+export async function testTimeUp(testId: string, answers: Record<string, string>, flagged: string[]): Promise<{ more: sitting.TestClock | null }> {
   const access = await classStudentAccess();
-  return access.ok && (await sitting.runningPaper(access.profileId, str(testId))) !== null;
+  return access.ok ? sitting.timeUp(access.profileId, str(testId), answers, flagged) : { more: null };
+}
+
+/** Asked every so often: has the teacher added time or closed it early, or was it handed in from another tab? */
+export async function myTestTime(testId: string): Promise<{ clock: sitting.TestClock | null; canStart: boolean }> {
+  const access = await classStudentAccess();
+  return access.ok ? sitting.myTime(access.profileId, str(testId)) : { clock: null, canStart: false };
 }

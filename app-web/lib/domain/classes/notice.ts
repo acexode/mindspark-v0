@@ -12,6 +12,12 @@ export interface TestCard {
   closesAt: string;
   state: Exclude<TestState, "draft">;
   mine: "not-started" | "working" | "handed-in" | "missed";
+  /** When marks and answers appear for this student. */
+  resultsAt: string;
+  /** Set while time the teacher gave this student is running: when it ends. */
+  moreTimeUntil: string | null;
+  /** Time ran out before they handed it in. */
+  ranOut: boolean;
   /** Only once the test has closed. */
   score: { right: number; total: number; percent: number } | null;
 }

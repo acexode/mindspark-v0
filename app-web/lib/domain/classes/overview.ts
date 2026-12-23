@@ -14,13 +14,15 @@ export interface OverviewMember {
   joinedAt: string;
 }
 
-/** A percent, "absent", or "before" when the student had not joined yet. */
-export type Cell = number | "absent" | "before";
+/** A percent, "absent", "before" when the student had not joined yet, or "working" while they are in extra time. */
+export type Cell = number | "absent" | "before" | "working";
 
 export interface OverviewRow {
   memberId: string;
   name: string;
   cells: Cell[];
+  /** Extra minutes the teacher gave them in each test, in the same order as `cells`. */
+  extra: number[];
   average: number | null;
   /** Why this student is worth a word, or null. */
   note: string | null;
@@ -36,7 +38,7 @@ const DROP = 20;
 
 /** Tests are given oldest first. A note looks only at the newest few, so a poor start is not held against anyone. */
 function noteFor(cells: Cell[]): string | null {
-  const theirs = cells.filter((c) => c !== "before");
+  const theirs = cells.filter((c) => c !== "before" && c !== "working");
   const lastTwo = theirs.slice(-2);
   if (lastTwo.length === 2 && lastTwo.every((c) => c === "absent")) return "Missed the last two tests.";
   const marks = theirs.filter((c): c is number => typeof c === "number");
@@ -54,12 +56,13 @@ function noteFor(cells: Cell[]): string | null {
 
 export function overviewOf(tests: OverviewTest[], members: OverviewMember[]): ClassOverview {
   const inOrder = [...tests].sort((a, b) => a.closesAt.localeCompare(b.closesAt));
-  const marks = inOrder.map((t) => new Map(t.analysis.students.map((s) => [s.memberId, s.percent])));
+  const marks = inOrder.map((t) => new Map(t.analysis.students.map((s) => [s.memberId, s])));
+  const working = inOrder.map((t) => new Set(t.analysis.working.map((s) => s.memberId)));
   const rows = members
     .map((m): OverviewRow => {
-      const cells = inOrder.map((t, i): Cell => marks[i]!.get(m.id) ?? (m.joinedAt > t.closesAt ? "before" : "absent"));
+      const cells = inOrder.map((t, i): Cell => marks[i]!.get(m.id)?.percent ?? (working[i]!.has(m.id) ? "working" : m.joinedAt > t.closesAt ? "before" : "absent"));
       const taken = cells.filter((c): c is number => typeof c === "number");
-      return { memberId: m.id, name: m.name, cells, average: taken.length ? Math.round(taken.reduce((a, b) => a + b, 0) / taken.length) : null, note: noteFor(cells) };
+      return { memberId: m.id, name: m.name, cells, extra: inOrder.map((_, i) => marks[i]!.get(m.id)?.extra ?? 0), average: taken.length ? Math.round(taken.reduce((a, b) => a + b, 0) / taken.length) : null, note: noteFor(cells) };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 
