@@ -64,21 +64,21 @@
       "type": "callout",
       "variant": "key-point",
       "title": "Partial vs Total Correctness",
-      "text": "Partial correctness: \\( \\{P\\} \\ C \\ \\{Q\\} \\) holds if whenever \\(P\\) is true and \\(C\\) terminates, \\(Q\\) is true. Total correctness: \\( \\{P\\} \\ C \\ \\{Q\\} \\) holds if \\(C\\) always terminates and \\(Q\\) is true whenever \\(P\\) is true."
+      "text": "Partial correctness: \\( \\{P\\} \\ C \\ \\{Q\\} \\) holds if whenever \\(P\\) is true and \\(C\\) terminates, \\(Q\\) is true. Total correctness: \\( \\{P\\} \\ C \\ \\{Q\\} \\) holds if whenever \\(P\\) is true before \\(C\\) runs, \\(C\\) terminates and \\(Q\\) is true."
     },
     {
       "type": "worked_example",
       "title": "Loop Example",
-      "prompt": "Consider the loop: \\( \\{x > 0\\} \\ \\text{while} \\ (x > 0) \\ \\{x := x - 1\\} \\ \\{x = 0\\} \\). Discuss its correctness.",
+      "prompt": "Let \\(x\\) be an integer. Consider the loop: \\( \\{x > 0\\} \\ \\text{while} \\ (x > 0) \\ \\{x := x - 1\\} \\ \\{x = 0\\} \\). Discuss its correctness.",
       "steps": [
         {
           "text": "The precondition \\(x > 0\\) ensures the loop starts with a positive \\(x\\)."
         },
         {
-          "text": "The loop decrements \\(x\\) until \\(x = 0\\)."
+          "text": "The invariant \\(x \\ge 0\\) holds at the start, and each iteration keeps it: if \\(x > 0\\), then \\(x - 1 \\ge 0\\)."
         },
         {
-          "text": "The postcondition \\(x = 0\\) is reached when the loop terminates."
+          "text": "When the loop stops, \\(x > 0\\) is false. Together with \\(x \\ge 0\\), this gives \\(x = 0\\)."
         },
         {
           "text": "The loop will terminate as \\(x\\) decreases by 1 each iteration."

@@ -48,7 +48,7 @@
         ],
         [
           "FULL JOIN",
-          "Returns rows when there is a match in one of the tables."
+          "Returns all rows from both tables, with NULLs where there is no match."
         ]
       ],
       "caption": "Types of SQL Joins and their descriptions."
@@ -56,17 +56,17 @@
     {
       "type": "worked_example",
       "title": "Using INNER JOIN",
-      "prompt": "Write an SQL query to retrieve the names of all students and their corresponding course titles from the 'students' and 'courses' tables.",
+      "prompt": "Write an SQL query to retrieve the name of each student who is on a course, with the course title, from the 'students' and 'courses' tables.",
       "steps": [
         {
           "text": "Identify the common column between the two tables, which is 'course_id'."
         },
         {
           "text": "Use INNER JOIN to combine the tables based on 'course_id'.",
-          "latex": "SELECT students.name, courses.title FROM students INNER JOIN courses ON students.course_id = courses.id;"
+          "latex": "\\begin{array}{l} \\texttt{SELECT students.name, courses.title} \\\\ \\texttt{FROM students} \\\\ \\texttt{INNER JOIN courses ON students.course\\_id = courses.id;} \\end{array}"
         }
       ],
-      "answer": "SELECT students.name, courses.title FROM students INNER JOIN courses ON students.course_id = courses.id;"
+      "answer": "```sql\nSELECT students.name, courses.title\nFROM students\nINNER JOIN courses ON students.course_id = courses.id;\n```"
     },
     {
       "type": "text",
@@ -88,10 +88,10 @@
         },
         {
           "text": "Filter students with more than 3 courses.",
-          "latex": "SELECT name FROM students WHERE (SELECT COUNT(*) FROM enrollments WHERE enrollments.student_id = students.id) > 3;"
+          "latex": "\\begin{array}{l} \\texttt{SELECT name FROM students} \\\\ \\texttt{WHERE (SELECT COUNT(*) FROM enrollments} \\\\ \\texttt{       WHERE enrollments.student\\_id = students.id) > 3;} \\end{array}"
         }
       ],
-      "answer": "SELECT name FROM students WHERE (SELECT COUNT(*) FROM enrollments WHERE enrollments.student_id = students.id) > 3;"
+      "answer": "```sql\nSELECT name FROM students\nWHERE (SELECT COUNT(*) FROM enrollments\n       WHERE enrollments.student_id = students.id) > 3;\n```"
     },
     {
       "type": "callout",
@@ -101,7 +101,7 @@
     },
     {
       "type": "text",
-      "markdown": "In some cases, subqueries can be rewritten as joins, which can improve query performance. This is particularly useful when the subquery is uncorrelated."
+      "markdown": "In some cases, subqueries can be rewritten as joins, which can improve query performance. This can help most with correlated subqueries, which might otherwise run once for every outer row (many optimisers do this rewrite themselves)."
     },
     {
       "type": "summary",

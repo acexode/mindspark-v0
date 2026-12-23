@@ -62,10 +62,10 @@
           "text": "2. Apply a selection to filter rows where $R.B = S.B$."
         },
         {
-          "text": "3. Project the columns $A$, $B$, and $C$ to remove duplicates."
+          "text": "3. Project the columns $A$, $R.B$ and $C$, which drops the duplicate $B$ column."
         }
       ],
-      "answer": "The natural join $R \\bowtie S$ can be expressed as $\\pi_{A, B, C}(\\sigma_{R.B = S.B}(R \\times S))$."
+      "answer": "The natural join $R \\bowtie S$ can be expressed as $\\pi_{A, R.B, C}(\\sigma_{R.B = S.B}(R \\times S))$."
     },
     {
       "type": "table",
@@ -92,7 +92,7 @@
         ],
         [
           "Full Outer Join",
-          "Returns all rows when there is a match in one of the tables.",
+          "Returns all rows from both tables, with NULLs where there is no match.",
           "$R \\bowtie_{\\text{full}} S$"
         ]
       ],
@@ -101,19 +101,19 @@
     {
       "type": "worked_example",
       "title": "Predicting Rows in a Join",
-      "prompt": "Given two tables $R$ with 10 rows and $S$ with 5 rows, predict the number of rows in the result of an inner join on a common attribute.",
+      "prompt": "$R$ has 10 rows and $S$ has 5 rows. How many rows can an inner join on a common attribute $k$ return? What if $k$ is the key of $S$ and every row of $R$ matches a row of $S$?",
       "steps": [
         {
-          "text": "1. Identify the common attribute and matching criteria."
+          "text": "1. If no value of $k$ appears in both tables, nothing matches: 0 rows."
         },
         {
-          "text": "2. Estimate the number of matching rows based on data distribution."
+          "text": "2. If all 15 rows have the same value of $k$, every row of $R$ matches every row of $S$: $10 \\times 5 = 50$ rows."
         },
         {
-          "text": "3. Calculate the expected number of rows in the join result."
+          "text": "3. If $k$ is the key of $S$, each row of $R$ matches at most one row of $S$. Every row matches here, so there are 10 rows."
         }
       ],
-      "answer": "The number of rows in the inner join depends on the matching criteria. If all rows match, the result could have up to 5 rows, but it could be fewer based on actual data."
+      "answer": "Anything from 0 to 50 rows, depending on the values. When $k$ is the key of $S$ and every row of $R$ has a match, exactly 10 rows."
     },
     {
       "type": "callout",

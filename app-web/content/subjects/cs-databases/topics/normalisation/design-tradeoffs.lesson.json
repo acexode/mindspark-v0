@@ -34,15 +34,15 @@
       "steps": [
         {
           "text": "1. Identify the relationship between `Orders` and `Customers`.",
-          "latex": "Each order in `Orders` references a customer ID from `Customers`."
+          "latex": "\\text{Each order in Orders references a customer ID from Customers.}"
         },
         {
           "text": "2. Decide on the redundant data to store.",
-          "latex": "Add `customer_name` to the `Orders` table."
+          "latex": "\\text{Add customer\\_name to the Orders table.}"
         },
         {
           "text": "3. Implement the denormalisation.",
-          "latex": "Modify the `Orders` table schema to include `customer_name`."
+          "latex": "\\text{Change the Orders table to include customer\\_name.}"
         }
       ],
       "answer": "The `Orders` table now includes `customer_name`, reducing the need for joins when retrieving order details with customer names."
@@ -91,22 +91,22 @@
     {
       "type": "worked_example",
       "title": "Evaluating Denormalisation Trade-offs",
-      "prompt": "A company maintains a database of employee records and project assignments. The schema is fully normalised. The company often queries the database to generate reports of employees and their project details. How could denormalisation be applied, and what are the potential trade-offs?",
+      "prompt": "A company maintains a database of employees, projects and assignments, with tables `Employees`, `Projects` and `Assignments`. The schema is fully normalised. The company often queries the database to generate reports of employees and their project details. How could denormalisation be applied, and what are the potential trade-offs?",
       "steps": [
         {
           "text": "1. Identify frequent queries.",
-          "latex": "Reports require joining `Employees` and `Projects` tables."
+          "latex": "\\text{Reports join Employees, Assignments and Projects.}"
         },
         {
           "text": "2. Determine redundant data to store.",
-          "latex": "Store project details directly in the `Employees` table."
+          "latex": "\\text{Copy project\\_name into each row of Assignments.}"
         },
         {
           "text": "3. Evaluate trade-offs.",
-          "latex": "Improved read performance but increased risk of update anomalies."
+          "latex": "\\text{One join fewer, but renaming a project means updating many rows.}"
         }
       ],
-      "answer": "By storing project details in the `Employees` table, read performance improves, but careful management is required to maintain data integrity."
+      "answer": "Copy the project name into the `Assignments` table, so reports no longer need to join `Projects`. Reads are faster, but every copy must be updated when a project is renamed."
     },
     {
       "type": "text",

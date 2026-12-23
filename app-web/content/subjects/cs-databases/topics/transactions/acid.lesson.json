@@ -70,22 +70,22 @@
     {
       "type": "worked_example",
       "title": "Consistency Example",
-      "prompt": "A database has a constraint that the total balance of all accounts must be non-negative. How does consistency ensure this during a transaction?",
+      "prompt": "A database has a constraint that no account balance may be negative. How does consistency apply to a transfer that would break it?",
       "steps": [
         {
-          "text": "Consider two accounts with balances of 500 dollars and -200 dollars, respectively."
+          "text": "Consider two accounts, A with 500 dollars and B with 200 dollars."
         },
         {
-          "text": "A transaction attempts to transfer 400 dollars from the first account to the second."
+          "text": "A transaction attempts to transfer 600 dollars from A to B."
         },
         {
-          "text": "This would leave the first account with 100 dollars and the second with 200 dollars."
+          "text": "This would leave A with -100 dollars and B with 800 dollars."
         },
         {
-          "text": "Since the total balance is still positive, the transaction is consistent with the database rules."
+          "text": "A negative balance breaks the constraint, so the database rejects the change and rolls the transaction back. A stays at 500 and B at 200."
         }
       ],
-      "answer": "Consistency ensures that the transaction maintains the rule that the total balance remains non-negative."
+      "answer": "Consistency means the transaction may not leave the database breaking its rules: the transfer is rolled back and both balances are unchanged."
     },
     {
       "type": "table",

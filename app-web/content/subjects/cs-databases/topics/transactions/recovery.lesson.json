@@ -38,16 +38,19 @@
       "prompt": "Consider a transaction that updates a bank account balance. Explain the steps involved in write-ahead logging for this transaction.",
       "steps": [
         {
-          "text": "1. Record the transaction's intention to update the balance in the log."
+          "text": "1. Write a log record with the old and new balance."
         },
         {
-          "text": "2. Write the log entry to stable storage."
+          "text": "2. Flush that log record to stable storage before the changed data page reaches disk."
         },
         {
           "text": "3. Update the account balance in the database."
+        },
+        {
+          "text": "4. To commit, write a commit record, flush it to stable storage, and only then report success."
         }
       ],
-      "answer": "The log entry ensures that if a crash occurs after the log is written but before the database update, the system can redo the transaction using the log."
+      "answer": "After a crash, if the commit record is in the log, the change is redone from the log. If it is not, the transaction is incomplete and its change is undone."
     },
     {
       "type": "callout",

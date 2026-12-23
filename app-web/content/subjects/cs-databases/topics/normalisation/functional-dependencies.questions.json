@@ -56,27 +56,32 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "In a database with attributes A, B, and C, which of the following is a functional dependency?",
+      "stem": "A relation has attributes A, B and C. What does the functional dependency $A \\rightarrow B$ require?",
       "options": [
         {
           "id": "a",
-          "text": "$A \\rightarrow B$"
+          "text": "Any two tuples with the same A value have the same B value."
         },
         {
           "id": "b",
-          "text": "$B \\rightarrow C$"
+          "text": "Any two tuples with the same B value have the same A value."
         },
         {
           "id": "c",
-          "text": "$A, B \\rightarrow C$"
+          "text": "Every tuple has a different A value."
         },
         {
           "id": "d",
-          "text": "$C \\rightarrow A$"
+          "text": "Every A value is equal to its B value."
         }
       ],
-      "correctOptionId": "c",
-      "explanation": "The functional dependency A, B → C indicates that the combination of A and B uniquely determines C. This is a typical example of a functional dependency in a relational database.",
+      "correctOptionId": "a",
+      "explanation": "$A \\rightarrow B$ means the value of A fixes the value of B.",
+      "distractorRationale": {
+        "b": "That is the dependency in the opposite direction, $B \\rightarrow A$.",
+        "c": "A values may repeat, provided the B value repeats with them.",
+        "d": "A dependency is about determining values, not about equal values."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -182,12 +187,12 @@
       "difficulty": 3,
       "stem": "Explain how functional dependencies can lead to update anomalies. Provide an example to illustrate your explanation.",
       "markingGuide": [
-        "Defines functional dependency.",
-        "Describes update anomaly.",
-        "Provides a concrete example of an update anomaly.",
-        "Explains how the example illustrates the concept."
+        "When $X \\rightarrow Y$ holds and X is not a key, the same Y value is repeated in every row with that X.",
+        "Changing Y then requires every such row to be updated.",
+        "Example: in `Enrolment(StudentID, Course, Address)` with `StudentID` $\\rightarrow$ `Address`, the address repeats for each course.",
+        "Updating only some rows leaves the student with two different addresses."
       ],
-      "explanation": "Functional dependencies can lead to update anomalies when a change in one attribute necessitates changes in multiple records. For instance, if a student's address is stored in multiple records, updating the address in one record but not others can lead to inconsistency.",
+      "explanation": "If $X \\rightarrow Y$ holds and X is not a key, the value of Y is repeated in every row with the same X. In `Enrolment(StudentID, Course, Address)`, `StudentID` $\\rightarrow$ `Address`, so a student's address appears once per course. A change must update all those rows. Updating only some leaves two different addresses, which is an update anomaly.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -218,23 +223,28 @@
       "options": [
         {
           "id": "a",
-          "text": "${A \\rightarrow B, B \\rightarrow C}$"
+          "text": "$\\{A \\rightarrow B,\\ B \\rightarrow C\\}$"
         },
         {
           "id": "b",
-          "text": "${A \\rightarrow C, C \\rightarrow B}$"
+          "text": "$\\{A \\rightarrow B,\\ C \\rightarrow B\\}$"
         },
         {
           "id": "c",
-          "text": "${B \\rightarrow A, A \\rightarrow C}$"
+          "text": "$\\{B \\rightarrow A,\\ C \\rightarrow A\\}$"
         },
         {
           "id": "d",
-          "text": "${C \\rightarrow A, A \\rightarrow B}$"
+          "text": "$\\{C \\rightarrow A,\\ A \\rightarrow B\\}$"
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The set {A → B, B → C} implies A → C through transitivity. If A determines B and B determines C, then A also determines C.",
+      "explanation": "By transitivity, $A \\rightarrow B$ and $B \\rightarrow C$ give $A \\rightarrow C$.",
+      "distractorRationale": {
+        "b": "The closure of A is only A and B.",
+        "c": "A determines nothing but itself here.",
+        "d": "The closure of A is only A and B."
+      },
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -340,12 +350,12 @@
       "difficulty": 3,
       "stem": "Describe an insertion anomaly and provide an example in the context of a database with attributes: EmployeeID, Department, and Project.",
       "markingGuide": [
-        "Defines insertion anomaly.",
-        "Describes how it occurs in the given context.",
-        "Provides a concrete example.",
-        "Explains how the example illustrates the concept."
+        "An insertion anomaly is when a fact cannot be stored without other, unrelated data.",
+        "With `(EmployeeID, Department, Project)` keyed on `EmployeeID` and `Project`, a new department with no employee cannot be added.",
+        "The reason is that key attributes cannot be `NULL`.",
+        "Storing departments in their own table removes the problem."
       ],
-      "explanation": "An insertion anomaly occurs when certain attributes cannot be inserted into the database without the presence of other attributes. For example, if a new department is added without any employees, it may not be possible to insert the department into the database if the design requires an EmployeeID.",
+      "explanation": "An insertion anomaly is when a fact cannot be stored without other data. In `(EmployeeID, Department, Project)` with key (`EmployeeID`, `Project`), a new department with no employee or project cannot be recorded, because key attributes cannot be `NULL`. Putting departments in their own table solves this.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
