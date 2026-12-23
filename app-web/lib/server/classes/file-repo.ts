@@ -27,6 +27,18 @@ function readJson<T>(file: string, empty: T): T {
   }
 }
 
+/** Everything in the files, for copying it into a database (`npm run db:import-dev`). Reads only. */
+export function readAllClasses(dataDir: () => string) {
+  const doc = readJson<Partial<Doc>>(path.join(dataDir(), "classes.json"), {});
+  return {
+    teachers: Object.values(doc.teachers ?? {}),
+    classes: doc.classes ?? [],
+    members: doc.members ?? [],
+    tests: doc.tests ?? [],
+    attemptsFor: (testId: string): TestAttempt[] => (SAFE_ID.test(testId) ? Object.values(readJson<Attempts>(path.join(dataDir(), "class-attempts", `${testId}.json`), {})) : []),
+  };
+}
+
 export function createFileClassRepo(dataDir: () => string): ClassRepo {
   const docFile = () => path.join(dataDir(), "classes.json");
   const read = (): Doc => readJson<Doc>(docFile(), { teachers: {}, classes: [], members: [], tests: [] });
