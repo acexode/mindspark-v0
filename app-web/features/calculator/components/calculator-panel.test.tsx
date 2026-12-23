@@ -1,6 +1,6 @@
 import { act as settle, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, closeCalculator, openCalculator } from "../store";
+import { act, closeCalculator, openCalculator, setDesk } from "../store";
 import CalculatorPanel from "./calculator-panel";
 
 beforeAll(() => vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} }));
@@ -8,6 +8,7 @@ beforeEach(() => {
   act({ do: "clear" });
   act({ do: "forget" });
   act({ do: "mode", mode: "deg" });
+  setDesk({ mode: "scientific", data: [], fresh: true });
   openCalculator();
 });
 afterEach(() => {
@@ -57,6 +58,41 @@ describe("the calculator panel", () => {
     type("b", document.body);
     expect(page).toHaveBeenCalledTimes(2);
     window.removeEventListener("keydown", page);
+  });
+
+  const change = (name: string) => press("Change the mode", name);
+  it("changes mode from the menu and keeps the sums", () => {
+    render(<CalculatorPanel />);
+    type("2+3=", document.body);
+    change("Standard");
+    expect(screen.getByRole("heading", { name: "Standard" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "sine" })).toBeNull();
+    change("Speed");
+    type("90", document.body);
+    expect(said()).toBe("90 Kilometres per hour is 25 Metres per second");
+    change("Scientific");
+    expect(said()).toMatch(/equals 5$/);
+  });
+  it("draws a rule and names its points", () => {
+    render(<CalculatorPanel />);
+    change("Graphing");
+    press("x", "squared", "minus", "4", "Draw and fit the window");
+    expect(screen.getByRole("img", { name: /Crosses the x-axis at −2, 2.*Lowest point \(0, −4\)/ })).toBeDefined();
+  });
+  it("adds numbers to a list and summarises them", () => {
+    render(<CalculatorPanel />);
+    change("Statistics");
+    for (const n of ["2", "4", "9"]) press(n, "Add to the list");
+    expect(screen.getByText("Mean").nextSibling?.textContent).toBe("5");
+  });
+  it("offers only what the exam allows on an exam paper", () => {
+    setDesk({ mode: "graph" });
+    openCalculator({ exam: true });
+    render(<CalculatorPanel />);
+    expect(screen.getByRole("heading", { name: "Scientific" })).toBeDefined();
+    press("Change the mode");
+    const listed = [...document.querySelectorAll(".cal-menu button")].map((b) => b.textContent?.trim());
+    expect(listed).toEqual(["Standard", "Scientific"]);
   });
 
   it("says in plain words what is wrong", () => {

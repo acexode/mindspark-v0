@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calculatorHelps } from "./calculator-helps";
 import { show } from "./format";
-import { FUNCTION_KEYS, inWords, NUMBER_KEYS, spell } from "./keys";
+import { GRAPH_KEYS, inWords, SCIENTIFIC_KEYS, spell, STANDARD_KEYS } from "./keys";
 import { press, START, type Action, type Calculator } from "./machine";
 import type { Token } from "./types";
 
@@ -57,12 +57,30 @@ describe("pressing keys", () => {
   });
 });
 
+describe("± and the memory", () => {
+  const flip: Action = { do: "negate" };
+  it("turns the last number into its negative, and back", () => {
+    expect(line(run(t("5"), t("+"), t("1"), t("2"), flip))).toBe("5 + − 1 2");
+    expect(line(run(t("5"), t("+"), t("1"), t("2"), flip, flip))).toBe("5 + 1 2");
+    expect(line(run(t("("), t("1"), t("+"), t("2"), t(")"), flip))).toBe("− ( 1 + 2 )");
+    expect(answer(run(t("5"), t("−"), t("3"), flip, eq))).toBe("8");
+    expect(answer(run(t("9"), eq, flip, eq))).toBe("−9");
+  });
+  it("keeps, adds, takes away and brings back", () => {
+    const s = run(t("6"), { do: "memory", key: "MS" }, { do: "clear" }, t("4"), { do: "memory", key: "M+" }, { do: "clear" }, t("1"), { do: "memory", key: "M−" }, { do: "clear" }, t("2"), { do: "memory", key: "MR" }, eq);
+    expect(answer(s)).toBe("18");
+    expect(run(t("6"), { do: "memory", key: "MS" }, { do: "memory", key: "MC" }).memory).toBeNull();
+    expect(run(t("6"), t("+"), { do: "memory", key: "MS" }).message).toMatch(/Work out a sum first/);
+  });
+});
+
 describe("the pad", () => {
-  it("has five keys in every row, each with its own name", () => {
-    expect(FUNCTION_KEYS.length % 5).toBe(0);
-    expect(NUMBER_KEYS).toHaveLength(20);
-    const names = [...FUNCTION_KEYS, ...NUMBER_KEYS].flatMap((k) => [k.name, ...(k.second ? [k.second.name] : [])]);
-    expect(new Set(names).size).toBe(names.length);
+  it("fills every row in each mode, each key with its own name", () => {
+    expect([STANDARD_KEYS.length % 4, SCIENTIFIC_KEYS.length % 5, GRAPH_KEYS.length % 5]).toEqual([0, 0, 0]);
+    for (const keys of [STANDARD_KEYS, SCIENTIFIC_KEYS, GRAPH_KEYS]) {
+      const names = keys.flatMap((k) => [k.name, ...(k.second ? [k.second.name] : [])]);
+      expect(new Set(names).size).toBe(names.length);
+    }
   });
   it("reads a sum out in words", () => {
     expect(inWords(["sin", "3", "0", "+", "√", "1", "2", ".", "5"])).toBe("sine 30 plus the square root of 12.5");

@@ -1282,4 +1282,5 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [x] **A scientific calculator beside questions.** A student testing the `free` branch could not answer a trigonometry question without one. In practice, lesson checks, quizzes, homework, mistakes, UTME and WAEC/NECO practice and theory, the maths workspace, practicals, challenges, study lab questions, WAEC/NECO papers and class tests. UTME mocks keep JAMB's simple one.
 - [x] **Space between the practice card and "Next question".**
 - [ ] **The `free` branch** has neither of these two yet.
-- [ ] **The calculator does not do** statistics (mean, standard deviation), hyperbolic functions, number bases or complex numbers. University courses may want the first.
+- [x] **Calculator modes and a quieter look** (asked for after the first version): Standard, Scientific, Graphing, Number bases, Statistics, Dates, Currency (the student types the rate) and twelve unit converters, with a full-screen size.
+- [ ] **The calculator does not do** hyperbolic functions, complex numbers, inequalities on a graph or curves that are not y = ….

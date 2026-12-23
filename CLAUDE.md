@@ -244,11 +244,13 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 
 ### Calculator
 
-A scientific calculator that opens beside the question ("Calculator" under it), one for the whole app.
+A calculator that opens beside the question ("Calculator" under it), one for the whole app, with a menu of modes: Standard, Scientific (the default), Graphing, Number bases, Statistics, Dates, and converters (`modes.ts`).
 - **Pure logic** is in `lib/domain/calculator/`: `read.ts` works out what is typed as it would be read on paper (`2π`, `1 ÷ 2π` is 1 ÷ (2π), `−3²` is −9; the added brackets are shown), `exact.ts` keeps exact values (fractions, roots, π) beside the decimal, `format.ts` rounds and never prints `0.30000000000000004`, `machine.ts` is a reducer over key presses, `keys.ts` the keys and their spoken names. Never `eval`.
 - **Which questions**: `calculatorHelps()` (mathematics and anything with numbers to work with, by the question's words, never by subject slug). `QuestionTools` puts it beside "Sketch it"; the two take turns at the side (`lib/utils/side-tool.ts`).
-- **Screen** `features/calculator/`: a module-level store, so sums and Deg/Rad stay from question to question; `CalculatorHost` in the student shell. Nothing is saved, graded or recorded. While it is open, numbers and signs typed on the page go to it before the page's shortcuts (`use-keyboard.ts`); letters only when it has the focus.
-- **Exam papers** give what the real exam allows: `MockExam calculator="scientific"` for WAEC/NECO papers and class tests, JAMB's simple one (`features/utme/components/exam/calculator.tsx`) in UTME mocks. Not in the placement check or the Arena. Styles: `src/calculator.css`.
+- **Modes**: `graph.ts` reads a rule with the same reader (`x` is a token) and finds crossings, turning points and meetings with the Board's `features.ts`; `bases.ts` (2 to 16, whole numbers, and/or/xor/mod), `statistics.ts` (S.D. divided by n, as WAEC does; the n − 1 one is listed apart), `dates.ts`, `convert.ts` (exact factors, and the step by hand). Currency takes a rate the student types: we keep none, because it would go stale.
+- **Screen** `features/calculator/`: a module-level store (`setDesk`), so mode, sums and lists stay from question to question; one `*-mode.tsx` per mode, all drawing keys through `Pad`; `CalculatorHost` in the student shell. Small beside the question, or filling the window with the history at the side (`full`). Nothing is saved, graded or recorded. While it is open, numbers and signs typed on the page go to it before the page's shortcuts (`use-keyboard.ts`, `useModeKeys`); letters only when it has the focus.
+- **Look**: the page's own greys in every theme, and colour only on the = key (the user's wish). Keep it so.
+- **Exam papers** give what the real exam allows: `MockExam calculator="scientific"` for WAEC/NECO papers and class tests, where the menu has only Standard and Scientific (`exam`), JAMB's simple one (`features/utme/components/exam/calculator.tsx`) in UTME mocks. Not in the placement check or the Arena. Styles: `src/calculator.css`, `calculator-modes.css`.
 
 ### Step-by-step maths workspace
 

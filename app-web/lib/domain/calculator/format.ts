@@ -142,3 +142,9 @@ export function degreesMinutes(n: number): string | null {
   if (seconds % 3600 === 0) return null;
   return `${n < 0 ? "−" : ""}${Math.floor(seconds / 3600)}° ${Math.floor((seconds % 3600) / 60)}′ ${seconds % 60}″`;
 }
+
+/** A number for a screen reader. */
+export function inSpeech(v: Value, rounding: Rounding = "full"): string {
+  const s = show(v, rounding);
+  return `${s.text}${s.exp === null ? "" : ` times 10 to the power ${s.exp}`}`;
+}

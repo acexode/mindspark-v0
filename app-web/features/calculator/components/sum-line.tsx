@@ -66,7 +66,7 @@ export function SumLine({ tokens, reading, cursor, onPlace }: SumLineProps) {
   return (
     <span ref={box} className="cal-sum" onClick={place} data-long={tokens.length > 20 || undefined}>
       {tokens.map((t, i) => {
-        const kind = typeof t === "object" ? "ans" : /^[\d.]$/.test(t) ? undefined : ["+", "−", "×", "÷", "C", "P"].includes(t) ? "sign" : /^[a-z]{2}/.test(t) ? "fn" : undefined;
+        const kind = typeof t === "object" ? "ans" : t === "x" ? "letter" : /^[\d.]$/.test(t) ? undefined : ["+", "−", "×", "÷", "C", "P"].includes(t) ? "sign" : /^[a-z]{2}/.test(t) ? "fn" : undefined;
         return (
           <Fragment key={i}>
             {mark(i)}

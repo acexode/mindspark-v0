@@ -58,6 +58,21 @@ test("the calculator works beside a quiz and never answers it", async ({ page })
   await next.click();
   await expect(panel(page).getByRole("button", { name: /^Use the answer 0\.5/ })).toBeVisible();
 
+  // Another mode, and back: the sums are still there.
+  const mode = async (name: string) => {
+    await panel(page).getByRole("button", { name: "Change the mode" }).click();
+    await panel(page).getByRole("navigation").getByRole("button", { name, exact: true }).click();
+  };
+  await mode("Graphing");
+  await page.keyboard.type("x^2-9");
+  await page.keyboard.press("Enter");
+  await expect(panel(page).getByRole("img", { name: /Crosses the x-axis at −3, 3/ })).toBeVisible();
+  await panel(page).getByRole("button", { name: "Fill the screen" }).click();
+  expect((await panel(page).boundingBox())!.width).toBeGreaterThan(900);
+  await page.keyboard.press("Escape");
+  await mode("Scientific");
+  await expect(panel(page).getByRole("button", { name: /^Use the answer 0\.5/ })).toBeVisible();
+
   // A sketch takes its place.
   const sketch = page.locator(".bd-sketch-it");
   for (let i = 0; i < 12 && (await sketch.count()) === 0; i++) await next.click();
@@ -79,6 +94,10 @@ test("a WAEC paper gives a scientific calculator and a UTME mock the simple one"
   await page.keyboard.type("2^10");
   await page.keyboard.press("Enter");
   await expect(panel(page).getByRole("status")).toHaveText(/equals 1,?024$/);
+  // Only what the exam hall allows: no graphs, no converters.
+  await panel(page).getByRole("button", { name: "Change the mode" }).click();
+  await expect(panel(page).getByRole("navigation").getByRole("button")).toHaveText(["Standard", "Scientific"]);
+  await page.keyboard.press("Escape");
   // On a laptop it leaves the list of questions in sight.
   await page.setViewportSize({ width: 1366, height: 768 });
   const calculator = (await panel(page).boundingBox())!;

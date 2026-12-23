@@ -219,7 +219,7 @@ export function MockExam({ id, title, examName, save: saveAction, submit, view, 
         <aside className="exam__aside" aria-label="Question navigator">
           <Palette section={section} current={cursor.index} answers={answers} flagged={flagged} onJump={(index) => setCursor((c) => ({ ...c, index }))} />
           {calculator === "scientific" ? (
-            <CalculatorButton className="btn btn--secondary btn--block" />
+            <CalculatorButton exam className="btn btn--secondary btn--block" />
           ) : (
             <button type="button" className="btn btn--secondary btn--block" onClick={() => setCalc((v) => !v)} aria-expanded={calc}>
               <CalcIcon size={18} aria-hidden="true" /> Calculator

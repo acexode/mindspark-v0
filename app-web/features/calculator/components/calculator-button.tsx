@@ -14,12 +14,12 @@ function showQuestion(button: HTMLElement): void {
   window.setTimeout(() => question?.scrollIntoView({ block: "start" }), 120);
 }
 
-/** Opens the calculator beside the question. It stays open, with its sums, as the student moves on. */
-export function CalculatorButton({ note, className = "cal-open" }: { note?: string; className?: string }) {
+/** Opens the calculator beside the question. It stays open, with its sums, as the student moves on. On an exam paper (`exam`) it has only the modes the exam allows. */
+export function CalculatorButton({ note, exam, className = "cal-open" }: { note?: string; exam?: boolean; className?: string }) {
   const { open } = useDesk();
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     if (open) return closeCalculator();
-    openCalculator(note);
+    openCalculator({ note, exam });
     showQuestion(event.currentTarget);
   };
   return (

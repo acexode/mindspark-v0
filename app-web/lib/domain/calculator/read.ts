@@ -66,6 +66,8 @@ class Reader {
   constructor(
     readonly tokens: Token[],
     readonly mode: AngleMode,
+    /** What x stands for, when the line is a curve's rule. */
+    readonly x: Value | null = null,
   ) {}
 
   get next(): Token | undefined {
@@ -144,7 +146,7 @@ class Reader {
 
   starts(): boolean {
     const t = this.next;
-    return isStored(t) || isDigit(t) || (typeof t === "string" && (t === "(" || t in CONSTANTS || t in FUNCTIONS || t in ROOTS));
+    return isStored(t) || isDigit(t) || (typeof t === "string" && (t === "(" || t === "x" || t in CONSTANTS || t in FUNCTIONS || t in ROOTS));
   }
 
   /** −3² is −9: the sign waits for the power. */
@@ -204,6 +206,11 @@ class Reader {
     }
     if (isDigit(t)) return this.number();
     if (t === "(") return this.bracket();
+    if (t === "x") {
+      if (!this.x) throw new CalcError("x only has a value on a graph.");
+      this.take();
+      return this.x;
+    }
     if (t in CONSTANTS) {
       this.take();
       return CONSTANTS[t];
@@ -291,14 +298,24 @@ class Reader {
   }
 }
 
-export function read(tokens: Token[], mode: AngleMode): Reading {
-  const reader = new Reader(tokens, mode);
+/** A curve's height at x: no exact values and no drawing marks, so a whole curve is quick. NaN where it has none. */
+export function valueAt(tokens: Token[], mode: AngleMode, x: number): number {
+  try {
+    return new Reader(tokens, mode, { n: x, x: null }).whole().n;
+  } catch (error) {
+    if (error instanceof CalcError) return NaN;
+    throw error;
+  }
+}
+
+export function read(tokens: Token[], mode: AngleMode, x: Value | null = null): Reading {
+  const reader = new Reader(tokens, mode, x);
   const marks = { raised: reader.raised, rooted: reader.rooted, implied: reader.implied };
   try {
     const value = reader.whole();
     const first = tokens[0];
     const inverse = typeof first === "string" && (Object.values(INVERSE).includes(first) || (first in INVERSE && tokens[1] === "⁻¹"));
-    const alone = inverse && new Reader(tokens, mode).lengthOfFirst() === tokens.length;
+    const alone = inverse && new Reader(tokens, mode, x).lengthOfFirst() === tokens.length;
     return { ...marks, answer: { value, hints: [...reader.hints], angle: mode === "deg" && alone }, error: null };
   } catch (error) {
     if (error instanceof CalcError) return { ...marks, answer: null, error };
