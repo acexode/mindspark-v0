@@ -8,6 +8,7 @@ import type { ConstructionState } from "@/lib/domain/board/constructions";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MisconceptionMap } from "@/lib/domain/misconceptions/types";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
+import type { PlacementState } from "@/lib/domain/placement/types";
 import type { PlannerState } from "@/lib/domain/planner/types";
 import type { SchoolBranding } from "@/lib/domain/report/types";
 import type { SsceState } from "@/lib/domain/ssce/types";
@@ -126,6 +127,11 @@ export interface StudentProfile {
   arena?: ArenaState;
   /** Ruler-and-compasses tasks on the board: steps looked at and when each was finished. Absent until the first one. */
   constructions?: ConstructionState;
+  /**
+   * The JSS2/JSS3 placement check per subject: one in progress, where it started the student, or that they chose to start
+   * from the beginning. A starting point only: it never touches mastery, XP or completion (lib/domain/placement).
+   */
+  placement?: PlacementState;
 }
 
 /** One import: when it happened, when the file was made, and how many answers it brought. */

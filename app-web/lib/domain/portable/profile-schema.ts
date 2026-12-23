@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { academicsSchema, termResultsSchema } from "@/lib/domain/academic-planning/schema";
 import { readMisconceptionMap } from "@/lib/domain/misconceptions/summary";
+import { readPlacement } from "@/lib/domain/placement/state";
 import type { StudentProfile } from "@/lib/domain/student/types";
 
 /**
@@ -92,6 +93,8 @@ export const profileSchema = z.object({
   arena: block.optional(),
   // Added in format version 5: construction tasks finished on the board.
   constructions: block.optional(),
+  // Added in format version 7: the placement check. Checked by subject; an entry that does not parse is dropped.
+  placement: block.optional().transform((value) => (value === undefined ? undefined : readPlacement(value))),
 });
 
 /**

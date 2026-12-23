@@ -47,6 +47,15 @@ describe("migratePayload", () => {
     expect(result.ok && Object.keys(planRestore(result.payload, MANIFEST, new Date()))).not.toContain("classes");
   });
 
+  it("reads a version 6 file with no placement, and carries version 7's, dropping an entry that does not parse", () => {
+    const v6 = migratePayload(6, v1Payload());
+    expect(v6.ok && v6.payload.profile.placement).toBeUndefined();
+    const result = { at: "2026-12-23T10:00:00.000Z", classLevel: "JSS3", answers: [{ q: "q1", sub: SUB, outcome: "right" }], pastSubtopicIds: [SUB], openTopicIds: [] };
+    const placement = { "sec.mathematics": { result }, "sec.english": { result: { pastSubtopicIds: "everything" } } };
+    const v7 = migratePayload(7, { ...v1Payload(), profile: { ...v1Payload().profile, placement } });
+    expect(v7.ok && v7.payload.profile.placement).toEqual({ "sec.mathematics": { result } });
+  });
+
   it("carries version 2's results, CGPA target and term scores, and checks them", () => {
     const academics = {
       scaleId: "nigerian-university-5-point",

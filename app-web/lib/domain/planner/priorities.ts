@@ -31,9 +31,10 @@ export function phaseFor(daysToExam: number | null): Phase {
 }
 
 export function averageMastery(subject: PlannerSubject, mastery: MasteryMap): number {
-  if (subject.candidates.length === 0) return 0;
-  const total = subject.candidates.reduce((sum, c) => sum + getRecord(mastery, c.subtopicId).score, 0);
-  return Math.round(total / subject.candidates.length);
+  const ahead = subject.candidates.filter((c) => !subject.placedPast?.has(c.subtopicId));
+  if (ahead.length === 0) return 0;
+  const total = ahead.reduce((sum, c) => sum + getRecord(mastery, c.subtopicId).score, 0);
+  return Math.round(total / ahead.length);
 }
 
 /** Weaker subjects and nearer exams get more time; a strong subject never drops to nothing. */
@@ -109,7 +110,7 @@ export function subjectQueue(input: {
     repair: usable
       .filter((c) => c.questionCount > 0 && record(c).evidenceCount > 0 && record(c).score < PRACTISE_BELOW)
       .sort((a, b) => record(a).score - record(b).score),
-    learn: usable.filter((c) => c.hasLesson && record(c).evidenceCount === 0),
+    learn: usable.filter((c) => c.hasLesson && record(c).evidenceCount === 0 && !subject.placedPast?.has(c.subtopicId)),
     review: usable
       .filter((c) => c.questionCount > 0 && record(c).score >= PRACTISE_BELOW && (daysSince(c) >= REVIEW_AFTER_DAYS || returnDue(c)))
       .sort((a, b) => Number(returnDue(b)) - Number(returnDue(a)) || daysSince(b) - daysSince(a)),
@@ -160,7 +161,9 @@ export function subjectQueue(input: {
   // Little left that is new or weak (a sequential learner has only a few subtopics open): go round
   // the open subtopics again, weakest first. Practising something twice in a week is still worth it.
   if (items.length < count) {
-    const fallback = subject.candidates.filter((c) => c.questionCount > 0).sort((a, b) => record(a).score - record(b).score);
+    const practisable = subject.candidates.filter((c) => c.questionCount > 0);
+    const ahead = practisable.filter((c) => !subject.placedPast?.has(c.subtopicId));
+    const fallback = (ahead.length > 0 ? ahead : practisable).sort((a, b) => record(a).score - record(b).score);
     for (let i = 0; items.length < count && fallback.length > 0; i++) {
       const candidate = fallback[i % fallback.length];
       items.push({

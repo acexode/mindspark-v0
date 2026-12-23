@@ -27,6 +27,10 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  *
  * Version 6 added `classes`: the classes the student is in and their marks in closed class tests, as a record to keep.
  * It is never restored: a class belongs to a teacher, and is joined with its code. Optional: an older file has none.
+ *
+ * Version 7 added the profile's `placement`: where the JSS2/JSS3 placement check started the student in each subject.
+ * Optional: an older file has none, and the student may be offered the check. A new version for the same reason as 5: an
+ * older app would leave it out without a word, and send the student back to the first lesson.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {
@@ -36,6 +40,7 @@ const STEPS: Record<number, Step> = {
   3: (v3) => addHomework(v3),
   4: (v4) => v4,
   5: (v5) => v5,
+  6: (v6) => v6,
 };
 
 /** Version 3 to 4: an empty homework list (homework did not exist before). */

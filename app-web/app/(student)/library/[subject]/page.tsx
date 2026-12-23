@@ -22,6 +22,10 @@ import { labStateOf } from "@/lib/domain/labs/state";
 import { LabsSection } from "@/features/labs/components/labs-section";
 import { ChallengeLinks } from "@/features/challenges/components/challenge-links";
 import { getConstructionsForSubject } from "@/lib/content/constructions";
+import { PlacementLine } from "@/features/placement/components/placement-line";
+import { PlacementOffer } from "@/features/placement/components/placement-offer";
+import { placedPastIds } from "@/lib/domain/placement/state";
+import { placeableSubject, placementOffers } from "@/lib/server/placement/service";
 import { ConstructionsSection } from "@/features/board/components/constructions-section";
 
 export default async function SubjectPage({
@@ -44,6 +48,10 @@ export default async function SubjectPage({
   const isUndergraduate = profile.educationLevel === "undergraduate";
   const junior = !isUndergraduate && profile.classLevel.startsWith("JSS");
   const overview = buildSubjectOverview(raw, profile);
+  const [placementOffer] = placementOffers(profile, [overview]);
+  const canBePlaced = placeableSubject(profile, raw.id) !== null;
+  // After a placement several topics are open at once, and all of them come before the next locked one.
+  const openBefore = overview.topics.filter((t) => t.status === "current" || t.status === "open").length;
   const nextLocked = overview.topics.find((t) => t.status === "locked");
   const visible = new Set(subject.topics.flatMap((t) => t.subtopics.map((s) => s.id)));
   const stepByStep = problemsForSubject(raw.id).some((p) => visible.has(p.subtopicId ?? ""));
@@ -106,10 +114,17 @@ export default async function SubjectPage({
       {isUndergraduate && <CoursePreparing availability={courseAvailability(getContentIndex(), raw.id)} />}
       {isDraftContent(raw.level, raw.provenance) && <DraftBadge />}
 
+      {placementOffer && <PlacementOffer offers={[placementOffer]} />}
+
       <section className="subject-summary" aria-label={`Your progress in ${subject.name}`}>
         <div className="subject-summary-trail">
           <TopicTrail topics={overview.topics} label={`${subject.name} topics`} />
-          {!isUndergraduate && overview.current && nextLocked ? (
+          {!isUndergraduate && nextLocked && openBefore > 1 ? (
+            <p>
+              You have {openBefore} topics open. Clear them, with {TOPIC_PRACTICE_UNLOCK_PERCENT}% in each one{"'"}s practice, to open{" "}
+              <strong>{nextLocked.name}</strong>.
+            </p>
+          ) : !isUndergraduate && overview.current && nextLocked ? (
             <p>
               Topics unlock in order. Score {TOPIC_PRACTICE_UNLOCK_PERCENT}% in <strong>{overview.current.name}</strong>
               {"'"}s practice, or work through all of its subtopics, to open <strong>{nextLocked.name}</strong>.
@@ -117,6 +132,7 @@ export default async function SubjectPage({
           ) : (
             <p>{isUndergraduate ? "Every module is open. Work through them in any order." : "Every topic is open to you."}</p>
           )}
+          {canBePlaced && !placementOffer && <PlacementLine slug={subjectSlug} placed={Boolean(profile.placement?.[raw.id]?.result)} />}
         </div>
         <dl className="subject-summary-stats">
           <div>
@@ -147,7 +163,7 @@ export default async function SubjectPage({
       {showMap ? (
         <SubjectMap key={focusTopic ?? "all"} data={subjectMapData(profile, progression, focusTopic)} subjectName={subject.name} asked={shownAs === "list" || shownAs === "map" ? shownAs : undefined} />
       ) : (
-        <TopicOutline subjectSlug={subjectSlug} topics={topics} mastery={profile.mastery} isUndergraduate={isUndergraduate} />
+        <TopicOutline subjectSlug={subjectSlug} topics={topics} mastery={profile.mastery} placedPast={placedPastIds(profile.placement, profile.mastery)} isUndergraduate={isUndergraduate} />
       )}
     </section>
   );

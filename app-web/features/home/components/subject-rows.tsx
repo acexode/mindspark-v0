@@ -27,7 +27,7 @@ export function SubjectRows({ subjects }: { subjects: SubjectOverview[] }) {
               </>
             ) : (
               <>
-                <span>Done</span> Every topic cleared
+                <span>Done</span> {subject.placedCount > 0 ? "Nothing left waiting" : "Every topic cleared"}
               </>
             )}
           </p>
@@ -36,7 +36,7 @@ export function SubjectRows({ subjects }: { subjects: SubjectOverview[] }) {
 
           <div className="subject-row-foot">
             <span>
-              {subject.clearedCount} of {subject.topics.length} topics cleared · {subject.answeredCount} questions answered
+              {subject.clearedCount} of {subject.topics.length} topics cleared{subject.placedCount > 0 ? ` · ${subject.placedCount} placed past` : ""} · {subject.answeredCount} questions answered
             </span>
             <span className="subject-row-actions">
               {subject.continueUnit && (

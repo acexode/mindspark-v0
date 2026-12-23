@@ -20,6 +20,7 @@ import { labStateOf } from "@/lib/domain/labs/state";
 import { LabsSection } from "@/features/labs/components/labs-section";
 import { ChallengeLinks } from "@/features/challenges/components/challenge-links";
 import { getConstructionsForTopic } from "@/lib/content/constructions";
+import { placedPastIds } from "@/lib/domain/placement/state";
 import { ConstructionsSection } from "@/features/board/components/constructions-section";
 import { walkedExampleIds } from "@/lib/server/worked-examples/walked";
 import { walkedLabel } from "@/lib/domain/worked-examples/walked";
@@ -58,6 +59,7 @@ export default async function TopicPage({
       </section>
     );
   }
+  const placedPast = placedPastIds(profile.placement, profile.mastery);
   const nameById = new Map(
     subject.topics.flatMap((t) => t.subtopics.map((s) => [s.id, s.name] as const)),
   );
@@ -68,7 +70,7 @@ export default async function TopicPage({
   const items: LessonListItem[] = topic.subtopics.map((subtopic) => {
     const subtopicSlug = idSlug(subtopic.id);
     const questionCount = getQuestions(subtopic.id).length;
-    const unlocked = isUnlocked(profile.mastery, subtopic.prerequisites);
+    const unlocked = isUnlocked(profile.mastery, subtopic.prerequisites, placedPast);
     const examples = getWorkedExamples(subtopic.id);
     const record = getRecord(profile.mastery, subtopic.id);
     return {
@@ -81,7 +83,8 @@ export default async function TopicPage({
       learnHref: getLesson(subtopic.id) ? `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}` : null,
       practiceHref: questionCount > 0 ? `/practice/${subjectSlug}/${topicSlug}?subtopic=${subtopicSlug}` : null,
       questionCount,
-      suggestion: unlocked ? null : lockReason(profile.mastery, subtopic.prerequisites, (id) => nameById.get(id) ?? id),
+      suggestion: unlocked ? null : lockReason(profile.mastery, subtopic.prerequisites, (id) => nameById.get(id) ?? id, placedPast),
+      placedPast: placedPast.has(subtopic.id),
       teachBack: teachBackLink(subtopic.id, `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}/teach-back`),
       stuckHref: isStuck(record) ? `/learn/${subjectSlug}/${topicSlug}/${subtopicSlug}/stuck` : null,
       examples:
@@ -104,7 +107,7 @@ export default async function TopicPage({
   }
   const reachedCount = items.filter((i) => i.reached).length;
   const stepByStep = problemsForTopic(subject.id, topic.id).length;
-  const nextUp = items.find((i) => !i.reached && i.learnHref) ?? null;
+  const nextUp = items.find((i) => !i.reached && !i.placedPast && i.learnHref) ?? null;
 
   return (
     <section className="page topic-page" style={{ ["--accent" as string]: subject.accentColor }}>

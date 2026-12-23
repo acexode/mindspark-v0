@@ -161,18 +161,20 @@ export const UNLOCK_THRESHOLD = 40;
  * Prerequisites guide sequence; they never hard-block access. A student who
  * wants to jump ahead may, and a prerequisite whose content is not yet
  * authored must not strand them. `isUnlocked` reports readiness, and callers
- * present a suggestion rather than a barrier.
+ * present a suggestion rather than a barrier. A subtopic in `placedPast` (before
+ * the student's starting point, lib/domain/placement) is not suggested first.
  */
-export function isUnlocked(mastery: MasteryMap, prerequisites: string[]): boolean {
-  return prerequisites.every((id) => getRecord(mastery, id).score >= UNLOCK_THRESHOLD);
+export function isUnlocked(mastery: MasteryMap, prerequisites: string[], placedPast?: ReadonlySet<string>): boolean {
+  return prerequisites.every((id) => placedPast?.has(id) || getRecord(mastery, id).score >= UNLOCK_THRESHOLD);
 }
 
 export function lockReason(
   mastery: MasteryMap,
   prerequisites: string[],
   nameOf: (id: string) => string,
+  placedPast?: ReadonlySet<string>,
 ): string | null {
-  const blocking = prerequisites.filter((id) => getRecord(mastery, id).score < UNLOCK_THRESHOLD);
+  const blocking = prerequisites.filter((id) => !placedPast?.has(id) && getRecord(mastery, id).score < UNLOCK_THRESHOLD);
   if (blocking.length === 0) return null;
   return `We suggest ${blocking.map(nameOf).join(" and ")} first — but you can start here if you prefer.`;
 }
