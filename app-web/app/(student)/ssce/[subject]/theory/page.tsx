@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { constructionFor } from "@/lib/content/constructions";
 import { getPassage } from "@/lib/content/loader";
 import { minutesPerTheoryQuestion, nextTheoryQuestion, summariseTheory, theoryScore } from "@/lib/domain/ssce/theory";
 import { TheoryWorkspace } from "@/features/ssce/components/theory-workspace";
@@ -62,6 +63,7 @@ export default async function SsceTheoryPage({ params, searchParams }: { params:
         key={question.id}
         question={{ id: question.id, stem: pub.stem, media: pub.media, lineTitle: pub.lineTitle, board: question.examMeta.board }}
         passage={question.passageId ? getPassage(question.passageId) : null}
+        construction={constructionFor(question) ?? null}
         marks={question.markingGuide?.length ?? 0}
         suggestedMinutes={minutesPerTheoryQuestion(meta.exam.theory.minutes, meta.exam.theory.sections)}
         aiAvailable={await aiMarkingAvailable()}

@@ -5,6 +5,8 @@ import type { GeoObject } from "@/lib/domain/board/geometry/types";
 import { evaluate } from "@/lib/domain/board/geometry/evaluate";
 import { toPublicConstruction } from "./construction-schema";
 import { constructionIssues } from "./construction-validate";
+import { constructionFor, constructionMatchesQuestion } from "./constructions";
+import { getContentIndex } from "./loader";
 import { loadConstructions } from "./constructions-load";
 
 const { constructions, errors } = loadConstructions(path.join(process.cwd(), "content"));
@@ -43,5 +45,47 @@ describe("construction tasks", () => {
       expect(text).not.toContain(task.why);
       expect(text).not.toContain("missing");
     }
+  });
+});
+
+describe("the construction a bank question is about", () => {
+  /**
+   * Every question matched, each one read by a person against its task. When a new question or phrase changes this list,
+   * read the new match before adding it: for a theory question the task's title is seen while the answer is being written.
+   */
+  const READ: Record<string, number[]> = {
+    "perpendicular-bisector": [1, 4, 5, 10, 11, 19, 21, 23, 29, 33, 40, 50],
+    "angle-bisector": [3, 7, 9, 12, 14, 15, 18, 20, 22, 24, 28, 31, 32, 35, 39],
+  };
+
+  it("matches the questions we have read, and no others", () => {
+    const found = [...getContentIndex().questionById.values()].flatMap((q) => {
+      const task = constructionFor(q);
+      return task ? [`${q.id} ${task.href.split("/").pop()}`] : [];
+    });
+    const expected = Object.entries(READ).flatMap(([task, ns]) =>
+      ns.map((n) => `sec.mathematics.further-algebra-geometry.constructions-and-loci.q${String(n).padStart(3, "0")} ${task}`),
+    );
+    expect(found.sort()).toEqual(expected.sort());
+  });
+
+  const ask = (stem: string, board: "WAEC" | "original" = "WAEC") => {
+    const real = getContentIndex().questionById.get("sec.mathematics.further-algebra-geometry.constructions-and-loci.q001")!;
+    return { subtopicId: real.subtopicId, stem, examMeta: { ...real.examMeta, board } as typeof real.examMeta };
+  };
+
+  it("reads an angle however its degrees are written, and only that angle", () => {
+    for (const stem of ["Construct an angle of $60^\\circ$ at P.", "Construct an angle of $60^{\\circ}$", "Using ruler and compasses, construct an angle of 60°."])
+      expect(constructionFor(ask(stem))?.title, stem).toBe("An angle of 60°");
+    expect(constructionFor(ask("Construct an angle of $75^\\circ$ at P."))).toBeUndefined();
+  });
+
+  it("offers nothing when two tasks could fit, for another subtopic, or inside a longer word", () => {
+    expect(constructionFor(ask("Construct an angle of 60° and an angle bisector."))).toBeUndefined();
+    expect(constructionFor({ ...ask("What is an angle bisector?"), subtopicId: "sec.mathematics.algebra.linear-equations" })).toBeUndefined();
+    const task = { subtopicId: ask("").subtopicId, alsoOn: [], practiceMatch: ["angle bisector"] };
+    expect(constructionMatchesQuestion(task, ask("A triangle bisector"))).toBe(false);
+    expect(constructionMatchesQuestion(task, ask("An $angle$ bisector"))).toBe(true);
+    expect(constructionMatchesQuestion(task, ask("An angle bisector", "original"))).toBe(false);
   });
 });

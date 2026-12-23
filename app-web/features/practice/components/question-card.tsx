@@ -16,6 +16,8 @@ import { CONFIDENCE_LEVELS, type Confidence } from "@/lib/domain/confidence/conf
 import { describeMasteryChange } from "@/lib/domain/mastery/describe";
 import { MisconceptionNote } from "@/components/ui/misconception-note";
 import { SketchIt } from "@/features/board/components/sketch-it";
+import { sketchHelps } from "@/lib/domain/board/sketchable";
+import { ConstructionLink } from "@/features/board/components/construction-link";
 import { ExperimentLink } from "@/features/labs/components/experiment-link";
 
 interface QuestionCardProps {
@@ -62,6 +64,10 @@ export function QuestionCard({
     if (question.options?.length) setOptions(shuffle(question.options));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question.id]);
+
+  const working = surface === "practice" && !compact && Boolean(workspaceHref);
+  // A lesson's checks stay bare; homework's compact cards are full practice questions.
+  const sketch = !deferFeedback && (surface === "homework" || surface === "notebook" || (surface === "practice" && !compact)) && sketchHelps(question);
 
   const hasOptions = options.length > 0;
   const answered = result !== null;
@@ -147,14 +153,14 @@ export function QuestionCard({
         </label>
       )}
 
-      {surface === "practice" && !deferFeedback && !compact && (
+      {!deferFeedback && (sketch || (working && !answered)) && (
         <div className="qc-aids">
-          {workspaceHref && !answered && !pending && (
+          {working && !answered && !pending && (
             <Link className="qc-workspace-link" href={`${workspaceHref}?from=practice` as Route}>
               <FunctionIcon size={18} aria-hidden /> Work it out step by step
             </Link>
           )}
-          <SketchIt link={{ kind: "question", ref: question.id }} />
+          {sketch && <SketchIt key={question.id} link={{ kind: "question", ref: question.id }} />}
         </div>
       )}
 
@@ -203,6 +209,7 @@ export function QuestionCard({
             </p>
           )}
           <ExperimentLink experiment={result.experiment} />
+          <ConstructionLink construction={result.construction} />
           {result.notebookNote && (
             <p className={`feedback-notebook is-${result.notebookOutcome ?? "unchanged"}`}>{result.notebookNote}</p>
           )}

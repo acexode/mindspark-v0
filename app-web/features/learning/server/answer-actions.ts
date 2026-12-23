@@ -1,6 +1,7 @@
 "use server";
 
 import { getQuestionById } from "@/lib/content/loader";
+import { constructionFor } from "@/lib/content/constructions";
 import { experimentFor } from "@/lib/content/labs";
 import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
@@ -35,6 +36,8 @@ export interface AnswerResult {
   misconception?: MisconceptionNote;
   /** A virtual practical about this question's experiment (exam-board questions only): "Try this experiment". */
   experiment?: { title: string; href: string };
+  /** The Board's task, when the question is about a ruler-and-compasses construction: "Construct it yourself". */
+  construction?: { title: string; href: string };
 }
 
 /** Where a single answer was given. Only a label for the evidence log: it changes nothing about grading. */
@@ -67,6 +70,7 @@ export async function submitAnswer(
 
   const grade = gradeAnswer(question, answer);
   const experiment = experimentFor(question);
+  const construction = constructionFor(question);
 
   if (grade.requiresManualReview) {
     const currentRecord = getRecord((await readProfileOrDefault()).mastery, question.subtopicId);
@@ -82,6 +86,7 @@ export async function submitAnswer(
       xpAwarded: 0,
       reason: "This question needs manual review — compare your answer with the explanation. Mastery is not affected.",
       experiment,
+      construction,
     };
   }
 
@@ -142,5 +147,6 @@ export async function submitAnswer(
     confidenceNote: confidenceFeedback(grade.correct, confidence.value) ?? undefined,
     misconception: misconceptionNote(question, answer.optionId, grade.correct) ?? undefined,
     experiment,
+    construction,
   };
 }

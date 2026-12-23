@@ -31,6 +31,8 @@ export interface ConstructionRoomProps {
   room: Box | null;
   /** Steps already looked at on this drawing. */
   seen: Step[];
+  /** The student is answering a theory question about this task in another tab: no steps, no reasons, until it is written. */
+  answering: boolean;
   subtopicName: string;
   doneBefore: boolean;
   back: { href: string; label: string };
@@ -40,7 +42,7 @@ export interface ConstructionRoomProps {
 type Verdict = Extract<Checked, { ok: true }>;
 
 /** One construction task: the sheet with the geometry set, and the task, its steps and the check beside it. */
-export function ConstructionRoom({ task, start, room, seen, subtopicName, doneBefore, back, next }: ConstructionRoomProps) {
+export function ConstructionRoom({ task, start, room, seen, answering, subtopicName, doneBefore, back, next }: ConstructionRoomProps) {
   const [board] = useState(() => new BoardStore(start.doc, { mode: "geometry", tool: task.tools.includes("compass") ? "compass" : "move" }));
   const pointers = useRef<Pointers | null>(null);
   const target = useMemo(() => ({ id: start.id, rev: start.rev, link: start.link }), [start]);
@@ -74,7 +76,7 @@ export function ConstructionRoom({ task, start, room, seen, subtopicName, doneBe
     setProblem(null);
     setVerdict(null);
     board.set({ ghost: [], glow: new Set(), geoPicked: null });
-    const reply = await checkDrawing(task.id, board.state.doc.geo).catch(() => ({ ok: false as const, message: "The check could not be reached. Try again in a moment." }));
+    const reply = await checkDrawing(task.id, board.state.doc.geo, answering).catch(() => ({ ok: false as const, message: "The check could not be reached. Try again in a moment." }));
     setChecking(false);
     if (!reply.ok) return setProblem(reply.message);
     judged.current = board.state.doc.geo.length;
@@ -139,6 +141,7 @@ export function ConstructionRoom({ task, start, room, seen, subtopicName, doneBe
         <ConstructionTask
           task={task}
           steps={steps}
+          answering={answering}
           asking={asking}
           checking={checking || acting}
           verdict={verdict}

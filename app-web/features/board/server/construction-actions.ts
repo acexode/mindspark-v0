@@ -35,13 +35,17 @@ export async function startAgain(taskId: string): Promise<void> {
 
 export type Checked = { ok: true; result: CheckResult; finish?: Finish & { why: string } } | Failed;
 
-/** Checks the drawing on the server and, when it holds, records it. Why it works is told only then. */
-export async function checkDrawing(taskId: string, sent: unknown): Promise<Checked> {
+/**
+ * Checks the drawing on the server and, when it holds, records it. Why it works is told only then. While the student is
+ * still writing a theory answer about this task (`answering`), the check says what is there and what is not, nothing more.
+ */
+export async function checkDrawing(taskId: string, sent: unknown, answering = false): Promise<Checked> {
   const task = getConstruction(taskId);
   if (!task || !(await readProfile())) return GONE;
   const objects = geometrySchema.safeParse(sent);
   if (!objects.success) return { ok: false, message: "That drawing could not be read. Try again." };
-  const result = judge(task, objects.data);
+  const judged = judge(task, objects.data);
+  const result = answering ? { ...judged, targets: judged.targets.map((t) => ({ ...t, say: undefined })) } : judged;
   if (result.status !== "done") return { ok: true, result };
   const trail: EvidenceEvent[] = [];
   let finish: Finish = { counted: false, guided: false };
@@ -52,5 +56,5 @@ export async function checkDrawing(taskId: string, sent: unknown): Promise<Check
     return applied.profile;
   });
   await logEvidence(await currentSessionId(), trail);
-  return { ok: true, result, finish: { ...finish, why: task.why } };
+  return { ok: true, result, finish: { ...finish, why: answering ? "" : task.why } };
 }

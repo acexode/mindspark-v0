@@ -600,6 +600,7 @@ A ruler-and-compasses task on the Board that checks itself. Schema: `lib/content
 |---|---|
 | `title`, `summary`, `order`, `minutes`, `examinedBy` | The card. `order` is teaching order, easiest first. |
 | `subtopicId` | The one subtopic a finished task counts towards. `alsoOn` lists other subtopics whose topic pages should show it. |
+| `practiceMatch` | Optional phrases that mark a WAEC, NECO or JAMB bank question in `subtopicId` or `alsoOn` as being about this construction ("Construct it yourself", under a marked answer and beside a theory question). Write whole phrases as plain words with no `$` ("construct an angle of 60°"); they match from the start of a word, in any case. If two tasks fit a question, neither is offered. **A wrong link is worse than none**: after changing a phrase, run `lib/content/constructions.test.ts`, read every question it newly matches, and only then add it to the list there. |
 | `brief` | The task, worded as an exam would. Maths in `$…$`. |
 | `start` | The starting drawing. Every object has `"given": true`. |
 | `tools` | What the tray offers: `segment`, `ray`, `line`, `compass`, `circle`, and only where a task really allows them `mid`, `perp`, `parallel`. Points and crossings are always there. |
