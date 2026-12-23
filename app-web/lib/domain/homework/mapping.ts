@@ -55,7 +55,7 @@ function bag(entry: SubtopicEntry): Map<string, number> {
   return out;
 }
 
-const stem = (w: string) => w.replace(/(?:ies|es|s|ing|ed|al)$/, "").slice(0, 7);
+export const stem = (w: string) => w.replace(/(?:ies|es|s|ing|ed|al)$/, "").slice(0, 7);
 
 /**
  * The subtopics that best fit the question, best first. Each question word that a subtopic names adds that word's

@@ -4,6 +4,7 @@ import { classLevelsForSubtopic } from "@/lib/content/class-visibility";
 import { learnHref } from "@/lib/content/navigation";
 import type { Subject } from "@/lib/content/schema";
 import type { SubtopicEntry } from "@/lib/domain/homework/mapping";
+import { buildWordIndex, type WordIndex } from "@/lib/domain/homework/word-index";
 import type { OfflineTopic } from "@/lib/domain/homework/offline";
 import type { StudentProfile } from "@/lib/domain/student/types";
 
@@ -39,6 +40,33 @@ export function ownEntries(profile: Pick<StudentProfile, "selectedSubjectIds" | 
 
 export function levelEntries(profile: Pick<StudentProfile, "educationLevel">): SubtopicEntry[] {
   return getSubjects(profile.educationLevel).flatMap(entriesFor);
+}
+
+const indexes = new WeakMap<object, Map<string, WordIndex>>();
+
+/** The words of every practice question at this level, by subtopic. Built the first time homework needs it, then kept. */
+export function wordIndex(profile: Pick<StudentProfile, "educationLevel">): WordIndex {
+  const content = getContentIndex();
+  const byLevel = indexes.get(content) ?? new Map<string, WordIndex>();
+  indexes.set(content, byLevel);
+  const cached = byLevel.get(profile.educationLevel);
+  if (cached) return cached;
+  const built = buildWordIndex(levelEntries(profile), (id) =>
+    (content.questionsBySubtopicId.get(id) ?? [])
+      .filter((q) => !q.passageId)
+      .map((q) => `${q.stem} ${q.options?.find((o) => o.id === q.correctOptionId)?.text ?? ""}`),
+  );
+  byLevel.set(profile.educationLevel, built);
+  return built;
+}
+
+/** A junior lesson for a senior student, or the other way round. Lessons without a class suit everyone. */
+export function isOtherHalf(subtopicId: string, classLevel: string | undefined): boolean {
+  if (!classLevel) return false;
+  const found = getSubtopic(subtopicId);
+  const classes = found ? classLevelsForSubtopic(found.topic, found.subtopic) : [];
+  const junior = classLevel.startsWith("JSS");
+  return classes.length > 0 && (junior || classLevel.startsWith("SS")) && classes.every((c) => c.startsWith("JSS") !== junior);
 }
 
 export function entryById(id: string): SubtopicEntry | null {
