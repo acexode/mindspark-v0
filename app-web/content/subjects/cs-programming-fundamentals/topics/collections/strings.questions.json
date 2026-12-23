@@ -28,8 +28,8 @@
           "text": "'ythn'"
         }
       ],
-      "correctOptionId": "c",
-      "explanation": "The slicing operation `s[1:5]` on the string `s = 'Python'` extracts the substring starting from index 1 up to, but not including, index 5. In the string 'Python', index 1 corresponds to 'y' and index 4 corresponds to 'h', so the slice results in 'yth'. The option 'ythn' is tempting but incorrect because it includes the character at index 5, which is not part of the slice.",
+      "correctOptionId": "b",
+      "explanation": "The slice starts at index 1 and stops before index 5. The characters at indexes 1, 2, 3 and 4 are y, t, h and o, so the result is 'ytho'.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -46,6 +46,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "This starts at index 0. Indexes begin at 0, so index 1 is 'y'.",
+        "c": "This has only three characters. A slice from 1 to 5 has $5 - 1 = 4$.",
+        "d": "The character at index 4 is 'o'. The 'n' is at index 5, which the slice leaves out."
       }
     },
     {
@@ -76,7 +81,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Each concatenation creates a new string, leading to $O(n^2)$ complexity..",
+      "explanation": "Strings are immutable in many languages, so each `+` copies all the characters built so far into a new string. Over $n$ steps the copying adds up to about $1 + 2 + \\dots + n$, which is $O(n^2)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +98,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Such strings are immutable, and concatenation does not lose data.",
+        "c": "Allocating a new string on every pass is the cost here, not an optimisation.",
+        "d": "A single concatenation is fine; the cost comes from repeating it many times."
       }
     },
     {
@@ -103,10 +113,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "If you concatenate 1000 strings each of length 10 using a loop, approximately how many operations are performed? Assume each concatenation involves copying the entire string. Provide your answer as a number of operations.",
+      "stem": "A loop builds a string by adding 1000 one-character strings, one at a time. Strings are immutable, so each step copies the whole result into a new string. About how many characters are copied in total?",
       "correctValue": 500500,
-      "tolerance": 100,
-      "explanation": "The number of operations is the sum of the first 1000 natural numbers: $1 + 2 + ... + 1000 = \\frac{1000 \\times 1001}{2} = 500500$. This arises from the cumulative copying required for each new string.",
+      "tolerance": 1000,
+      "explanation": "The new string has 1 character after the first step, 2 after the second, and so on. The total is $1 + 2 + \\cdots + 1000 = \\frac{1000 \\times 1001}{2} = 500500$. This is why joining all the parts at once is much faster.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -135,12 +145,12 @@
       "difficulty": 3,
       "stem": "Explain how Unicode encoding allows for the representation of characters from different writing systems.",
       "markingGuide": [
-        "Unicode provides a unique code point for each character.",
-        "Encodings like UTF-8, UTF-16, and UTF-32 represent these code points in binary.",
-        "UTF-8 is variable-length, using 1 to 4 bytes, allowing efficient storage of ASCII characters.",
-        "UTF-16 and UTF-32 use fixed-length encoding, which can simplify processing at the cost of space."
+        "Unicode gives every character a unique number, its code point.",
+        "Encodings such as UTF-8, UTF-16 and UTF-32 turn code points into bytes.",
+        "UTF-8 is variable-length: 1 to 4 bytes per character, with ASCII characters in 1 byte.",
+        "UTF-16 is also variable-length (2 or 4 bytes); UTF-32 always uses 4 bytes, which is simple but takes more space."
       ],
-      "explanation": "Unicode assigns a unique code point to each character, allowing for consistent representation across platforms. Encodings like UTF-8 and UTF-16 translate these code points into binary, with UTF-8 being variable-length and efficient for ASCII.",
+      "explanation": "Unicode gives each character in every writing system its own code point. An encoding then says how that number is written as bytes. UTF-8 uses 1 to 4 bytes and keeps ASCII text at 1 byte per character. UTF-16 uses 2 or 4 bytes, and UTF-32 always uses 4. Text is read correctly only if the reader uses the same encoding as the writer.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -187,7 +197,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is It is faster because it avoids creating intermediate strings..",
+      "explanation": "`join()` can work out the final length first and copy each string once into one result. Repeated `+` builds and throws away a new string at every step.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -204,6 +214,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "b": "`join()` keeps the strings in the order given; it does not sort.",
+        "c": "`join()` does no compression.",
+        "d": "`join()` does not change the case of any character."
       }
     },
     {
@@ -234,7 +249,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is String immutability allows for safe concurrent access..",
+      "explanation": "An immutable string can never change after it is created. Several threads can therefore read it at the same time without locks, because none of them can alter it.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -251,6 +266,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Immutable strings can still be indexed to read characters.",
+        "c": "Immutability does not make all processing slower; it even allows strings to be safely shared.",
+        "d": "This is the opposite: an immutable string cannot be modified in place."
       }
     },
     {

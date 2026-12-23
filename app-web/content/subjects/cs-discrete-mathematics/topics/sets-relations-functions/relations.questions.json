@@ -57,9 +57,9 @@
       "type": "numeric",
       "difficulty": 2,
       "stem": "Given the set $A = \\{1, 2, 3, 4\\}$, how many reflexive relations can be formed on $A$? Provide your answer as a number.",
-      "correctValue": 16,
-      "tolerance": 0.08,
-      "explanation": "A reflexive relation must include $(a, a)$ for each $a \\in A$. The remaining pairs can either be included or not, giving $2^{n^2-n}$ possibilities for the non-diagonal pairs, where $n$ is the number of elements in $A$.",
+      "correctValue": 4096,
+      "tolerance": 0.5,
+      "explanation": "The 4 pairs $(a, a)$ must be included. Each of the other $4^2 - 4 = 12$ pairs may be in or out, so there are $2^{12} = 4096$ reflexive relations.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -131,15 +131,15 @@
         },
         {
           "id": "c",
-          "text": "$R = \\{(1, 1), (2, 2), (3, 3)\\}$"
+          "text": "$R = \\{(1, 1), (2, 2), (1, 3)\\}$"
         },
         {
           "id": "d",
-          "text": "$R = \\{(1, 2), (2, 1), (3, 3)\\}$"
+          "text": "$R = \\{(1, 2), (2, 1), (2, 3)\\}$"
         }
       ],
       "correctOptionId": "a",
-      "explanation": "A relation is symmetric if for every pair (a, b) in the relation, the pair (b, a) is also in the relation. The relation $R = \\{(1, 2), (2, 1), (2, 3), (3, 2)\\}$ is symmetric because for each pair, the reverse pair is also present. The relation $R = \\{(1, 2), (2, 1), (3, 3)\\}$ is tempting but incorrect because it does not include the reverse of all pairs, such as (3, 2) for (2, 3).",
+      "explanation": "A relation is symmetric if $(b, a)$ is in it whenever $(a, b)$ is. Here $(1,2)$ is matched by $(2,1)$ and $(2,3)$ by $(3,2)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -156,6 +156,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "b": "$(1, 2)$ is there but $(2, 1)$ is not.",
+        "c": "$(1, 3)$ is there but $(3, 1)$ is not. The pairs $(1,1)$ and $(2,2)$ do not make it symmetric.",
+        "d": "$(2, 3)$ is there but $(3, 2)$ is not. Every pair must be matched, not just some."
       }
     },
     {
@@ -196,13 +201,14 @@
       ],
       "type": "theory",
       "difficulty": 3,
-      "stem": "Draw the Hasse diagram for the partial order $R = \\{(1, 1), (2, 2), (3, 3), (1, 2), (2, 3)\\}$ on the set $A = \\{1, 2, 3\\}$ and explain your reasoning.",
+      "stem": "Draw the Hasse diagram for the partial order $R = \\{(1, 1), (2, 2), (3, 3), (1, 2), (2, 3), (1, 3)\\}$ on the set $A = \\{1, 2, 3\\}$ and explain your reasoning.",
       "markingGuide": [
-        "Identify that the relation is reflexive, antisymmetric, and transitive.",
-        "Draw nodes for each element in $A$.",
-        "Connect nodes to represent the order without transitive edges."
+        "The relation is reflexive, antisymmetric and transitive, so it is a partial order.",
+        "Leave out the loops $(1,1)$, $(2,2)$ and $(3,3)$, which are understood.",
+        "Leave out $(1, 3)$, which follows from $(1, 2)$ and $(2, 3)$.",
+        "Draw 1 at the bottom, 2 above it and 3 at the top, with lines 1 to 2 and 2 to 3."
       ],
-      "explanation": "The Hasse diagram shows the hierarchy of the partial order, omitting reflexive and transitive edges.",
+      "explanation": "The relation is reflexive, antisymmetric and transitive. A Hasse diagram leaves out the loops and any pair that follows by transitivity, so $(1,3)$ is not drawn. What remains is a vertical chain: 1 at the bottom, joined to 2, joined to 3 at the top.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -279,7 +285,7 @@
       "stem": "For the set $A = \\{1, 2, 3\\}$, how many symmetric relations can be formed? Provide your answer as a number.",
       "correctValue": 64,
       "tolerance": 0.32,
-      "explanation": "A symmetric relation on a set of size $n$ can be formed by choosing any subset of the $\\frac{n(n-1)}{2}$ off-diagonal pairs and including the diagonal pairs, giving $2^{\\frac{n(n-1)}{2} + n}$ possibilities.",
+      "explanation": "There are 3 diagonal pairs and 3 unordered off-diagonal pairs, such as $\\{(1,2), (2,1)\\}$, which must be taken or left together. Each of these 6 items can be in or out, giving $2^6 = 64$ relations.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -358,7 +364,7 @@
         }
       ],
       "correctOptionId": "d",
-      "explanation": "The relation $R = \\{(a, b) | a = b^2\\}$ is antisymmetric because if $(a, b)$ and $(b, a)$ are both in the relation, then $a = b^2$ and $b = a^2$, which implies $a = b$. It is not reflexive because not every positive integer is the square of another positive integer. It is not symmetric because if $a = b^2$, it does not imply $b = a^2$. It is not transitive because if $a = b^2$ and $b = c^2$, it does not necessarily follow that $a = c^4$.",
+      "explanation": "If $a = b^2$ and $b = a^2$, then $a = a^4$, so $a = 1 = b$, which shows antisymmetry. It is not reflexive ($2 \\neq 2^2$), not symmetric ($(4,2)$ but not $(2,4)$) and not transitive ($(16,4)$ and $(4,2)$ but not $(16,2)$).",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",

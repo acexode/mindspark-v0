@@ -9,7 +9,7 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "What does the `self` keyword represent in a class method?",
+      "stem": "In a Python method, what does the parameter `self` refer to?",
       "options": [
         {
           "id": "a",
@@ -17,7 +17,7 @@
         },
         {
           "id": "b",
-          "text": "The instance calling the method"
+          "text": "The object the method was called on"
         },
         {
           "id": "c",
@@ -29,7 +29,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "In object-oriented programming, the `self` keyword in a class method refers to the instance of the class that is calling the method. It allows access to the instance's attributes and other methods within the class. The most tempting wrong option might be 'The class itself,' but `self` specifically refers to the instance, not the class definition.",
+      "explanation": "When you write `account.deposit(50)`, Python passes `account` to the method as `self`. This is how the method reaches that object's own data.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -46,6 +46,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The class is shared by all its objects; `self` is one particular object.",
+        "c": "It is a parameter, filled in by Python when the method is called on an object.",
+        "d": "It exists only inside the method and is different for each call."
       }
     },
     {
@@ -263,7 +268,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is Fields are variables that hold data in a class..",
+      "explanation": "Fields are the variables declared in a class. They store the data, or state, of each object (static fields belong to the class itself).",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -280,6 +285,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Functions defined in a class are methods, not fields.",
+        "c": "Methods change data; fields are the data.",
+        "d": "Fields store values; they do not delete objects."
       }
     },
     {
@@ -290,13 +300,13 @@
       ],
       "type": "theory",
       "difficulty": 3,
-      "stem": "Describe how the `self` keyword is used in a class method and why it is necessary.",
+      "stem": "Describe how the `self` parameter is used in a Python method and why it is needed.",
       "markingGuide": [
-        "The `self` keyword refers to the instance calling the method.",
-        "It is necessary to access instance fields and methods.",
-        "Without `self`, methods would not be able to modify or access instance-specific data."
+        "`self` refers to the object the method was called on; Python passes it automatically as the first argument.",
+        "The method uses it to read and change that object's own attributes and to call its other methods.",
+        "Many objects share the same method code, so the method needs `self` to know which object's data to use."
       ],
-      "explanation": "The `self` keyword allows methods to access and modify the fields of the instance that called the method. It is crucial for distinguishing between class-level and instance-level data, enabling methods to operate on specific instances.",
+      "explanation": "All objects of a class share one copy of each method. When you call `a.deposit(50)`, Python passes `a` as the first argument, `self`, so `self.balance` means the balance of `a`. Without it, `balance` alone would be a local variable and the method could not tell the objects apart. The name `self` is a convention, not a keyword.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -323,27 +333,27 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "What happens if you forget to use `self` in a class method definition?",
+      "stem": "A Python class has the method `def show(): print('hi')`, with no `self`. What happens when you call `item.show()` on an object of the class?",
       "options": [
         {
           "id": "a",
-          "text": "The method will not be able to access instance fields."
+          "text": "A `TypeError`, because Python passes the object but the method takes no arguments"
         },
         {
           "id": "b",
-          "text": "The method will still work as intended."
+          "text": "It prints 'hi' as normal"
         },
         {
           "id": "c",
-          "text": "The method will become a static method."
+          "text": "It becomes a static method and prints 'hi'"
         },
         {
           "id": "d",
-          "text": "The method will automatically access class fields."
+          "text": "It prints 'hi' for every object of the class"
         }
       ],
       "correctOptionId": "a",
-      "explanation": "The correct answer is The method will not be able to access instance fields..",
+      "explanation": "Python always passes the object as the first argument in `item.show()`. The method has no parameter to receive it, so Python raises a `TypeError`.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -360,6 +370,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "b": "The call passes one argument to a function that accepts none.",
+        "c": "A static method has to be marked with `@staticmethod`.",
+        "d": "A call on one object never runs for the others."
       }
     }
   ]

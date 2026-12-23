@@ -261,27 +261,27 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "What is the result of peeking at an empty stack?",
+      "stem": "In Java, `ArrayDeque.pop()` is called on an empty stack. What happens?",
       "options": [
         {
           "id": "a",
-          "text": "Returns the top element"
+          "text": "It returns the last element that was removed"
         },
         {
           "id": "b",
-          "text": "Throws an error"
+          "text": "It throws a `NoSuchElementException`"
         },
         {
           "id": "c",
-          "text": "Returns null"
+          "text": "It returns 0"
         },
         {
           "id": "d",
-          "text": "Adds a default element"
+          "text": "It adds a default element"
         }
       ],
       "correctOptionId": "b",
-      "explanation": "Peeking at an empty stack typically throws an error because there is no element to return. This behavior helps prevent undefined operations.",
+      "explanation": "There is nothing to return, so Java throws `NoSuchElementException`. Check `isEmpty()` first. Taking from an empty stack is called stack underflow.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -298,6 +298,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Removed elements are gone from the stack.",
+        "c": "0 could be a real value, so returning it would hide the mistake.",
+        "d": "Popping never adds an element."
       }
     },
     {
@@ -308,10 +313,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "A queue implemented with a circular buffer has a size of 8. If the front is at index 3 and the rear is at index 7, how many elements are currently in the queue? Provide your answer as an integer.",
+      "stem": "A queue is stored in a circular array of size 8. `front` is the index of the first element and `rear` is the index of the last element. If `front` is 6 and `rear` is 2, how many elements are in the queue?",
       "correctValue": 5,
-      "tolerance": 0.025,
-      "explanation": "The number of elements in the queue is calculated as (rear - front + size) % size. Here, it is (7 - 3 + 8) % 8 = 5.",
+      "tolerance": 0.01,
+      "explanation": "The elements are at indexes 6, 7, 0, 1 and 2, so there are 5. The formula is $(\\text{rear} - \\text{front} + 8) \\bmod 8 + 1 = 4 + 1 = 5$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -371,27 +376,27 @@
       ],
       "type": "mcq",
       "difficulty": 1,
-      "stem": "What does the 'rear' pointer in a circular buffer queue indicate?",
+      "stem": "A queue is stored in a circular array of size 8, and `rear` is the index of the next free slot. An element has just been stored at index 7 and the queue is not full. What is `rear` now?",
       "options": [
         {
           "id": "a",
-          "text": "The position of the first element"
+          "text": "8"
         },
         {
           "id": "b",
-          "text": "The position of the last element"
+          "text": "7"
         },
         {
           "id": "c",
-          "text": "The next position to enqueue"
+          "text": "0"
         },
         {
           "id": "d",
-          "text": "The next position to dequeue"
+          "text": "1"
         }
       ],
       "correctOptionId": "c",
-      "explanation": "In a circular buffer queue, the 'rear' pointer indicates the next position where a new element will be enqueued. It helps manage the queue's end efficiently.",
+      "explanation": "The array is treated as a circle, so after index 7 comes $(7 + 1) \\bmod 8 = 0$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -408,6 +413,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Index 8 is outside an array of size 8. The position must wrap round.",
+        "b": "Index 7 has just been filled, so it is not free.",
+        "d": "The slot after index 7 is index 0; indexes start at 0."
       }
     }
   ]

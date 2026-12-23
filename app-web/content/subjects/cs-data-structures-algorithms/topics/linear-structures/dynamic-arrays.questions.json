@@ -56,27 +56,27 @@
       ],
       "type": "mcq",
       "difficulty": 2,
-      "stem": "Why does doubling the size of a dynamic array result in an amortized $O(1)$ cost for append operations?",
+      "stem": "Why does doubling the capacity give an amortised $O(1)$ append, while growing by a fixed 10 slots each time does not?",
       "options": [
         {
           "id": "a",
-          "text": "It reduces the number of resizes needed."
+          "text": "Doubling makes each resize copy fewer elements"
         },
         {
           "id": "b",
-          "text": "It decreases the time complexity of copying elements."
+          "text": "Doubling uses less memory"
         },
         {
           "id": "c",
-          "text": "It increases the speed of memory allocation."
+          "text": "Doubling means that no append ever takes $O(n)$ time"
         },
         {
           "id": "d",
-          "text": "It allows more elements to be appended before resizing is needed again."
+          "text": "Doubling makes resizes rarer as the array grows, so the total copying stays proportional to $n$"
         }
       ],
       "correctOptionId": "d",
-      "explanation": "The correct answer is It allows more elements to be appended before resizing is needed again..",
+      "explanation": "With doubling, the copies add up to $1 + 2 + 4 + \\cdots$, which is less than $2n$ for $n$ appends. With a fixed step there is a resize every 10 appends, each copying more than the last, so the total is $O(n^2)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +93,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "Each resize still copies every element. What changes is how often a resize happens.",
+        "b": "Doubling can leave up to half the array unused, so it often uses more memory.",
+        "c": "The append that triggers a resize does take $O(n)$. Amortised cost is an average over many appends."
       }
     },
     {

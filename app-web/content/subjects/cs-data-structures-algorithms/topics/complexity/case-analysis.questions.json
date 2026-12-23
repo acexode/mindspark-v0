@@ -76,7 +76,7 @@
         }
       ],
       "correctOptionId": "c",
-      "explanation": "The correct answer is It is the expected time over all possible inputs of size $n$..",
+      "explanation": "Average-case complexity is the expected cost over the inputs of size $n$, weighted by how likely each one is.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -93,6 +93,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The smallest cost over inputs of size $n$ is the best case.",
+        "b": "The largest cost over inputs of size $n$ is the worst case.",
+        "d": "The average is often lower than the worst case, as in quicksort."
       }
     },
     {
@@ -123,7 +128,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is When operations have varying costs but are performed repeatedly..",
+      "explanation": "Amortised analysis spreads the cost of a few expensive operations over the many cheap ones in a sequence. For example, a dynamic array's occasional resize still leaves an average of $O(1)$ per append.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -140,6 +145,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "If every operation costs the same, there is nothing to spread out.",
+        "c": "The worst case of a single operation can overstate the cost of a whole sequence, which is why amortised analysis is used.",
+        "d": "Amortised analysis bounds the total cost of a sequence; it does not assume the best case."
       }
     },
     {
@@ -150,10 +160,10 @@
       ],
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Consider a dynamic array that starts with a capacity of 1 and doubles its capacity each time it is full. Calculate the total number of elements that can be appended before the array reaches a capacity of 16. Provide your answer as an integer.",
-      "correctValue": 15,
-      "tolerance": 0.075,
-      "explanation": "The dynamic array starts with a capacity of 1 and doubles each time: 1, 2, 4, 8, 16. Before reaching a capacity of 16, it can hold 1 + 2 + 4 + 8 = 15 elements.",
+      "stem": "A dynamic array starts with a capacity of 1 and doubles its capacity when an append finds it full. How many elements can it hold just before its capacity changes to 16? Provide your answer as an integer.",
+      "correctValue": 8,
+      "tolerance": 0.01,
+      "explanation": "The capacity goes 1, 2, 4, 8, 16. It changes to 16 when the 9th element is appended to a full array of 8, so just before that it holds 8 elements.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -227,10 +237,10 @@
       ],
       "type": "numeric",
       "difficulty": 2,
-      "stem": "A dynamic array has an initial capacity of 4 and doubles its capacity when full. What is the amortised cost per append operation after 12 append operations? Provide your answer as an integer representing the number of operations.",
-      "correctValue": 1,
-      "tolerance": 0.005,
-      "explanation": "The array starts with a capacity of 4 and doubles: 4, 8, 16. Over 12 operations, resizing occurs twice (at 4 and 8), with a total cost of 16 operations (12 appends + 4 copies + 8 copies). The amortised cost per operation is 16/12 ≈ 1.",
+      "stem": "A dynamic array has a capacity of 4 and doubles when an append finds it full. Writing one element costs 1 unit and copying one element during a resize costs 1 unit. What is the average cost per append over the first 12 appends?",
+      "correctValue": 2,
+      "tolerance": 0.01,
+      "explanation": "There are 12 writes. The array resizes at the 5th append (4 copies) and at the 9th (8 copies), so there are 12 copies. The total is 24 units over 12 appends, an average of 2.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -277,7 +287,7 @@
         }
       ],
       "correctOptionId": "b",
-      "explanation": "The correct answer is In practical applications, average-case scenarios occur more frequently..",
+      "explanation": "If the bad inputs are rare in practice, the usual running time matters more than the rare worst one. Quicksort is often chosen over merge sort for this reason.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -294,6 +304,11 @@
         "reviewStatus": "published",
         "verified": false,
         "note": "Authored with OpenAI against the international undergraduate consensus core (the courses MIT, Cambridge and Imperial all teach). Synthesised, not transcribed from any institution's materials."
+      },
+      "distractorRationale": {
+        "a": "The average case is not the best case.",
+        "c": "The worst case still matters, for example in real-time or security-sensitive systems.",
+        "d": "Average-case analysis is usually harder, because it needs assumptions about the inputs."
       }
     },
     {

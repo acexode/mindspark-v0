@@ -140,7 +140,7 @@
         "Discuss how recursion affects time complexity through repeated calls.",
         "Discuss how recursion affects space complexity through the call stack."
       ],
-      "explanation": "Time complexity refers to the time taken by an algorithm to complete as a function of input size, while space complexity refers to the memory used. Recursive algorithms often have increased time complexity due to repeated function calls and increased space complexity due to the call stack.",
+      "explanation": "Time complexity counts the steps as the input grows; space complexity counts the memory. For a recursive algorithm the time is the total work of all the calls: factorial makes $n$ calls and takes $O(n)$ time, while naive Fibonacci repeats the same calls and takes exponential time. The space depends on the deepest chain of calls waiting on the stack, not on how many calls are made in all, so naive Fibonacci uses only $O(n)$ stack space.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -261,10 +261,10 @@
       ],
       "type": "numeric",
       "difficulty": 1,
-      "stem": "A nested loop structure has a time complexity of $O(n^2)$. If the input size is 100, how many operations are performed? Provide your answer as an integer.",
+      "stem": "A loop runs $n$ times, and inside it another loop also runs $n$ times. The inner loop body does one operation. How many operations are done when $n = 100$? Provide your answer as an integer.",
       "correctValue": 10000,
       "tolerance": 50,
-      "explanation": "The time complexity $O(n^2)$ indicates that the number of operations is $n^2$. For $n = 100$, the number of operations is $100^2 = 10000$.",
+      "explanation": "The inner body runs $n$ times for each of the $n$ outer iterations, so $n^2 = 100^2 = 10000$ times.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
@@ -345,7 +345,7 @@
         "Describe how to compare $f(n)$ with $n^{\\log_b a}$ to determine the time complexity.",
         "Provide examples of different cases of the Master Theorem."
       ],
-      "explanation": "The Master Theorem provides a way to solve recurrence relations of the form $T(n) = aT(n/b) + f(n)$. It compares $f(n)$ with $n^{\\log_b a}$ to determine the time complexity. Depending on the comparison, the theorem provides different cases for the time complexity.",
+      "explanation": "The theorem applies to $T(n) = aT(n/b) + f(n)$, with $a$ subproblems of size $n/b$ and $f(n)$ work to split and combine. Compare $f(n)$ with $n^{\\log_b a}$. If $f(n)$ is polynomially smaller, $T(n) = \\Theta(n^{\\log_b a})$: $T(n) = 4T(n/2) + n$ gives $\\Theta(n^2)$. If they are the same order, multiply by $\\log n$: merge sort, $2T(n/2) + n$, gives $\\Theta(n \\log n)$. If $f(n)$ is polynomially larger (and regular), it dominates: $T(n) = T(n/2) + n$ gives $\\Theta(n)$.",
       "misconceptionTags": [],
       "examMeta": {
         "board": "internal",
