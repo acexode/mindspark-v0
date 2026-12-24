@@ -19,8 +19,8 @@ const FIT = {
   definitions: { frame: 43, each: 31, line: 17, letters: 56 },
   facts: { frame: 37, each: 14, line: 14.3, letters: 52 },
   tips: { frame: 39, each: 16, line: 13.3, letters: 52 },
-  formulas: { frame: 25, each: 67, line: 20, letters: 52 },
-  table: { frame: 85, each: 17.5, line: 14.2, letters: 46 },
+  formulas: { frame: 27, each: 65, line: 21, letters: 52 },
+  table: { frame: 86, each: 16, line: 12.8, letters: 60 },
 } as const;
 const DIAGRAM = 270;
 
