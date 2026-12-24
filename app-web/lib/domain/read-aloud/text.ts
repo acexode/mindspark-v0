@@ -7,7 +7,7 @@ import { latexToSpeech } from "./latex";
  */
 
 /** Same delimiters as components/ui/math-text.tsx: `$$…$$`, `\[…\]`, `\(…\)`, `$…$`. */
-const MATH_PATTERN = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$((?:\\\$|[^$])+)\$(?!\d)/g;
+const MATH_PATTERN = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?!\d[^$]*\s\$)((?:\\\$|[^$])+)\$(?!\d)/g;
 
 const UNICODE: [RegExp, string][] = [
   [/×/g, " times "], [/÷/g, " divided by "], [/[−–](?=\s*\d)/g, " minus "], [/±/g, " plus or minus "],

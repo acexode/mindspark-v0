@@ -75,11 +75,11 @@ function renderLatex(latex: string, displayMode: boolean): string {
 type Part = { type: "text"; value: string } | { type: "math"; value: string; display: boolean };
 
 /**
- * A `$` just before a digit is money, never the end of a formula: "from $60 to $90 a barrel" has no maths in it.
+ * A `$` just before a digit, or after a space when the first `$` had a digit, is money and ends no formula: "from $60 to $90 a barrel" has no maths in it.
  * Finds `$$…$$`, `\[…\]` (display) and `\(…\)`, `$…$` (inline). Models often write the backslash
  * forms, so all four are accepted. An unclosed delimiter (a reply still streaming) stays plain text.
  */
-const MATH_PATTERN = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$((?:\\\$|[^$])+)\$(?!\d)/g;
+const MATH_PATTERN = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?!\d[^$]*\s\$)((?:\\\$|[^$])+)\$(?!\d)/g;
 
 function splitMath(text: string): Part[] {
   const parts: Part[] = [];
