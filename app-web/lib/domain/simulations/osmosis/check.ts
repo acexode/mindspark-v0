@@ -1,9 +1,12 @@
 import { BLANK, derivedCheck, OK, placesOk, placesReason, valueOf, type ColumnDecimals } from "@/lib/domain/labs/cells";
 import type { CellCheck, LabRow } from "@/lib/domain/labs/types";
-import { finalMass, initialMass, SURFACE_WATER, type OsmosisBench } from "./model";
+import { finalLength, finalMass, initialMass, SURFACE_WATER, type OsmosisBench } from "./model";
 
 /** A balance read to 0.01 g, with a last-figure slip allowed. */
 const BALANCE = 0.021;
+
+/** A rule read to half a millimetre, with one division allowed either way. */
+const RULE = 0.51;
 
 /** One row: concentration, mass before and after, the change and the percentage change, for one strip. */
 export function checkOsmosisRow(bench: OsmosisBench, seed: number, row: LabRow, decimals: ColumnDecimals): Record<string, CellCheck> {
@@ -23,12 +26,24 @@ export function checkOsmosisRow(bench: OsmosisBench, seed: number, row: LabRow, 
   const blotted = tube < 0 ? 0 : finalMass(tube, bench, seed, true);
   const wet = final !== null && tube >= 0 && Math.abs(final - blotted - SURFACE_WATER) <= BALANCE;
 
-  return {
+  const cells: Record<string, CellCheck> = {
     concentration: concentrationCheck,
     initial: mass(initial, tube < 0 ? 0 : initialMass(tube, seed), "This is not what the balance showed for this strip before it went in."),
     final: mass(final, blotted, wet ? "This strip was still wet when you weighed it. Blot it dry, then weigh it again." : "This is not what the balance showed for this strip at the end."),
     change: derivedCheck(change, initial !== null && final !== null ? final - initial : null, decimals.change ?? 2, "final mass − initial mass, with a minus sign for a loss"),
     percent: derivedCheck(valueOf(row, "percent"), change !== null && initial ? (100 * change) / initial : null, decimals.percent ?? 1, "change ÷ initial mass × 100"),
+  };
+  if (!bench.stripLength) return cells;
+
+  const length = valueOf(row, "length");
+  let lengthCheck: CellCheck = OK;
+  if (length === null) lengthCheck = BLANK;
+  else if (!placesOk(length, decimals.length ?? 1)) lengthCheck = { ok: false, reason: placesReason(decimals.length ?? 1) };
+  else if (tube >= 0 && Math.abs(length - finalLength(tube, bench, seed)) > RULE) lengthCheck = { ok: false, reason: "The rule did not show that for this strip. Read it again, in millimetres." };
+  return {
+    ...cells,
+    length: lengthCheck,
+    stretch: derivedCheck(valueOf(row, "stretch"), length === null ? null : length - bench.stripLength, decimals.stretch ?? 1, `final length − ${bench.stripLength}, with a minus sign for a strip that shrank`),
   };
 }
 

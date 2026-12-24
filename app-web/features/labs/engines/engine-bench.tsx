@@ -3,9 +3,13 @@
 import type { PublicMeasurementLab } from "@/lib/content/lab-schema";
 import { benchFor } from "@/lib/domain/labs/engines";
 import { CircuitBench } from "./circuit-bench";
+import { CalorimetryBench } from "./calorimetry/calorimetry-bench";
+import { BridgeBench } from "./metre-bridge/bridge-bench";
+import { MomentsBench } from "./moments/moments-bench";
 import { OpticsBench } from "./optics/optics-bench";
 import { OsmosisBench } from "./osmosis/osmosis-bench";
 import { PendulumBench } from "./pendulum-bench";
+import { RateBench } from "./reaction-rate/rate-bench";
 import { SpringBench } from "./spring/spring-bench";
 import { TitrationBench } from "./titration-bench";
 
@@ -25,6 +29,14 @@ export function EngineBench({ lab, seed, onRecord }: Props) {
       return <CircuitBench bench={bench.bench} rheostat={bench.rheostat} seed={seed} onRecord={onRecord} />;
     case "spring":
       return <SpringBench bench={bench.bench} slot={bench.slot} slots={bench.slots} seed={seed} onRecord={onRecord} />;
+    case "metre-bridge":
+      return <BridgeBench bench={bench.bench} jockey={bench.jockey} seed={seed} onRecord={onRecord} />;
+    case "moments":
+      return <MomentsBench bench={bench.bench} seed={seed} onRecord={onRecord} />;
+    case "calorimetry":
+      return <CalorimetryBench bench={bench.bench} seed={seed} onRecord={onRecord} />;
+    case "reaction-rate":
+      return <RateBench bench={bench.bench} acid={bench.acid} seed={seed} onRecord={onRecord} />;
     case "optics":
       return <OpticsBench bench={bench.bench} objectDistance={bench.objectDistance} screen={bench.screen} onRecord={onRecord} />;
     case "osmosis":

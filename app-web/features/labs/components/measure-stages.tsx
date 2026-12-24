@@ -104,6 +104,8 @@ export function MeasureStages({ lab, seed, open, resume, onProgress, onError }: 
             yLabel={columnLabel(lab, graph.y)}
             points={pointsFrom(rows, graph.x, graph.y)}
             curve={spec.curve}
+            lineFrom={spec.lineFrom}
+            freeY={spec.freeY}
             showFit={isSettled(spec.fitAfter ?? spec.result)}
             studentGradient={gradient ? gradient.value : null}
           />

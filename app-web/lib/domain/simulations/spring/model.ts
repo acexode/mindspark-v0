@@ -47,6 +47,14 @@ export function pointer(massGrams: number, bench: SpringBench, seed: number, hea
   return bench.zero + extension(load(massGrams, bench), bench, load(heaviestGrams, bench)) + seededNoise(seed, `spring:${massGrams}`, SETTLE_SD);
 }
 
+/** A spring coming back is a hair slow to close up, cm. */
+const LAG_CM = 0.06;
+
+/** Where the pointer settles as the masses come off again, cm. The spring has not passed its elastic limit. */
+export function pointerUnloading(massGrams: number, bench: SpringBench, seed: number): number {
+  return bench.zero + extension(load(massGrams, bench), bench) + LAG_CM + seededNoise(seed, `spring-back:${massGrams}`, SETTLE_SD);
+}
+
 /** The mark the pointer seems to stand at for an eye at `eye` cm on the rule, read to a millimetre. */
 export function readingFrom(eye: number, pointerCm: number): number {
   return roundTo(pointerCm + (pointerCm - eye) * PARALLAX, 1);

@@ -1,125 +1,16 @@
-import type { CircuitSetup, MeasuredEngineName, MeasuredSetup, OsmosisSetup, PendulumSetup, TitrationSetup } from "@/lib/content/lab-setups";
+import type { CircuitSetup, MeasuredSetup, OsmosisSetup, PendulumSetup, TitrationSetup } from "@/lib/content/lab-setups";
 import { pickResistors, type CircuitBench } from "@/lib/domain/simulations/dc-circuit/model";
+import { drawCalorimetry, type CalorimetryBench } from "@/lib/domain/simulations/calorimetry/model";
+import { drawUnknown, type BridgeBench } from "@/lib/domain/simulations/metre-bridge/model";
+import { drawObject, type MomentsBench } from "@/lib/domain/simulations/moments/model";
 import { drawIsotonic, type OsmosisBench } from "@/lib/domain/simulations/osmosis/model";
 import { drawFocal, type OpticsBench } from "@/lib/domain/simulations/optics/model";
 import type { PendulumBench } from "@/lib/domain/simulations/pendulum/model";
+import { drawRate, type RateBench } from "@/lib/domain/simulations/reaction-rate/model";
 import { drawSpring, type SpringBench } from "@/lib/domain/simulations/spring/model";
 import { drawConcentration, type TitrationBench } from "@/lib/domain/simulations/titration/model";
 
-/**
- * What each engine offers an experiment file: its results-table columns (measured on the bench, or worked out by
- * the student from other columns), the values the student can be asked to work out, and which of those is the
- * experiment's result. `content:validate` checks every experiment against this. An observation practical (salt
- * analysis) has no table of readings; its tests are in `lib/domain/simulations/salt-analysis/`.
- */
-export interface EngineSpec {
-  columns: ReadonlyArray<{ id: string; kind: "measured" | "derived"; /** The value can be below zero. */ signed?: boolean }>;
-  analysis: readonly string[];
-  /** The analysis id that is the experiment's answer (g, the resistance, the concentration): it must be asked. */
-  result: string;
-  /** Columns that may be plotted, as [x, y]; empty for an engine with no graph (titration). */
-  graphs: ReadonlyArray<readonly [string, string]>;
-  /** The value that, once settled, shows the best line or curve on the graph. */
-  fitAfter?: string;
-  /** The points lie on a curve, not a straight line. */
-  curve?: boolean;
-}
-
-export const ENGINE_SPECS: Readonly<Record<MeasuredEngineName, EngineSpec>> = {
-  pendulum: {
-    columns: [
-      { id: "length", kind: "measured" },
-      { id: "time", kind: "measured" },
-      { id: "period", kind: "derived" },
-      { id: "periodSquared", kind: "derived" },
-    ],
-    analysis: ["gradient", "intercept", "gravity"],
-    result: "gravity",
-    graphs: [["length", "periodSquared"]],
-    fitAfter: "gradient",
-  },
-  "dc-circuit": {
-    columns: [
-      { id: "current", kind: "measured" },
-      { id: "pd", kind: "measured" },
-    ],
-    analysis: ["gradient", "resistance"],
-    result: "resistance",
-    graphs: [["current", "pd"]],
-    fitAfter: "gradient",
-  },
-  titration: {
-    columns: [
-      { id: "final", kind: "measured" },
-      { id: "initial", kind: "measured" },
-      { id: "titre", kind: "derived" },
-    ],
-    analysis: ["meanTitre", "concentration"],
-    result: "concentration",
-    graphs: [],
-  },
-  osmosis: {
-    columns: [
-      { id: "concentration", kind: "measured" },
-      { id: "initial", kind: "measured" },
-      { id: "final", kind: "measured" },
-      { id: "change", kind: "derived", signed: true },
-      { id: "percent", kind: "derived", signed: true },
-    ],
-    analysis: ["percentRead", "isotonic"],
-    result: "isotonic",
-    graphs: [["concentration", "percent"]],
-    fitAfter: "isotonic",
-    curve: true,
-  },
-  optics: {
-    columns: [
-      { id: "u", kind: "measured" },
-      { id: "v", kind: "measured" },
-      { id: "inverseU", kind: "derived" },
-      { id: "inverseV", kind: "derived" },
-      { id: "magnification", kind: "derived" },
-    ],
-    analysis: ["intercept", "focalLength"],
-    result: "focalLength",
-    graphs: [["inverseU", "inverseV"]],
-    fitAfter: "intercept",
-  },
-  spring: {
-    columns: [
-      { id: "mass", kind: "measured" },
-      { id: "load", kind: "derived" },
-      { id: "reading", kind: "measured" },
-      { id: "extension", kind: "derived" },
-    ],
-    analysis: ["gradient", "springConstant", "elasticLimit"],
-    result: "springConstant",
-    graphs: [["extension", "load"]],
-    fitAfter: "gradient",
-  },
-};
-
-/** The pendulum with a set of bobs: the length stays put and the mass changes, so T is plotted against m. */
-const BOB_SPEC: EngineSpec = {
-  columns: [
-    { id: "mass", kind: "measured" },
-    { id: "time", kind: "measured" },
-    { id: "period", kind: "derived" },
-  ],
-  analysis: ["meanPeriod", "gravity"],
-  result: "gravity",
-  graphs: [["mass", "period"]],
-  fitAfter: "meanPeriod",
-};
-
-/** What this experiment's bench offers: its engine's spec, or the variant its setup asks for. */
-export function specFor(setup: MeasuredSetup): EngineSpec {
-  return setup.engine === "pendulum" && setup.bobs ? BOB_SPEC : ENGINE_SPECS[setup.engine];
-}
-
-export function isEngine(name: string): name is MeasuredEngineName {
-  return Object.hasOwn(ENGINE_SPECS, name);
-}
+export { ENGINE_SPECS, isEngine, specFor, type EngineSpec } from "./engine-specs";
 
 export interface RangeSetting {
   min: number;
@@ -134,7 +25,11 @@ export type Bench =
   | { engine: "dc-circuit"; bench: CircuitBench; rheostat: RangeSetting }
   | { engine: "osmosis"; bench: OsmosisBench; tissue: OsmosisSetup["tissue"]; solute: string; readAt: number }
   | { engine: "optics"; bench: OpticsBench; objectDistance: RangeSetting; screen: RangeSetting }
-  | { engine: "spring"; bench: SpringBench; slot: number; slots: number }
+  | { engine: "spring"; bench: SpringBench; slot: number; slots: number; unload: boolean }
+  | { engine: "metre-bridge"; bench: BridgeBench; jockey: RangeSetting }
+  | { engine: "moments"; bench: MomentsBench }
+  | { engine: "calorimetry"; bench: CalorimetryBench }
+  | { engine: "reaction-rate"; bench: RateBench; /** cm³ of acid. */ acid: number }
   | { engine: "titration"; bench: TitrationBench; acid: TitrationSetup["acid"]; base: TitrationSetup["base"] };
 
 export function benchFor(setup: MeasuredSetup, seed: number): Bench {
@@ -146,7 +41,15 @@ export function benchFor(setup: MeasuredSetup, seed: number): Bench {
     case "titration":
       return titrationBench(setup, seed);
     case "spring":
-      return { engine: "spring", bench: drawSpring(setup, seed), slot: setup.slot, slots: setup.slots };
+      return { engine: "spring", bench: drawSpring(setup, seed), slot: setup.slot, slots: setup.slots, unload: Boolean(setup.unload) };
+    case "metre-bridge":
+      return { engine: "metre-bridge", bench: { unknown: drawUnknown(setup.unknown, seed), known: setup.known }, jockey: { min: 2, max: 98, step: 0.1, start: 50 } };
+    case "moments":
+      return { engine: "moments", bench: { object: drawObject(setup.object, seed), arm: setup.arm, masses: setup.masses } };
+    case "calorimetry":
+      return { engine: "calorimetry", bench: drawCalorimetry(setup, seed) };
+    case "reaction-rate":
+      return { engine: "reaction-rate", bench: drawRate(setup, seed), acid: setup.acid.volume };
     case "optics":
       return {
         engine: "optics",
@@ -157,7 +60,7 @@ export function benchFor(setup: MeasuredSetup, seed: number): Bench {
     case "osmosis":
       return {
         engine: "osmosis",
-        bench: { concentrations: setup.concentrations, particles: setup.solute.particles, isotonic: drawIsotonic(setup.isotonic, seed), minutes: setup.minutes },
+        bench: { concentrations: setup.concentrations, particles: setup.solute.particles, isotonic: drawIsotonic(setup.isotonic, seed), minutes: setup.minutes, stripLength: setup.stripLength },
         tissue: setup.tissue,
         solute: setup.solute.name,
         readAt: setup.readAt,

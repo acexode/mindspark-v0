@@ -1,5 +1,8 @@
 import type { LabAnalysisItem, MeasurementLab } from "@/lib/content/lab-schema";
+import { coolingLine, heatGained, specificHeat } from "@/lib/domain/simulations/calorimetry/model";
 import { equivalentResistance } from "@/lib/domain/simulations/dc-circuit/model";
+import { unknownFromGradient } from "@/lib/domain/simulations/metre-bridge/model";
+import { massFromGradient } from "@/lib/domain/simulations/moments/model";
 import { focalFromIntercept } from "@/lib/domain/simulations/optics/model";
 import { readAt, zeroCrossing } from "@/lib/domain/simulations/osmosis/model";
 import { gravityFromGradient, gravityFromPeriod } from "@/lib/domain/simulations/pendulum/model";
@@ -80,6 +83,35 @@ export function analysisReferences(lab: MeasurementLab, seed: number, rows: read
         values: { percentRead: own(readAt(points, bench.readAt)), isotonic: accepted(bench.bench.isotonic) },
         ownResult: zeroCrossing(points),
       };
+    }
+    case "metre-bridge": {
+      const fit = leastSquares(pointsFrom(rows, "known", "ratio"));
+      return {
+        values: { gradient: own(fit?.gradient), resistance: accepted(bench.bench.unknown) },
+        ownResult: fit ? unknownFromGradient(fit.gradient) : null,
+      };
+    }
+    case "moments": {
+      const fit = leastSquares(pointsFrom(rows, "inverseMass", "distance"));
+      return {
+        values: { gradient: own(fit?.gradient), objectMass: accepted(bench.bench.object) },
+        ownResult: fit ? massFromGradient(fit.gradient, bench.bench.arm) : null,
+      };
+    }
+    case "calorimetry": {
+      const points = pointsFrom(rows, "time", "temperature");
+      const corrected = coolingLine(points)?.intercept;
+      const start = points.find((p) => p.x === 0)?.y;
+      const known = corrected !== undefined && start !== undefined;
+      return {
+        values: { corrected: own(corrected), heatGained: own(known ? heatGained(corrected, start, bench.bench) : null), specificHeat: accepted(bench.bench.c) },
+        ownResult: known ? specificHeat(corrected, start, bench.bench) : null,
+      };
+    }
+    case "reaction-rate": {
+      const fit = leastSquares(pointsFrom(rows, "concentration", "rate"));
+      // The unlabelled solution is timed on the bench but not written in the table, so there is no value of their own to compare.
+      return { values: { gradient: own(fit?.gradient), unknown: accepted(bench.bench.unknown) }, ownResult: null };
     }
   }
 }

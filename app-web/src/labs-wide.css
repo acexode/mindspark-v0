@@ -1,0 +1,155 @@
+/* =====================================================================
+   Virtual lab — benches drawn the width of the page, with their controls
+   below: the metre bridge, the balanced rule, the method of mixtures and
+   the disappearing cross (features/labs/engines/).
+   ===================================================================== */
+
+.lab-page {
+  --brg-copper-light: color-mix(in srgb, var(--lab-copper) 62%, var(--chem-shine));
+  --brg-copper-dark: color-mix(in srgb, var(--lab-copper) 72%, var(--chem-black));
+  --cal-block-light: color-mix(in srgb, var(--chem-black) 62%, var(--chem-shine));
+  --mom-stone: color-mix(in srgb, var(--chem-shade) 34%, var(--chem-steam));
+  --mom-stone-light: color-mix(in srgb, var(--mom-stone) 55%, var(--chem-shine));
+  --mom-stone-dark: color-mix(in srgb, var(--mom-stone) 60%, var(--chem-black));
+}
+
+/* One of a few set values: a resistance, a mass, a mixture. */
+.lab-picks { margin: 0; padding: 0; border: 0; min-width: 0; }
+.lab-picks legend { padding: 0; margin: 0 0 var(--sp-2); font: 500 var(--fs-sm)/1.3 var(--font-ui); color: var(--text-2); }
+.lab-picks > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: var(--r-control); background: var(--surface-sunk); }
+.lab-picks label { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border-radius: var(--r-sm); font: 600 var(--fs-md)/1 var(--font-ui); color: var(--text-2); cursor: pointer; }
+.lab-picks label:hover { color: var(--text); }
+.lab-picks label[data-chosen] { background: var(--surface); color: var(--text); box-shadow: var(--sh-1); outline: 1.5px solid var(--brand); outline-offset: -1.5px; }
+.lab-picks label:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+.lab-picks input { position: absolute; opacity: 0; pointer-events: none; }
+.lab-picks:disabled label { cursor: default; opacity: .6; }
+
+/* -------------------------------------------------------- metre bridge */
+.brg-board { stroke: var(--chem-wood-line); stroke-width: 1.2; }
+.brg-grain { fill: none; stroke: var(--chem-wood-line); stroke-width: 1; opacity: .28; }
+.brg-strip { stroke: var(--brg-copper-dark); stroke-width: .8; }
+.brg-wire { stroke: var(--lab-metal-dark); stroke-width: 2.2; stroke-linecap: round; }
+.brg-lead { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.brg-lead--flex { stroke: var(--chem-rubber); stroke-width: 3; }
+.brg-key { stroke: var(--text); stroke-width: 3; stroke-linecap: round; transition: transform var(--dur-2) var(--ease-out); }
+.brg-post { fill: var(--lab-brass); stroke: var(--lab-brass-dark); stroke-width: 1; }
+.brg-post__top { fill: var(--lab-brass-dark); opacity: .55; }
+.brg-cell { fill: var(--sb-bg); stroke: var(--lab-metal-dark); stroke-width: 1; }
+.brg-cell__text { font-size: 15px; font-weight: 600; fill: var(--sb-text); }
+.brg-box { fill: var(--chem-wood-dark); stroke: var(--chem-wood-line); stroke-width: 1.2; }
+.brg-box__panel { fill: var(--sb-bg); }
+.brg-box__dot { fill: var(--sb-muted); }
+.brg-box__dot[data-on] { fill: var(--sb-indicator); }
+.brg-box__knob circle { fill: var(--lab-metal-dark); stroke: var(--lab-metal-light); stroke-width: 1; }
+.brg-box__knob path { stroke: var(--sb-indicator); stroke-width: 2.6; stroke-linecap: round; }
+.brg-box__knob { transition: transform var(--dur-2) var(--ease-out); }
+.brg-box__value { font-size: 17px; font-weight: 700; fill: var(--sb-text); }
+.brg-box__name { font-size: 12px; font-style: italic; fill: var(--sb-text); }
+.brg-reel { fill: var(--chem-wood); stroke: var(--chem-wood-line); stroke-width: 1; }
+.brg-coil { fill: var(--brg-copper-dark); }
+.brg-coil__turn { fill: none; stroke: var(--brg-copper-light); stroke-width: 2.6; }
+.brg-x { font-style: italic; font-size: 17px; }
+.brg-protect { fill: var(--lab-wood); stroke: var(--lab-wood-ink); stroke-width: 1; }
+.brg-protect__band { stroke: var(--lab-wood-ink); stroke-width: 3; }
+.brg-note { font-size: 13px; font-weight: 500; fill: var(--text-2); }
+.brg-jockey__tip { fill: var(--lab-metal-dark); }
+.brg-jockey__grip { fill: var(--brand-fill); stroke: var(--surface); stroke-width: 1.5; }
+.brg-jockey__ridge { stroke: var(--text-on-brand); stroke-width: 1.2; opacity: .6; }
+.brg-num { font-size: 10px; }
+.brg-screw { fill: var(--lab-metal); }
+.brg-needle { transition: transform 260ms var(--ease-out); }
+.brg-needle line { stroke: var(--lab-needle); stroke-width: 2; stroke-linecap: round; }
+[data-small] .brg-needle line { stroke-width: 3.2; }
+[data-small] .lab-meter__major { stroke-width: 2.4; }
+
+.brg-meter { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); margin: 0; }
+.brg-meter > svg { display: block; width: 100%; max-width: 320px; height: auto; }
+.brg-meter figcaption { display: flex; flex-direction: column; gap: var(--sp-3); }
+.brg-meter strong { min-height: 1.3em; font: 600 var(--fs-lg)/1.3 var(--font-ui); color: var(--text); }
+.brg-switch { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--sp-3); align-items: start; font: 500 var(--fs-sm)/1.4 var(--font-ui); color: var(--text); cursor: pointer; }
+.brg-switch input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand-fill); }
+.brg-switch small { display: block; font: 400 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-muted); }
+
+[data-motion="reduce"] :is(.brg-needle, .brg-key, .brg-box__knob) { transition: none; }
+@media (prefers-reduced-motion: reduce) { .brg-needle, .brg-key, .brg-box__knob { transition: none; } }
+@media (max-width: 560px) {
+  .brg-note { font-size: 20px; }
+  .brg-cell__text { font-size: 18px; }
+}
+
+/* ---------------------------------------------------- the balanced rule */
+.mom-knife { stroke: var(--lab-metal-dark); stroke-width: .8; }
+.mom-card { fill: var(--opt-card); stroke: var(--lab-metal-dark); stroke-width: 1; }
+.mom-card__tick { stroke: var(--opt-wire); stroke-width: 1; opacity: .45; }
+.mom-level { stroke: var(--lab-needle); stroke-width: 2.4; }
+.mom-loop { fill: var(--chem-rubber); opacity: .8; }
+.mom-stone { stroke: var(--mom-stone-dark); stroke-width: 1; }
+.mom-hook { fill: none; stroke: var(--lab-brass-dark); stroke-width: 2.4; stroke-linecap: round; }
+.mom-line { stroke: var(--lab-wood-ink); stroke-width: 2.4; }
+.mom-tip { fill: var(--lab-wood-ink); }
+.mom-loupe { display: block; width: 100%; max-width: 320px; height: auto; }
+.mom-loupe__tick { stroke: var(--lab-wood-ink); stroke-width: 1.4; }
+.mom-end figcaption { gap: 2px; font: 400 var(--fs-sm)/1.5 var(--font-ui); color: var(--text-muted); }
+@media (max-width: 560px) { .mom-label { font-size: 24px; } }
+
+/* ------------------------------------------------- the method of mixtures */
+.cal-leg { stroke: var(--lab-metal-dark); stroke-width: 6; stroke-linecap: round; }
+.cal-glass { fill: none; stroke: var(--lab-glass-line); stroke-width: 2.4; stroke-linecap: round; }
+.cal-water { fill: var(--chem-clear); opacity: .34; }
+.cal-bubble { fill: var(--chem-shine); fill-opacity: .7; stroke: var(--lab-glass-line); stroke-width: .8; animation: cal-bubble 1.6s linear infinite; }
+@keyframes cal-bubble { from { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 90% { opacity: 1; } to { transform: translateY(-86px); opacity: 0; } }
+.cal-steam { fill: none; stroke: var(--text-muted); stroke-width: 2.4; stroke-linecap: round; opacity: .3; animation: cal-steam 2.4s ease-out infinite; }
+@keyframes cal-steam { from { transform: translateY(8px); opacity: 0; } 40% { opacity: .34; } to { transform: translateY(-8px); opacity: 0; } }
+.cal-stem { fill: var(--lab-glass); stroke: var(--lab-glass-line); stroke-width: 1.2; }
+.cal-thread { stroke: var(--lab-needle); stroke-width: 2.6; }
+.cal-bulb { fill: var(--lab-needle); }
+.cal-tick { stroke: var(--text-2); stroke-width: .8; }
+.cal-block { stroke: var(--lab-metal); stroke-width: 1; }
+.cal-ring { fill: none; stroke: var(--lab-metal-dark); stroke-width: 2; }
+.cal-rod { stroke: var(--lab-glass-line); stroke-width: 5; stroke-linecap: round; }
+.cal-can { fill: url(#cal-copper); stroke: var(--brg-copper-dark); stroke-width: 1; }
+.cal-stirrer path { fill: none; stroke: var(--lab-copper); stroke-width: 3.4; stroke-linecap: round; }
+.cal-knob { fill: var(--chem-wood); stroke: var(--chem-wood-line); stroke-width: 1; }
+.cal-stirrer.is-stirring { animation: cal-stir .8s ease-in-out infinite alternate; }
+@keyframes cal-stir { to { transform: translateY(-34px); } }
+.cal-drip { fill: var(--chem-clear); }
+.cal-loupe { display: block; width: 100%; max-width: 320px; height: auto; }
+.cal-loupe__stem { fill: var(--lab-glass); stroke: var(--lab-glass-line); stroke-width: 1.4; }
+.cal-loupe__bore { fill: var(--surface); stroke: var(--lab-glass-line); stroke-width: .8; }
+.cal-loupe__tick { stroke: var(--text); stroke-width: 1.2; }
+.cal-loupe__tick[data-long] { stroke-width: 1.9; }
+.cal-loupe__num { font: 600 17px var(--font-ui); fill: var(--text); font-variant-numeric: tabular-nums; }
+.cal-read { gap: 2px !important; font: 500 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-muted); }
+.cal-read strong { font-size: var(--fs-2xl); line-height: 1.2; }
+.cal-card { margin: 0; border-top: 1px solid var(--line); }
+.cal-card div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-4); padding: 7px 0; border-bottom: 1px solid var(--line); }
+.cal-card dt { font: 400 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-2); }
+.cal-card dd { margin: 0; font: 600 var(--fs-md)/1.3 var(--font-ui); color: var(--text); white-space: nowrap; }
+[data-motion="reduce"] :is(.cal-bubble, .cal-steam, .cal-stirrer) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cal-bubble, .cal-steam, .cal-stirrer { animation: none !important; } }
+
+/* -------------------------------------------------- the disappearing cross */
+.rate-views { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--sp-5); align-items: stretch; }
+.rate-look { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); font: 500 var(--fs-sm)/1.3 var(--font-ui); color: var(--text-muted); }
+.cross-view { display: block; width: 100%; max-width: 320px; height: auto; }
+.cross-paper { fill: var(--opt-card); stroke: var(--line-strong); stroke-width: 1; }
+.cross-ink path { fill: none; stroke: var(--opt-wire); stroke-width: 15; stroke-linecap: round; }
+.cross-liquid { fill: var(--chem-clear); opacity: .2; }
+.cross-sulphur { fill: var(--chem-sulphur); }
+.cross-glass { fill: none; stroke: var(--lab-glass-line); stroke-width: 5; }
+.cross-neck { fill: none; stroke: var(--lab-glass-line); stroke-width: 2.4; opacity: .5; }
+.cross-shine { fill: none; stroke: var(--chem-shine); stroke-width: 5; stroke-linecap: round; opacity: .75; }
+.rate-cross { fill: none; stroke: var(--opt-wire); stroke-width: 3; stroke-linecap: round; }
+.rate-shine { stroke: var(--chem-shine); stroke-width: 5; stroke-linecap: round; opacity: .55; }
+.rate-acid { fill: var(--chem-clear); opacity: .5; }
+.rate-name { font-size: 15px; }
+@media (max-width: 560px) {
+  .rate-views { gap: var(--sp-3); grid-template-columns: minmax(0, 1fr); }
+  .rate-look { padding: var(--sp-3); }
+  .cross-view { max-width: 230px; }
+  .rate-name { font-size: 19px; }
+  .rate-note { font-size: 16px; }
+}
+
+/* High contrast turns the sidebar's own active text dark, for its light active row: on these dark displays it would vanish. */
+[data-contrast="high"] :is(.lab-watch__time, .osm-reading strong, .opt-card strong) { color: var(--sb-text); }
