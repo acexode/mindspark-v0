@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { adult, PASSWORD, type Person } from "@/tests/helpers/school";
+import type { Slip } from "@/lib/server/school-lists/slips";
 import { useStoreMode } from "@/tests/helpers/store-modes";
 
 /**
@@ -88,7 +89,7 @@ describe("a whole school", () => {
     const teachers: Person[] = [];
     for (let i = 0; i < TEACHERS; i++) {
       const them = await adult(`Teacher ${LAST[i % LAST.length]} ${FIRST[i % FIRST.length]}`);
-      const invite = ok(await inviteStaff(await boss(), { name: them.name, admin: false, classTeacherOf: null, teaching: [] } as never));
+      const invite = ok(await inviteStaff(await boss(), { name: them.name, admin: false }));
       ok(await acceptStaffInvite(invite.code, them));
       expect(await acceptStaffInvite(invite.code, them)).toMatchObject({ ok: false }); // once only
       teachers.push(them);
@@ -108,14 +109,14 @@ describe("a whole school", () => {
     const listed = await repo.students();
     expect(listed).toHaveLength(STUDENTS);
     ok(await startSlips(list, STUDENTS, true));
-    const slips = [];
+    const slips: Slip[] = [];
     for (let i = 0; i < STUDENTS; i += SLIPS_AT_ONCE) slips.push(...ok(await makeSlips(list, listed.slice(i, i + SLIPS_AT_ONCE).map((s) => s.id), false)).results.map((r) => ok(r).slip));
     expect(new Set(slips.map((s) => s.username)).size).toBe(STUDENTS);
     said("list and log-ins");
 
     /* One class takes a Mathematics test. */
     const klass = classes.find((c) => c.level === "SS2" && c.arm === "Gold")!;
-    const lesson = (await repo.teaching({ classId: klass.id })).find((t) => t.subjectId === "sec.mathematics" || t.subjectKey.startsWith("math"))!;
+    const lesson = (await repo.teaching({ classId: klass.id })).find((t) => t.subjectKey === "mathematics")!;
     const teacher = teachers.find((t) => staffOf(t) === lesson.staffId)!;
     const room = lesson.roomId!;
     const inClass = (await repo.students()).filter((s) => s.classId === klass.id);
@@ -130,7 +131,7 @@ describe("a whole school", () => {
     const topics = testSubject("sec.mathematics", "SS2")!.subject.topics.flatMap((t) => t.subtopics.map((x) => x.id)).slice(0, 4);
     const made = ok(await createTest(teacher.id, room, { title: "First test", subjectId: "sec.mathematics", subtopicIds: topics, count: 5 }));
     const now = Date.now();
-    ok(await setTest(teacher.id, made.id, { minutes: 20, opensAt: null, closesAt: new Date(now + 3_600_000).toISOString() } as never));
+    ok(await setTest(teacher.id, made.id, { minutes: 20, opensAt: null, closesAt: now + 3_600_000 }));
     for (const s of inClass) {
       ok(await startTest(s.profileId!, made.id));
       const paper = (await runningPaper(s.profileId!, made.id))!;
@@ -147,6 +148,7 @@ describe("a whole school", () => {
     const view = async () => childView({ id: childId, profile: (await readProfileById(childId))!, account: (await accountForProfile(childId))! }, (await guardianLink(mum.id, childId))!);
     expect((await view()).tests).toEqual([]);
     ok(await closeTestNow(teacher.id, made.id));
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 }); // answers come out half a minute after it closes
     const [mark] = (await view()).tests;
     expect(mark).toMatchObject({ title: "First test", total: 5 });
     const { analysis } = await testResults((await classRepo().testsOf([room]))[0]!);
@@ -168,6 +170,7 @@ describe("a whole school", () => {
     const { approved } = await ownersList();
     expect(approved.find((s) => s.school.id === schoolId)).toMatchObject({ students: STUDENTS, classes: 12, staff: TEACHERS });
     expect((await signIn(teacher.email, PASSWORD)).ok).toBe(true);
+    vi.useRealTimers();
     said("done");
   });
 });

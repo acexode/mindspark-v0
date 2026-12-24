@@ -326,7 +326,7 @@ describe("parents", () => {
     await classRepo().putTeacher({ id: mum.id, name: "Mum", consent: old, createdAt: old.at });
     await mum.enter();
     expect(await parentAccess(ada.id)).toMatchObject({ ok: false, reason: "notice" });
-    expect(await went(agreeToNotice({}, form({ notice: "on" })))).toBe("/start");
+    expect(await went(agreeToNotice({}, form({ notice: "on" })))).toBe("/family");
     expect(await parentAccess(ada.id)).toMatchObject({ ok: true });
   });
 

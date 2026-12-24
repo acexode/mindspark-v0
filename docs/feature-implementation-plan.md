@@ -1183,7 +1183,7 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 
 Built: teacher accounts, classes joined by code, timed class tests, results and a mark book (plan §6.3, first slice).
 
-- [ ] **Teachers must not sign themselves up (owner's decision, 23 December 2026; round 17, see [schools-design.md](schools-design.md)).** Students, parents and schools sign up; a school invites its teachers. This waits for the school management system (teachers, students and other management), **deferred until it is planned properly**. Until then the teacher sign-up from round 11 still works in the app: close it, or replace it with invitations, before the public launch.
+- [x] **Teachers must not sign themselves up (owner's decision, 23 December 2026; round 17, see [schools-design.md](schools-design.md)).** Students, parents and schools sign up; a school invites its teachers. This waits for the school management system (teachers, students and other management), **deferred until it is planned properly**. Until then the teacher sign-up from round 11 still works in the app: close it, or replace it with invitations, before the public launch. *Done in round 17: teachers come only by a school's invitation. Those who had signed up keep their accounts and classes.*
 - [x] **More time after a power cut.** A test that has opened can only be closed early. Extending the closing time, or giving one student a second try, needs a rule that is fair to those who have finished. *Done in `round12/extend`: 10, 15, 30 or 60 minutes for everyone while a test is open, or for named students who were cut off or never started, up to a week after it closed. Nobody who handed in goes back. Before the answers are out the class's results wait for the last student; after that the teacher is told classmates can see them.*
 - [ ] **Teachers can't open lessons.** They see questions and explanations, but not the lesson behind "Teach again". A read-only lesson view would help.
 - [ ] **A teacher's own questions, and theory questions,** in a class test. Only reviewed multiple choice today; passage questions are left out.
@@ -1293,3 +1293,16 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **A UTME browser journey**, timed drill included, and a unit test for the compass tool.
 - [ ] **A printable class-code sheet** for teachers, if wanted.
 - [ ] **Program proofs** (`{P} C {Q}`) are read aloud as sets.
+
+### From round 17: schools and parents
+
+- [ ] **A lawyer should read** the privacy notice (version 2026-12-24, still "pending") and how we handle children's data, before the first school. First question: who gives consent when a school makes the account.
+- [ ] **A real school should try the plan** and the set-up guide.
+- [ ] **Try with real things:** scan the slips' QR codes with a phone, print slips on paper, and upload a class list saved by Excel itself.
+- [ ] **We can remove a parent only with a command on the server** (`npm run parents`). Give the owner's page a screen for it before there are many schools. A school can already undo a link its own code made.
+- [ ] **A school administrator can make a parent's code for a student's account** and could use it themself. The student is told and it is recorded; decide whether that is enough.
+- [ ] **`/my-school/join?code=…` opened while signed out** offers log-in and sign-up through the code's own link; the slips use `/join/school/…`, which keeps the code too.
+- [ ] **Making 300 log-ins takes a little over a minute** (password hashing). Fine for one school; watch it when several do it in the same hour in September.
+- [ ] **Two places make one-time passwords** (`lib/domain/family/one-time-password.ts`, `lib/domain/school-lists/password.ts`). Make them one.
+- [ ] **JSS1 to JSS3 have lessons in Mathematics and English only.** Other junior subjects start unticked for a new child and for a school's junior classes.
+- [x] **"All answers saved" could show too early** in an exam, for a second or so, when an answer was given while the last save was on its way. *Fixed in round 17. The `free` branch has the same fault.*
