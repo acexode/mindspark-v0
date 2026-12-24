@@ -2,6 +2,7 @@ import Link from "next/link";
 import { after } from "next/server";
 import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import { BackLink } from "@/features/school-lists/components/back-link";
+import { StartAtTop } from "@/features/school-lists/components/start-at-top";
 import { WhoCanSeeView } from "@/features/school-lists/components/who-can-see";
 import { currentAccount, currentProfileId } from "@/lib/server/auth";
 import { whoCanSee } from "@/lib/server/school-lists/who";
@@ -17,6 +18,7 @@ export default async function WhoCanSeePage({ searchParams }: { searchParams: Pr
   if (profileId && who.happened.some((h) => h.isNew)) after(() => markSeen(profileId));
   return (
     <section className="page ms-who">
+      <StartAtTop />
       <BackLink href="/profile">Profile</BackLink>
       <header className="cls-head">
         <h1>Who can see my work</h1>

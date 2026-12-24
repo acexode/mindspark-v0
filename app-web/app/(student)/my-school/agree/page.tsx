@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { StartAtTop } from "@/features/school-lists/components/start-at-top";
 import { WhatStaffSee } from "@/features/school-lists/components/what-staff-see";
 import { YesForm } from "@/features/school-lists/components/yes-form";
 import { classStudentAccess } from "@/lib/server/classes/access";
@@ -14,6 +15,7 @@ export default async function AgreeSchoolPage() {
   if (!place) redirect("/profile/who-can-see");
   return (
     <section className="page cls">
+      <StartAtTop />
       <div className="cls-join">
         <header className="cls-join__who">
           <p className="ms-plain">Your school</p>

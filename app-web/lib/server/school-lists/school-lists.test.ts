@@ -295,6 +295,7 @@ describe("a school's list", () => {
     expect((await classRepo().membersOf([(await room()).id])).map((m) => m.name)).toContain("Amina B. Yusuf");
     ok(await moveStudent(pass, await one("Amina B. Yusuf"), ss1.id));
     expect((await readProfileById(amina.profileId!))?.classLevel).toBe("SS1");
+    expect((await newsFor(amina.profileId!))[0]).toMatchObject({ said: "You were moved from SS2 Gold to SS1.", by: "Mrs Adeyemi" });
     expect(await moveStudent(pass, await one("Amina B. Yusuf"), other.klass.id)).toMatchObject({ ok: false });
 
     ok(await markLeft(pass, await one("Amina B. Yusuf")));

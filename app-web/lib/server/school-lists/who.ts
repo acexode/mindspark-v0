@@ -58,12 +58,18 @@ async function schoolSeeing({ school, student }: Awaited<ReturnType<typeof place
 }
 
 /** The record is written for the school to read; the student is spoken to. */
-function saidToStudent(entry: LogEntry): string {
+function saidToStudent(entry: LogEntry, own: boolean): string {
+  if (own && entry.action === "student-linked") {
+    if (entry.said.includes("stopped sharing")) return "You stopped sharing your learning with staff.";
+    return entry.said.includes("own account") ? "You joined your school with this account, and agreed to what staff can see." : "You agreed to what staff can see.";
+  }
   switch (entry.action) {
     case "password-reset":
       return "You were given a new one-time password, and signed out everywhere.";
     case "student-left":
       return "You were marked as having left the school. Staff there can no longer see your learning.";
+    case "student-moved":
+      return entry.said.replace(/^Moved .+? (?=(from|up) )/, "You were moved ").replace(/^Put .+? back on the list/, "You were put back on the school's list");
     default:
       return entry.said;
   }
@@ -73,7 +79,7 @@ function saidToStudent(entry: LogEntry): string {
 export const countryOf = async (profileId: string) => getCountry(schoolsAvailable() ? (await placesOf(profileId))[0]?.school.country : undefined);
 
 const toHappened = (entries: readonly LogEntry[], profileId: string, timeZone: string): Happened[] =>
-  entries.map((e) => ({ id: e.id, said: saidToStudent(e), by: e.actorId === profileId ? "You" : e.actorName, when: momentIn(e.at, timeZone), isNew: e.seenAt === null && e.actorId !== profileId }));
+  entries.map((e) => ({ id: e.id, said: saidToStudent(e, e.actorId === profileId), by: e.actorId === profileId ? "You" : e.actorName, when: momentIn(e.at, timeZone), isNew: e.seenAt === null && e.actorId !== profileId }));
 
 export async function whoCanSee(profileId: string): Promise<WhoCanSee> {
   const memberships = await classRepo().membershipsOf(profileId);

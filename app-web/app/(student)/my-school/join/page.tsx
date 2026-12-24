@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { SchoolCodeForm } from "@/features/school-lists/components/school-code-form";
 import { SchoolGate } from "@/features/school-lists/components/school-gate";
+import { StartAtTop } from "@/features/school-lists/components/start-at-top";
 import { WhatStaffSee } from "@/features/school-lists/components/what-staff-see";
 import { YesForm } from "@/features/school-lists/components/yes-form";
 import { readInviteCode, showInviteCode } from "@/lib/domain/schools/codes";
@@ -33,6 +34,7 @@ export default async function JoinSchoolPage({ searchParams }: { searchParams: P
   const { place } = found;
   return (
     <section className="page cls">
+      <StartAtTop />
       <div className="cls-join">
         <header className="cls-join__who">
           <p>{showInviteCode(found.code)}</p>

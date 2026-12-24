@@ -72,7 +72,17 @@ const OneSlip = memo(function OneSlip({ slip, school, site }: { slip: Slip; scho
         </p>
         {parent && <QrCode text={parent} label="Code for a parent" />}
         <span>{showInviteCode(slip.parentCode)}</span>
-        <p>Scan this to follow how they are doing{site ? `, or go to ${shortSite(site)}/invited/family` : ""}.</p>
+        <p>
+          Scan this to follow how they are doing
+          {site && (
+            <>
+              , or go to {shortSite(site)}
+              <wbr />
+              /invited/family
+            </>
+          )}
+          .
+        </p>
       </div>
     </article>
   );
