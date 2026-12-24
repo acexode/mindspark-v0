@@ -127,7 +127,7 @@ export function PendulumBench({ bench, length: range, amplitudeDegrees, bobs, se
         <label className="lab-slider">
           <span className="lab-slider__head">
             <span>Length of thread, <i>l</i></span>
-            <output className="num">{formatValue(length, 2)} m</output>
+            <strong className="num">{formatValue(length, 2)} m</strong>
           </span>
           <input type="range" min={range.min} max={range.max} step={range.step} value={length} disabled={running} onChange={(e) => changeLength(Number(e.target.value))} />
           <span className="lab-slider__hint">Drag the bob up or down, or use this slider.</span>

@@ -116,7 +116,7 @@ export function SpringBench({ bench, slot, slots, unload, seed, onRecord }: Prop
         <label className="lab-slider">
           <span className="lab-slider__head">
             <span>Eye level</span>
-            <output className="num">{formatValue(eye, 1)} cm</output>
+            <strong className="num">{formatValue(eye, 1)} cm</strong>
           </span>
           <input type="range" min={0} max={RULE.cm} step={0.5} value={eye} onChange={(e) => setEye(Number(e.target.value))} />
           <span className="lab-slider__hint">Drag the eye beside the rule, or use this. Read with your eye level with the pointer.</span>
