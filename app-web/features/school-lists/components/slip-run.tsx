@@ -99,11 +99,11 @@ export function SlipRun({ schoolId, schoolName, site, classes, back, one }: Prop
     </p>
   );
 
+  if (phase === "choose" && classes.length === 0) return <p className="sl-none">{one ? "This student already uses Mindspark, so there is no slip to print." : "Nobody needs a slip: everyone on the list has logged in. If somebody forgets their password, open their name and make a new one."}</p>;
   if (phase === "choose") {
     return (
       <div className="sl-run no-print">
         {failure}
-        {one && classes.length === 0 && <p className="sl-none">This student already uses Mindspark, so there is no slip to print.</p>}
         <fieldset className="sl-choose" hidden={one}>
           <legend>Which classes?</legend>
           <ul>
@@ -113,11 +113,10 @@ export function SlipRun({ schoolId, schoolName, site, classes, back, one }: Prop
                   <input
                     type="checkbox"
                     checked={chosen.has(c.id)}
-                    disabled={c.fresh.length + c.waiting.length === 0}
                     onChange={(e) => setChosen((s) => new Set(e.target.checked ? [...s, c.id] : [...s].filter((x) => x !== c.id)))}
                   />
                   <b>{c.name}</b>
-                  <span>{c.fresh.length > 0 ? `${c.fresh.length} with no log-in` : c.waiting.length > 0 ? "All have a log-in" : "Nothing to print"}</span>
+                  <span>{c.fresh.length > 0 ? `${c.fresh.length} with no log-in` : "All have a log-in"}</span>
                   <span>{c.waiting.length > 0 && `${c.waiting.length} not used yet`}</span>
                 </label>
               </li>
@@ -137,7 +136,7 @@ export function SlipRun({ schoolId, schoolName, site, classes, back, one }: Prop
           </span>
         </label>
         <div className="sl-bar">
-          <p>{count === 0 ? classes.some((c) => c.waiting.length > 0) ? "Everyone in these classes has a log-in already." : "Nobody in these classes needs a slip." : count > 60 ? `This takes about ${Math.max(1, Math.round((count * 0.25) / 60))} ${Math.round((count * 0.25) / 60) <= 1 ? "minute" : "minutes"}. Keep the page open.` : "The passwords are shown once, so have a printer ready."}</p>
+          <p>{count === 0 ? chosen.size === 0 ? "Choose a class." : "Everyone in these classes has a log-in already." : count > 60 ? `This takes about ${Math.max(1, Math.round((count * 0.25) / 60))} ${Math.round((count * 0.25) / 60) <= 1 ? "minute" : "minutes"}. Keep the page open.` : "The passwords are shown once, so have a printer ready."}</p>
           <button type="button" className="btn btn--primary" disabled={count === 0 || !told} onClick={() => void begin()}>
             {count === 0 ? "Make log-ins" : `Make ${count === 1 ? "1 slip" : `${count} slips`}`}
           </button>

@@ -12,7 +12,8 @@ export const metadata = { title: "How each class is doing — Mindspark" };
 export default async function LearningPage({ params, searchParams }: { params: Promise<{ schoolId: string }>; searchParams: Promise<{ class?: string }> }) {
   const pass = await requireList((await params).schoolId);
   const wanted = (await searchParams).class;
-  const klass = pass.classes.find((c) => c.id === wanted) ?? pass.classes[0];
+  const listed = new Set((await pass.repo.students()).map((s) => s.classId));
+  const klass = pass.classes.find((c) => c.id === wanted) ?? pass.classes.find((c) => listed.has(c.id)) ?? pass.classes[0];
   const totals = klass ? await classTotals(pass, klass) : null;
   const at = `/school/${pass.school.id}/students`;
   return (
@@ -35,6 +36,7 @@ export default async function LearningPage({ params, searchParams }: { params: P
               </Link>
             ))}
           </nav>
+          {totals.onList === 0 && <p className="sl-sharing">Nobody is on this class&apos;s list yet.</p>}
           <Sharing sharing={totals.sharing} onList={totals.onList} />
           <section className="tch-section" aria-labelledby="by-subject">
             <div className="tch-section__head">

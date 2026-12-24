@@ -50,7 +50,8 @@ export function readList(grid: Grid, classes: readonly NamedClass[], { roles, su
       }
     }
     if (i < columns.headingRow || TOTALS.test(filled[0] ?? "")) return;
-    const parts = [at(row, "surname"), at(row, "first"), at(row, "other")];
+    // Each on its own: a school that writes SURNAMES in capitals still means a name.
+    const parts = [at(row, "surname"), at(row, "first"), at(row, "other")].map(tidyName);
     const [surname, first, other] = parts as [string, string, string];
     const name = tidyName(at(row, "name") || (surnameFirst ? [surname, first, other] : [first, other, surname]).filter(Boolean).join(" "));
     if (!name || !/\p{L}/u.test(name)) return;

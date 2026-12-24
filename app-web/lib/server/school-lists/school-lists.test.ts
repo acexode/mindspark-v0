@@ -192,7 +192,7 @@ describe("a school's list", () => {
       await updateProfileById(id, (p) => ({
         ...p,
         mastery: Object.fromEntries(ids.map((s) => [s, { ...emptyRecord(s), score, evidenceCount: 9 }])),
-        misconceptions: { "sec.mathematics.mc.sign-error-transposing": { status: "confirmed", hits: [], since: "2026-12-01", reason: "x" } } as never,
+        misconceptions: { "sec.mathematics.mc.percentage-of-wrong-base": { status: "confirmed", hits: [], since: "2026-12-01", reason: "x" } } as never,
       }));
       ok(await agreeToSchool(id, unity.school.id, name));
     }
@@ -203,6 +203,7 @@ describe("a school's list", () => {
     expect(topic).toMatchObject({ counted: 3, knows: 1, gettingThere: 1, behind: 1, behindNames: ["Amina Yusuf"] });
     expect(seen.students.find((s) => s.name === "Amina Yusuf")!.needs).toEqual([own.name]);
     // Patterns are numbers: no name of a student is anywhere in them.
+    expect(seen.patterns).toHaveLength(1);
     expect(seen.patterns!.every((p) => Object.keys(p).sort().join() === "name,students" && p.students >= 3)).toBe(true);
     expect(JSON.stringify(seen)).not.toMatch(/profileId|tutor|homework|email/i);
 

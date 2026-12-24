@@ -35,7 +35,7 @@ export default async function StudentPage({ params }: { params: Promise<{ school
       </header>
       {!student.leftAt && (
         <section className="tch-section" aria-labelledby="st-login">
-          <div className="tch-section__head no-print">
+          <div className="sl-loginhead no-print">
             <h2 id="st-login">Log-in</h2>
             <p>
               {LOGIN_WORDS[student.state]}

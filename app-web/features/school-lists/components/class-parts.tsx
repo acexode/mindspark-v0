@@ -37,6 +37,7 @@ export function TestMarks({ view }: { view: ClassTeacherView }) {
 /** Final-exam readiness in the exam classes: a student with too few answers has words, not a figure. */
 export function ReadinessTable({ readiness }: { readiness: NonNullable<ClassTeacherView["readiness"]> }) {
   if (readiness.length === 0) return <p className="sl-none">Nobody in this class has agreed to share their learning yet.</p>;
+  if (readiness.every((r) => !r.entrance && !r.final)) return <p className="sl-none">Nobody has practised enough for their final exams to say yet. A likely score shows here after about twenty answers in Exam prep.</p>;
   const few = <span className="sl-blank">Too few answers</span>;
   return (
     <>

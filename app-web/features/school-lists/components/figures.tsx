@@ -46,7 +46,7 @@ export function SubjectList({ subjects }: { subjects: SubjectFigures[] }) {
             </div>
             <dl>
               <div>
-                <dt>Topics</dt>
+                <dt>Topics, on average</dt>
                 <dd>{s.score === null ? <span className="sl-blank">{s.topics.length === 0 ? "No lessons yet" : "Too few answers"}</span> : `${s.score}%`}</dd>
               </div>
               <div>

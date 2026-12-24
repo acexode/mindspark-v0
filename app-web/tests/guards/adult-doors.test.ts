@@ -14,7 +14,7 @@ const read = (file: string) => readFileSync(path.join(ROOT, file), "utf-8");
 
 describe("the front doors of schools and parents", () => {
   it.each([
-    ["app/(school)", /require(School|Adult)\(|schoolAccess\(/],
+    ["app/(school)", /require(School|List|Adult)\(|schoolAccess\(/],
     ["app/(family)", /require(ParentOf|Adult)\(|parentAccess\(/],
     ["app/(owner)", /requireOwner\(|ownerAccess\(/],
   ])("every page and route in %s checks who is asking", (dir, door) => {
