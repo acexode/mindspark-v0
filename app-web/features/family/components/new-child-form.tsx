@@ -11,6 +11,8 @@ import { LogInSlip } from "./log-in-slip";
 
 const INITIAL: AddChildState = {};
 
+const notUsual = (classes: ClassChoice[], classId: string) => new Set(classes.find((c) => c.id === classId)?.subjects.flatMap((s) => (s.usual ? [] : [s.id])));
+
 export function NewChildForm({ classes }: { classes: ClassChoice[] }) {
   const [state, action, pending] = useActionState(addChild, INITIAL);
   const [name, setName] = useState("");
@@ -39,7 +41,7 @@ export function NewChildForm({ classes }: { classes: ClassChoice[] }) {
         <label className="field__label" htmlFor="nc-class">
           Class
         </label>
-        <select id="nc-class" className={errors.classId ? "input is-error" : "input"} value={classId} onChange={(e) => { setClassId(e.target.value); setOff(new Set()); }} aria-invalid={Boolean(errors.classId)} aria-describedby={errors.classId ? "nc-class-error" : undefined}>
+        <select id="nc-class" className={errors.classId ? "input is-error" : "input"} value={classId} onChange={(e) => { setClassId(e.target.value); setOff(notUsual(classes, e.target.value)); }} aria-invalid={Boolean(errors.classId)} aria-describedby={errors.classId ? "nc-class-error" : undefined}>
           <option value="">Choose the class</option>
           {classes.map((c) => (
             <option key={c.id} value={c.id}>
@@ -58,7 +60,7 @@ export function NewChildForm({ classes }: { classes: ClassChoice[] }) {
       {subjects.length > 0 && (
         <fieldset className="fam-subjects">
           <legend className="field__label">Subjects</legend>
-          <p className="field__hint">Take the tick off any they don&apos;t do. They can change this later.</p>
+          <p className="field__hint">Tick what they take. They can change this later.</p>
           <div>
             {subjects.map((s) => (
               <label key={s.id}>

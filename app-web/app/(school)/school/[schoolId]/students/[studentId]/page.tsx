@@ -2,10 +2,12 @@ import { notFound } from "next/navigation";
 import { getCountry } from "@/lib/content/countries";
 import { BackLink } from "@/features/school-lists/components/back-link";
 import { StudentEdit, StudentLeaving } from "@/features/school-lists/components/student-edit";
+import { LinkedAdults } from "@/features/school-lists/components/linked-adults";
 import { StudentHelp } from "@/features/school-lists/components/student-help";
 import { LOGIN_WORDS } from "@/lib/domain/school-lists/status";
 import { dayIn, momentIn } from "@/lib/domain/school-lists/when";
 import { requireList, studentAccess } from "@/lib/server/school-lists/access";
+import { adultsWeLinked } from "@/lib/server/school-lists/parents";
 import { choicesOf, listedOne } from "@/lib/server/school-lists/list";
 import { siteAddress } from "@/lib/server/school-lists/slip-classes";
 
@@ -19,6 +21,7 @@ export default async function StudentPage({ params }: { params: Promise<{ school
   const student = await listedOne(pass, access.student);
   const { timeZone } = getCountry(pass.school.country);
   const record = access.student.profileId ? (await pass.repo.log(500)).filter((e) => e.aboutId === access.student.profileId).slice(0, 20) : [];
+  const adults = await adultsWeLinked(access.student);
   const classes = choicesOf(pass);
   const at = `/school/${pass.school.id}/students`;
   return (
@@ -48,6 +51,12 @@ export default async function StudentPage({ params }: { params: Promise<{ school
             </p>
           </div>
           <StudentHelp key={student.state} schoolId={pass.school.id} school={pass.school.name} site={await siteAddress()} student={student} slipsHref={`${at}/slips?student=${student.id}`} />
+        </section>
+      )}
+      {adults.length > 0 && (
+        <section className="tch-section no-print" aria-labelledby="st-adults">
+          <h2 id="st-adults">Parents and guardians</h2>
+          <LinkedAdults schoolId={pass.school.id} student={{ id: student.id, name: student.name }} adults={adults.map((a) => ({ id: a.id, name: a.name, since: dayIn(a.linkedAt, timeZone) }))} />
         </section>
       )}
       <section className="tch-section no-print" aria-labelledby="st-list">

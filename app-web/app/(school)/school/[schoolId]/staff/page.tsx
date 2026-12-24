@@ -54,7 +54,7 @@ export default async function StaffPage({ params }: { params: Promise<{ schoolId
           Working here
         </h2>
         <div className="sch-tablewrap">
-          <table className="sch-table sch-table--links">
+          <table className="sch-table sch-table--links sch-table--stack">
             <thead>
               <tr>
                 <th scope="col">Name</th>
@@ -74,8 +74,8 @@ export default async function StaffPage({ params }: { params: Promise<{ schoolId
                         <Link href={`${at}/staff/${p.id}`}>{p.name}</Link>
                         <span>{[p.admin && "Administrator", p.id === me.id && "you"].filter(Boolean).join(", ")}</span>
                       </th>
-                      <td data-empty={own.length > 0 ? undefined : true}>{own.join(", ") || "–"}</td>
-                      <td data-empty={does.length > 0 ? undefined : true}>
+                      <td data-label="Class teacher of" data-empty={own.length > 0 ? undefined : true}>{own.join(", ") || "–"}</td>
+                      <td data-label="Teaches" data-empty={does.length > 0 ? undefined : true}>
                         {does.length === 0
                           ? "Nothing yet"
                           : does.map((d) => (

@@ -85,7 +85,7 @@ describe("narrate", () => {
   it("speaks about the student for a parent, without second person", () => {
     const n = narrate(base, "parent");
     const text = [n.headline, ...n.lines.map((l) => l.text)].join(" ");
-    expect(n.headline).toContain("Amaka is averaging");
+    expect(n.headline).toMatch(/^Amaka has answered \d+ questions across \d+ subjects$/);
     expect(text).toContain("Amaka has studied on 12 of the last 30 days");
     expect(text).not.toMatch(/\byou\b/i);
   });

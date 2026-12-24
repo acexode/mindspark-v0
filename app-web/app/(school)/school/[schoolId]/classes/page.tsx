@@ -32,7 +32,7 @@ export default async function SchoolClassesPage({ params }: { params: Promise<{ 
         </div>
       ) : (
         <div className="sch-tablewrap">
-          <table className="sch-table sch-table--links">
+          <table className="sch-table sch-table--links sch-table--stack">
             <thead>
               <tr>
                 <th scope="col">Class</th>
@@ -47,9 +47,9 @@ export default async function SchoolClassesPage({ params }: { params: Promise<{ 
                   <th scope="row">
                     <Link href={`${at}/classes/${c.id}`}>{c.name}</Link>
                   </th>
-                  <td data-empty={c.classTeacher ? undefined : true}>{c.classTeacher ?? "Nobody yet"}</td>
-                  <td className="sch-table__num">{c.students}</td>
-                  <td>
+                  <td data-label="Class teacher" data-empty={c.classTeacher ? undefined : true}>{c.classTeacher ?? "Nobody yet"}</td>
+                  <td data-label="Students" className="sch-table__num">{c.students}</td>
+                  <td data-label="With a teacher">
                     {c.subjects === 0 ? (
                       <span data-empty>No subjects yet</span>
                     ) : (

@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { filterSubjectForClass } from "@/lib/content/class-visibility";
+import { filterSubjectForClass, usuallyTaken } from "@/lib/content/class-visibility";
 import { getCountry } from "@/lib/content/countries";
 import { getPrivacyNotice } from "@/lib/content/legal";
 import { getSubjects } from "@/lib/content/loader";
@@ -38,7 +38,8 @@ export type NewChildResult = { ok: true; childId: string; name: string; username
 export interface ClassChoice {
   id: string;
   name: string;
-  subjects: Array<{ id: string; name: string }>;
+  /** `usual`: ticked to begin with. */
+  subjects: Array<{ id: string; name: string; usual: boolean }>;
 }
 
 /** The country's classes, each with the subjects Mindspark has lessons in for it. */
@@ -47,7 +48,7 @@ export function classChoices(country?: string): ClassChoice[] {
   return getCountry(country).classes.map(({ id, name }) => ({
     id,
     name,
-    subjects: secondary.filter((s) => filterSubjectForClass(s, id).topics.length > 0).map((s) => ({ id: s.id, name: s.name })),
+    subjects: secondary.filter((s) => filterSubjectForClass(s, id).topics.length > 0).map((s) => ({ id: s.id, name: s.name, usual: usuallyTaken(s, id) })),
   }));
 }
 

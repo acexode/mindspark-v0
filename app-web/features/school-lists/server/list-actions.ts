@@ -5,6 +5,7 @@ import { z } from "zod";
 import { MAX_ADMISSION, MAX_NAME } from "@/lib/domain/school-lists/names";
 import { listAccess, studentAccess, type Outcome } from "@/lib/server/school-lists/access";
 import { addNames, MAX_AT_ONCE } from "@/lib/server/school-lists/add";
+import { removeLinked } from "@/lib/server/school-lists/parents";
 import * as moves from "@/lib/server/school-lists/moves";
 import * as slips from "@/lib/server/school-lists/slips";
 
@@ -72,6 +73,14 @@ export async function makeLinkCode(schoolId: string, studentId: string) {
 async function changing(schoolId: string, studentId: string) {
   const access = await studentAccess(schoolId, studentId);
   return access.ok && !access.staff.admin ? ADMINS_ONLY : access;
+}
+
+/** Undoes a parent's code that went to the wrong person. */
+export async function removeParent(schoolId: string, studentId: string, adultId: unknown): Promise<Outcome> {
+  const access = await changing(schoolId, studentId);
+  if (!access.ok) return access;
+  const read = id.safeParse(adultId);
+  return read.success ? refresh(await removeLinked(access, access.student, read.data)) : BAD;
 }
 
 export async function correctStudent(schoolId: string, studentId: string, name: unknown, admissionNo: unknown): Promise<Outcome> {

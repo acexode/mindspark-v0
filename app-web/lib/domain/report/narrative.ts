@@ -33,8 +33,10 @@ export function narrate(data: ReportData, audience: Audience): Narrative {
   }
 
   const nouns = data.undergraduate ? "courses" : "subjects";
+  const started = data.subjects.filter((s) => s.answered > 0).length;
+  // For a parent, what was done. An average over a whole syllabus is low for months and reads as failure.
   const headline = parent
-    ? `${name} is averaging ${data.overall}% mastery across ${data.subjects.length} ${nouns}`
+    ? `${name} has answered ${data.answeredTotal} question${data.answeredTotal === 1 ? "" : "s"} across ${started} ${started === 1 ? nouns.slice(0, -1) : nouns}`
     : `You are averaging ${data.overall}% mastery across ${data.subjects.length} ${nouns}`;
 
   const lines: ReportLine[] = [];

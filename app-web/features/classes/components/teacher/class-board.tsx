@@ -26,19 +26,19 @@ export function ClassBoard({ room, subjects, students, link }: Props) {
         <p>{students === 0 ? "No students yet" : plural(students, "student")}</p>
       </div>
       {!room.schoolId && (
-      <div className="tch-board__join">
-        {link && room.joining && <QrCode text={link} label={`QR code to join ${room.name}`} />}
-        <div className="tch-board__code" data-closed={!room.joining || undefined}>
-          <span>{room.joining ? "Class code" : "Joining is closed"}</span>
-          <b aria-label={`Class code ${room.code.split("").join(" ")}`}>{showClassCode(room.code)}</b>
-          <div className="tch-board__tools">
-            <Link className="tch-board__tool" href={`/teach/classes/${room.id}/code`}>
-              <PresentationChart size={18} aria-hidden /> Show on the board
-            </Link>
-            <CopyButton text={showClassCode(room.code)} label="Copy" />
+        <div className="tch-board__join">
+          {link && room.joining && <QrCode text={link} label={`QR code to join ${room.name}`} />}
+          <div className="tch-board__code" data-closed={!room.joining || undefined}>
+            <span>{room.joining ? "Class code" : "Joining is closed"}</span>
+            <b aria-label={`Class code ${room.code.split("").join(" ")}`}>{showClassCode(room.code)}</b>
+            <div className="tch-board__tools">
+              <Link className="tch-board__tool" href={`/teach/classes/${room.id}/code`}>
+                <PresentationChart size={18} aria-hidden /> Show on the board
+              </Link>
+              <CopyButton text={showClassCode(room.code)} label="Copy" />
+            </div>
           </div>
         </div>
-      </div>
       )}
     </header>
   );

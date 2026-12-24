@@ -20,7 +20,7 @@ export const SEES: Record<StaffJob, ReadonlyArray<{ sight: SchoolSight; words: s
     { sight: "exams", words: "How ready you are for your final exams, in the exam classes" },
   ],
   admin: [
-    { sight: "list", words: "Your name, class and admission number, and whether you've logged in" },
+    { sight: "list", words: "Your name, class and admission number, whether you've logged in, and any parent linked with the school's code" },
     { sight: "whole-school", words: "Totals for each class, with nobody's name beside them" },
   ],
 };

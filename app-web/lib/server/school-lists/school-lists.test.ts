@@ -21,7 +21,9 @@ const { whoCanSee, newsFor } = await import("./who");
 const { signIn, chooseOwnPassword, accountForProfile, currentAccount } = await import("@/lib/server/auth");
 const { readProfileById, updateProfileById } = await import("@/lib/server/profile/store");
 const { classRepo } = await import("@/lib/server/classes/store");
-const { linkGuardian, guardiansOf } = await import("@/lib/server/adults/guardians");
+const { unseenAbout } = await import("@/lib/server/schools/log");
+const { adultsWeLinked, removeLinked } = await import("@/lib/server/school-lists/parents");
+const { linkGuardian, guardiansOf, unlinkGuardian } = await import("@/lib/server/adults/guardians");
 const { spendInvite } = await import("@/lib/server/schools/invites");
 const { syncSchool } = await import("@/lib/server/schools/rooms");
 const { testSubject } = await import("@/lib/server/classes/bank");
@@ -257,6 +259,20 @@ describe("a school's list", () => {
     expect((await giveNewPassword(pass, await one("Musa Zainab"))).ok).toBe(false);
     expect((await signIn(own.email, PASSWORD)).ok).toBe(true);
     expect((await listOf(await asHead())).find((s) => s.id === listed.id)).toMatchObject({ state: "own", username: null, agreed: true });
+  });
+
+  it("a school can take off an adult its own code linked, and sees nothing of the family's own links", async () => {
+    const musa = await one("Musa Zainab");
+    const [byCode] = await guardiansOf(musa.profileId!);
+    const byChild = await adult("Mrs Musa");
+    await linkGuardian({ adultId: byChild.id, childId: musa.profileId!, via: "child", shares: null, consent: null });
+    const pass = await asHead();
+    expect((await adultsWeLinked(musa)).map((a) => a.id)).toEqual([byCode!.adultId]);
+    expect((await removeLinked(pass, musa, byChild.id)).ok).toBe(false);
+    ok(await removeLinked(pass, musa, byCode!.adultId));
+    expect((await guardiansOf(musa.profileId!)).map((g) => g.adultId)).toEqual([byChild.id]);
+    expect((await unseenAbout(musa.profileId!)).some((e) => e.action === "guardian-removed" && e.actorId === pass.adult.id)).toBe(true);
+    await unlinkGuardian(byChild.id, musa.profileId!);
   });
 
   it("joining another school leaves the first, which is not told where", async () => {
