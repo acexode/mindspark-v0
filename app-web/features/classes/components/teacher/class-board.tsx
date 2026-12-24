@@ -48,6 +48,7 @@ const TABS = [
   { id: "tests", label: "Tests" },
   { id: "students", label: "Students" },
   { id: "overview", label: "Overview" },
+  { id: "topics", label: "Topics" },
   { id: "settings", label: "Settings" },
 ] as const;
 export type ClassTab = (typeof TABS)[number]["id"];
@@ -55,10 +56,11 @@ export type ClassTab = (typeof TABS)[number]["id"];
 const tabsOf = (room: Pick<ClassRoom, "schoolId">) => TABS.filter((t) => t.id !== "settings" || !room.schoolId);
 export const readTab = (value: string | undefined, room: Pick<ClassRoom, "schoolId">): ClassTab => tabsOf(room).find((t) => t.id === value)?.id ?? "tests";
 
-export function ClassTabs({ room, tab }: { room: Pick<ClassRoom, "id" | "schoolId">; tab: ClassTab }) {
+/** `topics`: only for a class that belongs to a school, whose students agreed to it. */
+export function ClassTabs({ room, tab, topics = false }: { room: Pick<ClassRoom, "id" | "schoolId">; tab: ClassTab; topics?: boolean }) {
   return (
     <nav className="tch-tabs" aria-label="This class">
-      {tabsOf(room).map((t) => (
+      {tabsOf(room).filter((t) => topics || t.id !== "topics").map((t) => (
         <Link key={t.id} href={t.id === "tests" ? `/teach/classes/${room.id}` : `/teach/classes/${room.id}?tab=${t.id}`} aria-current={t.id === tab ? "page" : undefined} scroll={false}>
           {t.label}
         </Link>

@@ -39,7 +39,8 @@ export async function joinClass(_previous: JoinState, form: FormData): Promise<J
 export async function leaveClass(classId: string): Promise<{ ok: false; message: string }> {
   const access = await classStudentAccess();
   if (!access.ok) return access;
-  await membership.leaveClass(access.profileId, str(classId));
+  const left = await membership.leaveClass(access.profileId, str(classId));
+  if (!left.ok) return left;
   revalidatePath("/classes", "layout");
   redirect("/classes");
 }

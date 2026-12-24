@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { School, SchoolClass, SchoolStatus, SchoolStudent, Staff, Teaching } from "@/lib/domain/schools/types";
 import { getDb } from "@/lib/server/db/client";
@@ -146,6 +146,18 @@ export function forSchool(schoolId: string) {
       const done = await orTaken((await getDb()).update(schoolStudents).set(patch).where(mine(schoolStudents, eq(schoolStudents.id, id))).returning({ id: schoolStudents.id }));
       return done === "taken" ? done : done.length > 0;
     },
+    /** The same change to many at once: a class moving up. Says how many it reached. */
+    changeStudents: async (ids: string[], patch: Pick<Patch<SchoolStudent>, "classId" | "leftAt" | "agreedAt">): Promise<number> =>
+      ids.length === 0 ? 0 : (await (await getDb()).update(schoolStudents).set(patch).where(mine(schoolStudents, inArray(schoolStudents.id, ids))).returning({ id: schoolStudents.id })).length,
+    /** Sets a new account aside for a name that has none. False when it has one already, so two people pressing the button at once can't make two. */
+    claimStudent: async (id: string, profileId: string): Promise<boolean> =>
+      (
+        await (await getDb())
+          .update(schoolStudents)
+          .set({ profileId, madeBySchool: true, agreedAt: null })
+          .where(mine(schoolStudents, eq(schoolStudents.id, id), isNull(schoolStudents.profileId), isNull(schoolStudents.leftAt)))
+          .returning({ id: schoolStudents.id })
+      ).length > 0,
     removeStudents: async (ids: string[]): Promise<void> => {
       if (ids.length > 0) await (await getDb()).delete(schoolStudents).where(mine(schoolStudents, inArray(schoolStudents.id, ids)));
     },
@@ -155,6 +167,16 @@ export function forSchool(schoolId: string) {
       (await (await getDb()).select().from(inviteCodes).where(mine(inviteCodes, isNull(inviteCodes.usedAt))).orderBy(desc(inviteCodes.createdAt))).map(toInvite),
     dropInvite: async (id: string): Promise<void> => {
       await (await getDb()).delete(inviteCodes).where(mine(inviteCodes, eq(inviteCodes.id, id)));
+    },
+    /** Every unused code printed on a student's slip, and their parent's: when a new slip is printed, or they leave. */
+    dropSlipCodes: async (studentId: string, profileId: string | null): Promise<void> => {
+      const theirs = and(eq(inviteCodes.kind, "student"), sql`${inviteCodes.grant}->>'studentId' = ${studentId}`);
+      const parents = profileId ? and(eq(inviteCodes.kind, "guardian"), eq(inviteCodes.childId, profileId)) : undefined;
+      await (await getDb()).delete(inviteCodes).where(mine(inviteCodes, isNull(inviteCodes.usedAt), parents ? or(theirs, parents) : theirs));
+    },
+    /** A parent's code from the slip still works after the student joins with their own account instead of the one made for them. */
+    repointParentCodes: async (from: string, to: string): Promise<void> => {
+      await (await getDb()).update(inviteCodes).set({ childId: to }).where(mine(inviteCodes, isNull(inviteCodes.usedAt), eq(inviteCodes.kind, "guardian"), eq(inviteCodes.childId, from)));
     },
     log: async (limit = 200) => (await (await getDb()).select().from(accessLog).where(mine(accessLog)).orderBy(desc(accessLog.at)).limit(limit)).map(toLog),
   };
@@ -187,6 +209,18 @@ export async function placesOf(profileId: string): Promise<Array<{ school: Schoo
     .innerJoin(schools, eq(schools.id, schoolStudents.schoolId))
     .where(and(eq(schoolStudents.profileId, profileId), isNull(schoolStudents.leftAt)));
   return rows.map((r) => ({ school: toSchool(r.schools), student: toStudent(r.school_students) }));
+}
+
+/**
+ * Takes a student off every other school's list, whether they were there now or had left: they have joined `schoolId` with
+ * the same account, and no earlier school may keep a hold on it. Says which classes they were in.
+ */
+export async function detachElsewhere(profileId: string, schoolId: string, now = new Date()): Promise<Array<{ schoolId: string; classId: string | null; name: string; wasThere: boolean }>> {
+  const db = await getDb();
+  const elsewhere = and(eq(schoolStudents.profileId, profileId), ne(schoolStudents.schoolId, schoolId));
+  const rows = await db.select().from(schoolStudents).where(elsewhere).for("update");
+  for (const r of rows) await db.update(schoolStudents).set({ profileId: null, madeBySchool: false, agreedAt: null, classId: null, leftAt: r.leftAt ?? now.toISOString() }).where(eq(schoolStudents.id, r.id));
+  return rows.map((r) => ({ schoolId: r.schoolId, classId: r.classId, name: r.name, wasThere: r.leftAt === null }));
 }
 
 /** For the owner's page only (lib/server/adults/access.ts: ownerAccess). */

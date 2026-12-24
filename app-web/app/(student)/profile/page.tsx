@@ -7,6 +7,7 @@ import { StudiesCard, type StudyFact } from "@/features/profile/components/studi
 import { TutorKeyCard } from "@/features/profile/components/tutor-key-card";
 import { YourDataCard } from "@/features/profile/components/your-data-card";
 import { MemoryLinkCard } from "@/features/learning-memory/components/memory-link-card";
+import { WhoLinkCard } from "@/features/school-lists/components/who-link-card";
 import { factCount } from "@/lib/domain/learning-memory/facts";
 import { readLearningMemory } from "@/lib/server/learning-memory/service";
 import { currentAccount } from "@/lib/server/auth";
@@ -73,6 +74,7 @@ export default async function ProfilePage() {
             courseNoun={undergraduate ? "course" : "subject"}
           />
           <MemoryLinkCard count={factCount(memory)} />
+          <WhoLinkCard />
           <LearningCard askConfidence={asksConfidence(profile)} />
           <TutorKeyCard maskedKey={tutorKey ? maskApiKey(tutorKey) : null} />
           <YourDataCard signedIn={Boolean(account)} hasProfile={saved !== null} imports={profile.imports ?? []} />

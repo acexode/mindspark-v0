@@ -74,7 +74,8 @@ export async function joinClass(profileId: string, raw: string, rawName: string,
 }
 
 /** Leaving hides the student and their marks from the teacher at once. Their attempts stay theirs until they come back or delete their account. */
-export async function leaveClass(profileId: string, classId: string): Promise<void> {
-  if ((await classRepo().getClass(classId))?.schoolId) return; // the school's list decides who is in it
+export async function leaveClass(profileId: string, classId: string): Promise<Outcome> {
+  if ((await classRepo().getClass(classId))?.schoolId) return no("Your school keeps this class list. You can stop sharing under Who can see my work, or ask your class teacher.");
   await classRepo().removeMember(classId, { profileId });
+  return { ok: true };
 }

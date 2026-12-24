@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { cache } from "react";
 import { parseSetCookieHeader } from "better-auth/cookies";
 import { readRole, type AccountRole, type SignInKind } from "@/lib/domain/auth/validation";
@@ -129,6 +129,10 @@ export function createDbAuthBackend(): AuthBackend {
     accountForProfile: async (profileId) => {
       const row = await findUser(eq(authUsers.profileId, profileId));
       return row ? summary(row) : null;
+    },
+    accountsForProfiles: async (ids) => {
+      const rows = ids.length === 0 ? [] : await (await getDb()).select().from(authUsers).where(inArray(authUsers.profileId, [...ids]));
+      return new Map(rows.map((row) => [row.profileId, summary(row)]));
     },
     isTaken: async (kind, identifier) =>
       Boolean(await findUser(kind === "username" ? eq(authUsers.username, identifier) : eq(authUsers.email, identifier))),

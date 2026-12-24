@@ -24,7 +24,7 @@ import { overview as utmeOverview } from "@/lib/server/utme/service";
 /** Below this many answers a prediction is not shown; the same bar as the UTME page uses to call it an estimate. */
 const UTME_MIN_EVIDENCE = 20;
 
-function utmeSection(profile: StudentProfile, today: string): UtmeReport | null {
+export function utmeSection(profile: StudentProfile, today: string): UtmeReport | null {
   const view = utmeOverview(profile, today);
   if (!view) return null;
   const evidence = view.prediction.subjects.reduce((n, s) => n + s.evidence, 0);
@@ -44,7 +44,7 @@ function utmeSection(profile: StudentProfile, today: string): UtmeReport | null 
 }
 
 /** Only the subjects the student has actually started: a list of untouched subjects is not a result. */
-function ssceSection(profile: StudentProfile): SsceReport | null {
+export function ssceSection(profile: StudentProfile): SsceReport | null {
   if (!profile.ssce) return null;
   const subjects = hubView(profile)
     .filter((v) => v.estimate.answered > 0 || v.theory.attempted > 0)

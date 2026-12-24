@@ -7,7 +7,7 @@ const WORDS: Record<InviteKind, string> = {
   room: "We’ve kept this room code. Once you’re in, you can join the room.",
   staff: "We’ve kept your staff invitation. Once you’re in, you’ll see which school it’s from before you join.",
   family: "We’ve kept your family code. Once you’re in, you’ll see whose it is before you’re linked.",
-  school: "We’ve kept your school’s code. Once you’re in, you’ll see which school it’s from before you’re linked.",
+  school: "We’ve kept your school’s code. Log in to the account you already have, and you’ll see which school it’s from before you join.",
 };
 
 /** Above the sign-up and log-in forms, for someone who came from a QR code or a link: their code is safe. */

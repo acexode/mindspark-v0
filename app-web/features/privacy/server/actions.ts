@@ -11,6 +11,7 @@ import { classRepo } from "@/lib/server/classes/store";
 import { deleteEverything } from "@/lib/server/erasure";
 import { landingFor } from "@/lib/server/adults/landing";
 import { keptInvite } from "@/lib/server/invites/keep";
+import { toAgree } from "@/lib/server/school-lists/join";
 import { startingPage } from "@/lib/server/invites/start";
 import { schoolsAvailable } from "@/lib/server/schools/available";
 import { leaveSchools } from "@/lib/server/schools/staff";
@@ -38,7 +39,9 @@ export async function agreeToNotice(_previous: AgreeState, formData: FormData): 
   const consent = consentRecord(input, getPrivacyNotice().version, "interstitial", new Date());
   await updateProfile((current) => ({ ...current, consent }));
   const next = safeNextPath(formData.get("next"));
-  redirect(next === "/home" ? await startingPage() : next);
+  const start = next === "/home" ? await startingPage() : next;
+  // An account a school made goes on to what its staff can see, once. An invitation they came with goes first.
+  redirect(start === "/home" && (await toAgree(account.profileId)).length > 0 ? "/my-school/agree" : start);
 }
 
 export interface DeleteState {
