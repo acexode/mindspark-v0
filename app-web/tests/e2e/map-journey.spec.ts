@@ -103,7 +103,8 @@ test("a finished lesson offers Why am I stuck?, and a long formula says there is
 
   await expect(page.locator(".stuck-offers")).toHaveCount(0);
   for (const check of await page.locator(".lesson-check").all()) {
-    await check.getByRole("radio").first().click();
+    // The options are mixed for each student. A right answer here would lift them out of being stuck, so pick a wrong one.
+    await check.getByRole("radio").filter({ hasNotText: /minus 7|[-−]7/ }).first().click();
     await check.getByRole("button", { name: /check/i }).click();
   }
   await expect(page.getByRole("link", { name: /Why am I stuck on Quadratic Equations/ })).toBeVisible({ timeout: 60_000 });
