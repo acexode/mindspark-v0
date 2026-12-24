@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import type { NavEntry } from "@/lib/domain/student/navigation";
 import type { Area } from "@/lib/server/adults/landing";
+import { AREA_COOKIE } from "@/lib/domain/adults/area";
 import { MobileNav } from "./mobile-nav";
+import { RememberArea } from "./remember-area";
 import { Sidebar } from "./sidebar";
 
 interface Props {
@@ -21,7 +23,9 @@ interface Props {
   place: string;
 }
 
-const ICONS: Record<Area["kind"], string> = { school: "Buildings", teaching: "ChalkboardTeacher", family: "UsersThree" };
+const ICONS: Record<Area["kind"], string> = { school: "Buildings", teaching: "ChalkboardTeacher", family: "UsersThree", owner: "ListChecks" };
+/** The owner's list of schools wears the school's colours. */
+const TONES: Record<Area["kind"], string> = { school: "school", teaching: "teacher", family: "family", owner: "school" };
 
 /** The other places someone can be, last in the menu. One person may run a school, teach, and have a child in it. */
 function switchTo(areas: Area[], here: Props["here"], hereId?: string): NavEntry[] {
@@ -40,7 +44,8 @@ export function AdultShell({ children, nav, tabs, here, hereId, areas, homeHref,
     </div>
   );
   return (
-    <div className="app-shell" data-level={here === "teaching" ? "teacher" : here}>
+    <div className="app-shell" data-level={TONES[here]}>
+      <RememberArea cookie={AREA_COOKIE} id={hereId ?? here} />
       <Sidebar nav={entries} homeHref={homeHref} footer={footer} />
       <div className="app-main">
         <MobileNav nav={entries} name={name} homeHref={homeHref} profileHref={accountHref} tabs={tabs} />

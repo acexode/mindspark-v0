@@ -1,5 +1,5 @@
 import "server-only";
-import type { Teacher } from "@/lib/domain/classes/types";
+import type { ClassRoom, Teacher } from "@/lib/domain/classes/types";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { isAdultRole } from "@/lib/domain/auth/validation";
 import { adultAccess, type AdultAccess } from "@/lib/server/adults/access";
@@ -8,7 +8,8 @@ import { readProfileById } from "@/lib/server/profile/store";
 import { schoolsAvailable } from "@/lib/server/schools/available";
 import { workplacesOf } from "@/lib/server/schools/repo";
 
-export type TeacherAccess = { ok: true; teacher: Teacher } | { ok: false; reason: Extract<AdultAccess, { ok: false }>["reason"] | "not-teaching"; message: string };
+/** `ownClasses`: a teacher from before schools, who may still make classes of their own. Everyone else gets theirs from their school. */
+export type TeacherAccess = { ok: true; teacher: Teacher; ownClasses: boolean } | { ok: false; reason: Extract<AdultAccess, { ok: false }>["reason"] | "not-teaching"; message: string };
 
 /**
  * Checked first in every teacher page, action and route. A teacher is someone who works at a school now, or whose own
@@ -17,10 +18,16 @@ export type TeacherAccess = { ok: true; teacher: Teacher } | { ok: false; reason
 export async function teacherAccess(): Promise<TeacherAccess> {
   const access = await adultAccess();
   if (!access.ok) return access;
-  if (access.account.role === "teacher") return { ok: true, teacher: access.adult };
+  if (access.account.role === "teacher") return { ok: true, teacher: access.adult, ownClasses: true };
   const work = schoolsAvailable() ? (await workplacesOf(access.adult.id)).find(({ school }) => school.status === "approved" || school.status === "waiting") : undefined;
   if (!work) return { ok: false, reason: "not-teaching", message: "This page is for teachers." };
-  return { ok: true, teacher: { ...access.adult, school: work.school.name } };
+  return { ok: true, teacher: { ...access.adult, school: work.school.name }, ownClasses: false };
+}
+
+/** The school printed on a class's results: the one the class belongs to, or what a teacher typed for their own. */
+export async function schoolOf(room: Pick<ClassRoom, "schoolId">, teacher: Teacher): Promise<string | undefined> {
+  if (!room.schoolId) return teacher.school;
+  return (await workplacesOf(teacher.id)).find(({ school }) => school.id === room.schoolId)?.school.name;
 }
 
 export type ClassStudentAccess =

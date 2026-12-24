@@ -8,7 +8,7 @@ import { deleteMyAccount, type DeleteState } from "@/features/privacy/server/act
 
 const INITIAL: DeleteState = {};
 
-export function DeleteTeacherAccount() {
+export function DeleteAdultAccount() {
   const [state, action, pending] = useActionState(deleteMyAccount, INITIAL);
   return (
     <form action={action} className="tch-form" noValidate>
@@ -22,7 +22,7 @@ export function DeleteTeacherAccount() {
         <button type="submit" className="btn btn--danger" disabled={pending}>
           {pending ? "Deleting…" : "Delete my account"}
         </button>
-        <Link href="/teach/account" className="btn btn--secondary">
+        <Link href="/account" className="btn btn--secondary">
           Keep my account
         </Link>
       </div>

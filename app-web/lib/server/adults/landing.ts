@@ -4,10 +4,10 @@ import { schoolsAvailable } from "@/lib/server/schools/available";
 import { workplacesOf } from "@/lib/server/schools/repo";
 import { childrenOf } from "./guardians";
 
-/** One place an adult can be: a school they run, the classes they teach, their children. */
+/** One place an adult can be: a school they run, the classes they teach, their children, or the list of schools for whoever runs Mindspark. */
 export interface Area {
   id: string;
-  kind: "school" | "teaching" | "family";
+  kind: "school" | "teaching" | "family" | "owner";
   href: string;
   label: string;
 }
@@ -21,11 +21,13 @@ export async function areasOf(account: Pick<AccountSummary, "profileId" | "role"
   const rooms = await classRepo().classesOf(id);
   const [places, children] = schoolsAvailable() ? await Promise.all([workplacesOf(id), childrenOf(id)]) : [[], []];
   const working = places.filter(({ school }) => school.status === "waiting" || school.status === "approved");
+  const owner = schoolsAvailable() && (await classRepo().getTeacher(id))?.owner === true;
   const teaches = account.role === "teacher" || rooms.length > 0 || working.some(({ staff }) => !staff.admin);
   return [
     ...working.filter(({ staff }) => staff.admin).map(({ school }): Area => ({ id: school.id, kind: "school", href: `/school/${school.id}`, label: school.name })),
     ...(teaches ? [{ id: "teaching", kind: "teaching", href: "/teach", label: "My classes" } as const] : []),
     ...(children.length > 0 ? [{ id: "family", kind: "family", href: "/family", label: "My children" } as const] : []),
+    ...(owner ? [{ id: "owner", kind: "owner", href: "/owner", label: "All schools" } as const] : []),
   ];
 }
 

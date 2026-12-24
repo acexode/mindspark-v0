@@ -67,7 +67,8 @@ async function roomFor(repo: SchoolRepo, row: Teaching, schoolClass: SchoolClass
     if (next.name !== existing.name || next.teacherId !== existing.teacherId || next.classLevel !== existing.classLevel) await classRepo().updateClass(existing.id, () => next);
     return next;
   }
-  if (!subjectId || !testSubject(subjectId, schoolClass.level)) return null;
+  // Made when somebody first teaches it: until then there is no one to set a test.
+  if (teacherId === NO_TEACHER || !subjectId || !testSubject(subjectId, schoolClass.level)) return null;
   const base = { id: crypto.randomUUID(), teacherId, schoolId: repo.schoolId, schoolClassId: schoolClass.id, joining: false, name, level, classLevel: schoolClass.level, subjectIds: [subjectId], createdAt: new Date().toISOString() };
   for (let tries = 0; tries < 8; tries += 1) {
     const room: ClassRoom = { ...base, code: newClassCode((n) => randomInt(n)) };

@@ -25,6 +25,7 @@ export function ClassBoard({ room, subjects, students, link }: Props) {
         <h1>{room.name}</h1>
         <p>{students === 0 ? "No students yet" : plural(students, "student")}</p>
       </div>
+      {!room.schoolId && (
       <div className="tch-board__join">
         {link && room.joining && <QrCode text={link} label={`QR code to join ${room.name}`} />}
         <div className="tch-board__code" data-closed={!room.joining || undefined}>
@@ -38,6 +39,7 @@ export function ClassBoard({ room, subjects, students, link }: Props) {
           </div>
         </div>
       </div>
+      )}
     </header>
   );
 }
@@ -49,13 +51,15 @@ const TABS = [
   { id: "settings", label: "Settings" },
 ] as const;
 export type ClassTab = (typeof TABS)[number]["id"];
-export const readTab = (value: string | undefined): ClassTab => TABS.find((t) => t.id === value)?.id ?? "tests";
+/** A school's class has no settings here: its name, list and end are the school's. */
+const tabsOf = (room: Pick<ClassRoom, "schoolId">) => TABS.filter((t) => t.id !== "settings" || !room.schoolId);
+export const readTab = (value: string | undefined, room: Pick<ClassRoom, "schoolId">): ClassTab => tabsOf(room).find((t) => t.id === value)?.id ?? "tests";
 
-export function ClassTabs({ classId, tab }: { classId: string; tab: ClassTab }) {
+export function ClassTabs({ room, tab }: { room: Pick<ClassRoom, "id" | "schoolId">; tab: ClassTab }) {
   return (
     <nav className="tch-tabs" aria-label="This class">
-      {TABS.map((t) => (
-        <Link key={t.id} href={t.id === "tests" ? `/teach/classes/${classId}` : `/teach/classes/${classId}?tab=${t.id}`} aria-current={t.id === tab ? "page" : undefined} scroll={false}>
+      {tabsOf(room).map((t) => (
+        <Link key={t.id} href={t.id === "tests" ? `/teach/classes/${room.id}` : `/teach/classes/${room.id}?tab=${t.id}`} aria-current={t.id === tab ? "page" : undefined} scroll={false}>
           {t.label}
         </Link>
       ))}
