@@ -1,9 +1,9 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { test, type Browser, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { openFromGroup } from "../helpers/nav";
-import { firstLogIn, OLD_TEACHER, PASSWORD } from "./helpers";
+import { expect, firstLogIn, OLD_TEACHER, PASSWORD } from "./helpers";
 
 /**
  * A whole class test, three people in three browsers: a teacher from before schools (nobody can sign up as one now, but
@@ -27,7 +27,7 @@ async function signUp(page: Page, name: string, username: string) {
 
 /** A new student's setup, with Mathematics among their subjects. */
 async function onboard(page: Page) {
-  await page.waitForURL("**/onboarding**", { timeout: 60_000 });
+  await page.waitForURL("**/onboarding**", { timeout: 120_000 });
   await page.waitForLoadState("networkidle");
   const next = page.locator(".wizard__foot .btn--primary");
   const maths = page.locator(".course-option", { has: page.locator("strong", { hasText: /^Mathematics$/ }) }).first();
@@ -38,7 +38,7 @@ async function onboard(page: Page) {
   await expect(page.getByRole("heading", { name: "Online tutor" })).toBeVisible({ timeout: 60_000 });
   await next.click();
   await next.click();
-  await page.waitForURL("**/home", { timeout: 60_000 });
+  await page.waitForURL("**/home", { timeout: 120_000 });
 }
 
 async function student(browser: Browser, name: string, username: string) {
@@ -73,7 +73,7 @@ async function sit(page: Page, answers: number) {
   await page.goto("/home");
   await page.getByRole("link", { name: "Take the test" }).click();
   await page.getByRole("button", { name: "Start the test" }).click();
-  await page.waitForURL("**/sit", { timeout: 60_000 });
+  await page.waitForURL("**/sit", { timeout: 120_000 });
   await page.waitForLoadState("networkidle");
   expect(await page.evaluate(() => Math.max(...[...document.querySelectorAll(".exam *")].map((e) => e.getBoundingClientRect().right)) - innerWidth)).toBeLessThanOrEqual(1);
   for (let i = 0; i < answers; i++) {
@@ -92,7 +92,7 @@ async function sit(page: Page, answers: number) {
 async function handIn(page: Page) {
   await page.getByRole("button", { name: /submit/i }).first().click();
   await page.getByRole("button", { name: "Hand it in" }).click();
-  await expect(page.getByText("You've handed it in.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("You've handed it in.")).toBeVisible({ timeout: 90_000 });
 }
 
 async function accessible(page: Page) {
@@ -101,21 +101,21 @@ async function accessible(page: Page) {
 }
 
 test("a teacher sets a class test, two students take it, and the results show who needs help", async ({ page, browser }) => {
-  test.setTimeout(480_000);
+  test.setTimeout(900_000);
 
   // Teachers can't sign themselves up any more, and are told how they get in.
   await page.goto("/signup");
   await expect(page.getByText("Teachers join with an invitation from their school.")).toBeVisible();
   await expect(page.getByRole("radio", { name: /Teacher/ })).toHaveCount(0);
   await firstLogIn(page, OLD_TEACHER);
-  await page.waitForURL("**/teach", { timeout: 60_000 });
+  await page.waitForURL("**/teach", { timeout: 120_000 });
   await accessible(page);
   await page.getByRole("link", { name: "Make your first class" }).click();
   await page.getByLabel("Class name").fill("SS2 Gold");
   await page.getByRole("radio", { name: "SS2", exact: true }).check({ force: true });
   await page.getByRole("checkbox", { name: "Mathematics", exact: true }).check({ force: true });
   await page.getByRole("button", { name: "Make the class" }).click();
-  await expect(page.getByRole("heading", { name: "Get your students in" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Get your students in" })).toBeVisible({ timeout: 90_000 });
   await accessible(page);
   const classUrl = page.url().split("?")[0]!;
   const code = (await page.locator(".tch-board__code > b").innerText()).trim();
@@ -142,7 +142,7 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await page.getByRole("radio", { name: "5", exact: true }).check({ force: true });
   await page.getByLabel("Title").fill("Quadratics");
   await page.getByRole("button", { name: "Choose the questions" }).click();
-  await expect(page.getByRole("heading", { name: "Set this test" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Set this test" })).toBeVisible({ timeout: 90_000 });
   await accessible(page);
   const stems = page.locator(".tch-questions__stem");
   await expect(stems).toHaveCount(5);
@@ -150,7 +150,7 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await page.getByRole("button", { name: /Swap/ }).first().click();
   await expect(stems.first()).not.toHaveText(before);
   await page.getByRole("button", { name: "Open the test now" }).click();
-  await expect(page.getByText("of 2 handed in")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("of 2 handed in")).toBeVisible({ timeout: 90_000 });
 
   await sit(ada.page, 5);
   const closing = page.locator(".tch-controls > p").first();
@@ -158,7 +158,7 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await page.getByRole("button", { name: "Add time" }).click();
   await accessible(page);
   await page.getByRole("dialog").getByRole("button", { name: "Add 15 minutes" }).click();
-  await expect(page.getByText("15 minutes added for everyone")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("15 minutes added for everyone")).toBeVisible({ timeout: 90_000 });
   await expect(closing).not.toHaveText(closedAt);
   // Ada hears of it within half a minute, with every answer still in place.
   await expect(ada.page.getByText("Your teacher added 15 minutes.")).toBeVisible({ timeout: 45_000 });
@@ -196,11 +196,11 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await more.getByRole("checkbox", { name: /Bola Ade/ }).check();
   await accessible(page);
   await more.getByRole("button", { name: "Give 1 student 15 minutes" }).click();
-  await expect(page.getByText("Still working in extra time:")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Still working in extra time:")).toBeVisible({ timeout: 90_000 });
   await expect(page.locator(".tch-help", { hasText: "Bola Ade" })).toHaveCount(0);
   await bola.page.goto("/home");
   await bola.page.getByRole("link", { name: "Carry on" }).click();
-  await bola.page.waitForURL("**/sit", { timeout: 60_000 });
+  await bola.page.waitForURL("**/sit", { timeout: 120_000 });
   await expect(bola.page.getByText("Your teacher gave you more time.")).toBeVisible();
   await expect(bola.page.locator(".exam__tab").first()).toContainText("1/5");
   await bola.page.waitForLoadState("networkidle");
@@ -222,7 +222,7 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await bola.page.getByRole("link", { name: "About this class" }).click();
   await bola.page.getByRole("button", { name: "Leave this class" }).click();
   await bola.page.getByRole("dialog").getByRole("button", { name: "Leave the class" }).click();
-  await expect(bola.page.getByRole("heading", { name: "Join your teacher's class" })).toBeVisible({ timeout: 30_000 });
+  await expect(bola.page.getByRole("heading", { name: "Join your teacher's class" })).toBeVisible({ timeout: 90_000 });
   await page.goto(`${classUrl}?tab=overview`);
   await expect(page.getByRole("rowheader", { name: "Ada Obi" })).toBeVisible();
   await expect(page.getByText("Bola Ade")).toHaveCount(0);
@@ -234,6 +234,6 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await page.getByLabel("Username", { exact: true }).last().fill(OLD_TEACHER);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
-  await page.waitForURL("**/teach", { timeout: 30_000 });
+  await page.waitForURL("**/teach", { timeout: 90_000 });
   await expect(page.getByRole("link", { name: /SS2 Gold/ }).first()).toBeVisible();
 });

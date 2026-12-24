@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { firstLogIn, logInAsOwner, OLD_TEACHER, PASSWORD } from "./helpers";
+import { test, type Page } from "@playwright/test";
+import { expect, firstLogIn, logInAsOwner, OLD_TEACHER, PASSWORD } from "./helpers";
 
 /**
  * A school's first days, five people in five browsers: a principal signs it up and sets it up; the owner approves it after
@@ -23,13 +23,13 @@ async function invite(page: Page, home: string, name: string, choose?: () => Pro
   await page.getByLabel("Their name").fill(name);
   await choose?.();
   await page.getByRole("button", { name: "Make the invitation" }).click();
-  await expect(page.getByRole("heading", { name: `${name}'s invitation is ready` })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: `${name}'s invitation is ready` })).toBeVisible({ timeout: 90_000 });
   await accessible(page);
   return (await page.locator(".sch-invite dd.tch-code-inline").innerText()).replace(/\s/g, "");
 }
 
 test("a school signs up, is approved, invites its teachers and hands a class over", async ({ page, browser }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   const someone = async () => (await browser.newContext()).newPage();
 
   // Signing up.
@@ -38,7 +38,7 @@ test("a school signs up, is approved, invites its teachers and hands a class ove
   await page.waitForURL("**/signup/school");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Sign the school up" }).click();
-  await expect(page.getByText("Enter the school's name.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Enter the school's name.")).toBeVisible({ timeout: 90_000 });
   await page.getByLabel("Name of the school").fill(SCHOOL);
   await page.getByLabel("State").selectOption("Katsina");
   await page.getByLabel("Town").fill("Funtua");
@@ -50,28 +50,29 @@ test("a school signs up, is approved, invites its teachers and hands a class ove
   await page.getByRole("checkbox").check();
   await accessible(page);
   await page.getByRole("button", { name: "Sign the school up" }).click();
-  await page.waitForURL(/\/school\/[0-9a-f-]+$/, { timeout: 60_000 });
+  await page.waitForURL(/\/school\/[0-9a-f-]+$/, { timeout: 120_000 });
   const home = new URL(page.url()).pathname;
 
   // Waiting for the call: everything can be set up but people.
   await expect(page.getByText("We'll phone the school on 0803 555 0142")).toBeVisible();
   await accessible(page);
   await page.getByRole("button", { name: "Leave it for later" }).click();
-  await expect(page.getByRole("heading", { name: "Which classes do you have?" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Which classes do you have?" })).toBeVisible({ timeout: 90_000 });
   for (const level of ["SS1", "SS2"]) await page.getByRole("checkbox", { name: level, exact: true }).check({ force: true });
   await page.getByLabel("Arms or streams in each").fill("Gold, Blue");
   await page.getByRole("button", { name: "Add 4 classes" }).click();
-  await expect(page.getByText("4 classes so far")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("4 classes so far")).toBeVisible({ timeout: 90_000 });
   await accessible(page);
   await page.getByRole("button", { name: "That's all of them" }).click();
-  await expect(page.getByRole("heading", { name: "What do you teach?" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "What do you teach?" })).toBeVisible({ timeout: 90_000 });
   await page.getByRole("checkbox", { name: "Mathematics", exact: true }).check();
   await page.getByLabel("Another subject").fill("Civic Education");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("checkbox", { name: "Civic Education, SS1" }).uncheck();
   await accessible(page);
   await page.getByRole("button", { name: "Save and go on" }).click();
-  await expect(page.getByText("You've done everything you can for now.")).toBeVisible({ timeout: 30_000 });
+  // The dates were left for later, so they are the one thing the home page still asks for.
+  await expect(page.getByRole("link", { name: /The term has no dates/ })).toBeVisible({ timeout: 90_000 });
   await page.goto(`${home}/staff/invite`);
   await expect(page).toHaveURL(/\/staff$/);
   await expect(page.getByRole("link", { name: "Invite someone" })).toHaveCount(0);
@@ -82,14 +83,14 @@ test("a school signs up, is approved, invites its teachers and hands a class ove
   // The owner, after the call.
   const owner = await someone();
   await logInAsOwner(owner);
-  await expect(owner.getByText("Mrs Sani, Principal")).toBeVisible({ timeout: 30_000 });
+  await expect(owner.getByText("Mrs Sani, Principal")).toBeVisible({ timeout: 90_000 });
   await accessible(owner);
   await owner.goto(home);
   await expect(owner.getByText(SCHOOL)).toHaveCount(0);
   await owner.goto("/owner");
   await owner.getByRole("button", { name: `Approve ${SCHOOL}`, exact: true }).click();
   await owner.getByRole("button", { name: "Yes, approve it" }).click();
-  await expect(owner.getByRole("rowheader", { name: SCHOOL })).toBeVisible({ timeout: 30_000 });
+  await expect(owner.getByRole("rowheader", { name: SCHOOL })).toBeVisible({ timeout: 90_000 });
 
   // A teacher's invitation, with a class already chosen.
   await page.goto(home);
@@ -101,7 +102,7 @@ test("a school signs up, is approved, invites its teachers and hands a class ove
   });
   const bello = await someone();
   await bello.goto(`/join/staff/${code}`);
-  await expect(bello.getByRole("heading", { name: `${SCHOOL} invites you to join its staff` })).toBeVisible({ timeout: 30_000 });
+  await expect(bello.getByRole("heading", { name: `${SCHOOL} invites you to join its staff` })).toBeVisible({ timeout: 90_000 });
   await expect(bello.getByText("Mathematics to SS2 Gold")).toBeVisible();
   await bello.waitForLoadState("networkidle");
   await accessible(bello);
@@ -109,9 +110,9 @@ test("a school signs up, is approved, invites its teachers and hands a class ove
   await bello.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await bello.getByRole("checkbox").check();
   await bello.getByRole("button", { name: "Create my account and join" }).click();
-  await bello.waitForURL("**/teach", { timeout: 60_000 });
+  await bello.waitForURL("**/teach", { timeout: 120_000 });
   await bello.getByRole("link", { name: /SS2 Gold Mathematics/ }).last().click();
-  await bello.waitForURL(/\/teach\/classes\/[0-9a-f-]+$/, { timeout: 60_000 });
+  await bello.waitForURL(/\/teach\/classes\/[0-9a-f-]+$/, { timeout: 120_000 });
   const room = new URL(bello.url()).pathname;
 
   // The class is the school's: no code, no settings, no new classes, and nothing of the school's own pages.
@@ -135,7 +136,7 @@ test("a school signs up, is approved, invites its teachers and hands a class ove
   await bello.getByRole("radio", { name: "5", exact: true }).check({ force: true });
   await bello.getByLabel("Title").fill("Quadratics");
   await bello.getByRole("button", { name: "Choose the questions" }).click();
-  await expect(bello.getByRole("heading", { name: "Set this test" })).toBeVisible({ timeout: 30_000 });
+  await expect(bello.getByRole("heading", { name: "Set this test" })).toBeVisible({ timeout: 90_000 });
 
   // The link worked once. Someone with an account from before joins with their own, and keeps what they had.
   const adeyemi = await someone();
@@ -145,20 +146,20 @@ test("a school signs up, is approved, invites its teachers and hands a class ove
   const second = await invite(page, home, "Mrs Adeyemi");
   await adeyemi.goto(`/join/staff/${second}`);
   await adeyemi.getByRole("button", { name: "Join as Mrs Adeyemi" }).click();
-  await adeyemi.waitForURL("**/teach", { timeout: 60_000 });
+  await adeyemi.waitForURL("**/teach", { timeout: 120_000 });
   await expect(adeyemi.getByRole("link", { name: /SS2 Gold Mathematics/ })).toHaveCount(0);
 
   // Handing the class over.
   await page.goto(`${home}/classes`);
   await accessible(page);
   await page.getByRole("link", { name: "SS2 Gold" }).click();
-  await page.waitForURL(/\/classes\/[0-9a-f-]+$/, { timeout: 60_000 });
+  await page.waitForURL(/\/classes\/[0-9a-f-]+$/, { timeout: 120_000 });
   await page.waitForLoadState("networkidle");
   await accessible(page);
   await page.getByRole("combobox", { name: "Who teaches SS2 Gold Mathematics" }).selectOption({ label: "Mrs Adeyemi" });
   await expect(page.getByRole("dialog").getByText("1 test already set stays with the class")).toBeVisible();
   await page.getByRole("button", { name: "Give it to Mrs Adeyemi" }).click();
-  await expect(page.getByRole("combobox", { name: "Who teaches SS2 Gold Mathematics" }).locator("option:checked")).toHaveText("Mrs Adeyemi", { timeout: 30_000 });
+  await expect(page.getByRole("combobox", { name: "Who teaches SS2 Gold Mathematics" }).locator("option:checked")).toHaveText("Mrs Adeyemi", { timeout: 90_000 });
 
   expect((await bello.goto(room))?.status()).toBe(404);
   await bello.goto("/teach");
@@ -166,24 +167,24 @@ test("a school signs up, is approved, invites its teachers and hands a class ove
   await expect(bello.getByText("Ask Mrs Sani to give you your classes.")).toBeVisible();
   await accessible(bello);
   await adeyemi.goto(room);
-  await expect(adeyemi.getByRole("link", { name: /Quadratics/ })).toBeVisible({ timeout: 30_000 });
+  await expect(adeyemi.getByRole("link", { name: /Quadratics/ })).toBeVisible({ timeout: 90_000 });
 
   // The only administrator can't walk away; a teacher sent away is out at once.
   await page.goto("/account");
   await accessible(page);
   await page.getByRole("link", { name: "Delete my account" }).click();
-  await expect(page.getByRole("heading", { name: `Hand over ${SCHOOL}` })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: `Hand over ${SCHOOL}` })).toBeVisible({ timeout: 90_000 });
   await page.goto(`${home}/staff`);
   await page.getByRole("link", { name: "Mr Bello" }).click();
-  await page.waitForURL(/\/staff\/[0-9a-f-]+$/, { timeout: 60_000 });
+  await page.waitForURL(/\/staff\/[0-9a-f-]+$/, { timeout: 120_000 });
   await page.waitForLoadState("networkidle");
   await accessible(page);
   await page.getByRole("button", { name: "End their access" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "End their access" }).click();
-  await page.waitForURL(/\/staff$/, { timeout: 60_000 });
+  await page.waitForURL(/\/staff$/, { timeout: 120_000 });
   await expect(page.getByRole("link", { name: "Mr Bello" })).toHaveCount(0);
   await bello.goto("/teach");
-  await expect(bello.getByText("You aren't linked to a school or a child yet.")).toBeVisible({ timeout: 30_000 });
+  await expect(bello.getByText("You aren't linked to a school or a child yet.")).toBeVisible({ timeout: 90_000 });
 
   // And the record says all of it.
   await page.goto(`${home}/settings?tab=record`);

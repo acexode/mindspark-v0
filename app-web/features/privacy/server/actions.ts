@@ -9,6 +9,7 @@ import { isAdultRole } from "@/lib/domain/auth/validation";
 import { adultRecord } from "@/lib/server/adults/access";
 import { classRepo } from "@/lib/server/classes/store";
 import { deleteEverything } from "@/lib/server/erasure";
+import { landingFor } from "@/lib/server/adults/landing";
 import { keptInvite } from "@/lib/server/invites/keep";
 import { startingPage } from "@/lib/server/invites/start";
 import { schoolsAvailable } from "@/lib/server/schools/available";
@@ -27,7 +28,7 @@ export async function agreeToNotice(_previous: AgreeState, formData: FormData): 
     if (formData.get("notice") !== "on") return { errors: { notice: CONSENT_MESSAGES.notice } };
     await classRepo().putTeacher({ ...(await adultRecord(account)), consent: { at: new Date().toISOString(), noticeVersion: getPrivacyNotice().version } });
     const invite = await keptInvite();
-    redirect(invite && isForAdults(invite) ? confirmPath(invite) : "/start");
+    redirect(invite && isForAdults(invite) ? confirmPath(invite) : await landingFor(account));
   }
   const profile = await readProfile();
   const level = profile?.educationLevel ?? "secondary";

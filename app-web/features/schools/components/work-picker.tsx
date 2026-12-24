@@ -17,11 +17,8 @@ export function WorkPicker({ work, chosen, onChange }: { work: FreeWork[]; chose
               .filter((w) => w.classId === id)
               .map((w) => (
                 <label key={workId(w)} className="checkbox">
-                  <input type="checkbox" checked={chosen.includes(workId(w))} onChange={(e) => onChange(e.target.checked ? [...chosen, workId(w)] : chosen.filter((c) => c !== workId(w)))} />
-                  <span>
-                    {w.subject}
-                    <span className="visually-hidden">, {name}</span>
-                  </span>
+                  <input type="checkbox" aria-label={`${w.subject}, ${name}`} checked={chosen.includes(workId(w))} onChange={(e) => onChange(e.target.checked ? [...chosen, workId(w)] : chosen.filter((c) => c !== workId(w)))} />
+                  <span>{w.subject}</span>
                 </label>
               ))}
           </div>
