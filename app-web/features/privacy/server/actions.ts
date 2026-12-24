@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { getPrivacyNotice } from "@/lib/content/legal";
 import { CONSENT_MESSAGES, consentErrors, consentRecord, safeNextPath, type ConsentErrors } from "@/lib/domain/privacy/consent";
 import { confirmPassword, currentAccount, currentProfileId, signOut } from "@/lib/server/auth";
-import { teacherAccess } from "@/lib/server/classes/access";
+import { isAdultRole } from "@/lib/domain/auth/validation";
+import { adultRecord } from "@/lib/server/adults/access";
 import { classRepo } from "@/lib/server/classes/store";
 import { deleteEverything } from "@/lib/server/erasure";
 import { startingPage } from "@/lib/server/invites/start";
@@ -18,11 +19,10 @@ export interface AgreeState {
 export async function agreeToNotice(_previous: AgreeState, formData: FormData): Promise<AgreeState> {
   const account = await currentAccount();
   if (!account) redirect("/login");
-  if (account.role === "teacher") {
+  if (isAdultRole(account.role)) {
     if (formData.get("notice") !== "on") return { errors: { notice: CONSENT_MESSAGES.notice } };
-    const access = await teacherAccess();
-    if (access.ok) await classRepo().putTeacher({ ...access.teacher, consent: { at: new Date().toISOString(), noticeVersion: getPrivacyNotice().version } });
-    redirect("/teach");
+    await classRepo().putTeacher({ ...(await adultRecord(account)), consent: { at: new Date().toISOString(), noticeVersion: getPrivacyNotice().version } });
+    redirect("/start");
   }
   const profile = await readProfile();
   const level = profile?.educationLevel ?? "secondary";
@@ -76,6 +76,6 @@ export async function deleteMyAccount(_previous: DeleteState, formData: FormData
     console.error("[privacy] a deletion did not finish:", error instanceof Error ? error.message : String(error));
     return { error: MESSAGES.failed };
   }
-  if (account?.role === "teacher") redirect("/account-deleted?teacher=1");
+  if (account && isAdultRole(account.role)) redirect("/account-deleted?teacher=1");
   redirect(account ? "/account-deleted" : "/account-deleted?guest=1");
 }

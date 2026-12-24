@@ -1,9 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { cache } from "react";
 import { parseSetCookieHeader } from "better-auth/cookies";
-import type { AccountRole, SignInKind } from "@/lib/domain/auth/validation";
+import { readRole, type AccountRole, type SignInKind } from "@/lib/domain/auth/validation";
 import { getDb } from "@/lib/server/db/client";
-import { authAccounts, authUsers, authVerifications } from "@/lib/server/db/schema";
+import { isUniqueViolation } from "@/lib/server/db/errors";
+import { authAccounts, authSessions, authUsers, authVerifications } from "@/lib/server/db/schema";
 import { AUTH_BASE_PATH, AUTH_BASE_URL, authCallContext, NO_EMAIL_DOMAIN } from "./better-auth";
 import { clearProfileCookie, deleteCookie, readCookie, requestIsHttps, setCookie } from "./cookies";
 import { getAuth } from "./instance";
@@ -18,14 +19,15 @@ import type { AccountSummary, AuthBackend, SignInOutcome, SignUpOutcome } from "
  */
 type UserRow = typeof authUsers.$inferSelect;
 
-function summary(user: Pick<UserRow, "profileId" | "name" | "email" | "username" | "role" | "createdAt">): AccountSummary {
+function summary(user: Pick<UserRow, "profileId" | "name" | "email" | "username" | "role" | "temporaryPassword" | "createdAt">): AccountSummary {
   const kind: SignInKind = user.username ? "username" : "email";
   return {
     profileId: user.profileId,
     name: user.name,
     kind,
     signInName: kind === "username" ? (user.username ?? "") : user.email,
-    role: user.role === "teacher" ? "teacher" : "student",
+    role: readRole(user.role),
+    temporaryPassword: user.temporaryPassword,
     createdAt: new Date(user.createdAt).toISOString(),
   };
 }
@@ -45,7 +47,7 @@ const sessionFor = cache(async (cookieName: string, token: string): Promise<Acco
   });
   const user = result?.user as (Partial<UserRow> & { createdAt: Date | string }) | undefined;
   if (!user?.profileId || !user.name || !user.email) return null;
-  return summary({ profileId: user.profileId, name: user.name, email: user.email, username: user.username ?? null, role: user.role ?? "student", createdAt: new Date(user.createdAt) });
+  return summary({ profileId: user.profileId, name: user.name, email: user.email, username: user.username ?? null, role: user.role ?? "student", temporaryPassword: user.temporaryPassword ?? false, createdAt: new Date(user.createdAt) });
 });
 
 /** Copies the cookies Better Auth set onto our own response. Returns how many were set or cleared. */
@@ -157,6 +159,42 @@ export function createDbAuthBackend(): AuthBackend {
       await upgradePasswordHash(account.id, password);
       await clearProfileCookie();
       return { ok: true, profileId: account.profileId };
+    },
+    // Written straight to the tables: Better Auth's own sign-up would sign this browser in as the new person.
+    createFor: async ({ kind, identifier, name, password, profileId, role = "student" }) => {
+      const userId = crypto.randomUUID();
+      const hash = await hashPassword(password);
+      try {
+        await (await getDb()).transaction(async (tx) => {
+          await tx.insert(authUsers).values({
+            id: userId,
+            name,
+            email: kind === "email" ? identifier : `u-${userId}@${NO_EMAIL_DOMAIN}`,
+            username: kind === "username" ? identifier : null,
+            displayUsername: kind === "username" ? identifier : null,
+            profileId,
+            role,
+            temporaryPassword: true,
+          });
+          await tx.insert(authAccounts).values({ id: crypto.randomUUID(), accountId: userId, providerId: "credential", userId, password: hash });
+        });
+        return { ok: true };
+      } catch (error) {
+        if (isUniqueViolation(error)) return { ok: false, reason: "taken" };
+        throw error;
+      }
+    },
+    setPassword: async (profileId, password, { temporary }) => {
+      const hash = await hashPassword(password);
+      // The cookie holds "token.signature"; the row holds the token.
+      const mine = temporary ? undefined : (await readCookie(await sessionCookieName()))?.split(".")[0];
+      return (await getDb()).transaction(async (tx) => {
+        const [user] = await tx.update(authUsers).set({ temporaryPassword: temporary, updatedAt: new Date() }).where(eq(authUsers.profileId, profileId)).returning({ id: authUsers.id });
+        if (!user) return false;
+        await tx.update(authAccounts).set({ password: hash, updatedAt: new Date() }).where(and(eq(authAccounts.userId, user.id), eq(authAccounts.providerId, "credential")));
+        await tx.delete(authSessions).where(mine ? and(eq(authSessions.userId, user.id), ne(authSessions.token, mine)) : eq(authSessions.userId, user.id));
+        return true;
+      });
     },
     renewSession: async () => {
       const name = await sessionCookieName();

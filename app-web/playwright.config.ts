@@ -6,12 +6,17 @@ import { defineConfig, devices } from "@playwright/test";
  * Where the e2e server keeps its file store. A few journeys set up state a fresh guest cannot reach quickly (an
  * unlocked topic) by editing the guest's profile here, so the specs need to know it. With E2E_BASE_URL, start that
  * server with MINDSPARK_DATA_DIR set to the same folder (and MINDSPARK_STORE=file).
+ *
+ * Schools and parents need the database, so their journeys (tests/e2e/schools) have a run of their own against a PGlite
+ * folder made afresh each time: `npm run test:e2e:schools` (scripts/e2e-schools.ts), which also makes the owner's account.
  */
-const dataDir = process.env.E2E_DATA_DIR ?? path.join(os.tmpdir(), "mindspark-e2e-data");
+const schools = process.env.E2E_STORE === "db";
+const dataDir = process.env.E2E_DATA_DIR ?? path.join(os.tmpdir(), schools ? "mindspark-e2e-schools" : "mindspark-e2e-data");
 process.env.E2E_DATA_DIR = dataDir;
 
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: schools ? "./tests/e2e/schools" : "./tests/e2e",
+  testIgnore: schools ? undefined : "**/schools/**",
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
@@ -31,10 +36,10 @@ export default defineConfig({
     : {
         command: "npm run dev -- --port 3100",
         url: "http://127.0.0.1:3100",
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: !process.env.CI && !schools,
         timeout: 120_000,
         // No online model: journeys must pass offline (the Teach Me Back quick check, deterministic hints) and never
         // spend money. An empty value wins over .env.local, which Next only reads for variables that are unset.
-        env: { ...process.env, OPENAI_API_KEY: "", CLOUD_AI_API_KEY: "", MINDSPARK_STORE: "file", MINDSPARK_DATA_DIR: dataDir } as Record<string, string>,
+        env: { ...process.env, OPENAI_API_KEY: "", CLOUD_AI_API_KEY: "", MINDSPARK_STORE: schools ? "db" : "file", MINDSPARK_DATA_DIR: dataDir, ...(schools ? { DATABASE_URL: "", MINDSPARK_DB_DIR: path.join(dataDir, "db") } : {}) } as Record<string, string>,
       },
 });

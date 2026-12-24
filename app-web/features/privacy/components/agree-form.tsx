@@ -10,7 +10,7 @@ import { logOut } from "@/features/auth/server/actions";
 import { ConsentChecks } from "./consent-checks";
 
 interface Props {
-  level: EducationLevel | "teacher";
+  level: EducationLevel | "teacher" | "adult";
   next: string;
   name: string;
   summary: string[];
@@ -25,7 +25,7 @@ export function AgreeForm({ level, next, name, summary, changed }: Props) {
   const [state, action, pending] = useActionState(agreeToNotice, INITIAL);
   const errors = state.errors ?? {};
   // "Mrs" on its own is no way to greet a teacher.
-  const first = level === "teacher" ? name.trim() : name.trim().split(/\s+/)[0];
+  const first = level === "teacher" || level === "adult" ? name.trim() : name.trim().split(/\s+/)[0];
 
   return (
     <div className="pv-card pv-agree">

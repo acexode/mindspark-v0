@@ -1,7 +1,9 @@
+import { isAdultRole } from "@/lib/domain/auth/validation";
+import { landingFor } from "@/lib/server/adults/landing";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { getPrivacyNotice } from "@/lib/content/legal";
-import { confirmPath, readInvite } from "@/lib/domain/invites/invite";
+import { confirmPath, isForAdults, readInvite } from "@/lib/domain/invites/invite";
 import { needsConsent } from "@/lib/domain/privacy/consent";
 import { currentAccount } from "@/lib/server/auth";
 import { dropInvite, keepInvite } from "@/lib/server/invites/keep";
@@ -17,8 +19,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { kind, code } = await params;
   const invite = readInvite(kind, code);
   if (!invite) redirect("/");
+  if (isForAdults(invite)) {
+    // Its page is open to anyone: it says who sent it, and offers an account or the log-in page.
+    await keepInvite(invite);
+    redirect(confirmPath(invite));
+  }
   const account = await currentAccount();
-  if (account?.role === "teacher") redirect("/teach");
+  if (account && isAdultRole(account.role)) redirect(await landingFor(account));
+  if (account?.temporaryPassword) redirect("/new-password");
 
   const profile = await readProfile();
   const agreed = !account || !needsConsent(profile?.consent, profile?.educationLevel ?? "secondary", getPrivacyNotice().version);

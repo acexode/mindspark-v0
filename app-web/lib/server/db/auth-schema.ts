@@ -27,8 +27,10 @@ export const authUsers = pgTable(
     username: text("username").unique(),
     displayUsername: text("display_username"),
     profileId: text("profile_id").notNull().unique(),
-    /** "student" or "teacher" (lib/domain/auth/validation.ts), set by the server at sign-up and never by a request. */
+    /** "student", "teacher" or "adult" (lib/domain/auth/validation.ts), set by the server at sign-up, never by a request. */
     role: text("role").notNull().default("student"),
+    /** Somebody else chose the password: it must be changed at the next log-in. */
+    temporaryPassword: boolean("temporary_password").notNull().default(false),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
   },

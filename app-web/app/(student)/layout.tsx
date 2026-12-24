@@ -1,3 +1,5 @@
+import { isAdultRole } from "@/lib/domain/auth/validation";
+import { landingFor } from "@/lib/server/adults/landing";
 import { redirect } from "next/navigation";
 import { StudentShell } from "@/components/layout/student-shell";
 import type { AcademicSummary } from "@/components/layout/student-footer";
@@ -30,7 +32,8 @@ function academicSummaryFor(profile: NonNullable<Awaited<ReturnType<typeof readP
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const account = await currentAccount();
-  if (account?.role === "teacher") redirect("/teach");
+  if (account && isAdultRole(account.role)) redirect(await landingFor(account));
+  if (account?.temporaryPassword) redirect("/new-password");
   const profile = await readProfile();
   if (!profile) redirect("/signup");
   if (!profile.onboarded) redirect("/onboarding");

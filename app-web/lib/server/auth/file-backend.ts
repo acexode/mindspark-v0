@@ -1,4 +1,4 @@
-import { accountForProfile, checkLogin, checkProfilePassword, createAccount, findAccount, removeAccount, type Account } from "@/lib/server/accounts/store";
+import { accountForProfile, checkLogin, checkProfilePassword, createAccount, findAccount, removeAccount, setPassword, type Account } from "@/lib/server/accounts/store";
 import { clearProfileCookie, readProfileCookie, renewProfileCookieIfDue, setProfileCookie } from "./cookies";
 import type { AccountSummary, AuthBackend } from "./types";
 
@@ -15,6 +15,7 @@ function summary(account: Account): AccountSummary {
     kind,
     signInName: (kind === "username" ? account.username : account.email) ?? "",
     role: account.role ?? "student",
+    temporaryPassword: account.temporaryPassword ?? false,
     createdAt: account.createdAt,
   };
 }
@@ -47,6 +48,12 @@ export function createFileAuthBackend(): AuthBackend {
     signOut: async () => {
       await clearProfileCookie();
     },
+    createFor: async (account) => {
+      const made = await createAccount({ ...account, temporaryPassword: true });
+      return made.ok ? { ok: true } : { ok: false, reason: "taken" };
+    },
+    // The cookie is the session here, so other browsers can't be signed out; schools and parents need the database.
+    setPassword: (profileId, password, { temporary }) => setPassword(profileId, password, temporary),
     checkPassword: checkProfilePassword,
     // The profile cookie is the session here, so there are no sessions to end: the action clears this browser's.
     deleteAccount: removeAccount,

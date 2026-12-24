@@ -1,25 +1,25 @@
+import type { Adult } from "@/lib/domain/adults/types";
 import type { EducationLevel } from "@/lib/domain/student/types";
 
 /**
- * Classes: a teacher, a class students join by code, and timed tests the class sits. Kept apart from the student's
- * profile: a class belongs to the teacher, and what a student does in it is visible only as described on the join page.
+ * Classes: a teacher, the students in the class, and timed tests the class sits. Kept apart from the student's profile:
+ * what a student does in a class is visible only as described on the page where they agreed to it.
  *
- * Room is left for a school account (a class would gain a `schoolId`) and for parents; neither exists yet.
+ * There are two kinds. A teacher's own class (from before schools) belongs to the teacher and students join by code. A
+ * school's class (`schoolId`) belongs to the school: one subject taught to one of its classes, kept in step with the
+ * school's lists by lib/server/schools/rooms.ts, and never deleted because a teacher leaves.
  */
-export interface Teacher {
-  /** The account's profile id. A teacher has no student profile under it. */
-  id: string;
-  /** What students see, e.g. "Mrs Adeyemi". */
-  name: string;
-  school?: string;
-  /** The privacy notice they agreed to. */
-  consent: { at: string; noticeVersion: string };
-  createdAt: string;
-}
+export type Teacher = Adult;
+
+/** `teacherId` of a school's class nobody teaches at the moment. */
+export const NO_TEACHER = "";
 
 export interface ClassRoom {
   id: string;
   teacherId: string;
+  /** A school's class: the school, and which of its classes this is. */
+  schoolId?: string;
+  schoolClassId?: string;
   /** Six characters from code.ts. Renewing it stops the old one working. */
   code: string;
   /** False once the teacher closes joining. Students already in stay in. */

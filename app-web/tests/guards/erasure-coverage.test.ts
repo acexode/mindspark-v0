@@ -22,6 +22,9 @@ const PERSISTS = /byMode\(|createMockStore(<[^>]*>)?\(|writeFileSync\(|appendFil
 
 /** Tables that hold nothing about any one student, and why. */
 const NO_STUDENT_TABLES: Record<string, string> = {
+  schools: "the school itself: its name, place, phone number and subjects",
+  school_classes: "a school's classes; who is in one is in school_students",
+  school_teaching: "which member of staff teaches what; the person is in school_staff",
   ai_reply_cache: "replies the same for everyone; no profile id, and the prompt holds no student's words, memory or history",
 };
 
@@ -33,6 +36,7 @@ const COVERED: Record<string, string> = {
   "lib/server/accounts/store.ts": "account",
   "lib/server/auth/attempt-store.ts": "account",
   "lib/server/auth/index.ts": "account",
+  "lib/server/auth/db-backend.ts": "account",
   "lib/server/auth/lockout-store.ts": "account",
   "lib/server/evidence/db-store.ts": "evidence",
   "lib/server/evidence/store.ts": "evidence",
@@ -58,6 +62,10 @@ const COVERED: Record<string, string> = {
   "lib/server/classes/store.ts": "class-member",
   "lib/server/classes/file-repo.ts": "class-member",
   "lib/server/classes/db-repo.ts": "class-member",
+  "lib/server/schools/repo.ts": "school-links",
+  "lib/server/schools/log.ts": "school-links",
+  "lib/server/schools/invites.ts": "school-links",
+  "lib/server/adults/guardians.ts": "school-links",
   "lib/server/viva/store.ts": "viva",
   "lib/server/viva/viva-repo.ts": "viva",
 };

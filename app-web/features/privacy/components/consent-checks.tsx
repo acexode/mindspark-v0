@@ -2,13 +2,15 @@ import Link from "next/link";
 import type { EducationLevel } from "@/lib/domain/student/types";
 
 interface Props {
-  level: EducationLevel | "teacher" | "";
+  level: EducationLevel | "teacher" | "adult" | "";
   errors: { notice?: string; guardian?: string; terms?: string };
   /** Field name for the notice box: sign-up has always called it "terms". */
   noticeName?: string;
 }
 
 const TEACHER_PROMISE = "I teach the students I'll invite, I'll use their results only to help them learn, and I'll keep my password to myself.";
+
+const ADULT_PROMISE = "I'll use what I see about any student only to help them learn, and I'll keep my password to myself.";
 
 /**
  * The privacy agreement, shared by sign-up and the one-time step for existing accounts. Secondary students (all
@@ -27,7 +29,7 @@ export function ConsentChecks({ level, errors, noticeName = "notice" }: Props) {
             <Link href="/privacy" target="_blank" rel="noopener">
               privacy notice
             </Link>
-            . {level === "teacher" ? TEACHER_PROMISE : "I'll use Mindspark for my own learning and keep my password to myself."}
+            . {level === "teacher" ? TEACHER_PROMISE : level === "adult" ? ADULT_PROMISE : "I'll use Mindspark for my own learning and keep my password to myself."}
           </span>
         </label>
         {noticeError && (

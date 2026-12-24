@@ -28,6 +28,11 @@ const { saveMock } = await import("@/lib/server/utme/mock-store");
 const { saveSsceMock } = await import("@/lib/server/ssce/mock-store");
 const { saveAttempt } = await import("@/lib/server/teach-back/attempts");
 const { usageRepo } = await import("@/lib/server/ai/usage/store");
+const { schoolsAvailable } = await import("@/lib/server/schools/available");
+const { insertSchool, forSchool } = await import("@/lib/server/schools/repo");
+const { linkGuardian } = await import("@/lib/server/adults/guardians");
+const { createInvite } = await import("@/lib/server/schools/invites");
+const { record } = await import("@/lib/server/schools/log");
 const { createVivaSession } = await import("@/lib/server/viva/store");
 const { createBoard } = await import("@/lib/server/board/store");
 const { classRepo } = await import("@/lib/server/classes/store");
@@ -79,8 +84,27 @@ async function seedStudent(withAccount: boolean) {
   await classRepo().insertClass({ id: classId, teacherId: `other-${profileId.slice(0, 6)}`, code: newClassCode((n) => Math.floor(Math.random() * n)), joining: true, name: "SS2 Gold", level: "secondary", classLevel: "SS2", subjectIds: [], createdAt: at });
   expect(await classRepo().addMember({ id: crypto.randomUUID(), classId, profileId, name: "Zainab", joinedAt: at }, 10)).toBe(true);
   expect(await setTutorKey("sk-test-delete-me")).toBe(true);
+  if (schoolsAvailable()) await seedSchoolLinks(profileId);
   await usageRepo().add({ day: "2026-12-21", profileId, feature: "tutor", calls: 1, inputTokens: 3000, outputTokens: 300, costMicros: 630 });
   return { profileId, username };
+}
+
+/** Someone who works at a school, is on its list, has a parent and a child, and has been written about in its record. */
+async function seedSchoolLinks(profileId: string) {
+  const { id: schoolId } = await insertSchool({ name: "Unity College", country: "NG", region: "Kano", town: "Kano", phone: "08031234567" });
+  const repo = forSchool(schoolId);
+  await repo.addStaff({ profileId, name: "Mrs Bello", admin: true });
+  const klass = await repo.addClass({ level: "SS2", arm: "" });
+  if (klass === "taken") throw new Error("taken");
+  const listed = await repo.addStudents([{ classId: klass.id, name: "Zainab", admissionNo: null }]);
+  if (listed === "taken") throw new Error("taken");
+  await repo.changeStudent(listed[0]!.id, { profileId });
+  const link = { via: "child", shares: null, consent: null } as const;
+  await linkGuardian({ adultId: `parent-${unique()}`, childId: profileId, ...link });
+  await linkGuardian({ adultId: profileId, childId: `child-${unique()}`, ...link });
+  await createInvite({ grant: { kind: "guardian", childName: "Zainab" }, createdBy: profileId, childId: profileId });
+  await record({ action: "password-reset", said: "Reset a password", actor: { id: "other", name: "Mr Sani" }, aboutId: profileId, schoolId });
+  await record({ action: "staff-invited", said: "Invited someone", actor: { id: profileId, name: "Mrs Bello" }, schoolId });
 }
 
 /** Every file under the data folder, read as text (the db folder is binary and checked by query instead). */
@@ -102,7 +126,8 @@ describe.each(STORE_MODES)("deleteEverything (%s)", (mode) => {
   it("covers every store, and leaves nothing with the profile's id or sign-in name anywhere", async () => {
     const keep = await seedStudent(true);
     const gone = await seedStudent(true);
-    expect((await storesHolding(gone.profileId)).sort()).toEqual(ERASERS.map((e) => e.name).sort());
+    // Schools and parents are kept in the database only.
+    expect((await storesHolding(gone.profileId)).sort()).toEqual(ERASERS.map((e) => e.name).filter((name) => mode === "db" || name !== "school-links").sort());
 
     const logged = vi.spyOn(console, "info").mockImplementation(() => {});
     await deleteEverything(gone.profileId);
@@ -136,9 +161,12 @@ describe.each(STORE_MODES)("deleteEverything (%s)", (mode) => {
     const db = await getDb();
     for (const table of Object.values(schema)) {
       const columns = getTableColumns(table) as Record<string, Parameters<typeof eq>[0]>;
-      if (!columns.profileId) continue;
-      const [row] = await db.select({ n: count() }).from(table).where(eq(columns.profileId, gone.profileId));
-      expect(row?.n, getTableName(table)).toBe(0);
+      for (const name of ["profileId", "adultId", "childId", "aboutId", "actorId", "createdBy"]) {
+        const column = columns[name];
+        if (!column) continue;
+        const [row] = await db.select({ n: count() }).from(table).where(eq(column, gone.profileId));
+        expect(row?.n, `${getTableName(table)}.${name}`).toBe(0);
+      }
     }
     // Sessions and credentials have no profile id: none may be left without a user (they go with it, by cascade).
     const { authAccounts, authSessions, authUsers } = await import("@/lib/server/db/schema");
@@ -164,7 +192,7 @@ describe.each(STORE_MODES)("deleteEverything (%s)", (mode) => {
   it("'Start again' clears every store but keeps the account and today's AI usage (no free allowance reset)", async () => {
     const student = await seedStudent(true);
     await eraseLearningData(student.profileId);
-    expect(await storesHolding(student.profileId)).toEqual(["ai-usage", "account"]);
+    expect(await storesHolding(student.profileId)).toEqual(mode === "db" ? ["ai-usage", "school-links", "account"] : ["ai-usage", "account"]);
   });
 
   it("re-checks the password before a deletion, counting wrong ones towards the lockout", async () => {

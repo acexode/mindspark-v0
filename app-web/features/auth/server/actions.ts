@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import {
   isAccountLevel,
+  isAdultRole,
   normaliseEmail,
   normaliseUsername,
   signInKindFor,
@@ -15,6 +16,9 @@ import { teacherSignUp } from "./teacher-sign-up";
 import { consentRecord, needsConsent } from "@/lib/domain/privacy/consent";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
 import { getPrivacyNotice } from "@/lib/content/legal";
+import { confirmPath, isForAdults } from "@/lib/domain/invites/invite";
+import { landingFor } from "@/lib/server/adults/landing";
+import { keptInvite } from "@/lib/server/invites/keep";
 import { accountForProfile, guestProfileId, isTaken, signIn, signOut, signUp as createAccount } from "@/lib/server/auth";
 import { startingPage } from "@/lib/server/invites/start";
 import { readProfileById, writeProfileById } from "@/lib/server/profile/store";
@@ -96,8 +100,13 @@ export async function logIn(_previous: AuthState, formData: FormData): Promise<A
     };
     return { errors: { form: messages[outcome.reason] }, values };
   }
-  // Teachers have no profile to read: their own layout checks they have agreed to the notice.
-  if ((await accountForProfile(outcome.profileId))?.role === "teacher") redirect("/teach");
+  const account = await accountForProfile(outcome.profileId);
+  if (account?.temporaryPassword) redirect("/new-password");
+  // Adults have no profile to read: their own pages check they have agreed to the notice.
+  if (account && isAdultRole(account.role)) {
+    const invite = await keptInvite();
+    redirect(invite && isForAdults(invite) ? confirmPath(invite) : await landingFor(account));
+  }
   redirect(await afterSignIn(await readProfileById(outcome.profileId)));
 }
 

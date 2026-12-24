@@ -5,8 +5,17 @@ import { isCommonPassword } from "./common-passwords";
 
 export type AccountLevel = "secondary" | "undergraduate";
 
-/** Who an account belongs to. Every account made before teachers existed is a student's. */
-export type AccountRole = "student" | "teacher";
+/**
+ * Who an account belongs to. Every account made before teachers existed is a student's. A "teacher" signed up as one
+ * before schools existed: an adult whose own classes go on working. Everyone since is an "adult", and what they may do
+ * comes from their school and their children (lib/domain/adults).
+ */
+export type AccountRole = "student" | "teacher" | "adult";
+
+/** An adult's account, of either age. Ask this, not the role: most of what matters is the same for both. */
+export const isAdultRole = (role: AccountRole): boolean => role !== "student";
+
+export const readRole = (stored: unknown): AccountRole => (stored === "teacher" || stored === "adult" ? stored : "student");
 
 /** How someone signs in: secondary students with a username (many have no email), university students with email. */
 export type SignInKind = "username" | "email";

@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { getPrivacyNotice } from "@/lib/content/legal";
 import type { Teacher } from "@/lib/domain/classes/types";
+import { sendAway } from "@/lib/server/adults/access";
 import { teacherAccess } from "./access";
 
 /**
@@ -10,7 +10,6 @@ import { teacherAccess } from "./access";
  */
 export async function requireTeacher(): Promise<Teacher> {
   const access = await teacherAccess();
-  if (!access.ok) redirect(access.reason === "student" ? "/home" : "/login");
-  if (access.teacher.consent.noticeVersion < getPrivacyNotice().version) redirect("/privacy/agree?next=/teach");
-  return access.teacher;
+  if (access.ok) return access.teacher;
+  return access.reason === "not-teaching" ? redirect("/start") : sendAway(access.reason);
 }

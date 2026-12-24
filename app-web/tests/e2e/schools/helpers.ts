@@ -1,0 +1,31 @@
+import type { Page } from "@playwright/test";
+
+/** Shared by the journeys in this folder, which run one after another on one database (npm run test:e2e:schools). */
+export const PASSWORD = "harmattan mornings";
+const FIRST = process.env.MINDSPARK_OWNER_PASSWORD ?? "";
+const EMAIL = process.env.E2E_OWNER_EMAIL ?? "";
+
+export async function logIn(page: Page, name: string, password: string) {
+  await page.goto("/login");
+  await page.waitForLoadState("networkidle");
+  if (name.includes("@")) await page.getByRole("radio", { name: "Email" }).check({ force: true }).catch(() => undefined);
+  await page.locator('input[name="identifier"]').fill(name);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+}
+
+/** Logs the owner in, choosing their own password and agreeing to the notice the first time. */
+export async function logInAsOwner(page: Page) {
+  await logIn(page, EMAIL, FIRST);
+  await page.waitForURL(/new-password|login/);
+  await page.waitForLoadState("networkidle");
+  if (await page.getByRole("alert").filter({ hasText: "don't match" }).isVisible()) await logIn(page, EMAIL, PASSWORD);
+  else {
+    await page.getByLabel("Your new password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await page.waitForURL(/privacy\/agree/, { timeout: 60_000 });
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Continue" }).click();
+  }
+  await page.waitForURL((url) => !/login|new-password|agree/.test(url.pathname), { timeout: 60_000 });
+}

@@ -4,7 +4,8 @@ import { PublicFrame } from "@/features/privacy/components/public-frame";
 import { getPrivacyNotice } from "@/lib/content/legal";
 import { needsConsent, safeNextPath } from "@/lib/domain/privacy/consent";
 import { currentAccount } from "@/lib/server/auth";
-import { teacherAccess } from "@/lib/server/classes/access";
+import { isAdultRole } from "@/lib/domain/auth/validation";
+import { adultRecord } from "@/lib/server/adults/access";
 import { readProfile } from "@/lib/server/profile/store";
 
 export const metadata = { title: "Before you carry on — Mindspark" };
@@ -19,12 +20,12 @@ export default async function AgreePage({ searchParams }: { searchParams: Promis
   const account = await currentAccount();
   if (!account) redirect("/login");
   const notice = getPrivacyNotice();
-  if (account.role === "teacher") {
-    const access = await teacherAccess();
-    if (!access.ok || access.teacher.consent.noticeVersion >= notice.version) redirect("/teach");
+  if (isAdultRole(account.role)) {
+    const adult = await adultRecord(account);
+    if (adult.consent.noticeVersion >= notice.version) redirect("/start");
     return (
       <PublicFrame homeHref="/privacy">
-        <AgreeForm level="teacher" next="/teach" name={access.teacher.name} summary={notice.summary} changed={access.teacher.consent.noticeVersion !== ""} />
+        <AgreeForm level={account.role === "teacher" ? "teacher" : "adult"} next="/start" name={adult.name} summary={notice.summary} changed={adult.consent.noticeVersion !== ""} />
       </PublicFrame>
     );
   }

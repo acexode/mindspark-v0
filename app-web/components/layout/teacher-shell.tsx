@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import type { NavEntry } from "@/lib/domain/student/navigation";
-import { MobileNav } from "./mobile-nav";
-import { Sidebar } from "./sidebar";
+import type { Area } from "@/lib/server/adults/landing";
+import { AdultShell } from "./adult-shell";
 
 const TAB_HREFS = ["/teach", "/teach/classes/new", "/teach/account"];
 
 interface Props {
   children: ReactNode;
   classes: Array<{ id: string; name: string }>;
+  areas: Area[];
   name: string;
   school?: string;
 }
@@ -24,23 +25,10 @@ function navOf(classes: Props["classes"]): NavEntry[] {
   ];
 }
 
-export function TeacherShell({ children, classes, name, school }: Props) {
-  const nav = navOf(classes);
-  const footer = (
-    <>
-      <div className="sidebar__full">
-        <strong className="sidebar__programme">{name}</strong>
-        <span className="sidebar__meta">{school ?? "Teacher account"}</span>
-      </div>
-    </>
-  );
+export function TeacherShell({ children, classes, areas, name, school }: Props) {
   return (
-    <div className="app-shell" data-level="teacher">
-      <Sidebar nav={nav} homeHref="/teach" footer={footer} />
-      <div className="app-main">
-        <MobileNav nav={nav} name={name} homeHref="/teach" profileHref="/teach/account" tabs={TAB_HREFS} />
-        <main className="app-content">{children}</main>
-      </div>
-    </div>
+    <AdultShell nav={navOf(classes)} tabs={TAB_HREFS} here="teaching" areas={areas} homeHref="/teach" accountHref="/teach/account" name={name} place={school ?? "Teacher account"}>
+      {children}
+    </AdultShell>
   );
 }
