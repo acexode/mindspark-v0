@@ -46,15 +46,17 @@ const TABS = [
   { id: "tests", label: "Tests" },
   { id: "students", label: "Students" },
   { id: "overview", label: "Overview" },
+  { id: "topics", label: "Topics" },
   { id: "settings", label: "Settings" },
 ] as const;
 export type ClassTab = (typeof TABS)[number]["id"];
 export const readTab = (value: string | undefined): ClassTab => TABS.find((t) => t.id === value)?.id ?? "tests";
 
-export function ClassTabs({ classId, tab }: { classId: string; tab: ClassTab }) {
+/** `topics`: only for a class that belongs to a school, whose students agreed to it. */
+export function ClassTabs({ classId, tab, topics = false }: { classId: string; tab: ClassTab; topics?: boolean }) {
   return (
     <nav className="tch-tabs" aria-label="This class">
-      {TABS.map((t) => (
+      {TABS.filter((t) => topics || t.id !== "topics").map((t) => (
         <Link key={t.id} href={t.id === "tests" ? `/teach/classes/${classId}` : `/teach/classes/${classId}?tab=${t.id}`} aria-current={t.id === tab ? "page" : undefined} scroll={false}>
           {t.label}
         </Link>

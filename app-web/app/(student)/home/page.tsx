@@ -29,6 +29,9 @@ import { countClosedTests } from "@/lib/server/classes/settle";
 import { myClasses } from "@/lib/server/classes/sitting";
 import { PlacementOffer } from "@/features/placement/components/placement-offer";
 import { placementOffers } from "@/lib/server/placement/service";
+import { SchoolNews } from "@/features/school-lists/components/school-news";
+import { toAgree } from "@/lib/server/school-lists/join";
+import { newsFor } from "@/lib/server/school-lists/who";
 import { HomeworkPrompt } from "@/features/homework/components/homework-prompt";
 
 export const metadata = { title: "Today — Mindspark" };
@@ -50,6 +53,8 @@ export default async function HomePage() {
   const focus = homeFocus(agenda[0]?.kind ?? null, cause !== null);
   const causeTarget = cause ? linksFor(cause.targetId) : null;
   // Pattern work (a check, a fix, a due follow-up) sits with the welcome card on both dashboards.
+  const [news, asked] = classes.ok ? await Promise.all([newsFor(classes.profileId), toAgree(classes.profileId)]) : [[], []];
+  const schoolNews = <SchoolNews news={news} toAgree={asked} />;
   const classTest = classNotice && <ClassNotice notice={classNotice} now={Date.now()} />;
   const welcome = (
     <>
@@ -77,6 +82,7 @@ export default async function HomePage() {
         profile={profile}
         welcome={
           <>
+            {schoolNews}
             {classTest}
             {welcome}
             {rootCard}
@@ -128,6 +134,7 @@ export default async function HomePage() {
         </dl>
       </header>
 
+      {schoolNews}
       {classTest}
       <MistakesDueStrip due={dueMistakeCount(await withoutRunningTest(profile))} />
       {welcome}

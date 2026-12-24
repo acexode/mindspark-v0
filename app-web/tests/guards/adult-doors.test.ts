@@ -23,7 +23,7 @@ describe("the front doors of schools and parents", () => {
   });
 
   it("every exported action does too", () => {
-    const doors = /listAccess\(|studentAccess\(|schoolAccess\(|parentAccess\(|ownerAccess\(|adultAccess\(|currentAccount\(|classStudentAccess\(|currentProfileId\(/;
+    const doors = /listAccess\(|changing\(|studentAccess\(|schoolAccess\(|parentAccess\(|ownerAccess\(|adultAccess\(|currentAccount\(|classStudentAccess\(|currentProfileId\(/;
     const open = list(["features/schools/server", "features/school-lists/server", "features/family/server", "features/owner/server"], '-name "*actions.ts"').flatMap((file) =>
       read(file)
         .split(/^export async function /m)

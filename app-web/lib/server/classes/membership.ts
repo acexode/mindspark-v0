@@ -22,6 +22,8 @@ export interface ClassFace {
   subjects: string[];
   teacher: string;
   school?: string;
+  /** One of a school's own classes: its list decides who is in it, so nobody joins or leaves here. */
+  ofSchool?: true;
 }
 
 export async function faceOf(room: ClassRoom): Promise<ClassFace> {
@@ -33,6 +35,7 @@ export async function faceOf(room: ClassRoom): Promise<ClassFace> {
     subjects: room.subjectIds.flatMap((id) => getSubject(id)?.name ?? []),
     teacher: teacher?.name ?? "Your teacher",
     ...(teacher?.school ? { school: teacher.school } : {}),
+    ...(room.schoolId ? { ofSchool: true as const } : {}),
   };
 }
 
@@ -69,6 +72,8 @@ export async function joinClass(profileId: string, raw: string, rawName: string,
 }
 
 /** Leaving hides the student and their marks from the teacher at once. Their attempts stay theirs until they come back or delete their account. */
-export async function leaveClass(profileId: string, classId: string): Promise<void> {
+export async function leaveClass(profileId: string, classId: string): Promise<Outcome> {
+  if ((await classRepo().getClass(classId))?.schoolId) return no("Your school keeps this class list. You can stop sharing under Who can see my work, or ask your class teacher.");
   await classRepo().removeMember(classId, { profileId });
+  return { ok: true };
 }

@@ -10,7 +10,9 @@ export async function KeptInvite() {
     <aside className="kept-invite" aria-label="Your invitation">
       <b className="num">{showInviteCode(invite)}</b>
       <p>
-        {invite.kind === "class" ? "We’ve kept this class code. Once you’re in, you’ll see whose class it is before you join." : "We’ve kept this room code. Once you’re in, you can join the room."}
+        {invite.kind === "school"
+          ? "We’ve kept your school’s code. Log in to the account you already have, or make one, and you’ll see whose class it is before you join."
+          : invite.kind === "class" ? "We’ve kept this class code. Once you’re in, you’ll see whose class it is before you join." : "We’ve kept this room code. Once you’re in, you can join the room."}
         {invite.kind === "room" && (
           <>
             {" "}

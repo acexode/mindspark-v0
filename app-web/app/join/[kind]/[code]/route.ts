@@ -25,7 +25,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     redirect(confirmPath(invite));
   }
   const account = await currentAccount();
-  if (account && isAdultRole(account.role)) redirect(await landingFor(account));
+  if (account && isAdultRole(account.role)) {
+    if (invite.kind !== "school") redirect(await landingFor(account));
+    // Often a parent's phone: say so, and keep the code for the student who logs in next.
+    await keepInvite(invite);
+    redirect("/my-school/not-yours");
+  }
   if (account?.temporaryPassword) redirect("/new-password");
 
   const profile = await readProfile();

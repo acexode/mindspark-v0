@@ -5,6 +5,8 @@ import { OverviewTab } from "@/features/classes/components/teacher/overview-tab"
 import { SettingsTab } from "@/features/classes/components/teacher/settings-tab";
 import { StudentsTab } from "@/features/classes/components/teacher/students-tab";
 import { EmptyClass, TestsTab } from "@/features/classes/components/teacher/tests-tab";
+import { TopicsTab } from "@/features/school-lists/components/topics-tab";
+import { subjectView } from "@/lib/server/school-lists/learning";
 import { dayWords } from "@/lib/domain/classes/schedule";
 import { subjectNames } from "@/lib/server/classes/home";
 import { requireTeacher } from "@/lib/server/classes/require-teacher";
@@ -25,7 +27,10 @@ export default async function ClassPage({ params, searchParams }: Props) {
   const { classId } = await params;
   const room = await classFor(teacher.id, classId);
   if (!room) notFound();
-  const tab = readTab((await searchParams).tab);
+  // What an old-style class agreed to is test results only, so it has no Topics.
+  const topics = room.schoolId ? await subjectView(room) : null;
+  const asked = readTab((await searchParams).tab);
+  const tab = asked === "topics" && !topics ? "tests" : asked;
   const now = Date.now();
   const [members, tests] = await Promise.all([classRepo().membersOf([room.id]), classRepo().testsOf([room.id])]);
   const overview = tab === "tests" || tab === "overview" ? await classOverview(room, now) : null;
@@ -34,12 +39,13 @@ export default async function ClassPage({ params, searchParams }: Props) {
   return (
     <section className="page tch">
       <ClassBoard room={room} subjects={subjectNames(room.subjectIds)} students={members.length} link={inviteLink(await headers(), { kind: "class", code: room.code })} />
-      <ClassTabs classId={room.id} tab={tab} />
+      <ClassTabs classId={room.id} tab={tab} topics={Boolean(topics)} />
       {tab === "tests" && <TestsTab room={room} tests={tests} students={members.length} averages={Object.fromEntries(overview!.tests.map((t) => [t.id, t.average]))} now={now} />}
       {tab === "students" && (members.length === 0 ? <EmptyClass room={room} /> : <StudentsTab classId={room.id} members={byName.map((m) => ({ id: m.id, name: m.name, joined: dayWords(m.joinedAt) }))} />)}
       {tab === "overview" && (
         <OverviewTab classId={room.id} className={room.name} school={teacher.school} overview={overview!} topicNames={Object.fromEntries(overview!.weakTopics.map((t) => [t.subtopicId, topicName(t.subtopicId)]))} today={dayWords(new Date(now).toISOString())} />
       )}
+      {tab === "topics" && topics && <TopicsTab view={topics} />}
       {tab === "settings" && <SettingsTab key={room.name} classId={room.id} name={room.name} code={room.code} joining={room.joining} students={members.length} tests={tests.length} />}
     </section>
   );

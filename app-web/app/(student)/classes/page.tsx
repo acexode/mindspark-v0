@@ -4,6 +4,7 @@ import { CodeForm } from "@/features/classes/components/student/code-form";
 import { TestRows } from "@/features/classes/components/student/test-rows";
 import { classStudentAccess } from "@/lib/server/classes/access";
 import { countClosedTests } from "@/lib/server/classes/settle";
+import { schoolsAvailable } from "@/lib/server/schools/available";
 import { myClasses } from "@/lib/server/classes/sitting";
 
 export const metadata = { title: "Classes — Mindspark" };
@@ -56,6 +57,11 @@ export default async function ClassesPage() {
           <summary>Join another class</summary>
           <CodeForm />
         </details>
+      )}
+      {schoolsAvailable() && (
+        <p className="cls-quiet">
+          Got a slip from your school? <Link href="/my-school/join">Enter its code</Link>
+        </p>
       )}
     </section>
   );
