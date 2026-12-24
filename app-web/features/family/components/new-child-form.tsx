@@ -74,7 +74,7 @@ export function NewChildForm({ classes }: { classes: ClassChoice[] }) {
           )}
         </fieldset>
       )}
-      <TextField id="nc-username" name="username" label="Username" Icon={At} autoComplete="off" autoCapitalize="none" spellCheck={false} defaultValue={state.values?.username} hint="Letters, numbers, dots and underscores. Nothing private: classmates may see it over their shoulder." error={errors.username} />
+      <TextField id="nc-username" name="username" label="Username" Icon={At} autoComplete="off" autoCapitalize="none" spellCheck={false} defaultValue={state.values?.username} hint="They log in with this. Letters, numbers, dots and underscores, with nothing private like a birthday." error={errors.username} />
       <fieldset className="fam-choice">
         <legend className="field__label">Password</legend>
         <input type="hidden" name="way" value={way} />

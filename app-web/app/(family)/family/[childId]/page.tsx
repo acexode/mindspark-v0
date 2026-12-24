@@ -48,7 +48,7 @@ export default async function ChildPage({ params }: { params: Promise<{ childId:
 
       <footer className="fam-end">
         <p>{PARENT_NEVER_SEES}</p>
-        <Link href={`/family/${view.id}/account` as Route}>{sight.care ? `${name}'s account: password, download, delete, unlink` : `Unlink from ${name}`}</Link>
+        <Link href={`/family/${view.id}/account` as Route}>{sight.care ? `${name}'s account and privacy` : `Unlink from ${name}`}</Link>
       </footer>
     </section>
   );
@@ -58,5 +58,5 @@ export default async function ChildPage({ params }: { params: Promise<{ childId:
 function NotShared({ view: { sight, name, sharesNothing } }: { view: ChildView }) {
   const missing = SHARE_CHOICES.filter(({ key }) => !sight[key]).map((c) => c.label.replace(/^[A-Z](?=[a-z])/, (l) => l.toLowerCase()));
   if (sharesNothing || missing.length === 0) return null;
-  return <p className="fam-note">{`${name} hasn't chosen to share their ${missing.join(" or ")}. That's their choice to make.`}</p>;
+  return <p className="fam-note">{`${name} hasn't chosen to share their ${missing.join(", or ")}. That's their choice to make.`}</p>;
 }

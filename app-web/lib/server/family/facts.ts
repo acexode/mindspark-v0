@@ -108,7 +108,8 @@ export async function weekFacts(child: Child, sight: ParentSight, school: School
     today,
     days: sight.studyDays ? { studied: week.length, answered: week.reduce((n, d) => n + (profile.activity[d.date]?.answered ?? 0), 0), last } : null,
     topics: sight.report ? await topicFacts(child, today) : null,
-    isNew: daysFrom(localDate(new Date(account.createdAt)), today) < WINDOW,
+    // A new account that brought older progress with it isn't in its first week.
+    isNew: daysFrom(localDate(new Date(account.createdAt)), today) < WINDOW && !active.some((date) => date <= addDays(today, -WINDOW)),
     waitingToLogIn: account.temporaryPassword,
     onHoliday: onHoliday(school, today),
     exam: sight.report && profile.utme?.examDate ? { name: getUtmeContent().exam?.name ?? "exam", date: profile.utme.examDate } : null,

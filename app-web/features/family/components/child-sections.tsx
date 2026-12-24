@@ -1,3 +1,4 @@
+import { MathText } from "@/components/ui/math-text";
 import { patternsWords, type PatternsReport } from "@/lib/domain/report/patterns";
 import type { SubjectWords } from "@/lib/domain/family/subjects";
 import { longDay, nameSome } from "@/lib/domain/family/words";
@@ -61,6 +62,15 @@ export function Patterns({ patterns, name }: { patterns: PatternsReport; name: s
     <section className="fam-section">
       <h2>{title}</h2>
       <p>{line}</p>
+      {patterns.working.length > 0 && (
+        <ul className="fam-list">
+          {patterns.working.map((pattern) => (
+            <li key={pattern}>
+              <MathText text={pattern} />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

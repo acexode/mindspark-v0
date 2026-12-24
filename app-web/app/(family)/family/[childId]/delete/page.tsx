@@ -32,7 +32,7 @@ export default async function DeleteChildPage({ params }: { params: Promise<{ ch
         <p>{school ? `${school.name} keeps ${name}'s name on its class list and its record of what was done there, because those are the school's. Ask the school if you want them removed.` : "Nothing here. Your own account stays as it is."}</p>
       </section>
       <DeleteChildForm childId={child.id} name={name} />
-      <Link href={`/family/${child.id}` as Route} className="btn btn--ghost">
+      <Link href={`/family/${child.id}` as Route} className="btn btn--secondary">
         Keep the account
       </Link>
     </section>
