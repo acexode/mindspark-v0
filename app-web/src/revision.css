@@ -156,10 +156,14 @@
   .rev-head__summary { font-size: 10pt; }
   .rev-head__meta { margin-top: 1.5mm; font-size: 8.5pt; }
 
-  .rev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6mm; }
-  .rev-col { display: block; }
-  /* Sections may run on into the next column or page; their items and titles stay whole. */
-  .rev-section { display: block; break-inside: auto; margin-bottom: 4mm; padding: 2.5mm 3.5mm 3mm; border-radius: 2mm; box-shadow: none; }
+  /* The browser's own columns here, not our two: a card longer than a page then reads down one page and on to the
+     next, and a section that does not fit moves over whole. */
+  .rev-body { columns: 2; column-gap: 6mm; }
+  .rev-grid, .rev-col { display: contents; }
+  .rev-section { display: block; break-inside: avoid; margin-bottom: 4mm; padding: 2.5mm 3.5mm 3mm; border-radius: 2mm; box-shadow: none; }
+  /* As tall as the first page's columns: it alone may run on, between two of its points (runsOver in revision/pages.ts). */
+  .rev-section[data-long] { break-inside: auto; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .rev-section[data-top] { break-before: column; }
   .rev-section__title { font-size: 8.5pt; margin-bottom: 2mm; break-after: avoid; }
   .rev-table, .rev-diagram { break-inside: avoid; }
   .rev-section dd, .rev-points li, .rev-formula__note, .rev-table td, .rev-defs dt { font-size: 9.5pt; line-height: 1.38; }
@@ -172,8 +176,9 @@
   .rev-section[data-kind="tips"] { border-style: dashed; }
   .rev-diagram img { max-height: 55mm; filter: none !important; }
 
-  .rev-foot { margin-top: 0; padding-top: 1.5mm; font-size: 8pt; display: flex; gap: 3mm; align-items: baseline; break-inside: avoid; }
-  .rev-foot__label { margin: 0; white-space: nowrap; font-size: 7pt; }
+  /* Last in the columns, under the last section, so it never takes a page to itself. */
+  .rev-foot { margin-top: 0; padding: 1.5mm 1mm 0; font-size: 8pt; break-inside: avoid; }
+  .rev-foot__label { margin: 0 0 1mm; font-size: 7pt; }
   .rev-foot__sources { margin: 0; gap: 0 3mm; }
   .rev-foot__sources a { display: inline; min-height: 0; padding: 0; border: 0; color: #4a5263; font-size: 8pt; }
   .rev-foot__sources li + li::before { content: "· "; }

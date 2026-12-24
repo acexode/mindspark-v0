@@ -49,7 +49,7 @@ export function Lobby({ room, link }: { room: Room; link?: string }) {
           </div>
         )}
         <p>
-          {link ? "Or open the Arena and type the code, or go to" : "Others open the Arena and type this code."}
+          {link ? "Or open the Arena and type the code, or go to this address:" : "Others open the Arena and type this code."}
           {link && <b className="lv-link">{link.replace(/^https?:\/\//, "")}</b>}
         </p>
         <button type="button" className="lv-btn lv-btn--quiet lv-btn--sm" onClick={() => void copy()}>

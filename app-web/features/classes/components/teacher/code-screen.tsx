@@ -61,9 +61,9 @@ export function CodeScreen({ classId, className, teacher, code, joining, initial
           </div>
           {link ? (
             <ol className="tch-screen__steps">
-              <li>Scan this with a phone, or open Mindspark</li>
-              <li>Choose Classes and type the code</li>
-              <li>Read what your teacher sees, then join</li>
+              <li>Scan this, or open Classes and type the code</li>
+              <li>Log in, or make an account</li>
+              <li>Check it is your teacher, then join</li>
             </ol>
           ) : (
             <ol className="tch-screen__steps">
