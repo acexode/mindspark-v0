@@ -4,6 +4,7 @@ import type { ProblemKind } from "./check";
 import { parseLatex, unicodeToLatex } from "./engine";
 import { evaluate, freeSymbols, sameNumber } from "./evaluate";
 import { isPlainValue, isSolvedForm } from "./final";
+import { readInequalityQuestion } from "./inequality-question";
 import { readLine } from "./line";
 import { plainExpression, readRewrite, rewriteGoal, type RewriteGoal } from "./rewrite";
 import { solutionSet } from "./solutions";
@@ -35,7 +36,7 @@ export interface WorkspaceProblem {
 
 /** Server only: the problem with the answer it must reach. Never sent to the browser (see `toPublicProblem`). */
 export interface KeyedProblem extends WorkspaceProblem {
-  /** The roots (solve), the single value (evaluate) or the values of the letters asked for (system); empty for rewrite. */
+  /** The roots (solve), the single value (evaluate) or the values of the letters asked for (system) or the end numbers (inequality); empty for rewrite. */
   answer: number[];
   /** The key's expression in LaTeX (rewrite). */
   key?: string;
@@ -115,6 +116,11 @@ function systemProblem(statement: string, key: string | null): Found | null {
   return fits ? { kind: "system", statement, start, find, answer: find.map((l) => system.solution[l]!) } : null;
 }
 
+function inequalityProblem(statement: string, key: string | null): Found | null {
+  const found = key === null ? null : readInequalityQuestion(statement, mathSegments(statement), key);
+  return found ? { kind: "inequality", statement, start: found.start, variable: found.variable, answer: found.ends } : null;
+}
+
 function rewriteProblem(statement: string, segment: string | null, key: string | null): Found | null {
   const goal = rewriteGoal(statement);
   const start = segment ?? plainExpression(statement);
@@ -129,6 +135,7 @@ export function problemFromQuestion(question: Question): KeyedProblem | null {
   const key = keyText(question);
   const found =
     (start ? (solveProblem(start, question.stem, key) ?? evaluateProblem(start, question.stem, key)) : null) ??
+    inequalityProblem(question.stem, key) ??
     systemProblem(question.stem, key) ??
     rewriteProblem(question.stem, start, key);
   if (!found) return null;
@@ -146,6 +153,7 @@ export function problemFromStatement(input: { id: string; statement: string; sta
   const verb = /\b(solve|find|evaluate|simplify)\b/i.test(statement) ? statement : `Solve: ${statement}`;
   const found =
     (start ? (solveProblem(start, verb, input.finalAnswer) ?? evaluateProblem(start, `Evaluate ${verb}`, input.finalAnswer)) : null) ??
+    inequalityProblem(verb, input.finalAnswer) ??
     systemProblem(verb, input.finalAnswer) ??
     rewriteProblem(statement, start, input.finalAnswer);
   if (!found) return null;

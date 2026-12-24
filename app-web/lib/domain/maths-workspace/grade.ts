@@ -17,9 +17,9 @@ export function answerFromLine(
   line: string,
 ): SubmittedAnswer | null {
   // Finished work of these kinds has reached the key (that is what "finished" means there), often over several lines.
-  if (problem.kind === "system" || problem.kind === "rewrite") {
+  if (problem.kind === "system" || problem.kind === "rewrite" || problem.kind === "inequality") {
     if (question.type === "mcq") return { optionId: question.correctOptionId };
-    return problem.answer?.length === 1 ? { value: problem.answer[0]! } : null;
+    return problem.kind !== "inequality" && problem.answer?.length === 1 ? { value: problem.answer[0]! } : null;
   }
   const values = valuesOf(problem, line);
   if (!values || values.length === 0) return null;

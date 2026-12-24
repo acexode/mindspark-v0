@@ -1,6 +1,7 @@
 import type { WorkCheck } from "./check";
 import { parseLatex } from "./engine";
 import { evaluate, freeSymbols, sameNumber } from "./evaluate";
+import { inequalityLeaks } from "./inequality-question";
 import type { KeyedProblem, WorkspaceProblem } from "./problems";
 import { rewriteLeaks } from "./rewrite";
 import { readSystem, systemLeaks } from "./system";
@@ -75,6 +76,7 @@ export function hintLeaks(text: string, answer: readonly number[], variable?: st
 /** True when a hint gives this problem's answer away, whatever kind of problem it is. */
 export function hintGivesAway(text: string, problem: KeyedProblem): boolean {
   if (problem.kind === "system") return systemLeaks(text, readSystem(problem.start)?.solution ?? {});
+  if (problem.kind === "inequality") return inequalityLeaks(text, problem.answer, problem.variable ?? "x", valueOf);
   if (problem.kind === "rewrite") return rewriteLeaks(text, problem);
   return hintLeaks(text, problem.answer, problem.variable);
 }

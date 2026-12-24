@@ -34,6 +34,7 @@ function doneWhen(problem: WorkspaceProblem): string {
   const letter = problem.variable ?? "x";
   if (problem.kind === "solve") return `When your last line is the answer, like $${letter} = 2$ or $${letter} = 3$, you are done.`;
   if (problem.kind === "evaluate") return "When your last line is a plain value, like $8$ or $\\frac{3}{4}$, you are done.";
+  if (problem.kind === "inequality") return `When your last line has $${letter}$ on its own, like $${letter} > 10$ or $10 \\le ${letter} < 20$, you are done.`;
   if (problem.kind === "system") {
     const [first, second] = problem.find ?? ["x", "y"];
     return second ? `When you have found both $${first}$ and $${second}$, on one line or two, you are done.` : `When you have found $${first}$, you are done.`;
@@ -217,6 +218,7 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
             <FinishCard
               graded={graded}
               answer={work?.answer ?? lines[lines.length - 1] ?? ""}
+              solution={work?.solution}
               pending={submitting}
               result={result}
               error={submitError}
@@ -241,6 +243,7 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
                 : "Write one step per line. Each line is checked against the one before it."}
             </li>
             <li>A line that doesn&apos;t follow is marked, with the likely slip. Edit it, or remove it and try again.</li>
+            {problem.kind === "inequality" && <li>Multiplying or dividing both sides by a negative number turns the sign round.</li>}
             <li>
               <MathText text={doneWhen(problem)} />
             </li>

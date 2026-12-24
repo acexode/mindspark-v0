@@ -6,6 +6,8 @@ import { ArrowRight, Check, CheckCircle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
 import { MisconceptionNote } from "@/components/ui/misconception-note";
 import { describeMasteryChange } from "@/lib/domain/mastery/describe";
+import type { Span } from "@/lib/domain/maths-workspace/spans";
+import { NumberLine } from "./number-line";
 import type { AnswerResult } from "@/features/learning/server/answer-actions";
 
 /**
@@ -15,6 +17,8 @@ import type { AnswerResult } from "@/features/learning/server/answer-actions";
 interface FinishCardProps {
   graded: boolean;
   answer: string;
+  /** What an inequality's answer allows, drawn on a number line. */
+  solution?: Span[];
   pending: boolean;
   result: AnswerResult | null;
   error: string | null;
@@ -24,7 +28,7 @@ interface FinishCardProps {
   onSubmit(): void;
 }
 
-export function FinishCard({ graded, answer, pending, result, error, nextHref, backHref, backLabel, onSubmit }: FinishCardProps) {
+export function FinishCard({ graded, answer, solution, pending, result, error, nextHref, backHref, backLabel, onSubmit }: FinishCardProps) {
   return (
     <section className="mw-finish" aria-labelledby="mw-finish-title" tabIndex={-1}>
       <div className="mw-finish__seal" aria-hidden>
@@ -35,6 +39,7 @@ export function FinishCard({ graded, answer, pending, result, error, nextHref, b
         <h2 id="mw-finish-title" className="mw-finish__title">
           Solved: <MathText text={`$${answer}$`} />
         </h2>
+        {solution && <NumberLine spans={solution} />}
         {!result && (
           <p className="mw-finish__body">
             {graded

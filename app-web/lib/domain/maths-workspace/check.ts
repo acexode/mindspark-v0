@@ -2,9 +2,11 @@ import type { MathJson } from "./engine";
 import { classifyEquationStep, classifyValueStep, type Slip } from "./classify";
 import { evaluate, freeSymbols, sameNumber } from "./evaluate";
 import { isPlainValue, isSolvedForm } from "./final";
+import { checkInequality } from "./inequality-check";
 import { readLine, type Equation, type Line } from "./line";
 import { checkRewrite, type RewriteGoal } from "./rewrite";
 import { missingFrom, sameSet, solutionSet, type SolutionSet } from "./solutions";
+import type { Span } from "./spans";
 import { checkSystem } from "./system";
 import { fnOf, hasRadicalIn, minus, ratio, same } from "./terms";
 
@@ -14,16 +16,17 @@ import { fnOf, hasRadicalIn, minus, ratio, same } from "./terms";
  * - solve: the same real solutions;
  * - evaluate: the same value;
  * - system: two linear equations, where every line must be true at their one solution (system.ts);
- * - rewrite: simplify, expand or factorise, where every line must equal the expression (rewrite.ts).
+ * - rewrite: simplify, expand or factorise, where every line must equal the expression (rewrite.ts);
+ * - inequality: true for exactly the same numbers (inequality-check.ts).
  * Only the first line that goes wrong is judged; lines after it wait until it is fixed.
  */
-export type ProblemKind = "solve" | "evaluate" | "system" | "rewrite";
+export type ProblemKind = "solve" | "evaluate" | "system" | "rewrite" | "inequality";
 
 export interface CheckableProblem {
   kind: ProblemKind;
   /** The question's equation or expression, in LaTeX: line 0. */
   start: string;
-  /** The unknown, for "solve". */
+  /** The unknown, for "solve" and "inequality". */
   variable?: string;
   /** For "system": the letters asked for (both, unless the question wants one). */
   find?: string[];
@@ -52,6 +55,8 @@ export interface WorkCheck {
   firstProblem: number | null;
   /** The answer in LaTeX once the work is finished: the last line, or for "system" the values from wherever they were found. */
   answer?: string;
+  /** For "inequality", once finished: the numbers the student's last line allows, to draw on a number line. */
+  solution?: Span[];
 }
 
 const lineName = (i: number) => (i < 0 ? "the question" : `line ${i + 1}`);
@@ -185,14 +190,15 @@ function finish(out: LineCheck[], total: number, problem: LineCheck): LineCheck[
   return out;
 }
 
-function checkLines(problem: CheckableProblem, lines: readonly string[]): { lines: LineCheck[]; answer?: string } {
+function checkLines(problem: CheckableProblem, lines: readonly string[]): { lines: LineCheck[]; answer?: string; solution?: Span[] } {
+  if (problem.kind === "inequality") return checkInequality(problem, lines);
   if (problem.kind === "system") return checkSystem(problem, lines);
   if (problem.kind === "rewrite") return { lines: checkRewrite(problem, lines) };
   return { lines: problem.kind === "solve" ? checkSolve(problem, lines) : checkEvaluate(problem, lines) };
 }
 
 export function checkWork(problem: CheckableProblem, lines: readonly string[]): WorkCheck {
-  const { lines: checked, answer } = checkLines(problem, lines);
+  const { lines: checked, answer, solution } = checkLines(problem, lines);
   const stopped = checked.length;
   while (checked.length < lines.length) checked.push({ status: "waiting", message: `Fix line ${stopped} first.` });
   const firstProblem = checked.findIndex((l) => l.status === "wrong" || l.status === "unreadable");
@@ -202,6 +208,6 @@ export function checkWork(problem: CheckableProblem, lines: readonly string[]): 
     lines: checked,
     solved,
     firstProblem: firstProblem === -1 ? null : firstProblem,
-    ...(solved ? { answer: answer ?? lines[last]! } : {}),
+    ...(solved ? { answer: answer ?? lines[last]!, ...(solution ? { solution } : {}) } : {}),
   };
 }

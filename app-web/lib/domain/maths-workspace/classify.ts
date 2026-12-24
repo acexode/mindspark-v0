@@ -45,6 +45,12 @@ export type SlipKind =
   | "arithmetic"
   | "sign-flip"
   | "index-law"
+  | "sign-not-turned"
+  | "sign-turned-needlessly"
+  | "sides-swapped"
+  | "end-changed"
+  | "multiplied-by-letter"
+  | "wrong-part"
   | "unknown";
 
 export interface Slip {
@@ -62,6 +68,9 @@ export const SLIP_MISCONCEPTIONS: Partial<Record<SlipKind, string>> = {
   "wrong-inverse": `${MC}wrong-inverse-operation-when-rearranging`,
   "fraction-cancel": `${MC}cancelling-terms-not-factors`,
   "index-law": `${MC}index-laws-misapplied`,
+  "sign-not-turned": `${MC}inequality-sign-not-reversed-for-negative`,
+  "sides-swapped": `${MC}inequality-sign-not-reversed-for-negative`,
+  "sign-turned-needlessly": `${MC}inequality-sign-reversed-needlessly`,
   "log-of-sum": `${MC}log-laws-applied-to-the-numbers`,
 };
 

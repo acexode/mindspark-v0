@@ -18,6 +18,14 @@ const JOINERS: Record<ProblemKind, QuickKey[]> = {
   evaluate: [PLUS_MINUS],
   system: [{ label: "and", latex: "\\text{ and }", name: "Insert and, between two values" }],
   rewrite: [],
+  inequality: [
+    { label: "<", latex: "<", name: "Insert less than" },
+    { label: ">", latex: ">", name: "Insert greater than" },
+    { label: "≤", latex: "\\le", name: "Insert less than or equal to" },
+    { label: "≥", latex: "\\ge", name: "Insert greater than or equal to" },
+    { label: "and", latex: "\\text{ and }", name: "Insert and, when both must be true" },
+    { label: "or", latex: "\\text{ or }", name: "Insert or, when one of them is enough" },
+  ],
 };
 const INSERTS: QuickKey[] = [
   { label: "√", latex: "\\sqrt{#0}", name: "Insert a square root" },
