@@ -166,7 +166,7 @@ describe("a whole solution", () => {
   it("says when a line can't be read or isn't an equation", () => {
     expect(checkWork(solve("2x=4"), ["x="]).lines[0]!.status).toBe("unreadable");
     expect(checkWork(solve("2x=4"), ["2x"]).lines[0]!.message).toMatch(/= sign/);
-    expect(checkWork(solve("2x=4"), ["x<2"]).lines[0]!.message).toMatch(/Inequalities/);
+    expect(checkWork(solve("2x=4"), ["x<2"]).lines[0]!.message).toMatch(/not an inequality/);
   });
 });
 

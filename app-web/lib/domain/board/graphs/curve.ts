@@ -1,5 +1,6 @@
 import type { MathJson } from "@/lib/domain/maths-workspace/engine";
 import { evaluate } from "@/lib/domain/maths-workspace/evaluate";
+import { isStraight, relate, type Graph, type Op } from "./relation";
 
 /**
  * A curve ready to plot. The reading (LaTeX to a tree) is done once on the server; working it out is ours, in the
@@ -7,11 +8,11 @@ import { evaluate } from "@/lib/domain/maths-workspace/evaluate";
  */
 export type ReadCurve =
   /** y = f(x) */
-  | { form: "y"; of: MathJson; trig?: true }
-  /** An equation with y in it but not alone, like 2x + 3y = 6: straight-line in y, so y can be found for each x. */
-  | { form: "mixed"; left: MathJson; right: MathJson; trig?: true }
+  | { form: "y"; of: MathJson; trig?: true; op?: Op }
+  /** An equation with y in it but not alone, like 2x + 3y = 6 or x² + y² = 25: worked out from the gap between its sides. */
+  | { form: "mixed"; left: MathJson; right: MathJson; trig?: true; op?: Op }
   /** x = c, an upright line. */
-  | { form: "x"; at: number };
+  | { form: "x"; at: number; op?: Op };
 
 export type Fn = (x: number) => number;
 
@@ -29,22 +30,25 @@ function inDegrees(json: MathJson): MathJson {
   return TRIG.has(head as string) ? [head!, ["Multiply", Math.PI / 180, parts[0]!]] : [head!, ...parts];
 }
 
-/** y as a function of x, or null for an upright line. NaN where there is no value. */
-export function functionOf(curve: ReadCurve, degrees = false): Fn | null {
-  if (curve.form === "x") return null;
+/** The graph a reading stands for. Null only for a reading that should never have been accepted. */
+export function graphOf(curve: ReadCurve, degrees = false): Graph | null {
+  if (curve.form === "x") return { k: "up", at: curve.at, op: curve.op };
   const tidy = degrees && curve.trig ? inDegrees : (j: MathJson) => j;
   if (curve.form === "y") {
     const of = tidy(curve.of);
-    return (x) => finite(evaluate(of, { x }));
+    const f: Fn = (x) => finite(evaluate(of, { x }));
+    return { k: "fn", f, straight: isStraight(f), op: curve.op };
   }
   const left = tidy(curve.left);
   const right = tidy(curve.right);
-  const gap = (x: number, y: number) => evaluate(left, { x, y }) - evaluate(right, { x, y });
-  return (x) => {
-    const at0 = gap(x, 0);
-    const slope = gap(x, 1) - at0;
-    return Math.abs(slope) < 1e-12 ? NaN : finite(-at0 / slope);
-  };
+  const graph = relate((x, y) => evaluate(left, { x, y }) - evaluate(right, { x, y }), curve.op);
+  return "problem" in graph ? null : graph;
+}
+
+/** y as a function of x, or null when the graph is not one. NaN where there is no value. */
+export function functionOf(curve: ReadCurve, degrees = false): Fn | null {
+  const graph = graphOf(curve, degrees);
+  return graph?.k === "fn" ? graph.f : null;
 }
 
 const finite = (n: number) => (Number.isFinite(n) ? n : NaN);

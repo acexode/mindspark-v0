@@ -57,6 +57,7 @@ export function BoardRoom({ start, readings, backHref, tutor }: Props) {
   const mode = useBoard(board, (s) => s.mode);
   const doc = useBoard(board, (s) => s.doc);
   const said = useBoard(board, (s) => s.said);
+  const summary = summarise(doc, useBoard(board, (s) => s.readings));
   useKeys(board, pointers, null);
 
   // Graphs need their panel; on a wide screen the others leave the sheet clear until asked.
@@ -102,7 +103,7 @@ export function BoardRoom({ start, readings, backHref, tutor }: Props) {
       </header>
 
       <div className="bd-stage">
-        <BoardSurface board={board} home={boxOfDoc(start.doc)} label={summarise(doc)} describedBy="bd-objects" onPointers={(p) => void (pointers.current = p)}>
+        <BoardSurface board={board} home={boxOfDoc(start.doc, readings)} label={summary} describedBy="bd-objects" onPointers={(p) => void (pointers.current = p)}>
           <Hint board={board} pointers={pointers} />
           {placed && <NotePins board={board} placed={placed} open={note} onOpen={setNote} />}
         </BoardSurface>
@@ -126,7 +127,7 @@ export function BoardRoom({ start, readings, backHref, tutor }: Props) {
       </aside>
       {/* Always there for a screen reader, whatever panel is open. */}
       <div className="sr-only" id="bd-objects">
-        {summarise(doc)}
+        {summary}
       </div>
       <p className="sr-only" role="status">
         {said}

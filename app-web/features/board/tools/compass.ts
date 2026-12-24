@@ -68,6 +68,8 @@ export function compassTool(): Tool {
         const snap = snapFor(board, at);
         make(board, (put) => void (centre = { kind: "point", id: put(snap), x: snap.x, y: snap.y }), "Needle down.");
         if (!centre) return;
+        // Only a place pulled to counts as the width, not the crossing the needle itself went down on.
+        hover = null;
         stage = "open";
       } else if (stage === "ready") {
         turnTo(at);
@@ -81,8 +83,8 @@ export function compassTool(): Tool {
       if (stage === "open" && centre && pressed && Math.hypot(at.s.x - pressed.x, at.s.y - pressed.y) > 8) {
         turnTo(at);
         const to = snapFor(board, at);
-        // Opened from one point to another, the width stays tied to them; anywhere else it is a length.
-        hover = to.kind === "point" ? to : null;
+        // Opened from one point to another, or to a crossing, the width stays tied to them; anywhere else it is a length.
+        hover = to.kind === "point" || to.kind === "meet" ? to : null;
         opening = centre.kind === "point" && to.kind === "point" ? { from: centre.id, to: to.id } : { len: Math.max(0.2, Math.round(Math.hypot(at.p.x - centre.x, at.p.y - centre.y) * 10) / 10) };
       } else if (stage === "sweep") {
         const before = angle;
@@ -97,7 +99,12 @@ export function compassTool(): Tool {
     up(board, at) {
       if (stage === "open") {
         stage = "ready";
+        const [from, to] = [centre, hover];
         hover = null;
+        // The pencil end rests on the crossing, so it is marked: a rounded length would come apart when points move.
+        if (from?.kind === "point" && to?.kind === "meet") {
+          make(board, (put) => void (opening = { from: from.id, to: put(to) }), "Compasses opened to the crossing.");
+        }
         if (opening) board.set({ opening });
         opening = null;
         board.set({});

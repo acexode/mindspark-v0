@@ -53,6 +53,7 @@ export function NightMap({ cities, selected, onSelect }: Props) {
               className="bo-pin"
               data-on={c.topicId === selected || undefined}
               data-side={x > 0.72 ? "left" : undefined}
+              data-half={x > 0.5 ? "right" : "left"}
               style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
               onClick={() => onSelect(c.topicId)}
             >

@@ -53,7 +53,9 @@ function isSimpleTerm(json: MathJson): boolean {
   const h = head(json);
   const p = h ? parts(json) : [];
   if (h === "Divide" || h === "Rational") {
-    if (p.every(isInteger)) return lowestTerms(numberValue(p[0]!)!, numberValue(p[1]!)!);
+    // −1/4 typed on one line is read as (−1)/4.
+    const [top, bottom] = [signedInteger(p[0]!), signedInteger(p[1]!)];
+    if (top !== null && bottom !== null) return lowestTerms(top, bottom);
     return isSurd(p[0]!) && isInteger(p[1]!) && (numberValue(p[1]!) ?? 0) > 1;
   }
   if (h === "Power") return p.length === 2 && isInteger(p[0]!) && isInteger(p[1]!) && (numberValue(p[1]!) ?? 0) > 0;

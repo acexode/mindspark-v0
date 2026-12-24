@@ -7,6 +7,7 @@ import { ArrowRight, X } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
 import { removeMemoryFact } from "@/features/learning-memory/server/actions";
 import type { FactGroup, FactView } from "@/lib/domain/learning-memory/facts";
+import { textToSpeech } from "@/lib/domain/read-aloud/text";
 import { shortDate } from "./format";
 
 export type FactGroupView = Omit<FactGroup, "facts"> & { facts: Array<FactView & { link?: string; linkLabel?: string }> };
@@ -72,7 +73,7 @@ export function FactGroups({ groups }: { groups: FactGroupView[] }) {
                       {fact.linkLabel ?? "Open lesson"} <ArrowRight size={14} weight="bold" aria-hidden />
                     </Link>
                   )}
-                  <button type="button" className="mem-remove" onClick={() => remove(fact)} disabled={pending} aria-label={`Remove: ${fact.text}`}>
+                  <button type="button" className="mem-remove" onClick={() => remove(fact)} disabled={pending} aria-label={`Remove: ${textToSpeech(fact.text)}`}>
                     <X size={14} weight="bold" aria-hidden /> Remove
                   </button>
                 </div>

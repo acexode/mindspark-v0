@@ -2,7 +2,9 @@ import type { SlipKind } from "./classify";
 import type { WorkCheck } from "./check";
 import { parseLatex, type MathJson } from "./engine";
 import { evaluate } from "./evaluate";
+import { inequalityHint } from "./inequality-question";
 import { readLine, type Equation } from "./line";
+import { polynomialDegree } from "./polynomial";
 import { dependsOn, hasBrackets, hasRadicalIn, headOf, nodes } from "./terms";
 import type { WorkspaceProblem } from "./problems";
 import { rewriteHint } from "./rewrite";
@@ -34,28 +36,14 @@ const SLIP_HINTS: Record<SlipKind, string> = {
   arithmetic: "The letters are fine. Redo the arithmetic with the numbers only.",
   "sign-flip": "Go through the line one minus sign at a time.",
   "index-law": "Use one law at a time: $a^{\\frac{m}{n}}$ is the $n$th root of $a$, raised to the power $m$, and $a^{-n} = \\frac{1}{a^n}$.",
+  "sign-not-turned": "Try a number. $2 < 3$ is true, but multiply both by $-1$ and it is $-2$ and $-3$: now the first is the bigger one. That is why the sign turns round.",
+  "sign-turned-needlessly": "The sign turns round for one reason only: multiplying or dividing both sides by a negative number. Look at what you did in this step.",
+  "sides-swapped": "Read the line before aloud from right to left. If 3 is greater than $x$, then $x$ is less than 3.",
+  "end-changed": "Whether the end number counts is settled by the question. No step of the working changes it.",
+  "multiplied-by-letter": "You do not know whether the letter is positive, so you cannot tell which way the sign should point. A square is never negative, so multiplying by the square is safe.",
+  "wrong-part": "Draw a number line and mark the end numbers on it. Then test one easy number from each part in the line before.",
   unknown: "Compare the two lines term by term to find exactly what changed.",
 };
-
-/** Highest power of the unknown, or null when it is not a polynomial (a root, a fraction with x below, a power of x). */
-export function polynomialDegree(json: MathJson, variable: string): number | null {
-  if (!dependsOn(json, variable)) return 0;
-  if (json === variable) return 1;
-  const h = headOf(json);
-  const p = Array.isArray(json) ? json.slice(1) : [];
-  const degrees = p.map((part) => polynomialDegree(part, variable));
-  if (degrees.some((d) => d === null)) return null;
-  const d = degrees as number[];
-  if (h === "Add" || h === "Subtract" || h === "Negate" || h === "Delimiter") return Math.max(...d);
-  if (h === "Multiply" || h === "InvisibleOperator") return d.reduce((a, b) => a + b, 0);
-  if (h === "Divide" || h === "Rational") return d[1] === 0 ? d[0]! : null;
-  if (h === "Power" && d[1] === 0) {
-    const e = evaluate(p[1]!);
-    return Number.isInteger(e) && e >= 0 ? d[0]! * e : null;
-  }
-  if (h === "Square") return d[0]! * 2;
-  return null;
-}
 
 /** 2^x = 8: the unknown is in an index. */
 function unknownInIndex(json: MathJson, variable: string): boolean {
@@ -167,6 +155,7 @@ export function quickHint(problem: WorkspaceProblem, lines: readonly string[], c
   if (check.solved) return { text: "You have finished. Check the answer in the question if you like, then submit it." };
   if (problem.kind === "system") return { text: systemHint(problem.start, lines) };
   const latest = latestGood(problem, lines, check);
+  if (problem.kind === "inequality") return { text: inequalityHint(latest, problem.variable ?? "x") };
   if (problem.kind === "rewrite") return { text: rewriteHint(latest, problem.goal ?? "simplify") };
   if (problem.kind === "evaluate") {
     const json = parseLatex(latest.split("=").pop() ?? latest);

@@ -81,11 +81,13 @@ export function checkConstruction(objects: readonly GeoObject[], targets: readon
       const judged = target.must.map((fact) => judge(resolve(fact, next), now, trials));
       const report = reportOn(target, judged, candidate.id);
       const value = judged.reduce((sum, j) => sum + (j.state === "holds" ? 3 : j.state === "by-eye" ? 2 : 0), 0) / (3 * target.must.length);
+      // Facts are listed in the order a student should put them right, so of two equal matches the one further along is meant.
+      const along = judged.findIndex((j) => j.state === "no");
       const pulled = judged.find((j) => j.state === "by-eye")?.broke;
       if (report.state === "found") {
         if (search(index + 1, next, [...reports, report], (index + 1) * 10, undefined)) return true;
-      } else if (value > 0 && index * 10 + value * 9 > best.found.score) {
-        best.found = { score: index * 10 + value * 9, reports: [...reports, report], broke: pulled };
+      } else if (value > 0 && index * 10 + value * 9 + along * 0.01 > best.found.score) {
+        best.found = { score: index * 10 + value * 9 + along * 0.01, reports: [...reports, report], broke: pulled };
       }
     }
     return false;

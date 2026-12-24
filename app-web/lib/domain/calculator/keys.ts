@@ -57,14 +57,14 @@ export const SCIENTIFIC_KEYS: Key[] = [
   LOG, digit("1"), digit("2"), digit("3"), PLUS,
   LN, { face: "Ans", name: "Last answer", does: "answer", kind: "fn" }, digit("0"), POINT, EQUALS,
 ];
-/** For a curve's rule: x in place of what a graph has no use for. */
+/** Six to a row, for a curve's rule: x and y, and the signs of an equation or an inequality, in place of what a graph has no use for. */
 export const GRAPH_KEYS: Key[] = [
-  SECOND, SIN, COS, TAN, BACK,
-  fn("x", "x", ["x"]), SQUARED, POWER, ROOT, DIVIDE,
-  OPEN, digit("7"), digit("8"), digit("9"), TIMES,
-  CLOSE, digit("4"), digit("5"), digit("6"), MINUS,
-  PI, digit("1"), digit("2"), digit("3"), PLUS,
-  LOG, CLEAR, digit("0"), POINT,
+  SECOND, SIN, COS, TAN, CLEAR, BACK,
+  fn("x", "x", ["x"]), fn("y", "y", ["y"]), SQUARED, POWER, ROOT, DIVIDE,
+  sign("<", "less than"), sign(">", "greater than"), digit("7"), digit("8"), digit("9"), TIMES,
+  sign("≤", "less than or equal to"), sign("≥", "greater than or equal to"), digit("4"), digit("5"), digit("6"), MINUS,
+  OPEN, CLOSE, digit("1"), digit("2"), digit("3"), PLUS,
+  PI, LOG, sign("=", "is equal to"), digit("0"), POINT,
   { face: "Draw", name: "Draw and fit the window", does: "equals", kind: "equals" },
 ];
 export const MEMORY_KEYS = [
@@ -82,6 +82,7 @@ export const faceOf = (t: Token) => (typeof t === "object" ? t.label : (FACES[t]
 const SPOKEN: Record<string, string> = {
   "+": "plus", "−": "minus", "×": "times", "÷": "divided by", "^": "to the power", root: "root of", "(": "open bracket", ")": "close bracket",
   "²": "squared", "³": "cubed", "⁻¹": "to the power minus 1", "!": "factorial", "%": "per cent", π: "pi", ten: "10", E: "times 10 to the power",
+  "=": "equals", "<": "is less than", "≤": "is less than or equal to", ">": "is greater than", "≥": "is greater than or equal to",
   sin: "sine", cos: "cosine", tan: "tangent", "sin⁻¹": "inverse sine", "cos⁻¹": "inverse cosine", "tan⁻¹": "inverse tangent",
   "√": "the square root of", "∛": "the cube root of", C: "choose", P: "permute", ".": ".",
 };
@@ -98,6 +99,8 @@ export const KEYBOARD: Record<string, Token[]> = {
   ...Object.fromEntries([..."0123456789."].map((d) => [d, [d]])),
   ",": ["."], "+": ["+"], "-": ["−"], "*": ["×"], x: ["×"], "/": ["÷"], "^": ["^"], "(": ["("], ")": [")"], "!": ["!"], "%": ["%"],
 };
+/** What a graph's line takes as well. */
+export const GRAPH_KEYBOARD: Record<string, Token[]> = { x: ["x"], y: ["y"], "=": ["="], "<": ["<"], ">": [">"], "≤": ["≤"], "≥": ["≥"] };
 /** Names a student may spell out. The whole word is typed before anything appears. */
 const WORDS: Record<string, Token[]> = {
   sin: ["sin"], cos: ["cos"], tan: ["tan"], asin: ["sin⁻¹"], acos: ["cos⁻¹"], atan: ["tan⁻¹"], log: ["log"], ln: ["ln"], sqrt: ["√"], cbrt: ["∛"], pi: ["π"], e: ["e"],

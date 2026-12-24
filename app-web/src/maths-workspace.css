@@ -239,3 +239,21 @@ body:has(.mw-page) {
 .mw-line__math .katex, .mw-finish__title .katex { white-space: nowrap; }
 /* In a card a long expression goes on to a second line at an operator (KaTeX keeps each piece whole), never cut off. */
 .mw-problem-link__math .katex { white-space: normal; }
+
+/* An inequality's answer on a number line. */
+.mw-numline { margin: 12px 0 4px; max-width: 480px; }
+.mw-numline svg { display: block; width: 100%; height: auto; overflow: visible; }
+.mw-numline text { fill: var(--text-muted); font: 500 14px var(--font-ui); text-anchor: middle; }
+.mw-numline__axis { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.mw-numline__mark { stroke: var(--text-muted); stroke-width: 1.5; }
+.mw-numline__span path { fill: none; stroke: var(--brand); stroke-width: 5; stroke-linejoin: round; }
+.mw-numline__span path:first-child { stroke-dasharray: 1; animation: mw-numline-draw .7s ease-out both; }
+.mw-numline__span .mw-numline__arrow { stroke-width: 4; stroke-linecap: round; animation: mw-numline-show .2s .6s both; }
+.mw-numline__end circle { fill: var(--surface); stroke: var(--brand); stroke-width: 3.5; }
+.mw-numline__end[data-filled] circle { fill: var(--brand); }
+.mw-numline__end text { fill: var(--text); font-weight: 700; }
+.mw-numline figcaption { font-size: var(--fs-xs); color: var(--text-muted); }
+[data-motion="reduce"] .mw-numline path { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .mw-numline path { animation: none !important; } }
+@keyframes mw-numline-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes mw-numline-show { from { opacity: 0; } to { opacity: 1; } }

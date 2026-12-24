@@ -116,3 +116,11 @@ describe("MathText code blocks", () => {
     expect(container.querySelector(".code-block")).toBeNull();
   });
 });
+
+describe("money written with a dollar sign", () => {
+  it("is not read as the start and end of a formula", () => {
+    const { container } = render(<MathText text={"The price rises from $60 to $90 a barrel, so $x = 1.5 \\times 30$ million."} />);
+    expect(container.textContent).toContain("from $60 to $90 a barrel");
+    expect(container.querySelectorAll(".katex")).toHaveLength(1);
+  });
+});

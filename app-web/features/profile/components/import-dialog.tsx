@@ -18,6 +18,8 @@ interface Props {
    * "Go to Home", and this runs first (to clear the wizard's draft).
    */
   onImported?: () => void;
+  /** Where to go once it is in, when that is not Home: the joining link of a class or room. */
+  startAt?: string;
 }
 
 type State =
@@ -37,7 +39,7 @@ const TITLES: Partial<Record<ClientProblem, string>> = {
 };
 
 /** Bring progress from another device: read the file, ask for its password if it has one, show what it holds, then bring it in. */
-export function ImportDialog({ file, onClose, onChooseAnother, onImported }: Props) {
+export function ImportDialog({ file, onClose, onChooseAnother, onImported, startAt = "/home" }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "reading" });
@@ -188,9 +190,15 @@ export function ImportDialog({ file, onClose, onChooseAnother, onImported }: Pro
               stopped.
             </p>
             <div className="data-dialog__actions">
-              <Link href="/home" className="btn btn--primary" autoFocus={Boolean(onImported)}>
-                Go to Home
-              </Link>
+              {startAt === "/home" ? (
+                <Link href="/home" className="btn btn--primary" autoFocus={Boolean(onImported)}>
+                  Go to Home
+                </Link>
+              ) : (
+                <a href={startAt} className="btn btn--primary" autoFocus>
+                  Carry on to your invitation
+                </a>
+              )}
               {!onImported && (
                 <button type="button" className="btn btn--secondary" onClick={onClose}>
                   Stay on Profile

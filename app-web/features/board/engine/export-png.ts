@@ -26,7 +26,7 @@ function lightPalette() {
  * picture can be put back in the right place on the board.
  */
 export function drawPicture(board: BoardStore, long = LONG, ratio = 2): { canvas: HTMLCanvasElement; box: Box } | null {
-  const drawn = boxOfDoc(board.state.doc);
+  const drawn = boxOfDoc(board.state.doc, board.state.readings);
   if (!drawn) return null;
   const pad = Math.max(0.8, (drawn.maxX - drawn.minX) * 0.05);
   const w = drawn.maxX - drawn.minX + pad * 2;

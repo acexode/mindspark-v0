@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ArrowDown, Minus, Plus } from "@phosphor-icons/react";
-import { load, pointer as pointerAt, readingFrom, SETTLE_SECONDS, settling, type SpringBench as Bench } from "@/lib/domain/simulations/spring/model";
+import { load, pointer as pointerAt, pointerUnloading, readingFrom, SETTLE_SECONDS, settling, type SpringBench as Bench } from "@/lib/domain/simulations/spring/model";
 import { formatValue, useFrameLoop, useReducedMotion } from "../../use-lab-motion";
 import { PointerLoupe } from "./pointer-loupe";
 import { PX_PER_CM, RULE, SpringApparatus } from "./spring-apparatus";
@@ -12,22 +12,27 @@ interface Props {
   /** Grams in each slotted mass, and how many there are. */
   slot: number;
   slots: number;
+  /** Read again as the masses come off: the table has a column for each way. */
+  unload: boolean;
   seed: number;
-  onRecord: (values: Record<string, number>) => void;
+  onRecord: (values: Record<string, number>, row?: number) => void;
 }
 
 /** Load the hanger, let it settle, bring the eye level with the pointer, and read the rule. */
-export function SpringBench({ bench, slot, slots, seed, onRecord }: Props) {
+export function SpringBench({ bench, slot, slots, unload, seed, onRecord }: Props) {
   const reduced = useReducedMotion();
   const [count, setCount] = useState(0);
   const [heaviest, setHeaviest] = useState(0);
+  /** The full load has been on, and masses are coming off again. */
+  const [back, setBack] = useState(false);
   const [eye, setEye] = useState(22);
   const [move, setMove] = useState<{ from: number; t: number } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const dragging = useRef(false);
 
   const mass = count * slot;
-  const rest = pointerAt(mass, bench, seed, heaviest * slot);
+  const full = unload && count === slots;
+  const rest = back ? pointerUnloading(mass, bench, seed) : pointerAt(mass, bench, seed, heaviest * slot);
   const now = move ? settling(move.t, move.from, rest, mass, bench.k) : rest;
   const settled = move === null;
   const reading = readingFrom(eye, rest);
@@ -40,6 +45,7 @@ export function SpringBench({ bench, slot, slots, seed, onRecord }: Props) {
     if (next < 0 || next > slots) return;
     if (!reduced) setMove({ from: now, t: 0 });
     setCount(next);
+    setBack(unload && next < count && heaviest === slots);
     setHeaviest((h) => Math.max(h, next));
   };
 
@@ -47,6 +53,13 @@ export function SpringBench({ bench, slot, slots, seed, onRecord }: Props) {
     if (!reduced) setMove({ from: now, t: 0 });
     setCount(0);
     setHeaviest(0);
+  };
+
+  // Each load has its own row, so the reading coming down lands beside the one going up. The full load is read once.
+  const record = () => {
+    if (!unload) return onRecord({ mass, reading });
+    if (back) return onRecord({ mass, unloading: reading }, count);
+    return onRecord(full ? { mass, reading, unloading: reading } : { mass, reading }, count);
   };
 
   const dragEye = (clientY: number) => {
@@ -82,13 +95,14 @@ export function SpringBench({ bench, slot, slots, seed, onRecord }: Props) {
             <Minus size={20} weight="bold" aria-hidden />
           </button>
           <p aria-live="polite">
-            <span>On the hanger</span>
+            <span>{!unload ? "On the hanger" : back ? "Unloading" : "Loading"}</span>
             <strong className="num">{mass} g</strong>
           </p>
           <button type="button" aria-label={`Add ${slot} g`} disabled={count === slots || !settled} onClick={() => change(count + 1)}>
             <Plus size={20} weight="bold" aria-hidden />
           </button>
         </div>
+        {full && <p className="lab-reading">Every mass is on. Write this reading, then take the masses off one at a time and read the pointer again at each load.</p>}
 
         <figure className="spr-read">
           <PointerLoupe pointer={now} eye={eye} />
@@ -102,15 +116,15 @@ export function SpringBench({ bench, slot, slots, seed, onRecord }: Props) {
         <label className="lab-slider">
           <span className="lab-slider__head">
             <span>Eye level</span>
-            <output className="num">{formatValue(eye, 1)} cm</output>
+            <strong className="num">{formatValue(eye, 1)} cm</strong>
           </span>
           <input type="range" min={0} max={RULE.cm} step={0.5} value={eye} onChange={(e) => setEye(Number(e.target.value))} />
           <span className="lab-slider__hint">Drag the eye beside the rule, or use this. Read with your eye level with the pointer.</span>
         </label>
 
         <div className="lab-controls__row">
-          <button type="button" className="btn btn--primary" disabled={!settled} onClick={() => onRecord({ mass, reading })}>
-            <ArrowDown size={18} aria-hidden /> Write mass and reading in the table
+          <button type="button" className="btn btn--primary" disabled={!settled} onClick={record}>
+            <ArrowDown size={18} aria-hidden /> {!unload ? "Write mass and reading in the table" : back ? "Write the unloading reading" : full ? "Write it in both columns" : "Write mass and loading reading"}
           </button>
           {bench.limit !== null && heaviest > 0 && (
             <button type="button" className="btn btn--secondary" disabled={!settled} onClick={renew}>

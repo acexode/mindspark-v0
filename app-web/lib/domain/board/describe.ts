@@ -2,7 +2,10 @@ import type { GeoObject, ObjectId, Radius, Shapes } from "./geometry/types";
 import { radiusOf } from "./geometry/evaluate";
 import { tidy } from "./graphs/ticks";
 import { boxOf } from "./edit";
-import { HIGHLIGHTS, type BoardDoc, type BoardItem, type Highlight, type Ink } from "./types";
+import { graphOf } from "./graphs/curve";
+import type { CurveReading } from "./graphs/read";
+import { asWritten, graphWords, sideWords } from "./graphs/words";
+import { HIGHLIGHTS, type BoardDoc, type BoardItem, type Curve, type Highlight, type Ink } from "./types";
 
 /** The board in words: what a screen reader is given, and what goes to the tutor beside a picture. */
 export const INK_NAMES: Record<Ink | Highlight, string> = { ink: "ink", blue: "blue", red: "red", green: "green", violet: "violet", sun: "yellow", leaf: "green", rose: "pink" };
@@ -101,16 +104,35 @@ export function describeObject(objects: readonly GeoObject[], o: GeoObject, shap
   }
 }
 
-export function describeBoard(doc: BoardDoc, shapes: Shapes): Listed[] {
+/** A graph in the list: what it is and which side is shaded, once it has been read. */
+function describeCurve(doc: BoardDoc, c: Curve, reading: CurveReading | undefined): Listed {
+  const graph = reading?.ok ? graphOf(reading.curve, Boolean(doc.degrees)) : null;
+  const words = graph && graphWords(graph);
+  return { id: c.id, kind: "curve", name: `$${asWritten(c.latex)}$`, detail: `graph, ${INK_NAMES[c.ink]}${c.hidden ? ", hidden" : ""}${words ? `. ${words}` : ""}` };
+}
+
+export function describeBoard(doc: BoardDoc, shapes: Shapes, readings: Readonly<Record<string, CurveReading>> = {}): Listed[] {
   return [
-    ...doc.curves.map((c): Listed => ({ id: c.id, kind: "curve", name: `$${c.latex}$`, detail: `graph, ${INK_NAMES[c.ink]}${c.hidden ? ", hidden" : ""}` })),
+    ...doc.curves.map((c) => describeCurve(doc, c, readings[c.latex])),
     ...doc.geo.map((o) => describeObject(doc.geo, o, shapes)),
     ...doc.items.map(describeItem),
   ];
 }
 
-/** One sentence for the picture itself. */
-export function summarise(doc: BoardDoc): string {
+/** What the shading shows, in words: "Shaded: below the line, and to the right of the line." */
+function describeShading(doc: BoardDoc, readings: Readonly<Record<string, CurveReading>>): string {
+  const sides = doc.curves.flatMap((c) => {
+    const reading = readings[c.latex];
+    const graph = reading?.ok && !c.hidden ? graphOf(reading.curve, Boolean(doc.degrees)) : null;
+    const side = graph && sideWords(graph);
+    return side ? [side] : [];
+  });
+  if (!sides.length) return "";
+  return doc.shade === "unwanted" ? ` The part left clear is ${sides.join(" and ")}.` : ` Shaded: ${sides.join(" and ")}.`;
+}
+
+/** A sentence or two for the picture itself. */
+export function summarise(doc: BoardDoc, readings: Readonly<Record<string, CurveReading>> = {}): string {
   const strokes = doc.items.filter((i) => i.k === "pen" || i.k === "marker").length;
   const others = doc.items.length - strokes;
   const parts = [
@@ -120,7 +142,7 @@ export function summarise(doc: BoardDoc): string {
     [others, "shape or label"],
   ] as const;
   const said = parts.filter(([n]) => n > 0).map(([n, word]) => `${n} ${n === 1 ? word : word === "shape or label" ? "shapes and labels" : `${word}s`}`);
-  return `${PAPER_NAMES[doc.paper]} paper. ${said.length ? said.join(", ") : "Nothing drawn yet"}.`;
+  return `${PAPER_NAMES[doc.paper]} paper. ${said.length ? said.join(", ") : "Nothing drawn yet"}.${describeShading(doc, readings)}`;
 }
 
 export const isHighlight = (ink: Ink | Highlight): ink is Highlight => (HIGHLIGHTS as readonly string[]).includes(ink);

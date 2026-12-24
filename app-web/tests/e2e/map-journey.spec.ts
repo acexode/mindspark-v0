@@ -80,6 +80,36 @@ test("the map works by keyboard and leads to Why am I stuck?", async ({ page }) 
   await expect(first).toContainText("Expansion and Factorisation");
 });
 
+test("a finished lesson offers Why am I stuck?, and a long formula says there is more of it", async ({ page }) => {
+  test.setTimeout(600_000);
+  const profileId = await onboardGuest(page);
+  setMastery(profileId, STUCK);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/learn/mathematics/algebra/quadratic-equations");
+  const body = page.locator(".lesson-body");
+  await expect(body).toBeVisible({ timeout: 240_000 });
+  await page.waitForLoadState("networkidle");
+
+  // Every formula carries its words once, and the drawing itself is hidden from a screen reader.
+  const formulas = body.locator("[data-tex]");
+  expect(await formulas.count()).toBeGreaterThan(5);
+  expect(await formulas.evaluateAll((all) => all.filter((f) => f.querySelectorAll(".spoken, .sr-only").length !== 1 || !f.querySelector('.katex-html[aria-hidden="true"]')).length)).toBe(0);
+  // One that is wider than the phone can be reached with the keyboard and slid along; one that fits is left alone.
+  const blocks = body.locator(".math-block");
+  const state = await blocks.evaluateAll((all) => all.map((b) => ({ over: b.scrollWidth - b.clientWidth > 1, tab: b.getAttribute("tabindex") })));
+  for (const b of state) expect(b.tab).toBe(b.over ? "0" : null);
+  // The page itself never slides sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  await expect(page.locator(".stuck-offers")).toHaveCount(0);
+  for (const check of await page.locator(".lesson-check").all()) {
+    // The options are mixed for each student. A right answer here would lift them out of being stuck, so pick a wrong one.
+    await check.getByRole("radio").filter({ hasNotText: /minus 7|[-−]7/ }).first().click();
+    await check.getByRole("button", { name: /check/i }).click();
+  }
+  await expect(page.getByRole("link", { name: /Why am I stuck on Quadratic Equations/ })).toBeVisible({ timeout: 60_000 });
+});
+
 test("on a phone the map opens as a list with the same subtopics", async ({ page }) => {
   test.setTimeout(600_000);
   const profileId = await onboardGuest(page);

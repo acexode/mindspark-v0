@@ -34,7 +34,14 @@ describe("recording", () => {
     expect(into[0]).toMatchObject({ k: "answer", src: "construction", q: task.id, sub: task.subtopicId, ok: true });
     expect(second.profile.mastery[task.subtopicId]?.evidenceCount).toBe(1);
     expect(second.profile.answeredQuestionIds).toEqual(DEFAULT_STUDENT_PROFILE.answeredQuestionIds);
-  });
+    // The first look at the content index reads every file.
+  }, 30_000);
+  it("counts on the junior lesson for a junior student", () => {
+    const into: EvidenceEvent[] = [];
+    const angle = { ...task, alsoOn: ["sec.mathematics.jss-shapes-and-graphs.ruler-and-compasses"] };
+    applyFinish({ ...DEFAULT_STUDENT_PROFILE, classLevel: "JSS1" }, angle, "2026-12-22", into);
+    expect(into[0]).toMatchObject({ sub: "sec.mathematics.jss-shapes-and-graphs.ruler-and-compasses" });
+  }, 30_000);
   it("adds nothing when every step was showing", () => {
     const into: EvidenceEvent[] = [];
     const seen = { ...DEFAULT_STUDENT_PROFILE, constructions: { [task.id]: { steps: task.steps.length } } };

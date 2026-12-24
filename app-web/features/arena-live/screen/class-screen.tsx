@@ -45,7 +45,7 @@ function useIdle(): boolean {
 }
 
 /** A live room for a projector or a TV: the whole world, the teams and the news, with nobody's question on it. */
-export function ClassScreen({ first: given, address }: { first: LiveView; address?: string }) {
+export function ClassScreen({ first: given, address, link }: { first: LiveView; address?: string; link?: string }) {
   const [first] = useState(given);
   const { view, now, offline, gone } = useRoom(first, "screen");
   const world = uiOf(view.world);
@@ -104,7 +104,7 @@ export function ClassScreen({ first: given, address }: { first: LiveView; addres
       <div className="lv-stage" ref={focus}>
         {(stage === "play" || stage === "over") && <world.Hud view={view} now={now} />}
       </div>
-      {stage === "lobby" && <Gather view={view} address={address} />}
+      {stage === "lobby" && <Gather view={view} address={address} link={link} />}
       {stage === "count" && <Soon view={view} now={now} />}
       {stage === "play" && <Band view={view} now={now} />}
       {stage === "over" && <Verdict view={view} world={world} />}

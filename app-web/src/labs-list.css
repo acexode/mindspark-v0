@@ -1,0 +1,58 @@
+/* The practicals of a subject that has many: one ruled list, topic by topic (features/labs/components/labs-list.tsx). */
+.labs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-6); margin-bottom: var(--sp-3); min-height: 44px; }
+.labs-bar__count { margin: 0; font: 500 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-muted); }
+.labs-bar__count strong { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.labs-bar__left { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; font: 500 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-2); cursor: pointer; }
+.labs-bar__left input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+.labs-bar__go { margin-left: auto; min-width: 0; }
+
+.labs-list { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+/* Every group and row has a line above it, laid over the edge it meets: so hiding rows never leaves a doubled one. */
+.labs-group { display: grid; grid-template-columns: 190px minmax(0, 1fr); margin-top: -1px; border-top: 1px solid var(--line); }
+.labs-group h3 { margin: 0; padding: 22px var(--sp-4) var(--sp-4) var(--sp-5); font: 600 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-2); }
+.labs-group ul { list-style: none; margin: -1px 0 0; padding: 0; }
+.labs-group li { border-top: 1px solid var(--line); }
+
+.labs-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 72px 124px 16px; align-items: center; gap: var(--sp-4); min-height: 68px; padding: var(--sp-3) var(--sp-5) var(--sp-3) var(--sp-3); color: inherit; text-decoration: none; transition: background var(--dur-1) var(--ease-out); }
+.labs-row:hover { background: var(--surface-2); }
+.labs-row:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; border-radius: var(--r-md); }
+.labs-row__glyph { display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-2); }
+.labs-row__glyph svg { width: 36px; height: 36px; }
+.labs-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.labs-row__title { font: 600 var(--fs-md)/1.35 var(--font-ui); color: var(--text); }
+.labs-row__summary { font: 400 var(--fs-sm)/1.45 var(--font-read); color: var(--text-muted); }
+.labs-row__minutes { display: inline-flex; align-items: center; gap: 5px; font: 500 var(--fs-xs)/1 var(--font-ui); color: var(--text-muted); white-space: nowrap; }
+.labs-row__status { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: var(--sp-2); font: 600 var(--fs-sm)/1.3 var(--font-ui); color: var(--text); }
+.labs-row__status em { display: block; font: 500 var(--fs-xs)/1.3 var(--font-ui); font-style: normal; color: var(--text-muted); }
+.labs-row__mark { display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--line-strong); border-radius: 50%; }
+.labs-row__go { color: var(--text-muted); }
+
+/* Under way: the ring half filled. Done: ticked, and the row steps back so that what is left stands out. */
+[data-state="active"] > .labs-row .labs-row__mark { border-color: var(--brand); background: linear-gradient(90deg, var(--brand) 50%, transparent 50%); }
+[data-state="active"] > .labs-row .labs-row__status { color: var(--brand); }
+[data-state="done"] > .labs-row .labs-row__mark { border-color: var(--success); background: var(--success); color: var(--surface); }
+[data-state="done"] > .labs-row :is(.labs-row__title, .labs-row__status) { font-weight: 500; color: var(--text-muted); }
+[data-state="done"] > .labs-row .labs-row__glyph { opacity: .6; }
+
+.labs-section:has(.labs-bar__left input:checked) :is(.labs-group[data-done], .labs-group li[data-state="done"]) { display: none; }
+
+@media (max-width: 900px) {
+  .labs-group { grid-template-columns: minmax(0, 1fr); }
+  .labs-group h3 { padding: var(--sp-4) var(--sp-4) var(--sp-1); }
+  .labs-group ul { margin-top: 0; }
+  .labs-group li:first-child { border-top-color: transparent; }
+}
+@media (max-width: 560px) {
+  .labs-bar__go { margin: 0; width: 100%; height: auto; padding-block: 11px; white-space: normal; line-height: 1.3; text-wrap: balance; }
+  .labs-bar__go > svg { flex: none; }
+  .labs-row { grid-template-columns: 36px minmax(0, 1fr) 16px; gap: 2px var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+  .labs-row__glyph { grid-row: span 2; width: 36px; height: 36px; }
+  .labs-row__glyph svg { width: 32px; height: 32px; }
+  .labs-row__summary, .labs-row__minutes { display: none; }
+  .labs-row__status { grid-column: 2; grid-row: 2; font-size: var(--fs-xs); }
+  .labs-row__status em { display: inline; margin-left: var(--sp-2); }
+  .labs-row__mark { width: 14px; height: 14px; }
+  .labs-row__mark svg { width: 9px; height: 9px; }
+  .labs-row__status { grid-template-columns: 14px minmax(0, 1fr); }
+  .labs-row__go { grid-column: 3; grid-row: 1 / span 2; }
+}

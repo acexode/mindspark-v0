@@ -51,9 +51,12 @@ export function withinTolerance(value: number, reference: number, tolerance: { p
   return gap <= Math.max(byPercent, byAbsolute) + 1e-9;
 }
 
-/** "Nice" axis ticks for a range: 4–7 steps of 1, 2 or 5 × a power of ten, starting at or below zero when sensible. */
-export function niceTicks(min: number, max: number, target = 5): number[] {
-  const lo = Math.min(0, min);
+/**
+ * "Nice" axis ticks for a range: 4–7 steps of 1, 2 or 5 × a power of ten, starting at or below zero. With `free` they
+ * start just below the smallest value instead, for readings a long way from zero.
+ */
+export function niceTicks(min: number, max: number, target = 5, free = false): number[] {
+  const lo = free ? min : Math.min(0, min);
   const span = Math.max(max - lo, 1e-9);
   const raw = span / target;
   const power = 10 ** Math.floor(Math.log10(raw));

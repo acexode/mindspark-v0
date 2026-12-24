@@ -9,6 +9,7 @@ import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { analysisReferences, checkAnalysisItem, MAX_ANALYSIS_TRIES } from "@/lib/domain/labs/analysis";
 import { writtenAnswerProblem, type ConclusionAnswer } from "@/lib/domain/labs/conclusion";
 import { finishProblem, markLab } from "@/lib/domain/labs/finish";
+import { asStarted } from "@/lib/domain/labs/earlier";
 import { checkReadings, cleanRows } from "@/lib/domain/labs/readings";
 import { labStateOf, startLab, withAnalysis, withPrediction, withReadings } from "@/lib/domain/labs/state";
 import type { AnalysisCheck, ReadingsCheck } from "@/lib/domain/labs/types";
@@ -53,10 +54,11 @@ export async function predictLab(labId: string, optionId: string): Promise<Resul
 
 /** Checks the results table against this attempt's bench and keeps it. */
 export async function checkLabReadings(labId: string, rawRows: unknown): Promise<Result<{ check: ReadingsCheck }>> {
-  const lab = getLab(labId);
-  if (!lab || isObservation(lab)) return NOT_FOUND;
+  const today = getLab(labId);
+  if (!today || isObservation(today)) return NOT_FOUND;
   const active = await activeFor(labId);
   if (!active?.prediction) return { ok: false, message: "Make your prediction first." };
+  const lab = asStarted(today, active);
   const rows = cleanRows(rawRows, lab);
   const check = checkReadings(lab, active.seed, rows);
   await updateProfile((p) => ({ ...p, labs: withReadings(labStateOf(p), labId, rows, { ok: check.ok, total: check.total, complete: check.complete }) }));
@@ -65,9 +67,9 @@ export async function checkLabReadings(labId: string, rawRows: unknown): Promise
 
 /** One value the student worked out (gradient, g, mean titre…), checked against their readings or the accepted value. */
 export async function checkLabAnalysis(labId: string, itemId: string, value: number): Promise<Result<{ result: AnalysisCheck }>> {
-  const lab = getLab(labId);
-  if (!lab || isObservation(lab)) return NOT_FOUND;
-  const item = lab.analysis.find((a) => a.id === itemId);
+  const today = getLab(labId);
+  if (!today || isObservation(today)) return NOT_FOUND;
+  const item = today.analysis.find((a) => a.id === itemId);
   if (!item) return NOT_FOUND;
   if (typeof value !== "number" || !Number.isFinite(value)) return { ok: false, message: "Enter a number." };
   const active = await activeFor(labId);
@@ -75,7 +77,7 @@ export async function checkLabAnalysis(labId: string, itemId: string, value: num
   const saved = active.analysis?.[itemId];
   if (saved && (saved.ok || saved.tries >= MAX_ANALYSIS_TRIES)) return { ok: false, message: "You have already settled this value." };
 
-  const refs = analysisReferences(lab, active.seed, active.rows ?? []);
+  const refs = analysisReferences(asStarted(today, active), active.seed, active.rows ?? []);
   const result = checkAnalysisItem(item, value, refs.values[itemId] ?? null, saved?.tries ?? 0, refs.ownResult);
   if (result.tries > (saved?.tries ?? 0)) {
     await updateProfile((p) => ({ ...p, labs: withAnalysis(labStateOf(p), labId, itemId, { value, ok: result.ok, tries: result.tries }) }));

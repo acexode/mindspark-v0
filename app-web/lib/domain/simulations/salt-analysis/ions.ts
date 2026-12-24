@@ -4,8 +4,8 @@
  * it is heated. The reactions built on it are in `reactions.ts`.
  */
 
-export const CATIONS = ["cu2", "fe2", "fe3", "zn2", "al3", "pb2", "ca2", "nh4"] as const;
-export const ANIONS = ["cl", "so4", "co3", "no3", "so3"] as const;
+export const CATIONS = ["cu2", "fe2", "fe3", "zn2", "al3", "pb2", "ca2", "nh4", "na", "k"] as const;
+export const ANIONS = ["cl", "so4", "co3", "no3", "so3", "br", "i"] as const;
 export type Cation = (typeof CATIONS)[number];
 export type Anion = (typeof ANIONS)[number];
 
@@ -28,11 +28,15 @@ export const ION_INFO: Readonly<Record<Cation | Anion, IonInfo>> = {
   pb2: { symbol: "Pb²⁺", core: "Pb", name: "lead(II)", charge: 2, group: false },
   ca2: { symbol: "Ca²⁺", core: "Ca", name: "calcium", charge: 2, group: false },
   nh4: { symbol: "NH₄⁺", core: "NH₄", name: "ammonium", charge: 1, group: true },
+  na: { symbol: "Na⁺", core: "Na", name: "sodium", charge: 1, group: false },
+  k: { symbol: "K⁺", core: "K", name: "potassium", charge: 1, group: false },
   cl: { symbol: "Cl⁻", core: "Cl", name: "chloride", charge: 1, group: false },
   so4: { symbol: "SO₄²⁻", core: "SO₄", name: "sulphate", charge: 2, group: true },
   co3: { symbol: "CO₃²⁻", core: "CO₃", name: "carbonate", charge: 2, group: true },
   no3: { symbol: "NO₃⁻", core: "NO₃", name: "nitrate", charge: 1, group: true },
   so3: { symbol: "SO₃²⁻", core: "SO₃", name: "sulphite", charge: 2, group: true },
+  br: { symbol: "Br⁻", core: "Br", name: "bromide", charge: 1, group: false },
+  i: { symbol: "I⁻", core: "I", name: "iodide", charge: 1, group: false },
 };
 
 export interface Pair {
@@ -63,18 +67,22 @@ export function saltName({ cation, anion }: Pair): string {
   return `${ION_INFO[cation].name} ${ION_INFO[anion].name}`;
 }
 
-/** Iron(III) and aluminium carbonates and sulphites do not exist as stable solids: they hydrolyse as they form. */
+/**
+ * Iron(III) and aluminium carbonates and sulphites do not exist as stable solids: they hydrolyse as they form.
+ * Copper(II) and iron(III) iodides do not either: those ions oxidise iodide to iodine.
+ */
 export function exists({ cation, anion }: Pair): boolean {
+  if (anion === "i" && (cation === "cu2" || cation === "fe3")) return false;
   return !((cation === "fe3" || cation === "al3") && (anion === "co3" || anion === "so3"));
 }
 
 /**
- * Soluble in cold water, by the usual solubility rules: every nitrate and every ammonium salt; chlorides but for
- * lead's; sulphates but for lead's and calcium's (sparing); carbonates and sulphites only of ammonium here.
+ * Soluble in cold water, by the usual solubility rules: every nitrate and every sodium, potassium and ammonium salt;
+ * chlorides, bromides and iodides but for lead's; sulphates but for lead's and calcium's (sparing); carbonates and sulphites only of ammonium here.
  */
 export function soluble({ cation, anion }: Pair): boolean {
-  if (cation === "nh4" || anion === "no3") return true;
-  if (anion === "cl") return cation !== "pb2";
+  if (cation === "nh4" || cation === "na" || cation === "k" || anion === "no3") return true;
+  if (anion === "cl" || anion === "br" || anion === "i") return cation !== "pb2";
   if (anion === "so4") return cation !== "pb2" && cation !== "ca2";
   return false;
 }
@@ -117,6 +125,16 @@ export const SALTS: readonly Salt[] = [
   salt("ammonium-sulphate", "nh4", "so4", "(NH₄)₂SO₄", "white", "crystals", { result: "choking", residue: "nothing" }),
   salt("ammonium-carbonate", "nh4", "co3", "(NH₄)₂CO₃", "white", "crystals"),
   salt("ammonium-sulphite", "nh4", "so3", "(NH₄)₂SO₃·H₂O", "white", "crystals"),
+  salt("sodium-chloride", "na", "cl", "NaCl", "white", "crystals"),
+  salt("sodium-bromide", "na", "br", "NaBr", "white", "crystals"),
+  salt("sodium-iodide", "na", "i", "NaI", "white", "crystals"),
+  salt("sodium-sulphate", "na", "so4", "Na₂SO₄·10H₂O", "white", "crystals"),
+  salt("sodium-carbonate", "na", "co3", "Na₂CO₃·10H₂O", "white", "crystals"),
+  salt("potassium-chloride", "k", "cl", "KCl", "white", "crystals"),
+  salt("potassium-bromide", "k", "br", "KBr", "white", "crystals"),
+  salt("potassium-iodide", "k", "i", "KI", "white", "crystals"),
+  salt("potassium-sulphate", "k", "so4", "K₂SO₄", "white", "crystals"),
+  salt("potassium-carbonate", "k", "co3", "K₂CO₃", "white", "powder"),
 ];
 
 export const SALT_IDS = SALTS.map((s) => s.id) as [string, ...string[]];

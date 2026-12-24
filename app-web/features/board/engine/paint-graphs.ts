@@ -1,64 +1,52 @@
-import { functionOf, sample, type Fn, type ReadCurve } from "@/lib/domain/board/graphs/curve";
+import { drawGraph, lengthTo } from "@/lib/domain/board/graphs/region";
+import { isStrict, type Graph } from "@/lib/domain/board/graphs/relation";
 import { tidy } from "@/lib/domain/board/graphs/ticks";
 import type { Curve } from "@/lib/domain/board/types";
-import { toScreen, visibleBox } from "@/lib/domain/board/view";
+import { toScreen } from "@/lib/domain/board/view";
+import { graphWindow, shownGraphs } from "./graphs";
 import { inkOf } from "./palette";
 import { toPixelSpace, type Ctx, type Scene } from "./scene";
 
-const built = new WeakMap<ReadCurve, { plain: Fn | null; degrees: Fn | null }>();
-
-/** The function of a curve, made once per reading. */
-export function fnOf(curve: ReadCurve, degrees: boolean): Fn | null {
-  let fns = built.get(curve);
-  if (!fns) {
-    fns = { plain: functionOf(curve, false), degrees: functionOf(curve, true) };
-    built.set(curve, fns);
-  }
-  return degrees ? fns.degrees : fns.plain;
-}
+const DASH = [11, 8];
 
 export function paintCurves(ctx: Ctx, scene: Scene) {
   toPixelSpace(ctx, scene.ratio);
-  for (const curve of scene.doc.curves) if (!curve.hidden) paintCurve(ctx, scene, curve);
+  for (const { curve, graph } of shownGraphs(scene)) paintCurve(ctx, scene, curve, graph);
   paintFeatures(ctx, scene);
 }
 
-function paintCurve(ctx: Ctx, scene: Scene, curve: Curve) {
-  const read = scene.curves[curve.latex];
-  if (!read) return;
+function paintCurve(ctx: Ctx, scene: Scene, curve: Curve, graph: Graph) {
   const { doc, view, size, palette } = scene;
-  const box = visibleBox(view, size);
+  const dashed = graph.op !== undefined && isStrict(graph.op);
   ctx.strokeStyle = inkOf(palette, curve.ink);
   ctx.lineWidth = 2.6;
-  ctx.lineJoin = ctx.lineCap = "round";
-  ctx.beginPath();
-  if (read.form === "x") {
-    const x = toScreen(view, size, { x: read.at / doc.axes.x, y: 0 }).x;
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, size.h);
-  } else {
-    const fn = fnOf(read, Boolean(doc.degrees));
-    if (!fn) return;
-    const runs = sample(fn, box.minX * doc.axes.x, box.maxX * doc.axes.x, Math.min(1400, Math.ceil(size.w / 1.5)), box.minY * doc.axes.y, box.maxY * doc.axes.y);
-    for (const run of runs) {
-      for (let i = 0; i < run.length; i += 2) {
-        const p = toScreen(view, size, { x: run[i]! / doc.axes.x, y: run[i + 1]! / doc.axes.y });
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
+  ctx.lineJoin = "round";
+  ctx.lineCap = dashed ? "butt" : "round";
+  ctx.setLineDash(dashed ? DASH : []);
+  for (const run of drawGraph(graph, graphWindow(scene), size.w, size.h).lines) {
+    ctx.beginPath();
+    for (let i = 0; i < run.length; i += 2) {
+      const p = toScreen(view, size, { x: run[i]! / doc.axes.x, y: run[i + 1]! / doc.axes.y });
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
     }
+    // Dashes are counted from the axis, or they would crawl along the line as the paper moves.
+    if (dashed && graph.k === "fn") ctx.lineDashOffset = lengthTo(graph.f, run[0]!, view.scale / doc.axes.x, view.scale / doc.axes.y);
+    if (dashed && graph.k === "up") ctx.lineDashOffset = -toScreen(view, size, { x: 0, y: 0 }).y;
+    ctx.stroke();
   }
-  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
 }
 
 function paintFeatures(ctx: Ctx, scene: Scene) {
   const { doc, view, size, palette } = scene;
-  const placed: Array<{ x: number; y: number }> = [];
+  const placed: Array<{ x: number; y: number; of: string }> = [];
   for (const f of scene.features) {
     const p = toScreen(view, size, { x: f.x / doc.axes.x, y: f.y / doc.axes.y });
     if (p.x < -20 || p.y < -20 || p.x > size.w + 20 || p.y > size.h + 20) continue;
     const curve = doc.curves.find((c) => c.id === f.curve);
-    const colour = f.kind === "meet" || !curve ? palette.axis : inkOf(palette, curve.ink);
+    const colour = f.kind === "meet" || f.kind === "corner" || !curve ? palette.axis : inkOf(palette, curve.ink);
     ctx.beginPath();
     ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
     ctx.fillStyle = palette.sheet;
@@ -66,11 +54,14 @@ function paintFeatures(ctx: Ctx, scene: Scene) {
     ctx.lineWidth = 2.4;
     ctx.strokeStyle = colour;
     ctx.stroke();
+    // A turning point on an axis is found twice and named once.
+    const text = `(${tidy(f.x)}, ${tidy(f.y)})`;
+    if (placed.some((q) => q.of === text)) continue;
     // Labels step down out of each other's way.
     let ly = p.y + (f.kind === "lowest" ? 24 : -21);
     while (placed.some((q) => Math.abs(q.x - p.x) < 76 && Math.abs(q.y - ly) < 20)) ly += f.kind === "lowest" ? 20 : -20;
-    placed.push({ x: p.x, y: ly });
-    tag(ctx, scene, `(${tidy(f.x)}, ${tidy(f.y)})`, p.x, ly, colour);
+    placed.push({ x: p.x, y: ly, of: text });
+    tag(ctx, scene, text, p.x, ly, colour);
   }
 }
 

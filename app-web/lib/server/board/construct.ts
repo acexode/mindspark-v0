@@ -1,6 +1,7 @@
 import "server-only";
 import type { Construction } from "@/lib/content/construction-schema";
 import { TOOL_FOR } from "@/lib/content/construction-validate";
+import { subtopicForClass } from "@/lib/content/constructions";
 import { checkConstruction, type CheckResult } from "@/lib/domain/board/geometry/check";
 import type { GeoObject } from "@/lib/domain/board/geometry/types";
 import { readConstructions, withFinish, withTrueStart } from "@/lib/domain/board/constructions";
@@ -26,9 +27,9 @@ export interface Finish {
   guided: boolean;
 }
 
-/** Records a passed task. Mastery moves once, through the same path a lab's result takes. */
+/** Records a passed task, on the lesson the student's own class has been taught. Mastery moves once, through the same path a lab's result takes. */
 export function applyFinish(profile: StudentProfile, task: Construction, today: string, into: EvidenceEvent[]): { profile: StudentProfile; finish: Finish } {
   const { state, counts, guided } = withFinish(readConstructions(profile.constructions), task.id, task.steps.length, today);
-  const next = counts ? applyCourseEvidence(profile, { id: task.id, subtopicId: task.subtopicId, difficulty: DIFFICULTY }, true, today, { src: "construction", into }) : profile;
+  const next = counts ? applyCourseEvidence(profile, { id: task.id, subtopicId: subtopicForClass(task, profile.classLevel), difficulty: DIFFICULTY }, true, today, { src: "construction", into }) : profile;
   return { profile: { ...next, constructions: state }, finish: { counted: counts, guided } };
 }

@@ -4,10 +4,8 @@ import { convert, CONVERTERS, converterOf, howTo, type ConverterId } from "./con
 import { away, between, gapInWords } from "./dates";
 import { entryValue, pressEntry, showEntry } from "./entry";
 import { show } from "./format";
-import { axisStep, curveOf, fit, pointsOf, pointWords, type Curve } from "./graph";
 import { int } from "./operate";
 import { readDatum, summarise } from "./statistics";
-import type { Token } from "./types";
 import { modeOf, openIn } from "./modes";
 
 const typed = (keys: string[]) => keys.reduce(pressEntry, "");
@@ -117,41 +115,6 @@ describe("dates", () => {
     expect(away("2026-01-31", { months: 1, days: 0 })).toBe("2026-02-28");
     expect(away("2026-12-24", { months: 0, days: 100 })).toBe("2027-04-03");
     expect(away("2024-03-31", { months: -1, days: -1 })).toBe("2024-02-28");
-  });
-});
-
-describe("graphs", () => {
-  const curve = (...tokens: Token[]) => {
-    const c = curveOf(tokens, "deg");
-    if (!c || !("curve" in c)) throw new Error("no curve");
-    return c.curve;
-  };
-  const parabola: Curve = curve("x", "²", "−", "x", "−", "6");
-  it("reads a rule as it is written", () => {
-    expect(curve("2", "x", "+", "1")(3)).toBe(7);
-    expect(curve("2", "x", "²")(3)).toBe(18);
-    expect(curve("1", "÷", "x")(0)).toBeNaN();
-    expect(curve("√", "x")(-1)).toBeNaN();
-    expect(curve("sin", "x")(30)).toBeCloseTo(0.5);
-  });
-  it("tells a rule still being typed from one that is wrong", () => {
-    const half = curveOf(["x", "+"], "deg");
-    expect(half && "error" in half && half.error.unfinished).toBe(true);
-    expect(curveOf([], "deg")).toBeNull();
-  });
-  it("shows what matters: crossings, the turning point and where two curves meet", () => {
-    const line = curve("x", "+", "2");
-    const f = fit([parabola, line], false, "deg");
-    expect([f.x0 < -2, f.x1 > 4, f.y0 < -6.25, f.y1 > 6]).toEqual([true, true, true, true]);
-    const words = Object.fromEntries(pointWords(pointsOf([parabola, line], f.x0, f.x1)).map((w) => [w.name, w.at]));
-    expect(words["They meet at"]).toBe("(−2, 0), (4, 6)");
-    expect(words["Crosses the x-axis at"]).toBe("−2, 3");
-    expect(words["Lowest point"]).toBe("(0.5, −6.25)");
-  });
-  it("opens a sine over a full turn each way", () => {
-    expect(fit([curve("sin", "x")], true, "deg")).toMatchObject({ x0: -360, x1: 360 });
-    expect(axisStep(720, 6, true)).toBe(180);
-    expect(axisStep(20, 6)).toBe(5);
   });
 });
 

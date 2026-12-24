@@ -1,8 +1,12 @@
 import type { MeasurementLab } from "@/lib/content/lab-schema";
+import { calorimetryTableProblems, checkCalorimetryRow } from "@/lib/domain/simulations/calorimetry/check";
 import { checkCircuitRow, circuitTableProblems } from "@/lib/domain/simulations/dc-circuit/check";
+import { bridgeTableProblems, checkBridgeRow } from "@/lib/domain/simulations/metre-bridge/check";
+import { checkMomentsRow, momentsTableProblems } from "@/lib/domain/simulations/moments/check";
 import { checkOpticsRow, opticsTableProblems } from "@/lib/domain/simulations/optics/check";
 import { checkOsmosisRow, osmosisTableProblems } from "@/lib/domain/simulations/osmosis/check";
 import { bobTableProblems, checkBobRow, checkPendulumRow, pendulumTableProblems } from "@/lib/domain/simulations/pendulum/check";
+import { checkRateRow, rateTableProblems } from "@/lib/domain/simulations/reaction-rate/check";
 import { checkSpringRow, springTableProblems } from "@/lib/domain/simulations/spring/check";
 import { checkTitrationRow, titrationTableProblems } from "@/lib/domain/simulations/titration/check";
 import type { ColumnDecimals } from "./cells";
@@ -44,11 +48,19 @@ function checkRow(lab: MeasurementLab, seed: number, row: LabRow, index: number,
     case "titration":
       return checkTitrationRow(bench.bench, row, index, decimals);
     case "spring":
-      return checkSpringRow(bench.bench, seed, Array.from({ length: bench.slots + 1 }, (_, i) => i * bench.slot), row, rows, decimals);
+      return checkSpringRow(bench.bench, seed, Array.from({ length: bench.slots + 1 }, (_, i) => i * bench.slot), row, rows, decimals, bench.unload);
     case "optics":
       return checkOpticsRow(bench.bench, bench.objectDistance, row, decimals);
     case "osmosis":
       return checkOsmosisRow(bench.bench, seed, row, decimals);
+    case "metre-bridge":
+      return checkBridgeRow(bench.bench, seed, row, decimals);
+    case "moments":
+      return checkMomentsRow(bench.bench, seed, row, decimals);
+    case "calorimetry":
+      return checkCalorimetryRow(bench.bench, seed, row, decimals);
+    case "reaction-rate":
+      return checkRateRow(bench.bench, seed, row, decimals);
   }
 }
 
@@ -67,6 +79,14 @@ function tableProblems(lab: MeasurementLab, seed: number, rows: readonly LabRow[
       return opticsTableProblems(rows, bench.objectDistance);
     case "osmosis":
       return osmosisTableProblems(rows);
+    case "metre-bridge":
+      return bridgeTableProblems(rows);
+    case "moments":
+      return momentsTableProblems(rows);
+    case "calorimetry":
+      return calorimetryTableProblems(rows);
+    case "reaction-rate":
+      return rateTableProblems(rows);
   }
 }
 

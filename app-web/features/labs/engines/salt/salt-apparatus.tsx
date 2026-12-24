@@ -15,10 +15,11 @@ const ADDS: Partial<Record<StepId, { colour: string; pouring: boolean }>> = {
   "acid.add": { colour: "clear", pouring: true },
   "barium.add": { colour: "clear", pouring: false }, "barium.acid": { colour: "clear", pouring: true },
   "silver.add": { colour: "clear", pouring: false }, "silver.acid": { colour: "clear", pouring: true }, "silver.ammonia": { colour: "clear", pouring: true },
+  "iodide.add": { colour: "clear", pouring: false },
   "ring.add": { colour: "acid-layer", pouring: true },
 };
-const HEATED: Readonly<Partial<Record<StepId, "low" | "high">>> = { "naoh.warm": "low", "acid.warm": "low", "heat.strong": "high", "heat.litmus": "high", "heat.splint": "high" };
-const FLAME_TINT: Record<string, string> = { "flame-green": "flame-cu", "flame-brick": "flame-ca", "flame-pale": "flame-pb" };
+const HEATED: Readonly<Partial<Record<StepId, "low" | "high">>> = { "naoh.warm": "low", "acid.warm": "low", "iodide.warm": "low", "heat.strong": "high", "heat.litmus": "high", "heat.splint": "high" };
+const FLAME_TINT: Record<string, string> = { "flame-green": "flame-cu", "flame-brick": "flame-ca", "flame-pale": "flame-pb", "flame-yellow": "flame-yellow", "flame-lilac": "flame-k" };
 
 const TUBE_AT = { x: 171, y: 78 } as const;
 /** The middle of the tube, where drops fall and the flame burns. */
@@ -42,7 +43,8 @@ export function SaltApparatus({ salt, letter, step, p, before, after, rack, slot
   const look = blend(before, after, p);
   const cloud = step ? cloudAt(before, after, p) : null;
   const adds = step ? ADDS[step] : undefined;
-  const heat = step ? HEATED[step] : undefined;
+  // The flame is taken away for the last part of a step that ends with the tube cooling.
+  const heat = step && !(step === "iodide.warm" && p > 0.55) ? HEATED[step] : undefined;
   const flameTest = step !== null && testOf(step) === "flame";
   const seen = step ? observe(step, salt) : null;
   const act = smooth(p, 0.35, 0.95);

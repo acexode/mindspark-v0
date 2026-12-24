@@ -23,8 +23,8 @@ interface Desk {
   mode: ModeId;
   /** The line of the Standard and Scientific modes, their history and memory. */
   calc: Calculator;
-  /** Two curves, and which one is being typed. */
-  graph: { lines: [Calculator, Calculator]; on: 0 | 1; frame: Frame };
+  /** Two graphs, and which one is being typed. */
+  graph: { lines: [Calculator, Calculator]; on: 0 | 1; frame: Frame; /** Rule over what an inequality does not want, and leave the answer clear. */ unwanted: boolean };
   bases: BaseSum;
   data: Datum[];
   /** The number typed in a converter, and the units chosen in each. */
@@ -42,7 +42,7 @@ const CLOSED: Desk = {
   full: false,
   mode: "scientific",
   calc: START,
-  graph: { lines: [START, START], on: 0, frame: SQUARE },
+  graph: { lines: [START, START], on: 0, frame: SQUARE, unwanted: false },
   bases: BASE_START,
   data: [],
   amount: "1",

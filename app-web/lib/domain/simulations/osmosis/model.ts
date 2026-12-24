@@ -22,6 +22,8 @@ export interface OsmosisBench {
   /** The concentration with no change for this attempt's tissue, mol dm⁻³. */
   isotonic: number;
   minutes: number;
+  /** Length every strip was cut to, mm, where the strips are measured as well as weighed. */
+  stripLength?: number;
 }
 
 /** Percent gained in pure water, given time. */
@@ -59,6 +61,19 @@ export function initialMass(tube: number, seed: number): number {
 export function finalMass(tube: number, bench: OsmosisBench, seed: number, blotted: boolean): number {
   const percent = changeAt(bench.concentrations[tube], bench.minutes, bench) + seededNoise(seed, `change:${tube}`, STRIP_SD);
   return roundTo(initialMass(tube, seed) * (1 + percent / 100) + (blotted ? 0 : SURFACE_WATER), 2);
+}
+
+/** How much two strips differ in length after the same change in volume, mm. */
+const LENGTH_SD = 0.15;
+
+/**
+ * A strip's length at the end, mm, read off a rule to half a millimetre. The gain or loss is water, so volume follows
+ * mass; a strip swells the same in every direction, so its length follows the cube root of its volume.
+ */
+export function finalLength(tube: number, bench: OsmosisBench, seed: number): number {
+  const cut = bench.stripLength ?? 0;
+  const volume = finalMass(tube, bench, seed, true) / initialMass(tube, seed);
+  return Math.round((cut * Math.cbrt(volume) + seededNoise(seed, `length:${tube}`, LENGTH_SD)) * 2) / 2;
 }
 
 /** How far a strip droops when held at one end: 0 firm (turgid), 1 quite floppy (flaccid). */

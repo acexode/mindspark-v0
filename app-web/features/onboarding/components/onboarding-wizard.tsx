@@ -29,6 +29,8 @@ interface OnboardingWizardProps {
   programmes: Programme[];
   /** What sign-up already told us. A guest has no name yet, so the first step asks for it. */
   initial: { name: string; level: EducationLevel; isGuest: boolean; signedIn: boolean };
+  /** Where the finished wizard leads: Home, or the joining link of the class or room they were invited to. */
+  startAt: string;
 }
 
 const STEP_BLURBS = [
@@ -41,7 +43,7 @@ const STEP_BLURBS = [
 ];
 
 /** One group of questions per step, with Back and Continue pinned to the edges and every answer kept as a local draft. */
-export function OnboardingWizard({ subjects, programmes, initial }: OnboardingWizardProps) {
+export function OnboardingWizard({ subjects, programmes, initial, startAt }: OnboardingWizardProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState(1);
@@ -130,6 +132,8 @@ export function OnboardingWizard({ subjects, programmes, initial }: OnboardingWi
     if (step === SAVE_STEP) return save(() => go(step + 1));
     if (step === LAST_STEP) {
       clearDraft();
+      // A joining link is not a page: it clears the kept code and leads on, so the browser goes to it itself.
+      if (startAt !== "/home") return window.location.assign(startAt);
       router.push("/home");
       router.refresh();
       return;
@@ -175,7 +179,7 @@ export function OnboardingWizard({ subjects, programmes, initial }: OnboardingWi
           </h1>
           <p className="wizard__blurb">{STEP_BLURBS[step - 1]}</p>
 
-          {step === 1 && initial.signedIn && <ImportEntry onImported={clearDraft} />}
+          {step === 1 && initial.signedIn && <ImportEntry onImported={clearDraft} startAt={startAt} />}
           {step === 1 && <LevelStep data={data} patch={patch} askName={initial.isGuest || !initial.name} onLevel={changeLevel} />}
           {step === 2 && <StudiesStep data={data} patch={patch} programmes={programmes} />}
           {step === 3 && (

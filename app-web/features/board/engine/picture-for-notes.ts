@@ -32,7 +32,7 @@ export async function pictureForNotes(board: BoardStore): Promise<{ blob: Blob; 
   NOTE_COLUMNS.forEach((c, i) => Array.from({ length: NOTE_ROWS }, (_, r) => ctx.fillText(`${c}${r + 1}`, i * w + 5, r * h + 4)));
   const blob = await toBlob(canvas, "image/jpeg", 0.88);
   // Strokes are in the picture; what helps in words is what is exact: points, lines, equations, labels.
-  const objects = describeBoard(board.state.doc, board.shapes)
+  const objects = describeBoard(board.state.doc, board.shapes, board.state.readings)
     .filter((l) => !/^(Pen stroke|Highlight)/.test(l.name))
     .slice(0, 60)
     .map((l) => `${l.name}: ${l.detail}`)

@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
-import { ArrowDown, CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { useRef, useState } from "react";
+import { ArrowDown } from "@phosphor-icons/react";
 import type { RangeSetting } from "@/lib/domain/labs/engines";
 import { blurDisc, sharpness, type OpticsBench as Bench } from "@/lib/domain/simulations/optics/model";
 import { roundTo, roundToStep } from "@/lib/domain/simulations/random";
 import { formatValue } from "../../use-lab-motion";
+import { FineSlide } from "../fine-slide";
 import { OpticsApparatus, places, PX_PER_CM, type Grip } from "./optics-apparatus";
 import { ScreenView } from "./screen-view";
 
@@ -87,43 +88,13 @@ export function OpticsBench({ bench, objectDistance, screen, onRecord }: Props) 
         </figure>
 
         <div className="lab-controls">
-          <Slide label={<>Object to {piece}, <i>u</i></>} name="object distance" value={u} range={objectDistance} onChange={(x) => setU(clamp(x, objectDistance))} />
-          <Slide label={<>Screen to {piece}, <i>v</i></>} name="screen distance" value={v} range={screen} onChange={(x) => setV(clamp(x, screen))} hint="Go past the sharp place and come back to it, then settle in the middle." />
+          <FineSlide label={<>Object to {piece}, <i>u</i></>} name="object distance" value={u} range={objectDistance} onChange={(x) => setU(clamp(x, objectDistance))} />
+          <FineSlide label={<>Screen to {piece}, <i>v</i></>} name="screen distance" value={v} range={screen} onChange={(x) => setV(clamp(x, screen))} hint="Go past the sharp place and come back to it, then settle in the middle." />
           <button type="button" className="btn btn--primary" onClick={() => onRecord({ u, v })}>
             <ArrowDown size={18} aria-hidden /> Write <i>u</i> and <i>v</i> in the table
           </button>
         </div>
       </div>
-    </div>
-  );
-}
-
-interface SlideProps {
-  label: ReactNode;
-  name: string;
-  value: number;
-  range: RangeSetting;
-  hint?: string;
-  onChange: (value: number) => void;
-}
-
-function Slide({ label, name, value, range, hint, onChange }: SlideProps) {
-  return (
-    <div className="lab-slider">
-      <label className="lab-slider__head" htmlFor={`opt-${name.replace(" ", "-")}`}>
-        <span>{label}</span>
-        <output className="num">{formatValue(value, 1)} cm</output>
-      </label>
-      <div className="opt-slide">
-        <button type="button" aria-label={`Smaller ${name}`} disabled={value <= range.min} onClick={() => onChange(value - range.step)}>
-          <CaretLeft size={16} weight="bold" aria-hidden />
-        </button>
-        <input id={`opt-${name.replace(" ", "-")}`} type="range" min={range.min} max={range.max} step={range.step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-        <button type="button" aria-label={`Larger ${name}`} disabled={value >= range.max} onClick={() => onChange(value + range.step)}>
-          <CaretRight size={16} weight="bold" aria-hidden />
-        </button>
-      </div>
-      {hint && <span className="lab-slider__hint">{hint}</span>}
     </div>
   );
 }

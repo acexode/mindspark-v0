@@ -56,6 +56,12 @@ describe("migratePayload", () => {
     expect(v7.ok && v7.payload.profile.placement).toEqual({ "sec.mathematics": { result } });
   });
 
+  it("carries the scores of timed drills, and drills from before scores were kept", () => {
+    const drills = [{ on: "2026-12-24", subjectId: "sec.physics", seconds: 40, right: 8, of: 10 }, { on: "2026-12-22", subjectId: "sec.physics", seconds: 45 }];
+    const result = migratePayload(CURRENT_EXPORT_VERSION, { ...v1Payload(), profile: { ...v1Payload().profile, utme: { drills } } });
+    expect(result.ok && result.payload.profile.utme).toEqual({ drills });
+  });
+
   it("carries version 2's results, CGPA target and term scores, and checks them", () => {
     const academics = {
       scaleId: "nigerian-university-5-point",

@@ -18,7 +18,7 @@ import { useRoom } from "./use-room";
 import { useSoundtrack } from "./use-soundtrack";
 
 /** One live room, full screen: the world behind, and in front of it the lobby, the game or the ending. */
-export function LiveRoom({ first: given, links }: { first: LiveView; links: string[] }) {
+export function LiveRoom({ first: given, link }: { first: LiveView; link?: string }) {
   // The page can be refreshed underneath by the router; the room keeps its own view from the moment it opened.
   const [first] = useState(given);
   const room = useRoom(first);
@@ -85,7 +85,7 @@ export function LiveRoom({ first: given, links }: { first: LiveView; links: stri
         )}
       </div>
 
-      {stage === "lobby" && <Lobby room={room} links={links} />}
+      {stage === "lobby" && <Lobby room={room} link={link} />}
       {stage === "count" && <Countdown view={view} now={now} />}
       {stage === "play" && <Question room={room} world={world} />}
       {stage === "over" && <Ending room={room} world={world} />}

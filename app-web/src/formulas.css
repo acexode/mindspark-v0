@@ -1,0 +1,32 @@
+/* Long formulas (components/ui/formula-scroll.tsx). One wider than its place slides sideways; its edge fades wherever
+   there is more that way. The fade follows the formula's own scrolling, so it is there from the first paint, and a
+   formula that fits has no scroll range and gets nothing. */
+@property --more-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --more-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.math-block, .mw-line__math, .we-option__math, .hw-example__math, [data-tex][data-wide] {
+  --formula-fade: linear-gradient(to right, transparent, black var(--more-left), black calc(100% - var(--more-right)), transparent);
+  overscroll-behavior-x: contain; scrollbar-width: thin;
+}
+[data-tex][data-wide] { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding-block: 2px; }
+
+@supports (animation-timeline: scroll()) {
+  .math-block, .mw-line__math, .we-option__math, .hw-example__math, [data-tex][data-wide] { animation: formula-more linear both; animation-timeline: scroll(self inline); }
+}
+@keyframes formula-more {
+  0% { --more-left: 0px; --more-right: 56px; mask-image: var(--formula-fade); }
+  15% { --more-left: 56px; }
+  85% { --more-right: 56px; }
+  100% { --more-left: 56px; --more-right: 0px; mask-image: var(--formula-fade); }
+}
+/* Browsers without scroll timelines are told where the formula is by the script. */
+@supports not (animation-timeline: scroll()) {
+  [data-scrolls] { mask-image: var(--formula-fade); transition: --more-left var(--dur-2), --more-right var(--dur-2); }
+  [data-scrolls="start"], [data-scrolls="middle"] { --more-right: 56px; }
+  [data-scrolls="end"], [data-scrolls="middle"] { --more-left: 56px; }
+}
+/* A fade would eat the ring, and the keyboard needs to see the whole edge. */
+[data-scrolls]:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-xs); animation: none; mask-image: none; }
+@media print {
+  .math-block, .mw-line__math, .we-option__math, .hw-example__math, [data-tex][data-wide] { animation: none; mask-image: none; }
+}

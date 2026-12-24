@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { KEYBOARD, spell } from "@/lib/domain/calculator/keys";
+import { GRAPH_KEYBOARD, KEYBOARD, spell } from "@/lib/domain/calculator/keys";
 import type { Action } from "@/lib/domain/calculator/machine";
 
 const typesText = (el: Element) => el.closest("input, textarea, select, [contenteditable=true], math-field") !== null;
@@ -55,19 +55,19 @@ export function useKeyboard(panel: RefObject<HTMLElement | null>, onEscape: () =
 
 /**
  * The keys of a line that is typed like a sum. Letters (sin, log, pi) and arrows work once the calculator has the
- * focus: elsewhere A to D answer a question.
+ * focus: elsewhere A to D answer a question. On a graph x, y and the signs < > = are typed, and Enter draws.
  */
-export function useSumKeys(act: (action: Action) => void, onEquals: () => void, withX = false): void {
+export function useSumKeys(act: (action: Action) => void, onEquals: () => void, graph = false): void {
   const word = useRef("");
   useModeKeys((key, inside) => {
-    if (inside && /^[a-z]$/i.test(key) && key.toLowerCase() !== "x") {
+    if (inside && /^[a-z]$/i.test(key) && !(key.toLowerCase() === "x" || (graph && key.toLowerCase() === "y"))) {
       const r = spell(word.current, key.toLowerCase());
       word.current = r.word;
       if (r.types) act({ do: "type", tokens: r.types });
       return true;
     }
-    if (key === "x" && !inside) return false;
-    const types = key === "x" && withX ? ["x"] : KEYBOARD[key];
+    if (/^[xy]$/i.test(key) && !inside) return false;
+    const types = (graph && GRAPH_KEYBOARD[key.toLowerCase()]) || KEYBOARD[key.toLowerCase()];
     if (types) act({ do: "type", tokens: types });
     else if (key === "=" || key === "Enter") onEquals();
     else if (key === "Backspace") act({ do: "back" });

@@ -8,7 +8,7 @@ import { stuckOffers, type StuckOffer } from "@/lib/server/knowledge-graph/servi
 const MAX_IDS = 60;
 
 /**
- * After a practice set, a quiz or a notebook review: Why am I stuck? for the subtopics the session left low, when
+ * After a practice set, a quiz, a notebook review or a lesson's checks: Why am I stuck? for the subtopics the session left low, when
  * something earlier looks like the cause. Reads mastery only; changes nothing.
  */
 export async function stuckAfterSession(subtopicIds: unknown): Promise<StuckOffer[]> {

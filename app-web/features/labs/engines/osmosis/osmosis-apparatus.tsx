@@ -4,6 +4,7 @@ import { floppiness } from "@/lib/domain/simulations/osmosis/model";
 import { decimalsOf } from "@/lib/domain/simulations/random";
 import { formatValue } from "../../use-lab-motion";
 import { Strip } from "./strip";
+import { RuleWithStrip } from "./strip-rule";
 
 export interface TubeView {
   concentration: number;
@@ -17,8 +18,10 @@ interface Props {
   tubes: TubeView[];
   selected: number;
   minutes: number;
-  /** The strip out on the bench, if one is. */
-  out: { percent: number; wet: boolean; mass: number } | null;
+  /** The strip out on the bench, if one is. It has no mass while it is off the balance. */
+  out: { percent: number; wet: boolean; mass: number | null } | null;
+  /** The strip's length in mm while it lies on the rule. */
+  rule: number | null;
 }
 
 const BENCH = 416;
@@ -27,7 +30,7 @@ const H = 142;
 const GAP = 88;
 
 /** A row of labelled tubes with a strip in each, a clock, and the balance and forceps for the strip in hand. */
-export function OsmosisApparatus({ tissue, tubes, selected, minutes, out }: Props) {
+export function OsmosisApparatus({ tissue, tubes, selected, minutes, out, rule }: Props) {
   const left = (560 - (tubes.length * GAP - (GAP - W))) / 2;
   const angle = (minutes % 60) * 6;
   return (
@@ -88,7 +91,7 @@ export function OsmosisApparatus({ tissue, tubes, selected, minutes, out }: Prop
         <path d="M6 62 Q6 54 14 54 H174 Q182 54 182 62 L188 108 Q188 116 180 116 H8 Q0 116 0 108 Z" className="osm-balance" />
         <rect x="38" y="66" width="112" height="36" rx="5" className="osm-screen" />
         <text x="142" y="92" textAnchor="end" className="osm-screen__text">{formatValue(out?.mass ?? 0, 2)} g</text>
-        {out && (
+        {out && out.mass !== null && (
           <g transform="translate(46 18)">
             <Strip tissue={tissue} percent={out.percent} limp={floppiness(out.percent)} pose="flat" wet={out.wet} />
           </g>
@@ -96,8 +99,13 @@ export function OsmosisApparatus({ tissue, tubes, selected, minutes, out }: Prop
       </g>
 
       {/* The same strip held at one end: firm or floppy */}
+      {out && rule !== null && (
+        <g transform="translate(236 362) scale(.56)">
+          <RuleWithStrip tissue={tissue} percent={out.percent} mm={rule} />
+        </g>
+      )}
       <g transform="translate(288 318)">
-        {out && (
+        {out && rule === null && (
           <>
             <Strip tissue={tissue} percent={out.percent} limp={floppiness(out.percent)} pose="held" />
             <path d="M22 -8 Q-10 -12 -52 -34 M22 9 Q-14 4 -56 -28" className="osm-forceps" />

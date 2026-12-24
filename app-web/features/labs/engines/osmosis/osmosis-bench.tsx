@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { ArrowDown, Check, Clock, Hand } from "@phosphor-icons/react";
-import { changeAt, finalMass, initialMass, type OsmosisBench as Bench } from "@/lib/domain/simulations/osmosis/model";
+import { changeAt, finalLength, finalMass, initialMass, type OsmosisBench as Bench } from "@/lib/domain/simulations/osmosis/model";
 import { decimalsOf } from "@/lib/domain/simulations/random";
 import { formatValue, useFrameLoop, useReducedMotion } from "../../use-lab-motion";
 import { OsmosisApparatus } from "./osmosis-apparatus";
+import { StripRule } from "./strip-rule";
 
 interface Props {
   bench: Bench;
@@ -15,8 +16,8 @@ interface Props {
   onRecord: (values: Record<string, number>, row: number) => void;
 }
 
-/** Where a strip has got to: on the balance before, in its tube, out and wet, blotted, weighed and written down. */
-type Stage = "cut" | "in" | "wet" | "dry" | "written";
+/** Where a strip has got to: on the balance before, in its tube, out and wet, blotted, weighed and laid on the rule, written down. */
+type Stage = "cut" | "in" | "wet" | "dry" | "rule" | "written";
 /** Seconds the wait takes on screen. */
 const WAIT_SECONDS = 5;
 
@@ -35,6 +36,8 @@ export function OsmosisBench({ bench, tissue, solute, seed, onRecord }: Props) {
   });
 
   const stage = stages[tube];
+  const measured = Boolean(bench.stripLength);
+  const onRule = stage === "rule";
   const over = minutes >= bench.minutes;
   const allIn = stages.every((s) => s !== "cut");
   const allDone = stages.every((s) => s === "written");
@@ -55,6 +58,14 @@ export function OsmosisBench({ bench, tissue, solute, seed, onRecord }: Props) {
   };
   const write = () => {
     onRecord({ final: finalMass(tube, bench, seed, stage === "dry") }, tube);
+    if (measured) move("rule");
+    else finishStrip();
+  };
+  const writeLength = () => {
+    onRecord({ length: finalLength(tube, bench, seed) }, tube);
+    finishStrip();
+  };
+  const finishStrip = () => {
     const after = stages.map((s, i) => (i === tube ? ("written" as const) : s));
     setStages(after);
     nextWith("in", after);
@@ -64,13 +75,13 @@ export function OsmosisBench({ bench, tissue, solute, seed, onRecord }: Props) {
   const percent = (i: number) => (over && stages[i] !== "cut" ? 100 * (finalMass(i, bench, seed, true) / initialMass(i, seed) - 1) : changeAt(bench.concentrations[i], minutes, bench));
   const onBalance = stage === "cut" || stage === "wet" || stage === "dry" || stage === "written";
   const mass = stage === "cut" ? initialMass(tube, seed) : finalMass(tube, bench, seed, stage !== "wet");
-  const out = onBalance && !waiting ? { percent: stage === "cut" ? 0 : percent(tube), wet: stage === "wet", mass } : null;
+  const out = (onBalance || onRule) && !waiting ? { percent: stage === "cut" ? 0 : percent(tube), wet: stage === "wet", mass: onRule ? null : mass } : null;
   const feel = !over || stage === "cut" ? "" : percent(tube) > 3 ? "It feels firm and stays level when you hold one end." : percent(tube) > -4 ? "It bends a little when you hold one end." : "It is soft and hangs down when you hold one end.";
 
   return (
     <div className="lab-bench">
       <figure className="lab-apparatus">
-        <OsmosisApparatus tissue={tissue} selected={tube} minutes={minutes} out={out} tubes={bench.concentrations.map((concentration, i) => ({ concentration, inside: stages[i] === "in", percent: percent(i) }))} />
+        <OsmosisApparatus rule={onRule ? finalLength(tube, bench, seed) : null} tissue={tissue} selected={tube} minutes={minutes} out={out} tubes={bench.concentrations.map((concentration, i) => ({ concentration, inside: stages[i] === "in", percent: percent(i) }))} />
         <figcaption className="sr-only">
           {bench.concentrations.length} tubes of {solute} solution with a strip of {tissue} for each, a balance and a clock. {feel}
         </figcaption>
@@ -92,20 +103,32 @@ export function OsmosisBench({ bench, tissue, solute, seed, onRecord }: Props) {
             {waiting
               ? "Water is moving in or out of the cells. Watch the strips."
               : !allIn
-                ? "Weigh each strip before it goes in, and write it down."
+                ? measured ? `Every strip is cut ${bench.stripLength} mm long. Weigh each one before it goes in, and write it down.` : "Weigh each strip before it goes in, and write it down."
                 : !over
                   ? `Every strip is in. Leave them for ${bench.minutes} minutes.`
                   : allDone
-                    ? "Every strip is weighed. Now work out the change and the percentage change."
+                    ? measured ? "Every strip is weighed and measured. Now work out the changes." : "Every strip is weighed. Now work out the change and the percentage change."
+                    : onRule
+                      ? "Now lay the strip straight along the rule, one end at zero, and read its length."
                     : "Take the strip out, blot off the water on its surface, and weigh it."}
           </p>
         </div>
 
-        <p className="osm-reading" aria-live="polite">
-          <span>Balance reads</span>
-          <strong className="num">{out ? `${formatValue(out.mass, 2)} g` : "0.00 g"}</strong>
-          {feel && out && <em>{feel}</em>}
-        </p>
+        {onRule ? (
+          <figure className="osm-measure">
+            <StripRule tissue={tissue} percent={percent(tube)} mm={finalLength(tube, bench, seed)} />
+            <figcaption aria-live="polite">
+              <span>Rule reads</span>
+              <strong className="num">{formatValue(finalLength(tube, bench, seed), 1)} mm</strong>
+            </figcaption>
+          </figure>
+        ) : (
+          <p className="osm-reading" aria-live="polite">
+            <span>Balance reads</span>
+            <strong className="num">{out ? `${formatValue(mass, 2)} g` : "0.00 g"}</strong>
+            {feel && out && <em>{feel}</em>}
+          </p>
+        )}
 
         <div className="lab-controls__row">
           {stage === "cut" && (
@@ -133,9 +156,14 @@ export function OsmosisBench({ bench, tissue, solute, seed, onRecord }: Props) {
               </button>
             </>
           )}
+          {onRule && (
+            <button type="button" className="btn btn--primary" onClick={writeLength}>
+              <ArrowDown size={18} aria-hidden /> Write the length down
+            </button>
+          )}
           {stage === "written" && (
             <button type="button" className="btn btn--secondary" onClick={() => move("wet")}>
-              Weigh this strip again
+              {measured ? "Weigh and measure this strip again" : "Weigh this strip again"}
             </button>
           )}
         </div>

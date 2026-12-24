@@ -1,7 +1,7 @@
 import type { Fn } from "./curve";
 
 /** The points an exam asks for, found by looking along the curve and then closing in on each one. */
-export type FeatureKind = "x-axis" | "y-axis" | "highest" | "lowest" | "meet";
+export type FeatureKind = "x-axis" | "y-axis" | "highest" | "lowest" | "turn" | "centre" | "meet" | "corner";
 export interface Feature {
   kind: FeatureKind;
   x: number;
@@ -116,5 +116,8 @@ export const FEATURE_WORDS: Record<FeatureKind, string> = {
   "y-axis": "crosses the y-axis",
   highest: "highest point nearby",
   lowest: "lowest point nearby",
+  turn: "turns back here",
+  centre: "centre",
   meet: "the curves meet",
+  corner: "corner of the region",
 };

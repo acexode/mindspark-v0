@@ -19,6 +19,10 @@ const NAMES = {
   graph: "--bd-graph",
   graph2: "--bd-graph-2",
   axis: "--bd-axis",
+  region: "--bd-region",
+  /** How strong the tint of a region is, and its ruled lines: 0 to 1. */
+  wash: "--bd-wash",
+  hatch: "--bd-hatch",
   steel: "--bd-steel",
   steel2: "--bd-steel-2",
   brass: "--bd-brass",

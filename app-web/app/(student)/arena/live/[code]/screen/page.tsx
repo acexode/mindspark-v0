@@ -7,6 +7,7 @@ import { readCode } from "@/lib/domain/arena-live/names";
 import { arenaPlayer } from "@/lib/server/arena/access";
 import { joinAddress } from "@/lib/server/arena-live/links";
 import { hostScreen } from "@/lib/server/arena-live/play";
+import { inviteLink } from "@/lib/server/invites/address";
 import { getRoom } from "@/lib/server/arena-live/store";
 
 export const metadata = { title: "Big screen — Mindspark" };
@@ -26,5 +27,5 @@ export default async function ClassScreenPage({ params }: { params: Promise<{ co
       </section>
     );
   }
-  return <ClassScreen key={code} first={first} address={joinAddress(head.get("host"), head.get("x-forwarded-proto"))} />;
+  return <ClassScreen key={code} first={first} address={joinAddress(head)} link={inviteLink(head, { kind: "room", code: code! })} />;
 }

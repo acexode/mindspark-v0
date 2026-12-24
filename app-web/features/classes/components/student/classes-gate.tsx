@@ -1,7 +1,10 @@
-import Link from "next/link";
+import { showClassCode } from "@/lib/domain/classes/code";
+import { invitePath } from "@/lib/domain/invites/invite";
 
 /** Guests: marks have to belong to somebody who can log back in. */
 export function ClassesGate({ code }: { code?: string }) {
+  // With a code, both ways go through its link, which keeps it until they are signed in. A plain link: it sets a cookie, so it must not be fetched ahead.
+  const go = (to: "signup" | "login") => (code ? `${invitePath({ kind: "class", code })}?to=${to}` : `/${to}`);
   return (
     <section className="page utme">
       <div className="card utme-gate">
@@ -10,14 +13,14 @@ export function ClassesGate({ code }: { code?: string }) {
           <h1>Join your teacher&apos;s class</h1>
           <p>Your teacher has to know whose marks they are, so this needs an account. What you&apos;ve done as a guest comes with you when you sign up.</p>
           <div className="cls-gate__actions">
-            <Link className="btn btn--primary btn--lg" href="/signup">
+            <a className="btn btn--primary btn--lg" href={go("signup")}>
               Create your account
-            </Link>
-            <Link className="btn btn--secondary btn--lg" href="/login">
+            </a>
+            <a className="btn btn--secondary btn--lg" href={go("login")}>
               I have an account
-            </Link>
+            </a>
           </div>
-          {code && <p>Keep your class code to hand: {code}. You&apos;ll type it in Classes once you&apos;re in.</p>}
+          {code && <p>We&apos;ll keep your class code, {showClassCode(code)}, and bring you back to it once you&apos;re in.</p>}
         </div>
         <div className="utme-gate__art">
           <ol>

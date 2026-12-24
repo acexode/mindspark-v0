@@ -9,7 +9,7 @@ import { soluble, type Cation, type Pair, type Salt } from "./ions";
  * on in the same tube.
  */
 
-export const TEST_IDS = ["water", "naoh", "ammonia", "acid", "barium", "silver", "ring", "flame", "heat"] as const;
+export const TEST_IDS = ["water", "naoh", "ammonia", "acid", "barium", "silver", "iodide", "ring", "flame", "heat"] as const;
 export type TestId = (typeof TEST_IDS)[number];
 
 export const STEP_IDS = [
@@ -19,6 +19,7 @@ export const STEP_IDS = [
   "acid.add", "acid.warm", "acid.limewater", "acid.dichromate",
   "barium.add", "barium.acid",
   "silver.add", "silver.acid", "silver.ammonia",
+  "iodide.add", "iodide.warm",
   "ring.add",
   "flame.hold",
   "heat.strong", "heat.litmus", "heat.splint",
@@ -33,7 +34,7 @@ export function testOf(step: StepId): TestId {
 export type Sample = Pair & Partial<Pick<Salt, "heat">>;
 
 const HYDROXIDE: Readonly<Record<Cation, string>> = {
-  cu2: "ppt-blue", fe2: "ppt-green", fe3: "ppt-rust", zn2: "ppt-white", al3: "ppt-white", pb2: "ppt-white", ca2: "ppt-white", nh4: "ppt-none",
+  cu2: "ppt-blue", fe2: "ppt-green", fe3: "ppt-rust", zn2: "ppt-white", al3: "ppt-white", pb2: "ppt-white", ca2: "ppt-white", nh4: "ppt-none", na: "ppt-none", k: "ppt-none",
 };
 /** Hydroxides that dissolve in excess sodium hydroxide: the amphoteric ones, as zincate, aluminate and plumbate. */
 const SOLUBLE_IN_NAOH: ReadonlySet<Cation> = new Set(["zn2", "al3", "pb2"]);
@@ -56,6 +57,15 @@ function afterExcess(cation: Cation, dissolves: ReadonlySet<Cation>, first: stri
 export function acidGas(sample: Pair): "co2" | "so2" | null {
   return sample.anion === "co3" ? "co2" : sample.anion === "so3" ? "so2" : null;
 }
+
+/** Silver salts by colour: chloride, sulphite and carbonate white, bromide cream, iodide yellow. */
+const SILVER: Partial<Record<Pair["anion"], string>> = { cl: "ppt-white", so3: "ppt-white", co3: "ppt-white", br: "ppt-cream", i: "ppt-yellow" };
+/** Silver chloride dissolves in ammonia as [Ag(NH₃)₂]⁺; the bromide only a little, the iodide not at all. */
+const SILVER_IN_AMMONIA: Partial<Record<Pair["anion"], string>> = { cl: "clears", br: "partly", i: "stays" };
+
+/** Lead(II) iodide comes down golden; copper(II) and iron(III) ions oxidise iodide to brown iodine instead. */
+const WITH_IODIDE: Partial<Record<Cation, string>> = { pb2: "ppt-golden", cu2: "ppt-in-brown", fe3: "turns-brown" };
+const FLAME: Partial<Record<Cation, string>> = { cu2: "flame-green", ca2: "flame-brick", pb2: "flame-pale", na: "flame-yellow", k: "flame-lilac" };
 
 type Observe = (s: Sample) => string | null;
 
@@ -82,11 +92,14 @@ const OBSERVE: Readonly<Record<StepId, Observe>> = {
   "acid.dichromate": (s) => (acidGas(s) === "so2" ? "dichromate-green" : acidGas(s) === "co2" ? "dichromate-same" : null),
   "barium.add": (s) => (["so4", "so3", "co3"].includes(s.anion) && !madeWithAcid(s) ? "ppt-white" : "ppt-none"),
   "barium.acid": (s) => (madeWithAcid(s) ? null : s.anion === "so4" ? "stays" : s.anion === "so3" || s.anion === "co3" ? "clears" : null),
-  "silver.add": (s) => (["cl", "so3", "co3"].includes(s.anion) && !madeWithAcid(s) ? "ppt-white" : "ppt-none"),
-  "silver.acid": (s) => (madeWithAcid(s) ? null : s.anion === "cl" ? "stays" : s.anion === "so3" || s.anion === "co3" ? "clears" : null),
-  "silver.ammonia": (s) => (s.anion === "cl" && !madeWithAcid(s) ? "clears" : null),
-  "ring.add": (s) => (madeWithAcid(s) ? null : s.anion === "no3" ? "ring" : "no-ring"),
-  "flame.hold": (s) => (s.cation === "cu2" ? "flame-green" : s.cation === "ca2" ? "flame-brick" : s.cation === "pb2" ? "flame-pale" : "flame-none"),
+  "silver.add": (s) => (madeWithAcid(s) ? "ppt-none" : (SILVER[s.anion] ?? "ppt-none")),
+  "silver.acid": (s) => (madeWithAcid(s) ? null : s.anion in SILVER_IN_AMMONIA ? "stays" : s.anion === "so3" || s.anion === "co3" ? "clears" : null),
+  "silver.ammonia": (s) => (madeWithAcid(s) ? null : (SILVER_IN_AMMONIA[s.anion] ?? null)),
+  "iodide.add": (s) => WITH_IODIDE[s.cation] ?? "ppt-none",
+  "iodide.warm": (s) => (s.cation === "pb2" ? "golden-crystals" : null),
+  // Concentrated sulphuric acid turns a bromide or an iodide brown by itself, so the test is never done on one.
+  "ring.add": (s) => (madeWithAcid(s) || s.anion === "br" || s.anion === "i" ? null : s.anion === "no3" ? "ring" : "no-ring"),
+  "flame.hold": (s) => FLAME[s.cation] ?? "flame-none",
   "heat.strong": (s) => (s.heat ? s.heat.result : null),
   "heat.litmus": (s) => {
     const r = s.heat?.result;
@@ -112,11 +125,12 @@ const AFTER: Partial<Record<StepId, StepId>> = {
   "acid.warm": "acid.add", "acid.limewater": "acid.add", "acid.dichromate": "acid.add",
   "barium.acid": "barium.add",
   "silver.acid": "silver.add", "silver.ammonia": "silver.acid",
+  "iodide.warm": "iodide.add",
   "heat.litmus": "heat.strong", "heat.splint": "heat.strong",
 };
 
 /** Tests done on the solution, which has to be made first; the flame test and heating use the solid. */
-const NEEDS_SOLUTION: ReadonlySet<TestId> = new Set(["naoh", "ammonia", "acid", "barium", "silver", "ring"]);
+const NEEDS_SOLUTION: ReadonlySet<TestId> = new Set(["naoh", "ammonia", "acid", "barium", "silver", "iodide", "ring"]);
 
 export function solutionReady(done: ReadonlySet<StepId>, sample: Pair): boolean {
   return done.has("water.shake") && (soluble(sample) || done.has("water.acid"));

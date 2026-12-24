@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { readClassCode } from "@/lib/domain/classes/code";
 import { classStudentAccess } from "@/lib/server/classes/access";
 import * as membership from "@/lib/server/classes/membership";
+import { dropInvite } from "@/lib/server/invites/keep";
 import * as sitting from "@/lib/server/classes/sitting";
 
 /** A student's side of classes. Every action works on the signed-in student only; nothing takes a student's id. */
@@ -30,6 +31,7 @@ export async function joinClass(_previous: JoinState, form: FormData): Promise<J
   const name = str(form.get("name"));
   const joined = await membership.joinClass(access.profileId, str(form.get("code")), name, form.get("agree") === "on");
   if (!joined.ok) return { error: joined.message, name };
+  await dropInvite();
   revalidatePath("/classes", "layout");
   redirect(`/classes/${joined.classId}?joined=1`);
 }

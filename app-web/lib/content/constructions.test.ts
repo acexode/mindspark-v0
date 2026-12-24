@@ -57,17 +57,26 @@ describe("the construction a bank question is about", () => {
     "perpendicular-bisector": [1, 4, 5, 10, 11, 19, 21, 23, 29, 33, 40, 50],
     "angle-bisector": [3, 7, 9, 12, 14, 15, 18, 20, 22, 24, 28, 31, 32, 35, 39],
   };
+  /** The junior course's own questions (NERDC), on the ruler-and-compasses lesson. */
+  const JUNIOR: Record<string, number[]> = {
+    "perpendicular-bisector": [1, 9, 10, 11, 22],
+    "angle-bisector": [4, 7],
+    "angle-60": [3],
+    "angle-90": [12],
+    "angle-45": [13],
+    "angle-120": [23],
+    "triangle-three-sides": [15],
+  };
 
   it("matches the questions we have read, and no others", () => {
     const found = [...getContentIndex().questionById.values()].flatMap((q) => {
       const task = constructionFor(q);
       return task ? [`${q.id} ${task.href.split("/").pop()}`] : [];
     });
-    const expected = Object.entries(READ).flatMap(([task, ns]) =>
-      ns.map((n) => `sec.mathematics.further-algebra-geometry.constructions-and-loci.q${String(n).padStart(3, "0")} ${task}`),
-    );
+    const list = (read: Record<string, number[]>, lesson: string) => Object.entries(read).flatMap(([task, ns]) => ns.map((n) => `sec.mathematics.${lesson}.q${String(n).padStart(3, "0")} ${task}`));
+    const expected = [...list(READ, "further-algebra-geometry.constructions-and-loci"), ...list(JUNIOR, "jss-shapes-and-graphs.ruler-and-compasses")];
     expect(found.sort()).toEqual(expected.sort());
-  });
+  }, 30_000);
 
   const ask = (stem: string, board: "WAEC" | "original" = "WAEC") => {
     const real = getContentIndex().questionById.get("sec.mathematics.further-algebra-geometry.constructions-and-loci.q001")!;

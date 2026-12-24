@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Hall } from "@/features/arena-live/hall/hall";
 import { readChosen } from "@/features/arena-live/hall/chosen";
 import { WORLDS } from "@/features/arena-live/worlds/meta";
+import { joinRoom } from "@/features/invites/server/room-actions";
 import { WORLD_IDS } from "@/lib/domain/arena-live/types";
 import { readArena } from "@/lib/domain/arena/types";
 import { arenaPlayer } from "@/lib/server/arena/access";
@@ -24,5 +25,5 @@ export default async function ArenaPage({ searchParams }: { searchParams: Promis
   const lit = Object.values(arena.grid).filter((c) => c.light > 0).length;
   if (lit) records.blackout = `${lit} ${lit === 1 ? "city" : "cities"} with light`;
   const last = WORLD_IDS.filter((id) => arena.worlds[id]).sort((a, b) => arena.worlds[b]!.at.localeCompare(arena.worlds[a]!.at))[0];
-  return <Hall records={records} start={last ?? "regatta"} about={query.subject ? readChosen(liveSubjects(player.profile), query) : undefined} />;
+  return <Hall join={joinRoom} records={records} start={last ?? "regatta"} about={query.subject ? readChosen(liveSubjects(player.profile), query) : undefined} />;
 }

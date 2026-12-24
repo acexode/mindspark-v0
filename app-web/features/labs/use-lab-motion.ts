@@ -27,7 +27,8 @@ export function useFrameLoop(running: boolean, tick: (dt: number) => void): void
     let frame = 0;
     let last = performance.now();
     const step = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      // The first frame can carry a time from just before the loop began, so never less than nothing.
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       last = now;
       latest.current(dt);
       frame = requestAnimationFrame(step);

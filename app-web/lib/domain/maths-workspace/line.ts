@@ -22,7 +22,7 @@ const INEQUALITIES = new Set(["Less", "LessEqual", "Greater", "GreaterEqual", "N
 const LISTS = new Set(["Or", "And", "Tuple", "List", "Sequence", "Delimiter"]);
 
 export const UNREADABLE = "I can't read this line. Check for a missing number or bracket.";
-const INEQUALITY = "Inequalities can't be checked here yet. Write an equation or a value.";
+const INEQUALITY = "This problem has an = sign, so write = here and not an inequality.";
 
 /** Replaces the first ± (MathJSON "Measurement") with + and with −, until none is left. */
 export function expandPlusMinus(json: MathJson): MathJson[] {
