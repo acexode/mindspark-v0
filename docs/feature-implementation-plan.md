@@ -1159,11 +1159,11 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 - [ ] **A chemistry teacher should read the salt-analysis tables** (`lib/domain/simulations/salt-analysis/ions.ts`, `reactions.ts`, `words.ts`, `key.ts`) against the WAEC marking scheme: the phrases, and the points where schemes differ (lead(II) hydroxide "chalky" or "gelatinous", calcium with ammonia, the pale lead flame).
 - [ ] **A biology teacher should check the osmosis figures.** The curve is a fit to typical class results (+18% in water, about −30% in 1.0 mol dm⁻³ sucrose, isotonic near 0.3), and yam's values are taken as potato's.
 - [ ] **More for the salt bench:** sodium and potassium salts (flame yellow and lilac), potassium iodide for lead, bromide and iodide, a mixture of two salts and filtering, as WAEC often sets. *Round 16 added all but the last: a mixture of two salts, and filtering, are left.*
-- [ ] **Osmosis with lengths.** WAEC also measures the length of the strip with a rule; the bench only weighs.
+- [x] **Osmosis with lengths.** WAEC also measures the length of the strip with a rule; the bench only weighs. *Done in round 16.*
 - [ ] **Lens magnification by graph** ($m$ against $v$, gradient $1/f$) and the displacement method. `optics` would need a second table, as the pendulum has.
 - [x] **Unloading the spring.** WAEC tables average a loading and an unloading reading; the bench records loading only. *Done in round 16.*
 - [ ] **The unknown is in the browser.** As with the older benches, the seed and the model run in the page, so a determined student can find the salt, focal length or constant. The marking key for inferences is not in the page. See the same item under round 7.
-- [ ] **Practicals are listed in file-name order** on a subject page. Physics now has ten; group them by topic or put the unfinished ones first.
+- [x] **Practicals are listed in file-name order** on a subject page. Physics now has ten; group them by topic or put the unfinished ones first. *Done in round 16: grouped by topic.*
 
 ### From round 10: board (`round10/board`)
 
