@@ -1,12 +1,14 @@
+import { redirect } from "next/navigation";
 import { NewClassForm } from "@/features/classes/components/teacher/new-class-form";
 import { SECONDARY_CLASS_LEVELS, UNDERGRADUATE_CLASS_LEVELS } from "@/lib/domain/student/types";
 import { subjectChoices } from "@/lib/server/classes/bank";
-import { requireTeacher } from "@/lib/server/classes/require-teacher";
+import { requireTeaching } from "@/lib/server/classes/require-teacher";
 
 export const metadata = { title: "New class — Mindspark" };
 
 export default async function NewClassPage() {
-  await requireTeacher();
+  // Someone whose school gives them their classes makes none here.
+  if (!(await requireTeaching()).ownClasses) redirect("/teach");
   const secondary = [...SECONDARY_CLASS_LEVELS] as string[];
   const university = [...UNDERGRADUATE_CLASS_LEVELS] as string[];
   const subjects = Object.fromEntries([

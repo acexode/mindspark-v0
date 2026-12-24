@@ -81,7 +81,8 @@ export interface SchoolStudent {
 
 /** What using a code gives. */
 export type InviteGrant =
-  | { kind: "staff"; name: string; admin: boolean }
+  /** `teaches` and `classTeacherOf`: what they take over when they join, unless somebody else has been given it by then. */
+  | { kind: "staff"; name: string; admin: boolean; teaches?: Array<{ classId: string; subjectKey: string }>; classTeacherOf?: string }
   /** Links a student who already has an account to their place on the class list. */
   | { kind: "student"; studentId: string }
   /** `childName` is what the parent is asked to confirm. */
@@ -131,6 +132,7 @@ export type LogAction =
   | "class-handed-over"
   | "accounts-made"
   | "list-exported"
+  | "school-signed-up"
   | "school-changed"
   | "school-decided";
 

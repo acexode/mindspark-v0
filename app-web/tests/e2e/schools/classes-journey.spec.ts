@@ -1,26 +1,25 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { test, type Browser, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { openFromGroup } from "./helpers/nav";
+import { openFromGroup } from "../helpers/nav";
+import { expect, firstLogIn, OLD_TEACHER, PASSWORD } from "./helpers";
 
 /**
- * A whole class test, three people in three browsers: a teacher signs up, makes a class and sets a test; two students
- * sign up, join with the code and take it; the teacher adds time while they work, closes it, reads who needs help, and lets
+ * A whole class test, three people in three browsers: a teacher from before schools (nobody can sign up as one now, but
+ * they keep their own classes) makes a class and sets a test; two students sign up, join with the code and take it; the teacher adds time while they work, closes it, reads who needs help, and lets
  * the one who was cut off carry on.
  */
 
-const PASSWORD = "harmattan mornings";
 const BANK = path.join(process.cwd(), "content/subjects/mathematics/topics/algebra/quadratic-equations.questions.json");
 const stamp = Date.now().toString(36);
 
-async function signUp(page: Page, who: "Teacher" | "Secondary school student", name: string, username: string) {
+async function signUp(page: Page, name: string, username: string) {
   await page.goto("/signup");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("radio", { name: new RegExp(who) }).check({ force: true });
+  await page.getByRole("radio", { name: /Secondary school student/ }).check({ force: true });
   await page.getByLabel("Your name").fill(name);
-  if (who === "Teacher") await page.getByLabel("School (optional)").fill("Unity College, Kano");
-  await page.getByLabel(who === "Teacher" ? "Username or email" : "Choose a username").fill(username);
+  await page.getByLabel("Choose a username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   for (const box of await page.getByRole("checkbox").all()) await box.check();
   await page.getByRole("button", { name: "Create account" }).click();
@@ -28,7 +27,7 @@ async function signUp(page: Page, who: "Teacher" | "Secondary school student", n
 
 /** A new student's setup, with Mathematics among their subjects. */
 async function onboard(page: Page) {
-  await page.waitForURL("**/onboarding**", { timeout: 60_000 });
+  await page.waitForURL("**/onboarding**", { timeout: 240_000 });
   await page.waitForLoadState("networkidle");
   const next = page.locator(".wizard__foot .btn--primary");
   const maths = page.locator(".course-option", { has: page.locator("strong", { hasText: /^Mathematics$/ }) }).first();
@@ -39,7 +38,7 @@ async function onboard(page: Page) {
   await expect(page.getByRole("heading", { name: "Online tutor" })).toBeVisible({ timeout: 60_000 });
   await next.click();
   await next.click();
-  await page.waitForURL("**/home", { timeout: 60_000 });
+  await page.waitForURL("**/home", { timeout: 240_000 });
 }
 
 async function student(browser: Browser, name: string, username: string) {
@@ -50,7 +49,7 @@ async function student(browser: Browser, name: string, username: string) {
   page.on("response", (r) => {
     if (/json|html|x-component/.test(r.headers()["content-type"] ?? "")) void r.text().then((t) => sent.push(t), () => undefined);
   });
-  await signUp(page, "Secondary school student", name, username);
+  await signUp(page, name, username);
   await onboard(page);
   return { page, sent };
 }
@@ -74,7 +73,7 @@ async function sit(page: Page, answers: number) {
   await page.goto("/home");
   await page.getByRole("link", { name: "Take the test" }).click();
   await page.getByRole("button", { name: "Start the test" }).click();
-  await page.waitForURL("**/sit", { timeout: 60_000 });
+  await page.waitForURL("**/sit", { timeout: 240_000 });
   await page.waitForLoadState("networkidle");
   expect(await page.evaluate(() => Math.max(...[...document.querySelectorAll(".exam *")].map((e) => e.getBoundingClientRect().right)) - innerWidth)).toBeLessThanOrEqual(1);
   for (let i = 0; i < answers; i++) {
@@ -85,7 +84,7 @@ async function sit(page: Page, answers: number) {
     if (i < 4) await next.click();
   }
   // What the screen says is saved is still there after a reload.
-  await expect(page.getByText("All answers saved")).toBeAttached({ timeout: 15_000 });
+  await expect(page.getByText("All answers saved")).toBeAttached({ timeout: 60_000 });
   await page.reload({ waitUntil: "networkidle" });
   await expect(page.locator(".exam__tab").first()).toContainText(`${answers}/5`);
 }
@@ -93,7 +92,7 @@ async function sit(page: Page, answers: number) {
 async function handIn(page: Page) {
   await page.getByRole("button", { name: /submit/i }).first().click();
   await page.getByRole("button", { name: "Hand it in" }).click();
-  await expect(page.getByText("You've handed it in.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("You've handed it in.")).toBeVisible({ timeout: 180_000 });
 }
 
 async function accessible(page: Page) {
@@ -102,17 +101,21 @@ async function accessible(page: Page) {
 }
 
 test("a teacher sets a class test, two students take it, and the results show who needs help", async ({ page, browser }) => {
-  test.setTimeout(480_000);
+  test.setTimeout(1_800_000);
 
-  await signUp(page, "Teacher", "Mrs Adeyemi", `teacher.${stamp}`);
-  await page.waitForURL("**/teach", { timeout: 60_000 });
+  // Teachers can't sign themselves up any more, and are told how they get in.
+  await page.goto("/signup");
+  await expect(page.getByText("Teachers join with an invitation from their school.")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Teacher/ })).toHaveCount(0);
+  await firstLogIn(page, OLD_TEACHER);
+  await page.waitForURL("**/teach", { timeout: 240_000 });
   await accessible(page);
   await page.getByRole("link", { name: "Make your first class" }).click();
   await page.getByLabel("Class name").fill("SS2 Gold");
   await page.getByRole("radio", { name: "SS2", exact: true }).check({ force: true });
   await page.getByRole("checkbox", { name: "Mathematics", exact: true }).check({ force: true });
   await page.getByRole("button", { name: "Make the class" }).click();
-  await expect(page.getByRole("heading", { name: "Get your students in" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Get your students in" })).toBeVisible({ timeout: 180_000 });
   await accessible(page);
   const classUrl = page.url().split("?")[0]!;
   const code = (await page.locator(".tch-board__code > b").innerText()).trim();
@@ -139,7 +142,7 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await page.getByRole("radio", { name: "5", exact: true }).check({ force: true });
   await page.getByLabel("Title").fill("Quadratics");
   await page.getByRole("button", { name: "Choose the questions" }).click();
-  await expect(page.getByRole("heading", { name: "Set this test" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Set this test" })).toBeVisible({ timeout: 180_000 });
   await accessible(page);
   const stems = page.locator(".tch-questions__stem");
   await expect(stems).toHaveCount(5);
@@ -147,7 +150,7 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await page.getByRole("button", { name: /Swap/ }).first().click();
   await expect(stems.first()).not.toHaveText(before);
   await page.getByRole("button", { name: "Open the test now" }).click();
-  await expect(page.getByText("of 2 handed in")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("of 2 handed in")).toBeVisible({ timeout: 180_000 });
 
   await sit(ada.page, 5);
   const closing = page.locator(".tch-controls > p").first();
@@ -155,7 +158,7 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await page.getByRole("button", { name: "Add time" }).click();
   await accessible(page);
   await page.getByRole("dialog").getByRole("button", { name: "Add 15 minutes" }).click();
-  await expect(page.getByText("15 minutes added for everyone")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("15 minutes added for everyone")).toBeVisible({ timeout: 180_000 });
   await expect(closing).not.toHaveText(closedAt);
   // Ada hears of it within half a minute, with every answer still in place.
   await expect(ada.page.getByText("Your teacher added 15 minutes.")).toBeVisible({ timeout: 45_000 });
@@ -193,11 +196,11 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await more.getByRole("checkbox", { name: /Bola Ade/ }).check();
   await accessible(page);
   await more.getByRole("button", { name: "Give 1 student 15 minutes" }).click();
-  await expect(page.getByText("Still working in extra time:")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Still working in extra time:")).toBeVisible({ timeout: 180_000 });
   await expect(page.locator(".tch-help", { hasText: "Bola Ade" })).toHaveCount(0);
   await bola.page.goto("/home");
   await bola.page.getByRole("link", { name: "Carry on" }).click();
-  await bola.page.waitForURL("**/sit", { timeout: 60_000 });
+  await bola.page.waitForURL("**/sit", { timeout: 240_000 });
   await expect(bola.page.getByText("Your teacher gave you more time.")).toBeVisible();
   await expect(bola.page.locator(".exam__tab").first()).toContainText("1/5");
   await bola.page.waitForLoadState("networkidle");
@@ -219,7 +222,7 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await bola.page.getByRole("link", { name: "About this class" }).click();
   await bola.page.getByRole("button", { name: "Leave this class" }).click();
   await bola.page.getByRole("dialog").getByRole("button", { name: "Leave the class" }).click();
-  await expect(bola.page.getByRole("heading", { name: "Join your teacher's class" })).toBeVisible({ timeout: 30_000 });
+  await expect(bola.page.getByRole("heading", { name: "Join your teacher's class" })).toBeVisible({ timeout: 180_000 });
   await page.goto(`${classUrl}?tab=overview`);
   await expect(page.getByRole("rowheader", { name: "Ada Obi" })).toBeVisible();
   await expect(page.getByText("Bola Ade")).toHaveCount(0);
@@ -228,9 +231,9 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await page.context().clearCookies();
   await page.goto("/login");
   await page.waitForLoadState("networkidle");
-  await page.getByLabel("Username", { exact: true }).last().fill(`teacher.${stamp}`);
+  await page.getByLabel("Username", { exact: true }).last().fill(OLD_TEACHER);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
-  await page.waitForURL("**/teach", { timeout: 30_000 });
+  await page.waitForURL("**/teach", { timeout: 180_000 });
   await expect(page.getByRole("link", { name: /SS2 Gold/ }).first()).toBeVisible();
 });

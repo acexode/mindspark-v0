@@ -5,30 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { Buildings, Trash, UploadSimple } from "@phosphor-icons/react";
 import { saveSchool } from "@/features/report/server/school-actions";
 import type { SchoolBranding } from "@/lib/domain/report/types";
-
-const LOGO_SIDE = 240;
-
-/** Shrinks a picked image to a small png so it fits the profile and prints sharply, without sending the original anywhere. */
-function shrink(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      const scale = Math.min(1, LOGO_SIDE / Math.max(image.width, image.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
-      canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/png"));
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("That file is not an image we can read."));
-    };
-    image.src = url;
-  });
-}
+import { shrinkLogo } from "@/lib/utils/shrink-logo";
 
 export function SchoolCard({ school }: { school: SchoolBranding | null }) {
   const router = useRouter();
@@ -41,7 +18,7 @@ export function SchoolCard({ school }: { school: SchoolBranding | null }) {
   async function pick(file: File | undefined) {
     if (!file) return;
     try {
-      setLogo(await shrink(file));
+      setLogo(await shrinkLogo(file));
       setMessage(null);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not read that image.");

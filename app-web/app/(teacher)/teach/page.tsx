@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
 import { FirstClass } from "@/features/classes/components/teacher/first-class";
+import { WaitingForClasses } from "@/features/classes/components/teacher/waiting-for-classes";
 import { Notices } from "@/features/classes/components/teacher/notices";
 import { showClassCode } from "@/lib/domain/classes/code";
 import { classLevelName, plural } from "@/lib/domain/classes/labels";
 import { greeting, localHour } from "@/lib/domain/student/activity";
 import { teacherHome } from "@/lib/server/classes/home";
-import { requireTeacher } from "@/lib/server/classes/require-teacher";
+import { requireTeaching } from "@/lib/server/classes/require-teacher";
+import { whoToAsk } from "@/lib/server/schools/staff";
 
 export const metadata = { title: "Your classes — Mindspark" };
 
 export default async function TeacherHomePage() {
-  const teacher = await requireTeacher();
+  const { teacher, ownClasses } = await requireTeaching();
   const now = Date.now();
   const { classes, notices } = await teacherHome(teacher.id, now);
 
@@ -24,14 +26,16 @@ export default async function TeacherHomePage() {
           </h1>
           {teacher.school && <p>{teacher.school}</p>}
         </div>
-        {classes.length > 0 && (
+        {ownClasses && classes.length > 0 && (
           <Link className="btn btn--primary" href="/teach/classes/new">
             <Plus size={18} weight="bold" aria-hidden /> New class
           </Link>
         )}
       </header>
 
-      {classes.length === 0 ? (
+      {classes.length === 0 && !ownClasses ? (
+        <WaitingForClasses schools={await whoToAsk(teacher.id)} />
+      ) : classes.length === 0 ? (
         <FirstClass />
       ) : (
         <>
@@ -48,8 +52,8 @@ export default async function TeacherHomePage() {
                       <span>{subjects.join(", ")}</span>
                     </span>
                     <span className="tch-classes__fact">
-                      <span>{students === 0 ? "Join code" : "Students"}</span>
-                      <b className="num">{students === 0 ? showClassCode(room.code) : students}</b>
+                      <span>{students === 0 && !room.schoolId ? "Join code" : "Students"}</span>
+                      <b className="num">{students === 0 && !room.schoolId ? showClassCode(room.code) : students}</b>
                     </span>
                     <span className="tch-classes__fact">
                       <span>{last ? last.title : "Last test"}</span>

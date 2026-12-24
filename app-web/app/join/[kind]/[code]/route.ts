@@ -22,7 +22,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (isForAdults(invite)) {
     // Its page is open to anyone: it says who sent it, and offers an account or the log-in page.
     await keepInvite(invite);
-    redirect(confirmPath(invite));
+    // Someone on that page who has an account already: logging in brings them back to it.
+    redirect(request.nextUrl.searchParams.get("to") === "login" && !(await currentAccount()) ? "/login" : confirmPath(invite));
   }
   const account = await currentAccount();
   if (account && isAdultRole(account.role)) redirect(await landingFor(account));

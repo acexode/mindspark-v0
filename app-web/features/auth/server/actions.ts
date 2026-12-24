@@ -12,7 +12,6 @@ import {
   type SignInKind,
   type SignUpErrors,
 } from "@/lib/domain/auth/validation";
-import { teacherSignUp } from "./teacher-sign-up";
 import { consentRecord, needsConsent } from "@/lib/domain/privacy/consent";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
 import { getPrivacyNotice } from "@/lib/content/legal";
@@ -24,9 +23,9 @@ import { startingPage } from "@/lib/server/invites/start";
 import { readProfileById, writeProfileById } from "@/lib/server/profile/store";
 
 export interface AuthState {
-  errors?: SignUpErrors & { form?: string; school?: string; identifier?: string };
+  errors?: SignUpErrors & { form?: string };
   /** Echoed back so a failed submit does not clear what the student typed. The password is never echoed. */
-  values?: { name?: string; school?: string; username?: string; email?: string; level?: string; identifier?: string; method?: SignInKind };
+  values?: { name?: string; username?: string; email?: string; level?: string; identifier?: string; method?: SignInKind };
 }
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? "");
@@ -35,7 +34,6 @@ const BUSY = "Too many tries from this device. Wait a minute, then try again.";
 const REFUSED = "Something went wrong on our side. Please try again.";
 
 export async function signUp(_previous: AuthState, formData: FormData): Promise<AuthState> {
-  if (text(formData, "level") === "teacher") return teacherSignUp(formData);
   const input = {
     name: text(formData, "name"),
     level: text(formData, "level"),
@@ -47,6 +45,8 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
   };
   const values = { name: input.name, username: input.username, email: input.email, level: input.level };
   const errors = validateSignUp(input);
+  // An adult's account is made with what brought them: a school, an invitation to work at one, or a child.
+  if (input.level === "teacher") errors.level = "Teachers join with an invitation from their school.";
   if (Object.keys(errors).length > 0 || !isAccountLevel(input.level)) return { errors, values };
 
   const kind = signInKindFor(input.level);

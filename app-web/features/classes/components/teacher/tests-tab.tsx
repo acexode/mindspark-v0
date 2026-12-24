@@ -18,6 +18,17 @@ interface Props {
 
 /** A class with nobody in it: the join steps come before any test. */
 export function EmptyClass({ room }: { room: ClassRoom }) {
+  if (room.schoolId) {
+    return (
+      <div className="tch-empty">
+        <h2>No students here yet</h2>
+        <p>Your school adds them. Each one appears once they have logged in and agreed to what their teachers see. You can have a test ready for that day.</p>
+        <Link className="btn btn--primary" href={`/teach/classes/${room.id}/tests/new`}>
+          Prepare a test
+        </Link>
+      </div>
+    );
+  }
   return (
     <div className="tch-empty">
       <h2>Get your students in</h2>

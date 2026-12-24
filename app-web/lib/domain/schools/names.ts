@@ -1,5 +1,8 @@
 import type { SchoolClass } from "./types";
 
+/** "Zaria, Kaduna": a town with the same name as its region is said once. */
+export const placeWords = ({ town, region }: { town: string; region: string }) => (town.toLowerCase() === region.toLowerCase() ? town : `${town}, ${region}`);
+
 /** "SS2 Gold", or "SS2" when the class has no arm. `levelName` is the country's name for the level. */
 export function schoolClassName(levelName: string, arm: string): string {
   return arm ? `${levelName} ${arm}` : levelName;

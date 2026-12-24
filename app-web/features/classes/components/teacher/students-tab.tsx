@@ -7,23 +7,25 @@ import { ConfirmButton } from "./confirm-button";
 
 interface Props {
   classId: string;
+  /** The school keeps this list, so nobody is taken off it here. */
+  bySchool: boolean;
   /** Alphabetical. */
   members: Array<{ id: string; name: string; joined: string }>;
 }
 
-export function StudentsTab({ classId, members }: Props) {
+export function StudentsTab({ classId, bySchool, members }: Props) {
   return (
     <section className="tch-section" aria-labelledby="students-title">
       <div className="tch-section__head">
         <h2 id="students-title">{plural(members.length, "student")}</h2>
-        <p>The name each student joined with. You see their results in this class&apos;s tests and nothing else they do in Mindspark.</p>
+        <p>{bySchool ? "Your school keeps this list. Students appear here once they have logged in and agreed to what their teachers see." : "The name each student joined with. You see their results in this class's tests and nothing else they do in Mindspark."}</p>
       </div>
       <ol className="tch-register">
         {members.map((m) => (
           <li key={m.id}>
             <b>{m.name}</b>
             <span>Joined {m.joined}</span>
-            <ConfirmButton
+            {!bySchool && <ConfirmButton
               action={() => removeMember(classId, m.id)}
               className="btn btn--ghost btn--icon btn--sm"
               label={`Remove ${m.name}`}
@@ -38,7 +40,7 @@ export function StudentsTab({ classId, members }: Props) {
               danger
             >
               <UserMinus size={18} aria-hidden />
-            </ConfirmButton>
+            </ConfirmButton>}
           </li>
         ))}
       </ol>

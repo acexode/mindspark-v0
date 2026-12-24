@@ -72,6 +72,7 @@ describe("two schools", () => {
       changeClass: () => mine.changeClass(crescent.klass.id, { arm: "Mine" }),
       removeClass: () => mine.removeClass(crescent.klass.id),
       setTeaching: () => mine.setTeaching({ classId: crescent.klass.id, subjectKey: "maths", staffId: null }),
+      addTeaching: () => mine.addTeaching([{ classId: crescent.klass.id, subjectKey: "physics" }]),
       changeTeaching: () => mine.changeTeaching(crescent.maths.id, { roomId: "stolen" }),
       removeTeaching: () => mine.removeTeaching(crescent.maths.id),
       addStudents: () => mine.addStudents([{ classId: crescent.klass.id, name: "Planted", admissionNo: null }]),

@@ -111,6 +111,11 @@ export function forSchool(schoolId: string) {
         .returning();
       return toTeaching(row!);
     },
+    /** Adds subjects to classes with nobody teaching them. One a class already takes is left as it is. */
+    addTeaching: async (rows: ReadonlyArray<{ classId: string; subjectKey: string }>): Promise<void> => {
+      if (rows.length === 0) return;
+      await (await getDb()).insert(schoolTeaching).values(rows.map((r) => ({ id: crypto.randomUUID(), schoolId, staffId: null, ...r }))).onConflictDoNothing();
+    },
     changeTeaching: async (id: string, patch: Pick<Teaching, "roomId">): Promise<void> => {
       await (await getDb()).update(schoolTeaching).set(patch).where(mine(schoolTeaching, eq(schoolTeaching.id, id)));
     },

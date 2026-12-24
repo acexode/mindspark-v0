@@ -1,6 +1,7 @@
 /**
  * The browser journeys for schools and parents: `npm run test:e2e:schools [-- playwright options]`. Starts from an empty
- * PGlite folder, makes the owner's account (nobody can become one from a browser), then hands over to Playwright.
+ * PGlite folder, makes the owner's account (nobody can become one from a browser) and a teacher's from before schools,
+ * then hands over to Playwright.
  */
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -19,10 +20,13 @@ const env = {
   /** The journeys log in with these (tests/e2e/schools). Good only for the folder made above. */
   E2E_OWNER_EMAIL: "owner@mindspark.test",
   MINDSPARK_OWNER_PASSWORD: "first harmattan slip",
+  /** A teacher from before schools, with the same first password. */
+  E2E_OLD_TEACHER: "mrs.adeyemi",
 };
 const run = (command: string) => spawnSync(command, { env, stdio: "inherit", shell: true }).status ?? 1;
 
 let status = run(`npm run -s owner -- ${env.E2E_OWNER_EMAIL} --create "Mindspark Owner"`);
+if (status === 0) status = run(`npx tsx --conditions=react-server scripts/e2e-old-teacher.ts ${env.E2E_OLD_TEACHER} "Mrs Adeyemi"`);
 if (status === 0) status = run(["npx playwright test", ...process.argv.slice(2).map((a) => JSON.stringify(a))].join(" "));
 rmSync(dir, { recursive: true, force: true });
 process.exit(status);
