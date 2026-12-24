@@ -1,11 +1,11 @@
 import "server-only";
+import { childFor } from "@/lib/server/adults/child";
 import { getPrivacyNotice } from "@/lib/content/legal";
 import { cgpaTrail, semesterLabel } from "@/lib/domain/academic-planning/gpa";
 import { reportForParent } from "@/lib/domain/family/report";
 import { parentSight, seesNothing, type ParentSight } from "@/lib/domain/family/sight";
 import { subjectWords, type SubjectWords } from "@/lib/domain/family/subjects";
 import { weekWords, type WeekWords } from "@/lib/domain/family/week";
-import { firstNameOf } from "@/lib/domain/family/words";
 import type { PatternsReport } from "@/lib/domain/report/patterns";
 import type { ReportData, SchoolBranding, SsceReport, UtmeReport } from "@/lib/domain/report/types";
 import type { Adult } from "@/lib/domain/adults/types";
@@ -13,10 +13,8 @@ import type { Guardian } from "@/lib/domain/schools/types";
 import { localDate } from "@/lib/domain/student/activity";
 import { scaleOf } from "@/lib/server/academics/service";
 import { childrenOf } from "@/lib/server/adults/guardians";
-import { accountForProfile } from "@/lib/server/auth";
 import { myClasses } from "@/lib/server/classes/sitting";
 import { readCalibration } from "@/lib/server/confidence/calibration";
-import { readProfileById } from "@/lib/server/profile/store";
 import { buildReport } from "@/lib/server/report/view";
 import { classLabel, lessonsOf, schoolOf, studyDays, subjectsOf, weekFacts, type Child } from "./facts";
 
@@ -53,7 +51,7 @@ async function cardOf(child: Child, link: Link, country: string | undefined, tod
   const school = await schoolOf(child.id);
   return {
     id: child.id,
-    name: firstNameOf(profile.preferredName),
+    name: child.name,
     place: [classLabel(profile, school?.country ?? country), school?.name].filter(Boolean).join(", "),
     week: weekWords(await weekFacts(child, sight, school, today)),
     consent: consentState(link, sight),
@@ -66,8 +64,8 @@ async function cardOf(child: Child, link: Link, country: string | undefined, tod
 export async function familyCards(adult: Pick<Adult, "id" | "country">, today = localDate()): Promise<ChildCard[]> {
   const cards = await Promise.all(
     (await childrenOf(adult.id)).map(async (link) => {
-      const [profile, account] = await Promise.all([readProfileById(link.childId), accountForProfile(link.childId)]);
-      return profile && account ? cardOf({ id: link.childId, profile, account }, link, adult.country, today) : null;
+      const child = await childFor(link.childId);
+      return child && cardOf(child, link, adult.country, today);
     }),
   );
   return cards.filter((c) => c !== null);

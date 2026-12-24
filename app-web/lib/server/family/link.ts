@@ -5,6 +5,7 @@ import { firstNameOf } from "@/lib/domain/family/words";
 import { NO_SHARES } from "@/lib/domain/schools/types";
 import type { EducationLevel } from "@/lib/domain/student/types";
 import { guardianLink, linkGuardian, unlinkGuardian } from "@/lib/server/adults/guardians";
+import { calledName } from "@/lib/server/adults/child";
 import { accountForProfile } from "@/lib/server/auth";
 import { inTransaction } from "@/lib/server/db/client";
 import { readProfileById } from "@/lib/server/profile/store";
@@ -15,7 +16,7 @@ import { record } from "@/lib/server/schools/log";
 export interface FamilyInvite {
   code: string;
   childId: string;
-  /** First name only: whoever holds the slip of paper may not be the parent. */
+  /** First name only, unless it is a school's slip, which has the whole name printed on it already. */
   childName: string;
   level: EducationLevel;
   fromSchool: boolean;
@@ -30,7 +31,7 @@ export async function lookAtFamilyCode(raw: string, who: string): Promise<{ ok: 
   const { childId, grant, schoolId } = look.invite;
   const [profile, account] = childId ? await Promise.all([readProfileById(childId), accountForProfile(childId)]) : [null, null];
   if (!childId || !profile || !account || grant.kind !== "guardian") return { ok: false, message: BAD_CODE };
-  return { ok: true, invite: { code: look.code, childId, childName: firstNameOf(grant.childName || profile.preferredName), level: profile.educationLevel, fromSchool: schoolId !== null } };
+  return { ok: true, invite: { code: look.code, childId, childName: schoolId ? await calledName(childId, profile.preferredName) : firstNameOf(grant.childName || profile.preferredName), level: profile.educationLevel, fromSchool: schoolId !== null } };
 }
 
 class Stop extends Error {}

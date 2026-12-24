@@ -49,6 +49,8 @@ test("from the school's list to a mark on a parent's phone", async ({ browser })
   for (const box of await halima.getByRole("checkbox").all()) await box.check();
   await halima.getByRole("button", { name: "Continue" }).click();
   await halima.waitForURL(/my-school\/agree/, LONG);
+  await expect(halima.getByLabel("What should Mindspark call you?")).toHaveValue(""); // the list says "Lawal Halima"
+  await halima.getByLabel("What should Mindspark call you?").fill("Halima");
   await halima.getByRole("checkbox").check();
   await halima.getByRole("button", { name: "I agree" }).click();
   await halima.waitForURL(/\/home/, LONG);
@@ -112,6 +114,8 @@ test("from the school's list to a mark on a parent's phone", async ({ browser })
   await expect(samuel.getByRole("rowheader", { name: "Lawal Halima" })).toBeVisible();
   await mum.goto(childPage);
   await expect(mum.getByText("Week one")).toBeVisible();
+  await expect(mum.getByRole("heading", { name: "Halima", level: 1 })).toBeVisible();
+  await expect(mum.getByText("hasn't started studying")).toHaveCount(0);
   await shot(mum, "parent");
 
   /* The code went to the wrong person after all. */

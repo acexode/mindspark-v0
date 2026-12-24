@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { firstNameOf } from "@/lib/domain/family/words";
 import { adultAccess, parentAccess } from "@/lib/server/adults/access";
 import { confirmPassword } from "@/lib/server/auth";
 import { deleteChild, giveConsent, mayCare, newChildPassword, NOT_YOURS_TO_DO } from "@/lib/server/family/care";
@@ -113,7 +112,7 @@ export async function deleteChildAccount(_previous: DeleteChildState, form: Form
 export async function unlinkChild(childId: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const access = await parentAccess(idFrom(childId));
   if (!access.ok) return { ok: false, message: access.message };
-  if (!(await leaveChild(access.adult, access.child.id))) return { ok: false, message: `You aren't linked to ${firstNameOf(access.child.profile.preferredName)} any more.` };
+  if (!(await leaveChild(access.adult, access.child.id))) return { ok: false, message: `You aren't linked to ${access.child.name} any more.` };
   revalidatePath("/family", "layout");
   redirect("/family?unlinked=1");
 }

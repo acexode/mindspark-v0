@@ -1,4 +1,5 @@
 import "server-only";
+import type { Child } from "@/lib/server/adults/child";
 import { scopeSubjectForStudent } from "@/lib/content/courses";
 import { getCountry } from "@/lib/content/countries";
 import { getSubject } from "@/lib/content/loader";
@@ -6,13 +7,12 @@ import type { Subject } from "@/lib/content/schema";
 import { STRONG, SURE_ANSWERS, weakest, type LessonStanding } from "@/lib/domain/family/subjects";
 import type { ParentSight } from "@/lib/domain/family/sight";
 import type { WeekFacts } from "@/lib/domain/family/week";
-import { daysFrom, firstNameOf } from "@/lib/domain/family/words";
+import { daysFrom } from "@/lib/domain/family/words";
 import { getRecord } from "@/lib/domain/mastery/mastery";
 import type { School } from "@/lib/domain/schools/types";
 import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { addDays } from "@/lib/domain/utme/evidence";
-import type { AccountSummary } from "@/lib/server/auth/types";
 import { readEvidence } from "@/lib/server/evidence/store";
 import { placesOf } from "@/lib/server/schools/repo";
 import { getUtmeContent } from "@/lib/content/utme";
@@ -21,11 +21,7 @@ import { getUtmeContent } from "@/lib/content/utme";
  * The facts a parent's pages are worded from. Read here and nowhere else, from the profile, the answers in the learning
  * log (ids and right or wrong, never anything typed) and the school's calendar.
  */
-export interface Child {
-  id: string;
-  profile: StudentProfile;
-  account: AccountSummary;
-}
+export type { Child };
 
 const WINDOW = 7;
 /** A school that hasn't entered its new dates for this long is no guide to whether it is on holiday. */
@@ -104,7 +100,7 @@ export async function weekFacts(child: Child, sight: ParentSight, school: School
   const practised = Object.values(profile.mastery).flatMap((r) => (r.evidenceCount > 0 && r.lastPractisedAt ? [localDate(new Date(r.lastPractisedAt))] : [])).sort();
   const last = active.at(-1) ?? practised.at(-1) ?? null;
   return {
-    name: firstNameOf(profile.preferredName),
+    name: child.name,
     today,
     days: sight.studyDays ? { studied: week.length, answered: week.reduce((n, d) => n + (profile.activity[d.date]?.answered ?? 0), 0), last } : null,
     topics: sight.report ? await topicFacts(child, today) : null,

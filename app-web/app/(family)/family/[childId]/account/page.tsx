@@ -7,7 +7,7 @@ import { NewPassword } from "@/features/family/components/new-password";
 import { UnlinkChild } from "@/features/family/components/unlink-child";
 import { LEFT_OUT_OF_DOWNLOAD } from "@/lib/domain/family/sees";
 import { parentSight } from "@/lib/domain/family/sight";
-import { firstNameOf, longDay } from "@/lib/domain/family/words";
+import { longDay } from "@/lib/domain/family/words";
 import { requireParentOf } from "@/lib/server/adults/access";
 import { otherAdults } from "@/lib/server/family/care";
 import { consentState } from "@/lib/server/family/view";
@@ -16,7 +16,7 @@ export const metadata = { title: "Account — Mindspark" };
 
 export default async function ChildAccountPage({ params }: { params: Promise<{ childId: string }> }) {
   const { child, link, adult } = await requireParentOf((await params).childId);
-  const name = firstNameOf(child.profile.preferredName);
+  const name = child.name;
   const sight = parentSight(child.profile.educationLevel, link.shares);
   const others = await otherAdults(adult, child.id);
   return (

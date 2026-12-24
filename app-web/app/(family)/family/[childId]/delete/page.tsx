@@ -3,7 +3,6 @@ import type { Route } from "next";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/features/family/components/back-link";
 import { DeleteChildForm } from "@/features/family/components/delete-child-form";
-import { firstNameOf } from "@/lib/domain/family/words";
 import { requireParentOf } from "@/lib/server/adults/access";
 import { mayCare, otherAdults } from "@/lib/server/family/care";
 import { schoolOf } from "@/lib/server/family/facts";
@@ -14,7 +13,7 @@ export default async function DeleteChildPage({ params }: { params: Promise<{ ch
   const access = await requireParentOf((await params).childId);
   if (!mayCare(access)) notFound();
   const { child, adult } = access;
-  const name = firstNameOf(child.profile.preferredName);
+  const name = child.name;
   const [school, others] = await Promise.all([schoolOf(child.id), otherAdults(adult, child.id)]);
   return (
     <section className="page fam fam-page">

@@ -133,6 +133,7 @@ async function setAgreed(profileId: string, schoolId: string, agreed: boolean, s
 /** `calledName`: what they want Mindspark to call them. The school's list keeps the name it has. */
 export async function agreeToSchool(profileId: string, schoolId: string, calledName: string): Promise<Outcome> {
   const name = tidyName(calledName);
+  if (!name) return no("Say what Mindspark should call you.");
   const problem = nameProblem(name);
   if (problem) return no(problem);
   const done = await setAgreed(profileId, schoolId, true, (listed) => `${listed} agreed to what staff can see.`);

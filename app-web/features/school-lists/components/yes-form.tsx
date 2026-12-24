@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { MAX_NAME } from "@/lib/domain/school-lists/names";
 import { agreeToSchool, joinMySchool, type JoinState } from "../server/student-actions";
 
-type Props = { school: string } & ({ kind: "join"; code: string } | { kind: "agree"; schoolId: string; name: string });
+type Props = { school: string } & ({ kind: "join"; code: string } | { kind: "agree"; schoolId: string; /** Theirs already, or empty while it is only what the school's list says. */ name: string });
 
 /** A clear yes, or not now. Saying no costs nothing and is one press. */
 export function YesForm(props: Props) {
@@ -21,7 +21,7 @@ export function YesForm(props: Props) {
             <label className="field__label" htmlFor="called">
               What should Mindspark call you?
             </label>
-            <input id="called" name="name" className="input" defaultValue={props.name} maxLength={MAX_NAME} autoComplete="given-name" />
+            <input id="called" name="name" className="input" defaultValue={props.name} placeholder="Your first name" maxLength={MAX_NAME} autoComplete="given-name" />
           </div>
         </>
       )}

@@ -35,7 +35,7 @@ export default async function AgreeSchoolPage() {
           <h2>What your teachers can see</h2>
           <p>So they can help you, staff would see this. You can use Mindspark either way, and stop sharing whenever you like. Tests your teachers set need a yes.</p>
           <WhatStaffSee />
-          <YesForm kind="agree" school={place.school} schoolId={place.schoolId} name={access.profile.preferredName} />
+          <YesForm kind="agree" school={place.school} schoolId={place.schoolId} name={access.profile.preferredName === place.listedAs ? "" : access.profile.preferredName} />
         </div>
       </div>
     </section>

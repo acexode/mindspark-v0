@@ -1,14 +1,13 @@
 import "server-only";
+import { childFor, type Child } from "./child";
 import { notFound, redirect } from "next/navigation";
 import { getPrivacyNotice } from "@/lib/content/legal";
 import type { Adult } from "@/lib/domain/adults/types";
 import { isAdultRole } from "@/lib/domain/auth/validation";
 import type { Guardian } from "@/lib/domain/schools/types";
-import type { StudentProfile } from "@/lib/domain/student/types";
-import { accountForProfile, currentAccount } from "@/lib/server/auth";
+import { currentAccount } from "@/lib/server/auth";
 import type { AccountSummary } from "@/lib/server/auth/types";
 import { classRepo } from "@/lib/server/classes/store";
-import { readProfileById } from "@/lib/server/profile/store";
 import { schoolsAvailable } from "@/lib/server/schools/available";
 import { guardianLink } from "./guardians";
 
@@ -48,7 +47,7 @@ export async function requireAdult(): Promise<{ adult: Adult; account: AccountSu
 /* ------------------------------------------------ parents */
 
 export type ParentAccess =
-  | { ok: true; adult: Adult; link: Guardian; child: { id: string; profile: StudentProfile; account: AccountSummary } }
+  | { ok: true; adult: Adult; link: Guardian; child: Child }
   | { ok: false; reason: Extract<AdultAccess, { ok: false }>["reason"] | "not-found"; message: string };
 
 const NO_CHILD = { ok: false, reason: "not-found", message: "That page can't be found." } as const;
@@ -64,8 +63,8 @@ export async function parentAccess(childId: string): Promise<ParentAccess> {
   if (!access.ok) return access;
   const link = await guardianLink(access.adult.id, childId);
   if (!link) return NO_CHILD;
-  const [profile, account] = await Promise.all([readProfileById(childId), accountForProfile(childId)]);
-  return profile && account ? { ok: true, adult: access.adult, link, child: { id: childId, profile, account } } : NO_CHILD;
+  const child = await childFor(childId);
+  return child ? { ok: true, adult: access.adult, link, child } : NO_CHILD;
 }
 
 export async function requireParentOf(childId: string): Promise<Extract<ParentAccess, { ok: true }>> {

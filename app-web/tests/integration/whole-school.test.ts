@@ -40,7 +40,7 @@ const { adultRecord } = await import("@/lib/server/adults/access");
 const { accountForProfile } = await import("@/lib/server/auth");
 const { childView } = await import("@/lib/server/family/view");
 const { guardianLink } = await import("@/lib/server/adults/guardians");
-const { readProfileById } = await import("@/lib/server/profile/store");
+const { childFor, calledName } = await import("@/lib/server/adults/child");
 
 const ok = <T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> => {
   if (!r.ok) throw new Error(`refused: ${JSON.stringify(r)}`);
@@ -145,7 +145,7 @@ describe("a whole school", () => {
     const record = await adultRecord((await accountForProfile(mum.id))!);
     const childId = first!.profileId!;
     ok(await acceptFamilyCode(record, slipOf(first!.id).parentCode, true));
-    const view = async () => childView({ id: childId, profile: (await readProfileById(childId))!, account: (await accountForProfile(childId))! }, (await guardianLink(mum.id, childId))!);
+    const view = async () => childView((await childFor(childId))!, (await guardianLink(mum.id, childId))!);
     expect((await view()).tests).toEqual([]);
     ok(await closeTestNow(teacher.id, made.id));
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 }); // answers come out half a minute after it closes
@@ -154,6 +154,10 @@ describe("a whole school", () => {
     const { analysis } = await testResults((await classRepo().testsOf([room]))[0]!);
     expect(JSON.stringify(analysis)).toContain(first!.name);
     expect((await familyCards(record)).map((c) => c.place)).toEqual(["SS2, Harmattan College"]);
+
+    expect((await view()).days!.studied).toBe(1); // the test counts as study before the student is back
+    expect((await view()).name).toBe(first!.name); // surname first on the list, so never cut
+    expect(await calledName(childId, "Halima Lawal")).toBe("Halima");
 
     /* Nobody sees past their own part. */
     const outsider = teachers.find((t) => t.id !== teacher.id && staffOf(t) !== klass.classTeacherId)!;
