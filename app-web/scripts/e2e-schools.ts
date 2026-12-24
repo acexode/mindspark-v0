@@ -30,6 +30,13 @@ const run = (command: string) => spawnSync(command, { env, stdio: "inherit", she
 let status = run(`npm run -s owner -- ${env.E2E_OWNER_EMAIL} --create "Mindspark Owner"`);
 if (status === 0) status = run(`npx tsx --conditions=react-server scripts/e2e-old-teacher.ts ${env.E2E_OLD_TEACHER} "Mrs Adeyemi"`);
 for (const seed of readdirSync(__dirname).filter((f) => /^e2e-seed-.+\.ts$/.test(f))) if (status === 0) status = run(`npx tsx --conditions=react-server scripts/${seed}`);
-if (status === 0) status = run(["npx playwright test", ...process.argv.slice(2).map((a) => JSON.stringify(a))].join(" "));
+if (status === 0) {
+  // A server for each file, on the same database. One that has built every page for all of them runs out of memory and
+  // restarts in the middle of somebody's journey.
+  const args = process.argv.slice(2);
+  const files = readdirSync(path.join("tests", "e2e", "schools")).filter((f) => f.endsWith(".spec.ts")).map((f) => `/schools/${f}`);
+  const runs = args.length > 0 ? [args] : files.map((f) => [f]);
+  for (const some of runs) status = run(["npx playwright test", ...some.map((a) => JSON.stringify(a))].join(" ")) || status;
+}
 rmSync(dir, { recursive: true, force: true });
 process.exit(status);

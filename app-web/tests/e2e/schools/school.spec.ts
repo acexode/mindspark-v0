@@ -147,7 +147,10 @@ test("a school signs up, is approved, invites its teachers and hands a class ove
   await adeyemi.goto(`/join/staff/${second}`);
   await adeyemi.getByRole("button", { name: "Join as Mrs Adeyemi" }).click();
   await adeyemi.waitForURL("**/teach", { timeout: 240_000 });
-  await expect(adeyemi.getByRole("link", { name: /SS2 Gold Mathematics/ })).toHaveCount(0);
+  // By its address: they may have a class of their own with the same name (classes-journey.spec.ts makes one).
+  await expect(adeyemi.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(adeyemi.locator(`a[href="${new URL(room, adeyemi.url()).pathname}"]`)).toHaveCount(0);
+  expect((await adeyemi.goto(room))?.status()).toBe(404);
 
   // Handing the class over.
   await page.goto(`${home}/classes`);

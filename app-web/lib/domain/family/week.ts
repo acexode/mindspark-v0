@@ -92,7 +92,7 @@ function helpFor({ name, topics }: WeekFacts, exam: ReturnType<typeof examNear>,
   if (weak) return `Ask ${name} to explain ${weak} to you: that is the best practice there is.`;
   const good = topics?.finished[0] ?? topics?.wentWell[0];
   if (good) return `Ask ${name} to teach you something from ${good}. Explaining it makes it stick.`;
-  return topics ? `Ask ${name} to show you one question they got right, and how they knew.` : null;
+  return topics ? `Ask ${name} to show you one question they answered, and how they worked it out.` : null;
 }
 
 function quiet(facts: WeekFacts, last: string, exam: ReturnType<typeof examNear>): WeekWords {
