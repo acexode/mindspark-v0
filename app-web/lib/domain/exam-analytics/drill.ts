@@ -48,6 +48,9 @@ export interface DrillRecord {
   subjectId: string;
   /** Seconds a question on the drill clock. */
   seconds: number;
+  /** How many were right, of how many, as the server marked them. Absent on drills from before scores were kept. */
+  right?: number;
+  of?: number;
 }
 
 /** The most recent drills kept; older ones say nothing the plan needs. */
@@ -61,4 +64,53 @@ export function withDrill(records: readonly DrillRecord[] | undefined, record: D
 /** Whether a drill in this subject was finished today: the plan then shows the suggestion as done. */
 export function drillDoneOn(records: readonly DrillRecord[] | undefined, subjectId: string, day: string): boolean {
   return (records ?? []).some((r) => r.subjectId === subjectId && r.on === day);
+}
+
+/** "8 of 10 right", or null for a drill with no score (or one that makes no sense, from a file made by hand). */
+export function drillScore(record: DrillRecord): string | null {
+  const { right, of } = record;
+  if (!Number.isInteger(right) || !Number.isInteger(of) || of! <= 0 || right! < 0 || right! > of!) return null;
+  return `${right} of ${of} right`;
+}
+
+/** A drill under way. The server writes down each answer it marks, so the score never comes from the browser. */
+export interface OpenDrill {
+  id: string;
+  subjectId: string;
+  questionIds: string[];
+  /** Question id → whether the first answer to it was right. */
+  marks: Record<string, boolean>;
+}
+
+/** Enough for a second tab; a drill left half done is dropped as newer ones open. */
+export const OPEN_DRILLS_KEPT = 3;
+
+/** The part of an exam's state the drills use; UTME and WAEC/NECO each have one. */
+export interface DrillState {
+  drills?: DrillRecord[];
+  openDrills?: OpenDrill[];
+}
+
+export function openDrill<S extends DrillState>(state: S, drill: Omit<OpenDrill, "marks">): S {
+  return { ...state, openDrills: [{ ...drill, marks: {} }, ...(state.openDrills ?? [])].slice(0, OPEN_DRILLS_KEPT) };
+}
+
+/** Writes down one marked answer. The first answer to a question stands; a question from outside the drill changes nothing. */
+export function markDrill<S extends DrillState>(state: S, id: string, questionId: string, correct: boolean): S {
+  const drill = state.openDrills?.find((d) => d.id === id);
+  if (!drill || !drill.questionIds.includes(questionId) || questionId in drill.marks) return state;
+  const marked = { ...drill, marks: { ...drill.marks, [questionId]: correct } };
+  return { ...state, openDrills: state.openDrills!.map((d) => (d.id === id ? marked : d)) };
+}
+
+/** Closes a drill whose every question was answered and keeps it with its score; null when there is no such drill. */
+export function closeDrill<S extends DrillState>(state: S, id: string, on: string, seconds: number): S | null {
+  const drill = state.openDrills?.find((d) => d.id === id);
+  if (!drill || drill.questionIds.length === 0 || !drill.questionIds.every((q) => q in drill.marks)) return null;
+  const right = drill.questionIds.filter((q) => drill.marks[q]).length;
+  return {
+    ...state,
+    drills: withDrill(state.drills, { on, subjectId: drill.subjectId, seconds, right, of: drill.questionIds.length }),
+    openDrills: state.openDrills!.filter((d) => d.id !== id),
+  };
 }

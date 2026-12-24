@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DRILL_RECORDS_KEPT, drillDoneOn, drillPace, drillVerdict, summariseDrill, withDrill } from "./drill";
+import { closeDrill, DRILL_RECORDS_KEPT, drillDoneOn, drillPace, drillScore, drillVerdict, markDrill, openDrill, summariseDrill, withDrill, type DrillState } from "./drill";
 
 describe("drillPace", () => {
   it("takes whole seconds within bounds and falls back to the exam pace", () => {
@@ -48,5 +48,43 @@ describe("drill records", () => {
     expect(drillDoneOn(list, "sec.physics", "2026-12-23")).toBe(false);
     expect(drillDoneOn(list, "sec.chemistry", "2026-12-22")).toBe(false);
     expect(drillDoneOn(undefined, "sec.physics", "2026-12-22")).toBe(false);
+  });
+});
+
+describe("the drill's score", () => {
+  const opened = openDrill<DrillState>({}, { id: "d1", subjectId: "sec.physics", questionIds: ["q1", "q2", "q3"] });
+
+  it("counts the marks written down as each answer was graded", () => {
+    let state = markDrill(opened, "d1", "q1", true);
+    state = markDrill(state, "d1", "q2", false);
+    state = markDrill(state, "d1", "q3", true);
+    const closed = closeDrill(state, "d1", "2026-12-24", 40)!;
+    expect(closed.drills).toEqual([{ on: "2026-12-24", subjectId: "sec.physics", seconds: 40, right: 2, of: 3 }]);
+    expect(closed.openDrills).toEqual([]);
+    expect(closeDrill(closed, "d1", "2026-12-24", 40)).toBeNull();
+  });
+
+  it("keeps the first answer to a question and ignores questions and drills it does not know", () => {
+    const state = markDrill(opened, "d1", "q1", false);
+    expect(markDrill(state, "d1", "q1", true)).toBe(state);
+    expect(markDrill(state, "d1", "q9", true)).toBe(state);
+    expect(markDrill(state, "d2", "q2", true)).toBe(state);
+  });
+
+  it("does not keep a drill with questions left", () => {
+    expect(closeDrill(markDrill(opened, "d1", "q1", true), "d1", "2026-12-24", 40)).toBeNull();
+  });
+
+  it("keeps a few open at once and drops the oldest", () => {
+    let state = opened;
+    for (const id of ["d2", "d3", "d4"]) state = openDrill(state, { id, subjectId: "sec.physics", questionIds: ["q1"] });
+    expect(state.openDrills!.map((d) => d.id)).toEqual(["d4", "d3", "d2"]);
+  });
+
+  it("puts the score in words, and says nothing for old or impossible ones", () => {
+    const base = { on: "2026-12-24", subjectId: "sec.physics", seconds: 40 };
+    expect(drillScore({ ...base, right: 8, of: 10 })).toBe("8 of 10 right");
+    expect(drillScore(base)).toBeNull();
+    expect(drillScore({ ...base, right: 11, of: 10 })).toBeNull();
   });
 });

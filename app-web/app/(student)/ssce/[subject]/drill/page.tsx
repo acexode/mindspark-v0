@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { TimedDrill } from "@/features/exam-coach/components/timed-drill";
-import { finishSsceDrill, openSsceDrill } from "@/features/exam-coach/server/drill-actions";
-import { answerObjective } from "@/features/ssce/server/practice-actions";
+import { answerSsceDrill, finishSsceDrill, openSsceDrill } from "@/features/exam-coach/server/drill-actions";
 import { drillPace } from "@/lib/domain/exam-analytics/drill";
 import { ssceAccess } from "@/lib/server/ssce/access";
 import { subjectFromSlug } from "@/lib/server/ssce/service";
@@ -24,7 +23,7 @@ export default async function SsceDrillPage({ params, searchParams }: { params: 
         accent={meta.accent}
         pace={drillPace(pace, (objective.minutes * 60) / objective.questionCount)}
         open={openSsceDrill}
-        grade={answerObjective}
+        grade={answerSsceDrill}
         finish={finishSsceDrill}
         backHref={`/ssce/${meta.slug}`}
         backLabel={`Back to ${meta.name}`}
