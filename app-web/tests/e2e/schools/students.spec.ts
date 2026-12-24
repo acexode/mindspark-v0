@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect as playwrightExpect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { logIn, PASSWORD } from "./helpers";
 
 /**
@@ -7,7 +7,9 @@ import { logIn, PASSWORD } from "./helpers";
  * teacher, and Amaka Nwosu already uses Mindspark with an account of their own.
  */
 test.describe.configure({ mode: "serial" });
-test.setTimeout(240_000);
+test.setTimeout(480_000);
+// The dev server builds each page the first time it is opened, which can take longer than the usual five seconds.
+const expect = playwrightExpect.configure({ timeout: 120_000 });
 
 const LIST = [
   "UNITY COLLEGE, KANO\t\t\t\t",
@@ -19,12 +21,28 @@ const LIST = [
   "5\tObi\tAda\tSS2 Gold\tUC/5\t",
 ].join("\n");
 
+const opened: BrowserContext[] = [];
 /** Each person has a browser of their own, as they would. */
+async function newBrowser(browser: Browser): Promise<Page> {
+  const context = await browser.newContext();
+  opened.push(context);
+  return context.newPage();
+}
+test.afterEach(async () => {
+  await Promise.all(opened.splice(0).map((context) => context.close()));
+});
+
 async function as(browser: Browser, name: string, password: string): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
+  const page = await newBrowser(browser);
   await logIn(page, name, password);
-  await page.waitForURL((url) => url.pathname !== "/login", { timeout: 60_000 });
+  await page.waitForURL((url) => url.pathname !== "/login", { timeout: 120_000 });
   return page;
+}
+
+/** From wherever an administrator lands, which is always inside their own school. */
+async function openStudents(page: Page) {
+  await page.waitForURL(/\/school\/[^/]+/);
+  await page.goto(`/school/${new URL(page.url()).pathname.split("/")[2]}/students`);
 }
 
 interface Slip {
@@ -37,7 +55,7 @@ let newPassword = "";
 
 test("a messy list is read, put right and added", async ({ browser }) => {
   const page = await as(browser, "grace@unity.test", PASSWORD);
-  await page.getByRole("link", { name: "Students" }).first().click();
+  await openStudents(page);
   await page.getByRole("link", { name: "Add students" }).click();
   await page.getByLabel("Paste your list").fill(LIST);
   await page.getByRole("button", { name: "Read the list" }).click();
@@ -54,13 +72,13 @@ test("a messy list is read, put right and added", async ({ browser }) => {
 
 test("log-ins are made once parents have been told, and shown once", async ({ browser }) => {
   const page = await as(browser, "grace@unity.test", PASSWORD);
-  await page.getByRole("link", { name: "Students" }).first().click();
+  await openStudents(page);
   await page.getByRole("link", { name: "Make 4 log-ins" }).click();
   const make = page.getByRole("button", { name: "Make 4 slips" });
   await expect(make).toBeDisabled();
   await page.getByRole("checkbox", { name: /told parents/ }).check();
   await make.click();
-  await expect(page.getByRole("heading", { name: "4 slips are ready" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "4 slips are ready" })).toBeVisible({ timeout: 120_000 });
   for (const slip of await page.locator(".slip").all()) {
     const [username, password] = await slip.locator(".slip__key").allInnerTexts();
     slips.set((await slip.getAttribute("aria-label"))!, { username: username!, password: password!, link: (await slip.locator(".slip__own span").innerText()).replace(/\s/g, "") });
@@ -81,10 +99,10 @@ test("a student gets in with a slip, chooses a password, and decides about shari
   const page = await as(browser, username, password);
   await page.getByLabel("Your new password").fill(PASSWORD);
   await page.getByRole("button", { name: "Save and continue" }).click();
-  await page.waitForURL(/privacy\/agree/, { timeout: 60_000 });
+  await page.waitForURL(/privacy\/agree/, { timeout: 120_000 });
   for (const box of await page.getByRole("checkbox").all()) await box.check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.waitForURL(/my-school\/agree/, { timeout: 60_000 });
+  await page.waitForURL(/my-school\/agree/, { timeout: 120_000 });
   await expect(page.getByRole("heading", { name: "Unity College, Kano" })).toBeVisible();
 
   await page.getByRole("button", { name: "I agree" }).click();
@@ -92,7 +110,7 @@ test("a student gets in with a slip, chooses a password, and decides about shari
   await page.getByRole("checkbox").check();
   await page.getByLabel("What should Mindspark call you?").fill("Ada");
   await page.getByRole("button", { name: "I agree" }).click();
-  await page.waitForURL(/\/home/, { timeout: 60_000 });
+  await page.waitForURL(/\/home/, { timeout: 120_000 });
 
   await page.goto("/profile/who-can-see");
   await expect(page.getByText("Ruth Eze")).toBeVisible();
@@ -101,24 +119,23 @@ test("a student gets in with a slip, chooses a password, and decides about shari
 });
 
 test("a student who already uses Mindspark joins with their own account", async ({ browser }) => {
-  const page = await (await browser.newContext()).newPage();
+  const page = await newBrowser(browser);
   await page.goto(`/join/school/${slips.get("Nwosu Amaka")!.link}`);
-  await expect(page.getByRole("heading", { name: "Join your school" })).toBeVisible();
-  await page.getByRole("link", { name: "I have an account" }).click();
   await page.waitForURL(/\/login/);
+  await expect(page.getByText("We’ve kept your school’s code.", { exact: false })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.locator('input[name="identifier"]').fill("amaka.nwosu");
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
-  await page.waitForURL(/my-school\/join/, { timeout: 60_000 });
+  await page.waitForURL(/my-school\/join/, { timeout: 120_000 });
   await expect(page.getByText("The school can never change your password", { exact: false })).toBeVisible();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Agree and join" }).click();
-  await page.waitForURL(/who-can-see/, { timeout: 60_000 });
+  await page.waitForURL(/who-can-see/, { timeout: 120_000 });
   await expect(page.getByText("You're in SS2 Gold at Unity College, Kano.", { exact: false })).toBeVisible();
 
   // The unused account the school had made for that name is gone, and its slip with it.
-  const other = await (await browser.newContext()).newPage();
+  const other = await newBrowser(browser);
   await logIn(other, slips.get("Nwosu Amaka")!.username, slips.get("Nwosu Amaka")!.password);
   await expect(other.getByRole("alert").filter({ hasText: "don't match" })).toBeVisible({ timeout: 30_000 });
 });
@@ -149,7 +166,7 @@ test("the student is told who did it", async ({ browser }) => {
   const page = await as(browser, slips.get("Obi Ada")!.username, newPassword);
   await page.getByLabel("Your new password").fill(`${PASSWORD} again`);
   await page.getByRole("button", { name: "Save and continue" }).click();
-  await page.waitForURL(/\/home/, { timeout: 60_000 });
+  await page.waitForURL(/\/home/, { timeout: 120_000 });
   const card = page.getByRole("region", { name: "About your account" });
   await expect(card).toContainText("You were given a new one-time password");
   await expect(card).toContainText("Ruth Eze");

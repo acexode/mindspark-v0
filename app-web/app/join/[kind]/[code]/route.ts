@@ -44,5 +44,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!account && (to === "login" || to === "signup")) redirect(`/${to}`);
   // A guest is told why a class needs an account; everyone else goes on with whatever they had left to do.
   if (profile?.onboarded) redirect(agreed ? confirmPath(invite) : "/privacy/agree?next=/home");
-  redirect(profile ? "/onboarding" : "/signup");
+  // A school's code on a slip is for a student who already has an account, so they log in rather than make another.
+  redirect(profile ? "/onboarding" : invite.kind === "school" ? "/login" : "/signup");
 }

@@ -44,7 +44,7 @@ export function CheckRow({ row, classes, edit, tick }: Props) {
         </select>
       </td>
       <td data-cell="number">
-        <input className="input" value={row.admissionNo} maxLength={MAX_ADMISSION} onChange={(e) => edit({ admissionNo: e.target.value })} aria-label={`Admission number for ${row.name}`} aria-invalid={wrong("admission")} aria-describedby={says} />
+        <input className="input" value={row.admissionNo} maxLength={MAX_ADMISSION} onChange={(e) => edit({ admissionNo: e.target.value })} placeholder="Admission no." aria-label={`Admission number for ${row.name}`} aria-invalid={wrong("admission")} aria-describedby={says} />
       </td>
       <td data-cell="notes" id={notes}>
         {row.notes.map((n) => (
