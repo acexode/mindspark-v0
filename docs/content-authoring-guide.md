@@ -516,8 +516,16 @@ A practical the student carries out on a drawn bench: predict, take readings, pl
 | `osmosis` | `concentration`, `initial`, `final`, `change`*, `percent`* | `percentRead`, **`isotonic`** | `percent` against `concentration` (a curve) |
 | `optics` | `u`, `v`, `inverseU`*, `inverseV`*, `magnification`* | `intercept`, **`focalLength`** | `inverseV` against `inverseU` |
 | `spring` | `mass`, `load`*, `reading`, `extension`* | `gradient`, **`springConstant`**, `elasticLimit` | `load` against `extension` |
+| `spring` with `unload` | `mass`, `load`*, `reading`, `unloading`, `mean`*, `extension`* | as above, without `elasticLimit` | `load` against `extension` |
+| `osmosis` with `stripLength` | the `osmosis` columns, `length`, `stretch`* | as `osmosis` | as `osmosis` |
+| `metre-bridge` | `known`, `balance`, `rest`*, `ratio`* | `gradient`, **`resistance`** | `ratio` against `known` |
+| `moments` | `mass`, `mark`, `distance`*, `inverseMass`* | `gradient`, **`objectMass`** | `distance` against `inverseMass` |
+| `calorimetry` | `time`, `temperature` | `corrected`, `heatGained`, **`specificHeat`** | `temperature` against `time` |
+| `reaction-rate` | `volume`, `water`, `concentration`*, `time`, `rate`* | `gradient`, **`unknown`** | `rate` against `concentration` |
 
-The setup of each engine is in `lib/content/lab-setups.ts`. Notes: `dc-circuit` draws `arrangement` and the supply from `emf` (cells of 1.5 V up to four, otherwise a battery), so any supply whose readings stay on the meters may be used. `pendulum.bobs` (grams) keeps the thread at `length.start` and lets the student change the bob. `osmosis` needs one table row per solution, distilled water first, and a `readAt` between two solutions. `optics` takes `element: "lens" | "mirror"`; there is no added noise, because judging the sharp position is the measuring error. `spring` with a `limit` must ask for `elasticLimit`, and without one must not.
+The specs are in `lib/domain/labs/engine-specs.ts` and the setup of each engine in `lib/content/lab-setups.ts`. Copy `metre-bridge.json`, `principle-of-moments.json`, `method-of-mixtures.json` (physics) or `disappearing-cross.json` (chemistry) for the newest four. Notes: `dc-circuit` draws `arrangement` and the supply from `emf` (cells of 1.5 V up to four, otherwise a battery), so any supply whose readings stay on the meters may be used. `pendulum.bobs` (grams) keeps the thread at `length.start` and lets the student change the bob. `osmosis` needs one table row per solution, distilled water first, and a `readAt` between two solutions. `optics` takes `element: "lens" | "mirror"`; there is no added noise, because judging the sharp position is the measuring error. `spring` with a `limit` must ask for `elasticLimit`, and without one must not. `spring.unload` (never with a `limit`) has the pointer read again as the masses come off; the table then needs exactly one row per load. `osmosis.stripLength` (mm) has each strip measured on a rule as well as weighed.
+
+**Adding columns to a practical already in use** needs a line in `lib/domain/labs/earlier.ts`, so an attempt a student has under way keeps the table it was begun with.
 
 - The table must list exactly the engine's columns, each once; `label` is maths in `$…$`, `decimals` is how many places a reading is written to.
 - `setup` holds the bench. Values the student must find (the resistor, the acid's concentration) are given as a choice or a range, and one is drawn per attempt from a seed, so two students, or two attempts, get different benches. `content:validate` checks the bench works: meters stay on scale at every rheostat setting, titres fit the burette with room to spare and are at least 10 cm³.
@@ -531,7 +539,7 @@ The setup of each engine is in `lib/content/lab-setups.ts`. Notes: `dc-circuit` 
 
 ### Observation practicals (`"kind": "observation"`: salt analysis)
 
-An observation practical has no table, graph or values: the student does tests on an unknown, writes a Test / Observation / Inference notebook, and names what is there. It keeps every common field above (brief, prediction, conclusion, `practiceMatch`) and leaves out `table`, `graph` and `analysis`. References: `content/labs/chemistry/salt-analysis.json`, `white-precipitates.json`, `carbonates-and-sulphites.json`.
+An observation practical has no table, graph or values: the student does tests on an unknown, writes a Test / Observation / Inference notebook, and names what is there. It keeps every common field above (brief, prediction, conclusion, `practiceMatch`) and leaves out `table`, `graph` and `analysis`. References: `content/labs/chemistry/salt-analysis.json`, `white-precipitates.json`, `carbonates-and-sulphites.json`, `alkali-metal-salts.json` (sodium and potassium salts, and the halides).
 
 ```jsonc
 "kind": "observation",
@@ -539,7 +547,7 @@ An observation practical has no table, graph or values: the student does tests o
   "engine": "salt-analysis",
   "bottle": "X",                                         // the letter on the jar
   "salts": ["copper-sulphate", "zinc-nitrate", …],       // 4 to 12 ids from ions.ts; the seed picks one
-  "tests": ["water", "naoh", "ammonia", "acid", "barium", "silver", "ring", "flame", "heat"],  // water first
+  "tests": ["water", "naoh", "ammonia", "acid", "barium", "silver", "iodide", "ring", "flame", "heat"],  // water first
   "barium": "chloride"                                   // "nitrate" when a lead salt is listed
 }
 ```
@@ -547,7 +555,7 @@ An observation practical has no table, graph or values: the student does tests o
 - The chemistry is code, in `lib/domain/simulations/salt-analysis/`: `ions.ts` (ions, salts, solubility, heating), `reactions.ts` (what is seen at each step), `words.ts` (the phrases offered) and `key.ts` (what each observation proves; server only). A new salt or test goes there, with its row in the tests.
 - Marks: observations and inferences 40% (a cell right first time earns 1, put right after a check ½), naming the positive ion, the negative ion and the formula 30% (two tries each, the second worth ½), conclusion 30%.
 - The notebook is complete when every row is right and only one positive and one negative ion fit it, each shown by a test of its own.
-- `content:validate` checks that the tests laid out can name every salt listed, that a lead salt is not used with barium chloride (lead chloride is a white precipitate too), a sulphite not with nitric acid, and that every salt has a heating result if `heat` is laid out.
+- `content:validate` checks that the tests laid out can name every salt listed, that a lead salt is not used with barium chloride (lead chloride is a white precipitate too), a sulphite not with nitric acid, a bromide or iodide not with the brown ring test, that `flame` is there for a sodium or potassium salt (nothing else shows them), and that every salt has a heating result if `heat` is laid out.
 
 ---
 

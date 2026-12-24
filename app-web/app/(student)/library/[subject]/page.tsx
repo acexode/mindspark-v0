@@ -155,7 +155,7 @@ export default async function SubjectPage({
         </dl>
       </section>
 
-      <LabsSection labs={getLabsForSubject(raw.id)} state={labStateOf(profile)} place="subject" />
+      <LabsSection labs={getLabsForSubject(raw.id)} state={labStateOf(profile)} place="subject" topics={raw.topics} />
       <ChallengeLinks id={raw.id} name={subject.name} profile={profile} />
       <ConstructionsSection tasks={getConstructionsForSubject(raw.id)} state={profile.constructions} more={{ count: 4, href: `/board/construct/${subjectSlug}` }} />
 
