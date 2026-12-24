@@ -6,11 +6,14 @@ import { ProfileHeader } from "@/features/profile/components/profile-header";
 import { StudiesCard, type StudyFact } from "@/features/profile/components/studies-card";
 import { TutorKeyCard } from "@/features/profile/components/tutor-key-card";
 import { YourDataCard } from "@/features/profile/components/your-data-card";
+import { ParentsLinkCard } from "@/features/family/components/parents-link-card";
 import { MemoryLinkCard } from "@/features/learning-memory/components/memory-link-card";
 import { factCount } from "@/lib/domain/learning-memory/facts";
 import { readLearningMemory } from "@/lib/server/learning-memory/service";
+import { guardiansOf } from "@/lib/server/adults/guardians";
 import { currentAccount } from "@/lib/server/auth";
 import { currentSessionId, readProfile } from "@/lib/server/profile/store";
+import { schoolsAvailable } from "@/lib/server/schools/available";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { maskApiKey } from "@/lib/domain/tutor/cloud-key";
 import { asksConfidence, DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
@@ -46,6 +49,8 @@ export default async function ProfilePage() {
   const profile = saved ?? { ...DEFAULT_STUDENT_PROFILE };
   const tutorKey = await getTutorKey();
   const account = await currentAccount();
+  // Linking a parent needs an account to link to, and the database.
+  const parents = account && schoolsAvailable() ? (await guardiansOf(account.profileId)).length : null;
   const subjects = toSelectableSubjects(getSubjects());
   const programmes = getProgrammes();
   const mySubjects = profile.selectedSubjectIds.map((id) => getSubject(id)).filter((s) => s !== null);
@@ -73,6 +78,7 @@ export default async function ProfilePage() {
             courseNoun={undergraduate ? "course" : "subject"}
           />
           <MemoryLinkCard count={factCount(memory)} />
+          {parents !== null && <ParentsLinkCard linked={parents} />}
           <LearningCard askConfidence={asksConfidence(profile)} />
           <TutorKeyCard maskedKey={tutorKey ? maskApiKey(tutorKey) : null} />
           <YourDataCard signedIn={Boolean(account)} hasProfile={saved !== null} imports={profile.imports ?? []} />

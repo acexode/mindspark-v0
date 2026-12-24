@@ -1,6 +1,14 @@
 import Link from "next/link";
-import { showInviteCode } from "@/lib/domain/invites/invite";
+import { showInviteCode, type InviteKind } from "@/lib/domain/invites/invite";
 import { keptInvite } from "@/lib/server/invites/keep";
+
+const WORDS: Record<InviteKind, string> = {
+  class: "We’ve kept this class code. Once you’re in, you’ll see whose class it is before you join.",
+  room: "We’ve kept this room code. Once you’re in, you can join the room.",
+  school: "We’ve kept this code from your school. Once you’re in, you’ll see which school it is before you link.",
+  staff: "We’ve kept your invitation. Once you’re in, you’ll see which school it’s from before you accept.",
+  family: "We’ve kept this code. Once you’re in, you’ll see whose parent it makes you before you link.",
+};
 
 /** Above the sign-up and log-in forms, for someone who came from a QR code or a link: their code is safe. */
 export async function KeptInvite() {
@@ -10,7 +18,7 @@ export async function KeptInvite() {
     <aside className="kept-invite" aria-label="Your invitation">
       <b className="num">{showInviteCode(invite)}</b>
       <p>
-        {invite.kind === "class" ? "We’ve kept this class code. Once you’re in, you’ll see whose class it is before you join." : "We’ve kept this room code. Once you’re in, you can join the room."}
+        {WORDS[invite.kind]}
         {invite.kind === "room" && (
           <>
             {" "}

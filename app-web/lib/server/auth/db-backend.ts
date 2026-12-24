@@ -161,7 +161,7 @@ export function createDbAuthBackend(): AuthBackend {
       return { ok: true, profileId: account.profileId };
     },
     // Written straight to the tables: Better Auth's own sign-up would sign this browser in as the new person.
-    createFor: async ({ kind, identifier, name, password, profileId, role = "student" }) => {
+    createFor: async ({ kind, identifier, name, password, profileId, role = "student", temporary = true }) => {
       const userId = crypto.randomUUID();
       const hash = await hashPassword(password);
       try {
@@ -174,7 +174,7 @@ export function createDbAuthBackend(): AuthBackend {
             displayUsername: kind === "username" ? identifier : null,
             profileId,
             role,
-            temporaryPassword: true,
+            temporaryPassword: temporary,
           });
           await tx.insert(authAccounts).values({ id: crypto.randomUUID(), accountId: userId, providerId: "credential", userId, password: hash });
         });

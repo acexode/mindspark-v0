@@ -73,6 +73,7 @@ import "@/src/board-task.css";
 import "@/src/board-home.css";
 import "@/src/calculator.css";
 import "@/src/calculator-modes.css";
+import "@/src/family.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { FormulaScroll } from "@/components/ui/formula-scroll";

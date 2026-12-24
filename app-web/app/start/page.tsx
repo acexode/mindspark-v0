@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HandWaving } from "@phosphor-icons/react/dist/ssr";
 import { logOut } from "@/features/auth/server/actions";
@@ -21,8 +22,11 @@ export default async function StartPage() {
         </span>
         <h1 className="heading-2">Welcome, {adult.name}</h1>
         <p className="text-secondary">
-          You aren&apos;t linked to a school or a child yet. If you work at a school, open the invitation its administrator sent you.
+          You aren&apos;t linked to a child or a school yet. If you&apos;re a parent, add your child. If you work at a school, open the invitation its administrator sent you.
         </p>
+        <Link href="/family/add" className="btn btn--primary btn--block">
+          Add my child
+        </Link>
         <form action={logOut} className="pv-agree__out">
           <button type="submit" className="btn btn--secondary">
             Log out
