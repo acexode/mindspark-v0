@@ -50,14 +50,16 @@ const OneSlip = memo(function OneSlip({ slip, school, site }: { slip: Slip; scho
           </div>
           <div>
             <dt>Username</dt>
-            <dd className="slip__key">{slip.username}</dd>
+            <dd className="slip__key" data-long={slip.username.length > 20 || undefined}>
+              {slip.username}
+            </dd>
           </div>
           <div>
             <dt>Password</dt>
             <dd className="slip__key">{slip.password}</dd>
           </div>
         </dl>
-        <p className="slip__note">Works once. You choose your own password when you log in. Show this to nobody.</p>
+        <p className="slip__note">Works once. Then you choose your own.</p>
         <div className="slip__own">
           {own && <QrCode text={own} label="Code for a student who already uses Mindspark" />}
           <p>
