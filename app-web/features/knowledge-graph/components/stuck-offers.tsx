@@ -8,7 +8,7 @@ import { stuckAfterSession } from "@/features/knowledge-graph/server/stuck-actio
 import type { StuckOffer } from "@/lib/server/knowledge-graph/service";
 
 /**
- * On a finished session's summary (practice, quiz, notebook review): Why am I stuck? for the subtopics it left low,
+ * On a finished session's summary (practice, quiz, notebook review) and after a lesson's last check: Why am I stuck? for the subtopics it left low,
  * naming what earlier looks like the cause. Asked for once the session is over, so it reads the marks just made.
  */
 export function StuckOffers({ subtopicIds }: { subtopicIds: readonly string[] }) {
@@ -41,7 +41,7 @@ export function StuckOffers({ subtopicIds }: { subtopicIds: readonly string[] })
                 <span className="stuck-offers__name">Why am I stuck on {offer.name}?</span>
                 <span className="stuck-offers__cause">
                   Start with {offer.causeName}
-                  {offer.causeScore === null ? ", which you have not opened yet" : ` (${offer.causeScore}%)`}
+                  {offer.causePlacedPast ? ", which your placement check skipped" : offer.causeScore === null ? ", which you have not opened yet" : ` (${offer.causeScore}%)`}
                 </span>
                 <ArrowRight className="stuck-offers__go" size={16} weight="bold" aria-hidden />
               </Link>

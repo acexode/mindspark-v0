@@ -10,7 +10,7 @@ import { ImportDialog } from "@/features/profile/components/import-dialog";
  * same import dialog as Profile → Your data; once the file is in, the profile it brings is already set up, so the
  * wizard is skipped (`onImported`).
  */
-export function ImportEntry({ onImported }: { onImported: () => void }) {
+export function ImportEntry({ onImported, startAt }: { onImported: () => void; startAt: string }) {
   const [file, setFile] = useState<File | null>(null);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -41,7 +41,7 @@ export function ImportEntry({ onImported }: { onImported: () => void }) {
         aria-hidden
         onChange={(event) => setFile(event.target.files?.[0] ?? null)}
       />
-      <ImportDialog file={file} onClose={() => setFile(null)} onChooseAnother={choose} onImported={onImported} />
+      <ImportDialog file={file} onClose={() => setFile(null)} onChooseAnother={choose} onImported={onImported} startAt={startAt} />
     </div>
   );
 }

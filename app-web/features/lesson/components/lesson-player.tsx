@@ -19,6 +19,7 @@ import { ReadingBar } from "./reading-bar";
 import { ReviseLink } from "@/features/revision/components/revise-link";
 import { ReadAloud } from "./read-aloud/read-aloud";
 import { StudyToolsMenu, type StudyTool } from "@/features/skills/components/study-tools-menu";
+import { StuckOffers } from "@/features/knowledge-graph/components/stuck-offers";
 import { SelectionMenu } from "@/features/skills/components/selection-menu";
 
 interface AdjacentUnit {
@@ -86,6 +87,9 @@ export function LessonPlayer({
   }, [subjectId, lesson.subtopicId]);
 
   const checkCount = lesson.blocks.filter((b) => b.type === "check").length;
+  // The marks just made decide whether anything is offered, so it waits for the last check.
+  const askedChecks = checkQuestions.filter((q) => lesson.blocks.some((b) => b.type === "check" && b.questionId === q.id));
+  const checksDone = askedChecks.length > 0 && askedChecks.every((q) => completedChecks.includes(q.id));
 
   return (
     <>
@@ -143,6 +147,8 @@ export function LessonPlayer({
           subtopicId={lesson.subtopicId}
           lessonNotesHref={tutorSkills?.open?.find((skill) => skill.id === "sticky-notes")?.href}
         />
+
+        {checksDone && <StuckOffers subtopicIds={[lesson.subtopicId, ...askedChecks.map((q) => q.subtopicId)]} />}
 
         {workedExamples}
 

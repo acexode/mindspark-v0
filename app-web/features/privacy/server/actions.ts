@@ -7,6 +7,7 @@ import { confirmPassword, currentAccount, currentProfileId, signOut } from "@/li
 import { teacherAccess } from "@/lib/server/classes/access";
 import { classRepo } from "@/lib/server/classes/store";
 import { deleteEverything } from "@/lib/server/erasure";
+import { startingPage } from "@/lib/server/invites/start";
 import { readProfile, updateProfile } from "@/lib/server/profile/store";
 
 export interface AgreeState {
@@ -30,7 +31,8 @@ export async function agreeToNotice(_previous: AgreeState, formData: FormData): 
   if (Object.keys(errors).length > 0) return { errors };
   const consent = consentRecord(input, getPrivacyNotice().version, "interstitial", new Date());
   await updateProfile((current) => ({ ...current, consent }));
-  redirect(safeNextPath(formData.get("next")));
+  const next = safeNextPath(formData.get("next"));
+  redirect(next === "/home" ? await startingPage() : next);
 }
 
 export interface DeleteState {

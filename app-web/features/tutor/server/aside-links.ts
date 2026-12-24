@@ -28,7 +28,7 @@ export async function asideLinksFor(request: TutorRequest, context: TutorContext
       links.push({
         kind: "stuck",
         title: `Why am I stuck on ${context.subtopicName ?? "this"}?`,
-        detail: cause.kind === "untested" ? `Start with ${cause.name}, which you have not opened yet` : `Start with ${cause.name} (${cause.score}%)`,
+        detail: cause.placedPast ? `Start with ${cause.name}, which your placement check skipped` : cause.kind === "untested" ? `Start with ${cause.name}, which you have not opened yet` : `Start with ${cause.name} (${cause.score}%)`,
         href: own.stuckHref,
       });
     }

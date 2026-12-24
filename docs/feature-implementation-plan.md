@@ -996,7 +996,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 ### From round 6: workspace (`round6/workspace`)
 
 - [x] **Wire worked examples in.** `problemFromStatement()` (statement + known final answer) and the `ex:` reference are ready; `resolveProblem()` still returns null for `ex:` until the worked-example work is merged. *Already done, ticked in round 10: commit 82fe854. `resolveProblem("ex:…")` reads the example through `problemFromStatement()`, and `/workspace/…/we01` opens it, ungraded.*
-- [ ] **More problems.** *Partly done in round 11: simultaneous linear equations and simplify, expand and factorise; 192 problems now. Inequalities, plain-text stems and formula rearranging are left.* 95 of 2,809 Mathematics questions are workable today (solve one equation in one unknown, or work out a value). Next: plain-text stems beyond "Solve the equation …", simplify and factorise with variables (equivalent expressions), simultaneous equations, inequalities (said "can't be checked yet"), and Further Mathematics and Physics formula rearranging.
+- [ ] **More problems.** *Partly done in round 11: simultaneous linear equations and simplify, expand and factorise; 192 problems now. Inequalities, plain-text stems and formula rearranging are left.* 95 of 2,809 Mathematics questions are workable today (solve one equation in one unknown, or work out a value). Next: plain-text stems beyond "Solve the equation …", simplify and factorise with variables (equivalent expressions), simultaneous equations, inequalities (said "can't be checked yet"), and Further Mathematics and Physics formula rearranging. *Round 16 added 45 inequalities.*
 - [ ] **University courses.** Off on purpose (`subjectHasWorkspace` is secondary only): their banks are in the content database and few have a single checkable answer.
 - [x] **Slips the classifier doesn't name yet.** Wrong inverse for division (`x/2 = 6 → x = 3`), cancelling terms across a fraction, logs (`log(a+b) = log a + log b`). They are still marked as not following; only the named reason is missing. *Done in `round8/followups`: wrong inverse for division, cancelling across a fraction (`fraction-cancel`) and log of a sum or product (`log-of-sum`, mapped to `log-laws-applied-to-the-numbers`); value steps are classified against the line as written (`raw`), not the canonical form. Cancelling has no catalogue entry yet (below).*
 - [x] **Save work in progress.** Lines live in the page only; a reload starts again. A per-problem draft in the session store would let a student come back. *Done in `round8/followups`: a per-problem draft in the session store under "workspace-drafts" (`lib/server/maths-workspace/drafts.ts`, both store modes, sessions eraser), saved 0.8 s after a change, brought back and re-checked with "Start again", cleared on submit. Not in the export file.*
@@ -1033,7 +1033,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 ### From round 7: lab (`round7/lab`)
 
 - [x] **More experiments on the three engines** (round 8, `round8/lab-experiments`: series, parallel, two pendulum experiments, three titrations).  One each so far: simple pendulum, Ohm's law, acid–base titration. Next with no new code: resistors in series and in parallel (`arrangement` is already in the dc-circuit setup), a pendulum against a different `oscillations` count, titrations with other ratios (Na₂CO₃ against HCl, 1 : 2).
-- [ ] **More engines** from plan 4.4. *Done in `round10/labs`: qualitative analysis, osmosis, lens and mirror, Hooke's law.* Still to do: metre bridge, moments, heat capacity, rates of reaction. Each is a model in `lib/domain/simulations/<engine>/`, an `ENGINE_SPECS` entry and a bench component.
+- [x] **More engines** from plan 4.4. *Done in `round10/labs`: qualitative analysis, osmosis, lens and mirror, Hooke's law.* Still to do: metre bridge, moments, heat capacity, rates of reaction. Each is a model in `lib/domain/simulations/<engine>/`, an `ENGINE_SPECS` entry and a bench component. *Done in round 16: the other four, each played from the first screen to the final mark.*
 - [ ] **University labs.** The schema takes `ug.` ids, but no undergraduate experiment is written and the Practicals section shows only on secondary subject pages that have labs.
 - [ ] **The bench's unknowns are in the browser.** The client gets the attempt's seed and runs the model, so the resistor's value and the acid's concentration can be found in the page's code by a determined student. Marks are still made on the server; if this matters, move the readings (meters, burette, stopwatch) behind a server action per reading.
 - [x] **Export version 3.** `StudentProfile.labs` is in the export (version 3, identity step from 2). The misconceptions work in round 7 may also bump to 3: at merge keep one version 3 step that carries both, or make labs version 4. *Already done, ticked in round 10: one version 3 step carries misconceptions and labs (commit bb7cf7c, `lib/domain/portable/migrate.ts`).*
@@ -1067,7 +1067,7 @@ Work that was left out of a round on purpose. Each item stays here until it is b
 - [x] **A misconception for cancelling across a fraction.** The workspace names the slip (`fraction-cancel`) but the Mathematics catalogue has no entry for it, so it is not counted as a pattern. Add `sec.mathematics.mc.cancelling-terms-not-factors` with probe questions, then map it in `classify.ts`. *Done in `round10/joins`: `cancelling-terms-not-factors` with six probe questions (expressions q059 to q061, factorisation q054 and q055, linear-equations q038), mapped in `classify.ts`. The questions are `verified: false` and need a teacher's read.*
 - [ ] **Workspace drafts in the export file.** Left out on purpose (scratch work; graded answers are in the evidence log). Add to a version 4 step only if students ask to carry unfinished working between devices.
 - [x] **Hub trend for one WAEC/NECO subject on its own page.** The trend is on the WAEC/NECO hub per subject; the subject page (`/ssce/<slug>`) still shows only the Coach tab link. *Done in `round10/joins`: the same `HubTrend` on `/ssce/<slug>`, from the third comparable paper.*
-- [ ] **Why am I stuck? in lesson checks and the planner.** Lesson end-of-lesson checks and the study planner do not offer it; Home's root-cause card covers the planner's case for now.
+- [x] **Why am I stuck? in lesson checks and the planner.** Lesson end-of-lesson checks and the study planner do not offer it; Home's root-cause card covers the planner's case for now. *Done in round 16 for the lesson end checks. The planner already plans a cause first.*
 - [x] **No drill history.** Finished drills are kept as the last 20 on the exam state and only mark the day's suggestion done; nothing lists them, and the coach's trend leaves them out (they are practice, not timed papers). *Done in `round10/joins`: "Timed drills done" (day and pace) on the WAEC/NECO subject page and the UTME hub (`drill-history.tsx`). Scores are not kept, so not shown.*
 
 ### From round 8: challenges (`round8/challenges`)
@@ -1150,18 +1150,18 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 
 - [ ] **A host who only wants to watch still has a seat.** Opening a room takes a seat, so a teacher running the big screen is counted as a player (away after 40 seconds without a lobby or game tab). When teacher accounts exist, let a teacher open a room without playing. If the host leaves the room the big screen closes, and the new host can open it again.
 - [ ] **Try the big screen on a real projector.** Checked at 1366x768 and 1920x1080 in a browser. Washed-out projectors may need stronger colours for the four teams.
-- [ ] **A QR code beside the room code** would save typing on phones; it needs a small encoder written in-house or a new dependency.
+- [x] **A QR code beside the room code** would save typing on phones; it needs a small encoder written in-house or a new dependency. *Done in round 16 with our own encoder, on the lobby and the big screen.*
 - [ ] **A teacher's read of the six cancelling questions** (`sec.mathematics.mc.cancelling-terms-not-factors`), written in round 10.
-- [ ] **Drill results in the history.** The record holds the day, subject and pace. To show "8 of 10 right", the server would have to count the answers it marked during the drill.
+- [x] **Drill results in the history.** The record holds the day, subject and pace. To show "8 of 10 right", the server would have to count the answers it marked during the drill. *Done in round 16: "8 of 10 right, 45 s a question", counted by the server.*
 
 ### From round 10: labs (`round10/labs`)
 
 - [ ] **A chemistry teacher should read the salt-analysis tables** (`lib/domain/simulations/salt-analysis/ions.ts`, `reactions.ts`, `words.ts`, `key.ts`) against the WAEC marking scheme: the phrases, and the points where schemes differ (lead(II) hydroxide "chalky" or "gelatinous", calcium with ammonia, the pale lead flame).
 - [ ] **A biology teacher should check the osmosis figures.** The curve is a fit to typical class results (+18% in water, about −30% in 1.0 mol dm⁻³ sucrose, isotonic near 0.3), and yam's values are taken as potato's.
-- [ ] **More for the salt bench:** sodium and potassium salts (flame yellow and lilac), potassium iodide for lead, bromide and iodide, a mixture of two salts and filtering, as WAEC often sets.
+- [ ] **More for the salt bench:** sodium and potassium salts (flame yellow and lilac), potassium iodide for lead, bromide and iodide, a mixture of two salts and filtering, as WAEC often sets. *Round 16 added all but the last: a mixture of two salts, and filtering, are left.*
 - [ ] **Osmosis with lengths.** WAEC also measures the length of the strip with a rule; the bench only weighs.
 - [ ] **Lens magnification by graph** ($m$ against $v$, gradient $1/f$) and the displacement method. `optics` would need a second table, as the pendulum has.
-- [ ] **Unloading the spring.** WAEC tables average a loading and an unloading reading; the bench records loading only.
+- [x] **Unloading the spring.** WAEC tables average a loading and an unloading reading; the bench records loading only. *Done in round 16.*
 - [ ] **The unknown is in the browser.** As with the older benches, the seed and the model run in the page, so a determined student can find the salt, focal length or constant. The marking key for inferences is not in the page. See the same item under round 7.
 - [ ] **Practicals are listed in file-name order** on a subject page. Physics now has ten; group them by topic or put the unfinished ones first.
 
@@ -1171,8 +1171,8 @@ About 4,900 multiple-choice questions from the "OpenAI curriculum pack" (all sub
 - [ ] **Try the notes on students' own handwriting**, drawn with a finger or stylus. The test drawings were neat and labelled with typed words. Homework photos were tested the same way in round 11 and moved to the same model; real handwriting is still untried there too.
 - [ ] **A person to try the pen on a real tablet and a weak laptop.** Pressure, palm rejection (a stylus turns fingers into the hand) and pinch were written to the browser's rules but tried only with a simulated mouse.
 - [ ] **A teacher to read the eleven constructions**: the step wording, the "what is missing" messages and the exam tips.
-- [ ] **More constructions**: 120° and 15°, copying an angle, dividing a line in a ratio, a quadrilateral from given measures, tangents from a point, loci (shading a region needs a new fact).
-- [ ] **Inequalities on graphs** (shading a region) and curves where y cannot be made the subject (a circle). Both are refused today with a plain message.
+- [ ] **More constructions**: 120° and 15°, copying an angle, dividing a line in a ratio, a quadrilateral from given measures, tangents from a point, loci (shading a region needs a new fact). *Round 16 added 120°, 15°, copy an angle, divide a line in a ratio and tangents from a point (16 in all). A quadrilateral from measures and loci are left.*
+- [x] **Inequalities on graphs** (shading a region) and curves where y cannot be made the subject (a circle). Both are refused today with a plain message. *Done in round 16, on the Board and the calculator.*
 - [x] **Sketch it** is on practice questions and the maths workspace. Not yet on quizzes, UTME and WAEC/NECO practice, the mistakes notebook, homework or the tutor. *Done in round 13, wherever a drawing helps (`sketchHelps`). Left out of timed papers and the tutor on purpose.*
 - [x] **A construction as an answer.** WAEC/NECO theory questions on construction could open the matching task (as `experimentFor` does for labs). *Done in round 13: 27 questions (`practiceMatch`, `constructionFor`).*
 - [ ] **Export version 5** (boards and `constructions`). If another round 10 branch also bumps to 5, keep one step at merge. The table is migration `0007_boards`; regenerate if another branch adds a 0007.
@@ -1189,7 +1189,7 @@ Built: teacher accounts, classes joined by code, timed class tests, results and 
 - [ ] **A teacher's own questions, and theory questions,** in a class test. Only reviewed multiple choice today; passage questions are left out.
 - [ ] **Results of labs, challenges and homework per class** (asked for under rounds 6 to 8). Each needs its own agreement from the student, because joining promises the teacher sees tests only.
 - [ ] **Teachers in the Arena**: open a room without a seat, lock it, see who is who (rounds 9 and 10). Teacher accounts now exist; the Arena does not use them yet.
-- [ ] **A QR code** beside the class code (same need as the Arena's).
+- [x] **A QR code** beside the class code (same need as the Arena's). *Done in round 16, on the class page and the "Show on the board" screen.*
 - [ ] **A school account and parents.** Classes belong to one teacher; there are no shared classes, deputies or handing over a class.
 - [ ] **"Start again" takes a student out of their classes** and deletes their attempts, like everything else it clears.
 - [x] **`db:import-dev` does not copy teachers, classes and tests** from `.dev-data` into the database. *Done in round 13; later tests are not added to a class already imported.*
@@ -1246,14 +1246,14 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **Few old wrong options were worth mapping** in the university banks, so spotting a pattern relies on the new questions.
 - [ ] **A JSS worked example for "cancelling terms, not factors"**, and mistake patterns for fraction slips, place value and constructions, which have none.
 - [ ] **Placement with a passage** places a JSS3 student two classes behind slightly less well (87% against 96%, simulated) and asks a strong JSS2 student to repeat one or two more lessons.
-- [ ] **JSS questions on ruler and compasses** do not offer the drawing task yet; only WAEC, NECO and JAMB ones do.
+- [x] **JSS questions on ruler and compasses** do not offer the drawing task yet; only WAEC, NECO and JAMB ones do. *Done in round 16.*
 - [ ] **"Why am I stuck?" does not know about lessons placed past.**
 - [ ] **`db:import-dev` still skips** the evidence log, Teach Me Back answers, workspace drafts and Arena matches.
 - [ ] **Homework placing with no model** is right on the lesson about half the time and on the subject 89% of the time (377 held-back bank questions, not real homework). "Not this?" covers the rest.
 - [ ] **Full JSS3 revision cards print on two pages**, and a long section can split across them.
 - [ ] **Lessons with code** (about 21 files) now show it as a code block; look over the ones outside the six courses.
-- [ ] **Screen readers miss formulas outside questions.** KaTeX output is hidden from them. Question stems, options and explanations in practice, quizzes and timed papers now carry the words (`components/ui/spoken-maths.tsx`); lessons, worked examples, the tutor, the Arena and review pages do not yet.
-- [ ] **The "topic is locked" card on a phone**: its button sits off centre to the right when the topic name is long.
+- [x] **Screen readers miss formulas outside questions.** KaTeX output is hidden from them. Question stems, options and explanations in practice, quizzes and timed papers now carry the words (`components/ui/spoken-maths.tsx`); lessons, worked examples, the tutor, the Arena and review pages do not yet. *Done in round 16 in the shared component, so every screen has the words. Still to try with a real screen reader.*
+- [x] **The "topic is locked" card on a phone**: its button sits off centre to the right when the topic name is long. *Done in round 16.*
 
 ### From round 14: answer checks
 
@@ -1264,7 +1264,7 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **About 1,200 English past questions** have notes that only say an option "does not fit".
 - [ ] **For an English teacher:** nine points at the end of the English report, first the seven changed keys. Two of our own pronoun questions disagree ("his or her" against "their" after "everyone").
 - [ ] **For a lecturer or engineer:** the lists at the end of the two university reports.
-- [ ] **Long formulas on phones** are cut at the edge and slide sideways, with nothing to show that they do. Give them a visible cue (round 16, phone fixes).
+- [x] **Long formulas on phones** are cut at the edge and slide sideways, with nothing to show that they do. Give them a visible cue (round 16, phone fixes). *Done in round 16: the edge fades on the side with more to see.*
 - [x] **The `free` branch** still has the old mistakes in its university lessons, and round 14's question corrections. Its lesson captions also show raw maths. *Lessons, questions and captions brought over in round 14.*
 
 ### From round 15: options, medical lessons and more mistake patterns
@@ -1283,4 +1283,13 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [x] **Space between the practice card and "Next question".**
 - [x] **The `free` branch** has neither of these two yet. *Both brought over and pushed 24 December 2026, with the high contrast fix.*
 - [x] **Calculator modes and a quieter look** (asked for after the first version): Standard, Scientific, Graphing, Number bases, Statistics, Dates, Currency (the student types the rate) and twelve unit converters, with a full-screen size.
-- [ ] **The calculator does not do** hyperbolic functions, complex numbers, inequalities on a graph or curves that are not y = ….
+- [ ] **The calculator does not do** hyperbolic functions, complex numbers, inequalities on a graph or curves that are not y = …. *Inequalities and x-and-y curves came later in round 16; hyperbolic functions and complex numbers are left.*
+- [x] **The rest of round 16** (fifteen items): formulas on phones and for screen readers, the locked card, revision cards printed with sections whole, four practicals, more salts, spring unloading, osmosis lengths, practicals by topic, five constructions, drawing tasks on JSS questions, inequalities and x-and-y curves, "Why am I stuck?" after lesson checks and aware of placement, drill scores, QR codes.
+- [x] **Found on the way and fixed:** dollar amounts read as formulas (13 texts in economics and university courses), arrows typed as `->` in Chemistry, the Blackout map wider than a phone, a metre bridge that could not always balance, compass widths that came apart, and the best line in "Past the elastic limit".
+- [ ] **A science teacher should check** the four new practicals and the sodium and potassium salts, and a mathematics teacher the five new constructions.
+- [ ] **Try with real devices:** the spoken formulas with NVDA or TalkBack, and the big screen's QR code from the back of a class.
+- [ ] **Homework's "Check my working"** does not use the inequality checker yet.
+- [ ] **The calculator draws two graphs at a time**, so three or more inequalities need the Board.
+- [ ] **A UTME browser journey**, timed drill included, and a unit test for the compass tool.
+- [ ] **A printable class-code sheet** for teachers, if wanted.
+- [ ] **Program proofs** (`{P} C {Q}`) are read aloud as sets.

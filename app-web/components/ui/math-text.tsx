@@ -1,4 +1,5 @@
 import katex from "katex";
+import { latexToSpeech } from "@/lib/domain/read-aloud/latex";
 
 /**
  * Renders text containing inline `$…$` maths and simple markdown emphasis.
@@ -12,6 +13,7 @@ export function MathText({ text }: { text: string }) {
  * Emphasis is applied to the whole text with each formula held as a placeholder, so bold or italics may wrap maths
  * ("**Solve for $x$**"). Each formula keeps `data-tex` (the lesson selection menu reads it). Line breaks next to a
  * displayed formula are dropped: the formula is already on its own line, so they would only add empty gaps.
+ * Each also carries its words for screen readers ("x squared plus 1"), because KaTeX hides what it draws from them.
  * A fenced code block (```python … ```) is held back in the same way, first, so nothing inside it is read as maths or
  * emphasis and its line breaks and indentation stay as written.
  */
@@ -23,7 +25,7 @@ export function renderMathText(text: string): string {
   parts.forEach((part, i) => {
     if (part.type === "math") {
       const cls = part.display ? ` class="math-block"` : "";
-      formulas.push(`<span${cls} data-tex="${escapeHtml(part.value)}">${renderLatex(part.value, part.display)}</span>`);
+      formulas.push(`<span${cls} data-tex="${escapeHtml(part.value)}">${renderFormula(part.value, part.display)}</span>`);
       joined += `\u0000${formulas.length - 1}\u0000`;
       return;
     }
@@ -52,7 +54,14 @@ function isDisplay(part: Part | undefined): boolean {
 }
 
 export function MathBlock({ latex }: { latex: string }) {
-  return <div className="math-block" data-tex={latex} dangerouslySetInnerHTML={{ __html: renderLatex(latex, true) }} />;
+  return <div className="math-block" data-tex={latex} dangerouslySetInnerHTML={{ __html: renderFormula(latex, true) }} />;
+}
+
+/** The drawn formula with its words beside it. A formula KaTeX cannot draw is shown as its source, which is read as it is. */
+function renderFormula(latex: string, display: boolean): string {
+  const drawn = renderLatex(latex, display);
+  if (!drawn.startsWith("<span class=\"katex") || drawn.includes("katex-error")) return drawn;
+  return `<span class="${display ? "sr-only" : "spoken"}"> ${escapeHtml(latexToSpeech(latex))} </span>${drawn}`;
 }
 
 function renderLatex(latex: string, displayMode: boolean): string {
@@ -66,10 +75,11 @@ function renderLatex(latex: string, displayMode: boolean): string {
 type Part = { type: "text"; value: string } | { type: "math"; value: string; display: boolean };
 
 /**
+ * A `$` just before a digit, or after a space when the first `$` had a digit, is money and ends no formula: "from $60 to $90 a barrel" has no maths in it.
  * Finds `$$…$$`, `\[…\]` (display) and `\(…\)`, `$…$` (inline). Models often write the backslash
  * forms, so all four are accepted. An unclosed delimiter (a reply still streaming) stays plain text.
  */
-const MATH_PATTERN = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$]+)\$/g;
+const MATH_PATTERN = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?!\d[^$]*\s\$)((?:\\\$|[^$])+)\$(?!\d)/g;
 
 function splitMath(text: string): Part[] {
   const parts: Part[] = [];

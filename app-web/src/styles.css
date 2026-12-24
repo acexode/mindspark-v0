@@ -76,6 +76,9 @@
 .empty-state h2 { font: 600 24px var(--font-display); margin-bottom: 10px; }
 .empty-state p { color: var(--ink-soft); margin-bottom: 20px; }
 .empty-state .lock-reason { text-align: left; max-width: 34em; margin: 0 auto 20px; }
+/* A long topic name wraps inside its button; on one line it pushed the button off centre and past the card. */
+.empty-state :is(.primary-action, .secondary-action) { max-width: 100%; white-space: normal; padding-block: 10px; line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+@media (max-width: 599px) { .empty-state { padding: 32px 20px; } }
 
 .form-error { color: var(--red); font-weight: 600; }
 .field-hint { font-size: 13px; color: var(--ink-faint); }
@@ -183,7 +186,7 @@ html[data-tutor-drawer="open"] .tutor-fab { display: none; }
 
 .block-math { text-align: center; padding: 8px 0; }
 .block-math figcaption, .block-image figcaption, .block-table figcaption { font-size: var(--fs-sm); color: var(--text-muted); margin-top: 8px; text-align: center; }
-.math-block { font-size: 1.15em; overflow-x: auto; padding: 6px 0; max-width: 100%; }
+.math-block { display: block; font-size: 1.15em; overflow-x: auto; padding: 6px 0; max-width: 100%; }
 
 /* Code on its own lines (a ``` fence), in questions, lessons and replies. */
 .code-block { display: block; max-width: 100%; margin: 10px 0; padding: 12px 14px; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); color: var(--text); text-align: left; }
@@ -204,6 +207,10 @@ html[data-tutor-drawer="open"] .tutor-fab { display: none; }
 .block-table figcaption { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); }
 /* Capitals change what a symbol means (f is not F), so a heading in capitals leaves its maths alone. */
 .katex { text-transform: none; }
+/* A formula's words, for screen readers only (components/ui/math-text.tsx). Kept in the line, so a sentence is read as one. */
+[data-tex] { position: relative; }
+.spoken { display: inline-block; width: 1px; height: 1px; margin-right: -1px; overflow: hidden; clip-path: inset(50%); vertical-align: top; white-space: nowrap; }
+.spoken, [data-tex] > .sr-only { user-select: none; text-transform: none; }
 .block-table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 .block-table table { width: 100%; border-collapse: collapse; font: 400 var(--fs-md)/1.45 var(--font-read); }
 .block-table th, .block-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -773,7 +780,7 @@ html[data-tutor-drawer="open"] .tutor-fab { display: none; }
 .tutor-source { display: block; margin-top: 8px; font: 500 var(--fs-xs)/1.3 var(--font-ui); color: var(--text-muted); }
 .tutor-source.is-note { display: block; padding: 8px 12px; border-radius: var(--r-control); background: var(--warning-tint); border: 1px dashed var(--warning-line); color: var(--text); font-size: var(--fs-xs); }
 .tutor-message-body { min-width: 0; overflow-wrap: anywhere; }
-.tutor-message-body .math-block, .tutor-message-body .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.tutor-message-body .math-block { overflow-y: hidden; }
 .tutor-message-body .math-block { font-size: 1em; }
 /* Tutor replies: the model's headings and lists, quiet and compact inside a chat bubble. */
 .tutor-md { display: grid; gap: .55em; }

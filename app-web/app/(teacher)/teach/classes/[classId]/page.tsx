@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ClassBoard, ClassTabs, readTab } from "@/features/classes/components/teacher/class-board";
 import { OverviewTab } from "@/features/classes/components/teacher/overview-tab";
@@ -9,6 +10,7 @@ import { subjectNames } from "@/lib/server/classes/home";
 import { requireTeacher } from "@/lib/server/classes/require-teacher";
 import { classOverview, topicName } from "@/lib/server/classes/results";
 import { classRepo } from "@/lib/server/classes/store";
+import { inviteLink } from "@/lib/server/invites/address";
 import { classFor } from "@/lib/server/classes/teacher";
 
 export const metadata = { title: "Class — Mindspark" };
@@ -31,7 +33,7 @@ export default async function ClassPage({ params, searchParams }: Props) {
 
   return (
     <section className="page tch">
-      <ClassBoard room={room} subjects={subjectNames(room.subjectIds)} students={members.length} />
+      <ClassBoard room={room} subjects={subjectNames(room.subjectIds)} students={members.length} link={inviteLink(await headers(), { kind: "class", code: room.code })} />
       <ClassTabs classId={room.id} tab={tab} />
       {tab === "tests" && <TestsTab room={room} tests={tests} students={members.length} averages={Object.fromEntries(overview!.tests.map((t) => [t.id, t.average]))} now={now} />}
       {tab === "students" && (members.length === 0 ? <EmptyClass room={room} /> : <StudentsTab classId={room.id} members={byName.map((m) => ({ id: m.id, name: m.name, joined: dayWords(m.joinedAt) }))} />)}

@@ -94,6 +94,29 @@ test("an SS3 student practises WAEC theory and sits an objective paper", async (
   await expect(page.locator(".practice__feedback")).toBeVisible(SLOW);
   await shoot(page, "05-objective-feedback");
 
+  // A timed drill: the score the server counted is kept with it.
+  await page.goto("/ssce", SLOW);
+  await page.locator(".ssce-subject", { hasText: "Physics" }).click();
+  await expect(page.getByRole("heading", { name: "Physics", level: 1 })).toBeVisible(SLOW);
+  const subjectUrl = page.url();
+  await page.goto(`${subjectUrl}/drill?pace=60`, SLOW);
+  for (let i = 1; i <= 10; i++) {
+    await expect(page.locator(".practice__count")).toHaveText(new RegExp(`^${i}\\s*/ 10`), SLOW);
+    await expect(async () => {
+      if (!(await page.locator(".practice__feedback").isVisible())) await page.locator(".qv__option").first().click({ timeout: 3000 });
+      if (await sure.isVisible()) await sure.click();
+      await expect(page.locator(".practice__feedback")).toBeVisible({ timeout: 3000 });
+    }).toPass(SLOW);
+    await page.keyboard.press("Enter");
+  }
+  const score = await page.locator(".drill-done h1").innerText();
+  expect(score).toMatch(/^\d+ of 10 right$/);
+  await expect(async () => {
+    await page.goto(subjectUrl, SLOW);
+    await expect(page.locator(".drill-history")).toContainText(score, { timeout: 3000 });
+  }).toPass(SLOW);
+  await shoot(page, "05b-drill-kept");
+
   // A timed objective paper, answered in part and submitted.
   await page.goto("/ssce", SLOW);
   await page.locator(".ssce-subject", { hasText: "Physics" }).click();

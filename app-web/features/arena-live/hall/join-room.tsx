@@ -1,41 +1,32 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useActionState, useState } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
-import { CODE_LENGTH, readCode } from "@/lib/domain/arena-live/names";
+import type { JoinAction, RoomJoinState } from "@/features/invites/server/room-actions";
+import { CODE_LENGTH } from "@/lib/domain/arena-live/names";
 
 /** The five characters someone read out. */
-export function JoinRoom() {
-  const router = useRouter();
+export function JoinRoom({ join }: { join: JoinAction }) {
   const [typed, setTyped] = useState("");
-  const [wrong, setWrong] = useState(false);
-  const [pending, start] = useTransition();
+  const [state, action, pending] = useActionState(join, {} as RoomJoinState);
+  // What went wrong was about the code as it was sent; it goes as soon as the code changes.
+  const [sent, setSent] = useState("");
+  const wrong = !pending && sent === typed ? state.error : undefined;
 
   return (
-    <form
-      className="ah-join"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const code = readCode(typed);
-        setWrong(!code);
-        if (code) start(() => router.push(`/arena/live/${code}`));
-      }}
-    >
+    <form className="ah-join" action={action} onSubmit={() => setSent(typed)}>
       <label htmlFor="room-code">Have a room code?</label>
       <span className="ah-join__row">
         <input
           id="room-code"
+          name="code"
           value={typed}
-          onChange={(e) => {
-            setTyped(e.target.value.toUpperCase().slice(0, CODE_LENGTH + 2));
-            setWrong(false);
-          }}
+          onChange={(e) => setTyped(e.target.value.toUpperCase().slice(0, CODE_LENGTH + 2))}
           placeholder="ABC34"
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          aria-invalid={wrong || undefined}
+          aria-invalid={Boolean(wrong) || undefined}
           aria-describedby={wrong ? "room-code-wrong" : undefined}
         />
         <button type="submit" className="lv-btn" disabled={pending || typed.length === 0}>
@@ -45,7 +36,7 @@ export function JoinRoom() {
       </span>
       {wrong && (
         <small id="room-code-wrong" role="alert">
-          A room code has five letters and numbers.
+          {wrong}
         </small>
       )}
     </form>

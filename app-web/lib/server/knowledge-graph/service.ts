@@ -6,6 +6,7 @@ import { isStuck, rootCauses, strongestRootCause, type RootCause, type RootCause
 import { getRecord } from "@/lib/domain/mastery/mastery";
 import { localDate } from "@/lib/domain/student/activity";
 import { daysBetween } from "@/lib/domain/planner/dates";
+import { placedPastIds, readPlacement } from "@/lib/domain/placement/state";
 import type { StudentProfile } from "@/lib/domain/student/types";
 
 /** The graph per level, built once per content index (the index itself is cached by the loader). */
@@ -31,6 +32,7 @@ export function rootCauseInputFor(profile: StudentProfile): RootCauseInput {
   return {
     mastery: profile.mastery,
     seen,
+    placedPast: placedPastIds(readPlacement(profile.placement), profile.mastery),
     studentClass: profile.educationLevel === "secondary" ? profile.classLevel : undefined,
   };
 }
@@ -133,6 +135,8 @@ export interface StuckOffer {
   /** The first suggestion's subtopic, and whether it is weak or not yet started. */
   causeName: string;
   causeKind: RootCause["kind"];
+  /** The placement check took the student past the cause. */
+  causePlacedPast: boolean;
   causeScore: number | null;
 }
 
@@ -160,6 +164,7 @@ export function stuckOffers(profile: StudentProfile, subtopicIds: readonly strin
       href: links.stuckHref,
       causeName: cause.name,
       causeKind: cause.kind,
+      causePlacedPast: cause.placedPast,
       causeScore: cause.kind === "untested" ? null : cause.score,
     });
   }

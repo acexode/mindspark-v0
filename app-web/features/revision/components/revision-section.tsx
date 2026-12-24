@@ -1,10 +1,11 @@
 import { MathBlock, MathText } from "@/components/ui/math-text";
 import type { RevisionSection } from "@/lib/content/revision-schema";
+import { runsOver } from "@/lib/domain/revision/pages";
 
-/** One block of a revision card. Every kind reads at a glance and prints in ink. */
-export function RevisionSectionView({ section, number }: { section: RevisionSection; number: number }) {
+/** One block of a revision card. Every kind reads at a glance and prints in ink. `topOfColumn` starts a new printed column with it. */
+export function RevisionSectionView({ section, number, topOfColumn }: { section: RevisionSection; number: number; topOfColumn?: boolean }) {
   return (
-    <section className="rev-section" data-kind={section.kind} aria-labelledby={`rev-s${number}`}>
+    <section className="rev-section" data-kind={section.kind} data-top={topOfColumn || undefined} data-long={runsOver(section) || undefined} aria-labelledby={`rev-s${number}`}>
       <h2 className="rev-section__title" id={`rev-s${number}`}>
         <span className="rev-section__num" aria-hidden>
           {String(number).padStart(2, "0")}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { X } from "@phosphor-icons/react";
+import { QrCode } from "@/components/ui/qr-code";
 import { memberCount } from "@/features/classes/server/teacher-actions";
 import { showClassCode } from "@/lib/domain/classes/code";
 
@@ -13,12 +14,14 @@ interface Props {
   code: string;
   joining: boolean;
   initialCount: number;
+  /** Where the QR code leads; none when no phone could reach this computer. */
+  link?: string;
 }
 
 const POLL_MS = 5000;
 
 /** The code, filling a projector: big enough for the back row, with a count that climbs as students join. No names. */
-export function CodeScreen({ classId, className, teacher, code, joining, initialCount }: Props) {
+export function CodeScreen({ classId, className, teacher, code, joining, initialCount, link }: Props) {
   const [count, setCount] = useState(initialCount);
   useEffect(() => {
     if (!joining) return;
@@ -44,20 +47,31 @@ export function CodeScreen({ classId, className, teacher, code, joining, initial
       </header>
       {joining ? (
         <>
-          <p className="tch-screen__code" aria-label={`Class code ${code.split("").join(" ")}`}>
-            {showClassCode(code)
-              .split(" ")
-              .map((part, i) => (
-                <span key={i} aria-hidden="true">
-                  {part}
-                </span>
-              ))}
-          </p>
-          <ol className="tch-screen__steps">
-            <li>Open Mindspark and log in</li>
-            <li>Choose Classes in the menu</li>
-            <li>Type this code</li>
-          </ol>
+          <div className="tch-screen__join" data-alone={!link || undefined}>
+            {link && <QrCode text={link} label={`QR code to join ${className}`} />}
+            <p className="tch-screen__code" aria-label={`Class code ${code.split("").join(" ")}`}>
+              {showClassCode(code)
+                .split(" ")
+                .map((part, i) => (
+                  <span key={i} aria-hidden="true">
+                    {part}
+                  </span>
+                ))}
+            </p>
+          </div>
+          {link ? (
+            <ol className="tch-screen__steps">
+              <li>Scan this, or open Classes and type the code</li>
+              <li>Log in, or make an account</li>
+              <li>Check it is your teacher, then join</li>
+            </ol>
+          ) : (
+            <ol className="tch-screen__steps">
+              <li>Open Mindspark and log in</li>
+              <li>Choose Classes in the menu</li>
+              <li>Type this code</li>
+            </ol>
+          )}
           <p className="tch-screen__count" aria-live="polite">
             <b className="num">{count}</b> {count === 1 ? "student is" : "students are"} in
           </p>

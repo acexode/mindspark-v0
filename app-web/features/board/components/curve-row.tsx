@@ -1,5 +1,6 @@
 "use client";
 
+import { latexToSpeech } from "@/lib/domain/read-aloud/latex";
 import { Eye, EyeSlash, Trash } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
 import type { CurveReading } from "@/lib/domain/board/graphs/read";
@@ -20,7 +21,7 @@ export function CurveRow({ curve: c, reading, degrees, onChange }: Props) {
   const words = graph ? graphWords(graph) : null;
   return (
     <li className="bd-curve" data-ink={c.ink} data-hidden={c.hidden || undefined}>
-      <button type="button" className="bd-curve__ink" aria-label={`Change the colour of ${c.latex}`} onClick={() => onChange({ ...c, ink: INKS[(INKS.indexOf(c.ink) + 1) % INKS.length]! }, "Colour changed.")} />
+      <button type="button" className="bd-curve__ink" aria-label={`Change the colour of ${latexToSpeech(c.latex)}`} onClick={() => onChange({ ...c, ink: INKS[(INKS.indexOf(c.ink) + 1) % INKS.length]! }, "Colour changed.")} />
       <span className="bd-curve__text">
         <MathText text={`$${asWritten(c.latex)}$`} />
         {reading && !reading.ok && <small data-bad>{reading.message}</small>}

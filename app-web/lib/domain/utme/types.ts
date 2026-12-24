@@ -1,4 +1,4 @@
-import type { DrillRecord } from "@/lib/domain/exam-analytics/drill";
+import type { DrillRecord, OpenDrill } from "@/lib/domain/exam-analytics/drill";
 
 /** Shapes shared by the UTME domain functions. Framework-free: plain data in, plain data out. */
 /** One attempt, compressed for storage: [correct 1|0, ISO date (yyyy-mm-dd), source]. */
@@ -63,6 +63,8 @@ export interface UtmeState {
   actualResult?: { total: number; reportedAt: string };
   /** Timed drills finished, newest first (the coach's drill; see exam-analytics/drill.ts). */
   drills?: DrillRecord[];
+  /** Timed drills under way, with what has been marked so far. */
+  openDrills?: OpenDrill[];
 }
 
 /** What the domain needs to know about a question. Answer keys never travel in this shape. */

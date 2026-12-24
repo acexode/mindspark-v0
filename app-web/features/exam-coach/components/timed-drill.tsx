@@ -9,11 +9,12 @@ import { QuestionView } from "@/features/utme/components/exam/question-view";
 import { PracticeFeedbackPanel } from "@/features/utme/components/practice-feedback";
 import { usePracticeAnswer } from "@/features/utme/components/use-practice-answer";
 import type { ObjectiveSet } from "@/features/ssce/server/practice-actions";
+import type { DrillAnswered, DrillOpened } from "@/features/exam-coach/server/drill-actions";
 import type { ExamPracticeFeedback } from "@/lib/server/exams/feedback";
 import { drillVerdict, summariseDrill } from "@/lib/domain/exam-analytics/drill";
 
-type Open = (subjectId: string) => Promise<{ ok: true; set: ObjectiveSet } | { ok: false; message: string }>;
-type Grade = (questionId: string, optionId: string, confidence?: number) => Promise<{ ok: true; feedback: ExamPracticeFeedback } | { ok: false; message: string }>;
+type Open = (subjectId: string) => Promise<DrillOpened>;
+type Grade = (drillId: string, questionId: string, optionId: string, confidence?: number) => Promise<DrillAnswered>;
 
 interface Props {
   subjectId: string;
@@ -23,8 +24,8 @@ interface Props {
   pace: number;
   open: Open;
   grade: Grade;
-  /** Records the finished drill so the study plan knows (finishUtmeDrill / finishSsceDrill). */
-  finish: (subjectId: string, seconds: number) => Promise<{ ok: boolean }>;
+  /** Keeps the finished drill with the score the server counted (finishUtmeDrill / finishSsceDrill). */
+  finish: (drillId: string, seconds: number) => Promise<{ ok: boolean }>;
   backHref: string;
   backLabel: string;
 }
@@ -35,6 +36,7 @@ interface Props {
  */
 export function TimedDrill({ subjectId, subjectName, accent, pace, open, grade, finish, backHref, backLabel }: Props) {
   const [set, setSet] = useState<ObjectiveSet | null>(null);
+  const [drillId, setDrillId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -47,13 +49,18 @@ export function TimedDrill({ subjectId, subjectName, accent, pace, open, grade, 
   useEffect(() => {
     if (opened.current === round) return;
     opened.current = round;
-    void open(subjectId).then((r) => (r.ok ? setSet(r.set) : setError(r.message)));
+    void open(subjectId).then((r) => {
+      if (!r.ok) return setError(r.message);
+      setDrillId(r.drillId);
+      setSet(r.set);
+    });
   }, [open, round, subjectId]);
 
   const question = set?.questions[index];
   const onGraded = useCallback((f: ExamPracticeFeedback) => setResults((r) => [...r, { seconds: elapsedRef.current, correct: f.correct }]), []);
   const advance = useCallback(() => setIndex((i) => i + 1), []);
-  const answer = usePracticeAnswer(question, grade, onGraded, setError, advance);
+  const gradeHere = useCallback((questionId: string, optionId: string, confidence?: number) => grade(drillId, questionId, optionId, confidence), [grade, drillId]);
+  const answer = usePracticeAnswer(question, gradeHere, onGraded, setError, advance);
   const { feedback, next } = answer;
   useEffect(() => setElapsed(0), [question]);
   const running = Boolean(question) && !feedback && !answer.waitingForRating;
@@ -62,8 +69,8 @@ export function TimedDrill({ subjectId, subjectName, accent, pace, open, grade, 
   useEffect(() => {
     if (!done || recorded.current === round) return;
     recorded.current = round;
-    void finish(subjectId, pace);
-  }, [done, finish, pace, round, subjectId]);
+    void finish(drillId, pace);
+  }, [done, drillId, finish, pace, round]);
   useEffect(() => {
     if (!running) return;
     const t = window.setInterval(() => setElapsed((e) => e + 1), 1000);

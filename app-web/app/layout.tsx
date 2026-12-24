@@ -14,6 +14,7 @@ import "katex/dist/katex.min.css";
 import "@/src/tokens.css";
 import "@/src/design.css";
 import "@/src/styles.css";
+import "@/src/formulas.css";
 import "@/src/utme.css";
 import "@/src/mistakes.css";
 import "@/src/revision.css";
@@ -63,6 +64,7 @@ import "@/src/teach.css";
 import "@/src/teach-test.css";
 import "@/src/classes.css";
 import "@/src/joins.css";
+import "@/src/invites.css";
 import "@/src/placement.css";
 import "@/src/board.css";
 import "@/src/board-tray.css";
@@ -73,6 +75,7 @@ import "@/src/calculator.css";
 import "@/src/calculator-modes.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
+import { FormulaScroll } from "@/components/ui/formula-scroll";
 import { DevServiceWorkerCleanup } from "@/components/layout/dev-sw-cleanup";
 import type { Metadata, Viewport } from "next";
 
@@ -110,6 +113,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <DevServiceWorkerCleanup />
+        <FormulaScroll />
         {children}
       </body>
     </html>

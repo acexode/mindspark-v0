@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { revisionPointCount, type RevisionCard } from "@/lib/content/revision-schema";
 import { splitIntoColumns } from "@/lib/domain/revision/columns";
+import { lastPageBreak } from "@/lib/domain/revision/pages";
 import { PrintButton } from "./print-button";
 import { RevisionSectionView } from "./revision-section";
 
@@ -23,6 +24,7 @@ export function RevisionSheet({ card, subjectName, topicHref, sources }: Revisio
   const itemCount = revisionPointCount(card);
   const minutes = Math.max(3, Math.round(itemCount / 6));
   const numbered = card.sections.map((section, index) => ({ ...section, number: index + 1 }));
+  const topOfColumn = lastPageBreak(card.sections);
   const columns = splitIntoColumns(numbered);
 
   return (
@@ -48,29 +50,31 @@ export function RevisionSheet({ card, subjectName, topicHref, sources }: Revisio
         </div>
       </header>
 
-      <div className="rev-grid">
-        {columns.map((column, c) => (
-          <div key={c} className="rev-col">
-            {column.map(({ number, ...section }) => (
-              <RevisionSectionView key={number} section={section} number={number} />
-            ))}
-          </div>
-        ))}
-      </div>
-
-      <footer className="rev-foot">
-        <p className="rev-foot__label">Written from these lessons</p>
-        <ul className="rev-foot__sources">
-          {sources.map((source) => (
-            <li key={source.href}>
-              <Link href={source.href as Route}>{source.name}</Link>
-            </li>
+      <div className="rev-body">
+        <div className="rev-grid">
+          {columns.map((column, c) => (
+            <div key={c} className="rev-col">
+              {column.map(({ number, ...section }) => (
+                <RevisionSectionView key={number} section={section} number={number} topOfColumn={number - 1 === topOfColumn} />
+              ))}
+            </div>
           ))}
-        </ul>
-        <p className="rev-foot__note">
-          A summary of Mindspark&apos;s lessons, made for quick revision. Open a lesson when you need the full explanation.
-        </p>
-      </footer>
+        </div>
+
+        <footer className="rev-foot">
+          <p className="rev-foot__label">Written from these lessons</p>
+          <ul className="rev-foot__sources">
+            {sources.map((source) => (
+              <li key={source.href}>
+                <Link href={source.href as Route}>{source.name}</Link>
+              </li>
+            ))}
+          </ul>
+          <p className="rev-foot__note">
+            A summary of Mindspark&apos;s lessons, made for quick revision. Open a lesson when you need the full explanation.
+          </p>
+        </footer>
+      </div>
     </article>
   );
 }

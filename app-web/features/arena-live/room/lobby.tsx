@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, Desktop, Minus, Play, Plus, ProjectorScreen, Shuffle, X } from "@phosphor-icons/react";
+import { QrCode } from "@/components/ui/qr-code";
 import type { BotLevel } from "@/lib/domain/arena-live/act";
 import { MAX_PLAYERS, WORLD_IDS } from "@/lib/domain/arena-live/types";
 import { WORLDS } from "../worlds/meta";
@@ -11,14 +12,13 @@ import type { Room } from "./use-room";
 const LEVELS: Array<[BotLevel, string]> = [["easy", "Easy"], ["fair", "Fair"], ["strong", "Strong"]];
 
 /** Where a room gathers: the code to read out, the teams to join, and the host's few controls. */
-export function Lobby({ room, links }: { room: Room; links: string[] }) {
+export function Lobby({ room, link }: { room: Room; link?: string }) {
   const { view, act } = room;
   const meta = WORLDS[view.world];
   const [level, setLevel] = useState<BotLevel>("fair");
   const [copied, setCopied] = useState(false);
   const teams = Array.from({ length: view.teamCount }, (_, i) => i);
   const empty = teams.some((t) => !view.players.some((p) => p.team === t));
-  const link = links[0];
   const mine = view.players.find((p) => p.id === view.me);
 
   async function copy() {
@@ -42,8 +42,14 @@ export function Lobby({ room, links }: { room: Room; links: string[] }) {
             </span>
           ))}
         </p>
+        {link && (
+          <div className="lv-invite__qr">
+            <QrCode text={link} label={`QR code to join room ${view.code.split("").join(" ")}`} />
+            Scan with a phone camera to join
+          </div>
+        )}
         <p>
-          Others open the Arena and type this code{link ? ", or go to" : "."}
+          {link ? "Or open the Arena and type the code, or go to this address:" : "Others open the Arena and type this code."}
           {link && <b className="lv-link">{link.replace(/^https?:\/\//, "")}</b>}
         </p>
         <button type="button" className="lv-btn lv-btn--quiet lv-btn--sm" onClick={() => void copy()}>

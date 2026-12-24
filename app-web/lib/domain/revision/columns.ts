@@ -50,6 +50,6 @@ export function sectionWeight(section: RevisionSection): number {
 }
 
 /** Maths renders far narrower than its LaTeX source. */
-function stripMaths(text: string): string {
+export function stripMaths(text: string): string {
   return text.replace(/\$([^$]+)\$/g, (_, latex: string) => "x".repeat(Math.ceil(latex.length / 3)));
 }
