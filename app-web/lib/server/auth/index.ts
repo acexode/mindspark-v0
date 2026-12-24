@@ -81,6 +81,11 @@ export function accountForProfile(profileId: string): Promise<AccountSummary | n
   return backend().accountForProfile(profileId);
 }
 
+/** The accounts of many profiles in one go, for a school's list. Ids with no account are left out. */
+export function accountsForProfiles(profileIds: readonly string[]): Promise<Map<string, AccountSummary>> {
+  return backend().accountsForProfiles(profileIds);
+}
+
 export function isTaken(kind: SignInKind, identifier: string): Promise<boolean> {
   return backend().isTaken(kind, identifier);
 }

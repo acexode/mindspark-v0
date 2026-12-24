@@ -33,6 +33,8 @@ describe("two schools", () => {
     unity = await makeSchool("Unity College", unityHead);
     crescent = await makeSchool("Crescent Academy", crescentHead);
     invite = (await createInvite({ grant: { kind: "staff", name: "Miss Eze", admin: false }, createdBy: crescentHead.id, schoolId: crescent.school.id })).id;
+    await createInvite({ grant: { kind: "student", studentId: crescent.listed.id }, createdBy: crescentHead.id, schoolId: crescent.school.id });
+    await createInvite({ grant: { kind: "guardian", childName: "Ada Obi" }, createdBy: crescentHead.id, schoolId: crescent.school.id, childId: "a-child" });
     await record({ action: "staff-invited", said: "Invited Miss Eze", actor: crescentHead, schoolId: crescent.school.id });
   });
 
@@ -76,6 +78,10 @@ describe("two schools", () => {
       removeTeaching: () => mine.removeTeaching(crescent.maths.id),
       addStudents: () => mine.addStudents([{ classId: crescent.klass.id, name: "Planted", admissionNo: null }]),
       changeStudent: () => mine.changeStudent(crescent.listed.id, { name: "Changed" }),
+      changeStudents: () => mine.changeStudents([crescent.listed.id], { classId: null, leftAt: new Date().toISOString() }),
+      claimStudent: async () => expect(await mine.claimStudent(crescent.listed.id, "stolen")).toBe(false),
+      dropSlipCodes: () => mine.dropSlipCodes(crescent.listed.id, "a-child"),
+      repointParentCodes: () => mine.repointParentCodes("a-child", "another"),
       removeStudents: () => mine.removeStudents([crescent.listed.id]),
       dropInvite: () => mine.dropInvite(invite),
     };

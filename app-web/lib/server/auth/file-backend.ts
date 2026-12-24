@@ -32,6 +32,7 @@ export function createFileAuthBackend(): AuthBackend {
       return profileId ? forProfile(profileId) : null;
     },
     accountForProfile: forProfile,
+    accountsForProfiles: async (ids) => new Map((await Promise.all(ids.map(forProfile))).flatMap((a) => (a ? [[a.profileId, a] as const] : []))),
     isTaken: async (kind, identifier) => Boolean(await findAccount(kind, identifier)),
     signUp: async ({ kind, identifier, name, password, profileId, role }) => {
       const created = await createAccount({ kind, identifier, name, password, profileId, role });

@@ -36,17 +36,18 @@ export function syncClass(repo: SchoolRepo, classId: string): Promise<void> {
         teacherId: staff.find((s) => s.id === row.staffId)?.profileId ?? NO_TEACHER,
       });
       if (!room) continue;
-      const wanted = new Map(students.flatMap((s) => (s.profileId && s.agreedAt ? [[s.profileId, { name: s.name, agreedAt: s.agreedAt }] as const] : [])));
+      const wanted = new Map(students.flatMap((s) => (s.profileId && s.agreedAt ? [[s.profileId, s.name] as const] : [])));
       const there = await classRepo().membersOf([room.id]);
       for (const member of there) {
-        const place = wanted.get(member.profileId);
+        const name = wanted.get(member.profileId);
         // A name corrected on the list is corrected here: out and in again, under the same id the teacher's screen knows.
-        if (place && place.name === member.name) wanted.delete(member.profileId);
+        if (name === member.name) wanted.delete(member.profileId);
         else await classRepo().removeMember(room.id, { memberId: member.id });
       }
-      for (const [profileId, { name, agreedAt }] of wanted) {
-        const id = there.find((m) => m.profileId === profileId)?.id ?? crypto.randomUUID();
-        await classRepo().addMember({ id, classId: room.id, profileId, name, joinedAt: agreedAt }, MAX_IN_CLASS);
+      for (const [profileId, name] of wanted) {
+        const before = there.find((m) => m.profileId === profileId);
+        // In this class from today, whenever they agreed: someone who moves up was not absent from last year's tests.
+        await classRepo().addMember({ id: before?.id ?? crypto.randomUUID(), classId: room.id, profileId, name, joinedAt: before?.joinedAt ?? new Date().toISOString() }, MAX_IN_CLASS);
       }
     }
   });

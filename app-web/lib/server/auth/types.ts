@@ -42,6 +42,8 @@ export interface AuthBackend {
   /** The account signed in on this browser, if any. */
   signedInAccount(): Promise<AccountSummary | null>;
   accountForProfile(profileId: string): Promise<AccountSummary | null>;
+  /** The same for many at once, by profile id: a school's whole list. Ids with no account are left out. */
+  accountsForProfiles(profileIds: readonly string[]): Promise<Map<string, AccountSummary>>;
   isTaken(kind: SignInKind, identifier: string): Promise<boolean>;
   /** Creates the account and signs this browser in to it. */
   signUp(account: NewAccount): Promise<SignUpOutcome>;
