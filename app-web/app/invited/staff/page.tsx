@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { logOut } from "@/features/auth/server/actions";
 import { PublicFrame } from "@/features/privacy/components/public-frame";
 import { JoinAsMe, JoinAsNew } from "@/features/schools/components/join-forms";
+import { placeWords } from "@/lib/domain/schools/names";
 import { adultAccess } from "@/lib/server/adults/access";
 import { requestIp } from "@/lib/server/auth/request-context";
 import { schoolsAvailable } from "@/lib/server/schools/available";
@@ -52,7 +53,7 @@ export default async function StaffInvitationPage({ searchParams }: { searchPara
         <div>
           <dt>School</dt>
           <dd>
-            {school.name}, {school.town}, {school.region}
+            {school.name}, {placeWords(school)}
           </dd>
         </div>
         <div>
@@ -71,7 +72,7 @@ export default async function StaffInvitationPage({ searchParams }: { searchPara
           <LogOut label={`Not ${access.adult.name}? Log out`} />
         </>
       ) : (
-        <JoinAsNew code={invitation.code} name={invitation.name} school={school.name} />
+        <JoinAsNew code={invitation.code} name={invitation.name} />
       )}
     </Card>
   );

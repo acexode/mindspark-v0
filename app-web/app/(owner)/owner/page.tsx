@@ -1,13 +1,14 @@
 import { AnswerButtons } from "@/features/owner/components/answer-buttons";
 import { getCountry } from "@/lib/content/countries";
 import { plural } from "@/lib/domain/classes/labels";
+import { placeWords } from "@/lib/domain/schools/names";
 import { requireOwner } from "@/lib/server/adults/access";
 import { ACTIVE_DAYS, ownersList, type OwnersSchool } from "@/lib/server/schools/owner";
 
 export const metadata = { title: "Schools — Mindspark" };
 
 const when = (iso: string, timeZone: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone }).format(Date.parse(iso));
-const place = ({ school }: OwnersSchool) => `${school.town}, ${school.region}, ${getCountry(school.country).name}`;
+const place = ({ school }: OwnersSchool) => `${placeWords(school)}, ${getCountry(school.country).name}`;
 
 function SignedUp({ line }: { line: OwnersSchool }) {
   const role = line.by?.said.replace(/^Signed the school up as /, "");
@@ -70,7 +71,7 @@ export default async function OwnerPage() {
                   <th scope="col">School</th>
                   <th scope="col" className="sch-table__wide">Phone</th>
                   <th scope="col" className="sch-table__num">Staff</th>
-                  <th scope="col" className="sch-table__num">Classes</th>
+                  <th scope="col" className="sch-table__num sch-table__wide">Classes</th>
                   <th scope="col" className="sch-table__num">Students</th>
                   <th scope="col" className="sch-table__num">Active</th>
                 </tr>
@@ -84,7 +85,7 @@ export default async function OwnerPage() {
                     </th>
                     <td className="sch-table__wide num">{line.school.phone}</td>
                     <td className="sch-table__num">{line.staff}</td>
-                    <td className="sch-table__num">{line.classes}</td>
+                    <td className="sch-table__num sch-table__wide">{line.classes}</td>
                     <td className="sch-table__num">{line.students}</td>
                     <td className="sch-table__num">{line.active}</td>
                   </tr>

@@ -11,7 +11,7 @@ import { AdultFields, FormError } from "./school-sign-up-form";
 const INITIAL: SchoolFormState = {};
 
 /** Someone new to Mindspark: an account and the school in one go. */
-export function JoinAsNew({ code, name, school }: { code: string; name: string; school: string }) {
+export function JoinAsNew({ code, name }: { code: string; name: string }) {
   const [state, action, pending] = useActionState(joinAsNew.bind(null, code), INITIAL);
   const errors = state.errors ?? {};
   return (
@@ -20,7 +20,7 @@ export function JoinAsNew({ code, name, school }: { code: string; name: string; 
       <AdultFields errors={errors} values={{ name, ...state.values }} nameHint="Students and colleagues see it. Change it if it isn't right." />
       <ConsentChecks level="adult" errors={errors} noticeName="terms" />
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={pending}>
-        {pending ? "One moment…" : `Create my account and join ${school}`}
+        {pending ? "One moment…" : "Create my account and join"}
       </button>
       <p className="auth-form__switch">
         Already have a Mindspark account? <Link href={`/join/staff/${code}?to=login`} prefetch={false}>Log in</Link> and join with it.

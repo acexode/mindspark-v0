@@ -13,6 +13,8 @@ export interface Attention {
 }
 
 interface Facts {
+  /** Waiting for our call: nobody can be given a class yet, so those gaps are not theirs to fill. */
+  waiting?: boolean;
   /** In school order, with the names people read. */
   classes: ReadonlyArray<Pick<SchoolClass, "id" | "classTeacherId"> & { name: string }>;
   teaching: ReadonlyArray<Pick<Teaching, "classId" | "subjectKey" | "staffId">>;
@@ -44,6 +46,8 @@ export function attention(f: Facts): Attention[] {
     items.push({ id: "invites", title: over.length > 0 ? `${plural(over.length, "invitation")} ran out` : `${plural(soon.length, "invitation")} about to run out`, why: said.filter(Boolean).join(" "), to: "/staff", action: "See invitations" });
   }
 
+  if (f.waiting) return [...items, ...calendarItems(f)];
+
   const gaps = f.classes.flatMap((c) => {
     const missing = f.teaching.filter((t) => t.classId === c.id && !t.staffId).map((t) => f.subjects.get(t.subjectKey) ?? "").filter(Boolean);
     return missing.length > 0 ? [{ ...c, missing }] : [];
@@ -59,7 +63,11 @@ export function attention(f: Facts): Attention[] {
 
   if (f.withoutLogIn > 0) items.push({ id: "log-ins", title: `${plural(f.withoutLogIn, "student")} can't log in yet`, why: "They are on a class list but have no Mindspark account.", to: "/students", action: "Give them log-ins" });
 
-  if (!f.calendar) items.push({ id: "calendar", title: "The term has no dates", why: "Set the first and last day.", to: "/settings?tab=calendar", action: "Set the dates" });
-  if (f.calendar && f.calendar.endsOn < f.today) items.push({ id: "calendar", title: `${f.termName} has ended`, why: `It ended on ${dateWords(f.calendar.endsOn)}. Set the next term's dates.`, to: "/settings?tab=calendar", action: "Set the dates" });
-  return items;
+  return [...items, ...calendarItems(f)];
+}
+
+function calendarItems(f: Facts): Attention[] {
+  if (!f.calendar) return [{ id: "calendar", title: "The term has no dates", why: "Set the first and last day.", to: "/settings?tab=calendar", action: "Set the dates" }];
+  if (f.calendar && f.calendar.endsOn < f.today) return [{ id: "calendar", title: `${f.termName} has ended`, why: `It ended on ${dateWords(f.calendar.endsOn)}. Set the next term's dates.`, to: "/settings?tab=calendar", action: "Set the dates" }];
+  return [];
 }

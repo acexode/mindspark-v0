@@ -27,7 +27,9 @@ vi.mock("next/navigation", () => ({
 const { signUp, logIn } = await import("@/features/auth/server/actions");
 const teach = await import("@/features/classes/server/teacher-actions");
 const learn = await import("@/features/classes/server/student-actions");
-const { currentAccount, currentProfileId, ensureProfileId } = await import("@/lib/server/auth");
+const { currentAccount, currentProfileId, ensureProfileId, signUp: openAccount } = await import("@/lib/server/auth");
+const { validateTeacherSignUp } = await import("@/lib/domain/auth/validation");
+const { getPrivacyNotice } = await import("@/lib/content/legal");
 const { readProfileById, updateProfile, updateProfileById } = await import("@/lib/server/profile/store");
 const { readEvidence } = await import("@/lib/server/evidence/store");
 const { deleteEverything } = await import("@/lib/server/erasure");
@@ -77,11 +79,14 @@ async function went(run: Promise<unknown>): Promise<string> {
   }
 }
 
+/** One who signed up before schools did: they keep their account and classes, but nobody can become one now. */
 async function newTeacher(name = "Mrs Adeyemi"): Promise<{ who: Browser; id: string }> {
   const who: Browser = [];
   testRequest.headers.set("x-forwarded-for", `198.51.100.${++ip}`);
   return as(who, async () => {
-    expect(await went(signUp({}, form({ level: "teacher", name, school: "Unity College, Kano", identifier: `t.${suffix()}`, password: PASSWORD, terms: "on" })))).toBe("/teach");
+    const [id, at] = [crypto.randomUUID(), new Date().toISOString()];
+    await classRepo().putTeacher({ id, name, school: "Unity College, Kano", country: "NG", consent: { at, noticeVersion: getPrivacyNotice().version }, createdAt: at });
+    expect((await openAccount({ kind: "username", identifier: `t.${suffix()}`, name, password: PASSWORD, profileId: id, role: "teacher" })).ok).toBe(true);
     return { who, id: (await currentAccount())!.profileId };
   });
 }
@@ -128,17 +133,25 @@ async function answersFor(profileId: string, testId: string, right: number): Pro
 
 describe.each(STORE_MODES)("classes (%s)", (mode) => {
   useStoreMode(mode);
+
+  it("no longer lets a teacher sign themselves up", async () => {
+    const who: Browser = [];
+    await as(who, async () => {
+      const fields = { level: "teacher", name: "Mrs Adeyemi", username: `t.${suffix()}`, identifier: `t.${suffix()}`, email: "", password: PASSWORD, terms: "on" };
+      expect(await went(signUp({}, form(fields)))).toContain("Teachers join with an invitation from their school.");
+      expect(await currentAccount()).toBeNull();
+    });
+  });
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     at(0);
   });
   afterEach(() => vi.useRealTimers());
 
-  it("signs a teacher up and in, with no student profile and no way to make one", async () => {
-    const identifier = `t.${suffix()}`;
-    const who: Browser = [];
+  it("lets a teacher who signed up before in, with no student profile and no way to make one", async () => {
+    const { who } = await newTeacher("Mr Bello");
+    const identifier = await as(who, async () => (await currentAccount())!.signInName);
     await as(who, async () => {
-      expect(await went(signUp({}, form({ level: "teacher", name: "Mr Bello", identifier, password: PASSWORD, terms: "on" })))).toBe("/teach");
       expect(await currentAccount()).toMatchObject({ role: "teacher", name: "Mr Bello" });
       expect(await currentProfileId()).toBeNull();
       await expect(ensureProfileId()).rejects.toThrow("no student profile");
@@ -147,10 +160,8 @@ describe.each(STORE_MODES)("classes (%s)", (mode) => {
       expect(await previewImport(new Uint8Array([1, 2, 3]), undefined)).toMatchObject({ ok: false, status: 403 });
     });
     await as([], async () => expect(await went(logIn({}, form({ method: "username", identifier, password: PASSWORD })))).toBe("/teach"));
-    await as([], async () => {
-      const state = await signUp({}, form({ level: "teacher", name: "call 08031234567", identifier: "x", password: "short", school: "see www.a.ng" }));
-      expect(Object.keys(state.errors ?? {}).sort()).toEqual(["identifier", "name", "password", "school", "terms"]);
-    });
+    // The words an adult's sign-up is checked against now live with the school's and the staff invitation's.
+    expect(Object.keys(validateTeacherSignUp({ name: "call 08031234567", identifier: "x", password: "short", school: "see www.a.ng", terms: false })).sort()).toEqual(["identifier", "name", "password", "school", "terms"]);
   });
 
   it("refuses students, guests and other teachers everywhere", async () => {

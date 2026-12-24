@@ -33,10 +33,10 @@ export function readSchoolDetails(raw: Record<keyof SchoolDetails, unknown>): Sc
 
 export function schoolDetailErrors(details: SchoolDetails, country: Pick<Country, "dialling" | "region">): SchoolDetailErrors {
   const errors: SchoolDetailErrors = {};
-  const name = textProblem(details.name, "The school's name", LIMITS.school, 3);
+  const name = details.name ? textProblem(details.name, "The school's name", LIMITS.school, 3) : "Enter the school's name.";
   if (name) errors.name = name;
   if (!country.region.names.includes(details.region)) errors.region = "Choose one from the list.";
-  const town = textProblem(details.town, "The town", MAX_TOWN);
+  const town = details.town ? textProblem(details.town, "The town", MAX_TOWN) : "Enter the town.";
   if (town) errors.town = town;
   const phone = phoneProblem(details.phone, country);
   if (phone) errors.phone = phone;
@@ -44,4 +44,4 @@ export function schoolDetailErrors(details: SchoolDetails, country: Pick<Country
 }
 
 /** "Principal", "Head of ICT". */
-export const roleProblem = (role: string) => textProblem(role, "Your job at the school", MAX_ROLE);
+export const roleProblem = (role: string) => (role ? textProblem(role, "Your job at the school", MAX_ROLE) : "Say what you do there.");

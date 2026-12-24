@@ -6,7 +6,7 @@ import { getCountry } from "@/lib/content/countries";
 import { isOnlyAdmin } from "@/lib/domain/schools/staff-rules";
 import { requireSchool } from "@/lib/server/schools/access";
 import { freeWork } from "@/lib/server/schools/overview";
-import { namedClasses, subjectNamesOf } from "@/lib/server/schools/view";
+import { namedClasses } from "@/lib/server/schools/view";
 
 export const metadata = { title: "Staff — Mindspark" };
 
@@ -17,11 +17,10 @@ export default async function PersonPage({ params }: { params: Promise<{ schoolI
   const them = await repo.staffById(staffId);
   if (!them || them.leftAt) notFound();
   const [classes, teaching, staff, work] = await Promise.all([namedClasses(school, repo), repo.teaching({ staffId }), repo.staff(), freeWork(pass)]);
-  const subjects = subjectNamesOf(school);
   const at = `/school/${school.id}`;
   const own = classes.filter((c) => c.classTeacherId === staffId);
   const theirs = classes.flatMap((c) => {
-    const taught = teaching.filter((t) => t.classId === c.id).map((t) => subjects.get(t.subjectKey) ?? "");
+    const taught = school.subjects.filter((s) => teaching.some((t) => t.classId === c.id && t.subjectKey === s.key)).map((s) => s.name);
     return taught.length > 0 ? [{ ...c, taught }] : [];
   });
   const self = me.id === staffId;

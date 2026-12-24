@@ -28,11 +28,13 @@ export function grantWords(grant: StaffGrant, names: { classes: ReadonlyMap<stri
   if (grant.admin) parts.push("an administrator");
   const own = grant.classTeacherOf && names.classes.get(grant.classTeacherOf);
   if (own) parts.push(`class teacher of ${own}`);
-  const teaches = (grant.teaches ?? []).flatMap((t) => {
+  const classesOf = new Map<string, string[]>();
+  for (const t of grant.teaches ?? []) {
     const [subject, klass] = [names.subjects.get(t.subjectKey), names.classes.get(t.classId)];
-    return subject && klass ? [`${subject} to ${klass}`] : [];
-  });
-  if (teaches.length > 0) parts.push(`teaching ${listWords(teaches)}`);
+    if (subject && klass) classesOf.set(subject, [...(classesOf.get(subject) ?? []), klass]);
+  }
+  const teaches = [...classesOf].map(([subject, at]) => `${subject} to ${listWords(at)}`);
+  if (teaches.length > 0) parts.push(`teaching ${teaches.join("; ")}`);
   return parts.length > 0 ? listWords(parts) : "a teacher";
 }
 

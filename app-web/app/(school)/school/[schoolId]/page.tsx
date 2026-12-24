@@ -30,10 +30,10 @@ export default async function SchoolHomePage({ params, searchParams }: Props) {
   const at = `/school/${school.id}`;
   const later = view.steps.filter((s) => s.state === "skipped");
   const { counts } = home;
-  const facts: Array<[string, string]> = [
-    [plural(counts.classes, "class", "classes"), "/classes"],
-    [counts.staff === 1 ? "1 member of staff" : `${counts.staff} staff`, "/staff"],
-    [plural(counts.students, "student"), "/students"],
+  const facts: Array<[count: number, words: string, to: string]> = [
+    [counts.classes, plural(counts.classes, "class", "classes"), "/classes"],
+    [counts.staff, counts.staff === 1 ? "1 member of staff" : `${counts.staff} staff`, "/staff"],
+    [counts.students, plural(counts.students, "student"), "/students"],
   ];
 
   return (
@@ -42,7 +42,7 @@ export default async function SchoolHomePage({ params, searchParams }: Props) {
         <div>
           <h1>{school.name}</h1>
           <p className="sch-facts">
-            {facts.map(([words, to]) => (school.status === "waiting" && to === "/students" ? null : <Link key={to} href={`${at}${to}`}>{words}</Link>))}
+            {facts.map(([count, words, to]) => count > 0 && <Link key={to} href={`${at}${to}`}>{words}</Link>)}
             {school.calendar && (
               <Link href={`${at}/settings?tab=calendar`}>
                 {country.terms[school.calendar.term]}, ends {dateWords(school.calendar.endsOn)}
@@ -72,7 +72,7 @@ export default async function SchoolHomePage({ params, searchParams }: Props) {
           <section className="tch-section" aria-labelledby="attention-title">
             <h2 id="attention-title">Needs doing</h2>
             {home.attention.length === 0 ? (
-              <p className="sch-none">Nothing just now. Every class has its teachers and every student can log in.</p>
+              <p className="sch-none">{school.status === "waiting" ? "You've done everything you can for now. After our call, invite your staff, say who teaches what, and add students." : "Nothing just now. Every class has its teachers and every student can log in."}</p>
             ) : (
               <ul className="sch-todo">
                 {home.attention.map((a) => (

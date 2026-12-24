@@ -2,25 +2,24 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { openFromGroup } from "./helpers/nav";
+import { openFromGroup } from "../helpers/nav";
+import { firstLogIn, OLD_TEACHER, PASSWORD } from "./helpers";
 
 /**
- * A whole class test, three people in three browsers: a teacher signs up, makes a class and sets a test; two students
- * sign up, join with the code and take it; the teacher adds time while they work, closes it, reads who needs help, and lets
+ * A whole class test, three people in three browsers: a teacher from before schools (nobody can sign up as one now, but
+ * they keep their own classes) makes a class and sets a test; two students sign up, join with the code and take it; the teacher adds time while they work, closes it, reads who needs help, and lets
  * the one who was cut off carry on.
  */
 
-const PASSWORD = "harmattan mornings";
 const BANK = path.join(process.cwd(), "content/subjects/mathematics/topics/algebra/quadratic-equations.questions.json");
 const stamp = Date.now().toString(36);
 
-async function signUp(page: Page, who: "Teacher" | "Secondary school student", name: string, username: string) {
+async function signUp(page: Page, name: string, username: string) {
   await page.goto("/signup");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("radio", { name: new RegExp(who) }).check({ force: true });
+  await page.getByRole("radio", { name: /Secondary school student/ }).check({ force: true });
   await page.getByLabel("Your name").fill(name);
-  if (who === "Teacher") await page.getByLabel("School (optional)").fill("Unity College, Kano");
-  await page.getByLabel(who === "Teacher" ? "Username or email" : "Choose a username").fill(username);
+  await page.getByLabel("Choose a username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   for (const box of await page.getByRole("checkbox").all()) await box.check();
   await page.getByRole("button", { name: "Create account" }).click();
@@ -50,7 +49,7 @@ async function student(browser: Browser, name: string, username: string) {
   page.on("response", (r) => {
     if (/json|html|x-component/.test(r.headers()["content-type"] ?? "")) void r.text().then((t) => sent.push(t), () => undefined);
   });
-  await signUp(page, "Secondary school student", name, username);
+  await signUp(page, name, username);
   await onboard(page);
   return { page, sent };
 }
@@ -104,7 +103,11 @@ async function accessible(page: Page) {
 test("a teacher sets a class test, two students take it, and the results show who needs help", async ({ page, browser }) => {
   test.setTimeout(480_000);
 
-  await signUp(page, "Teacher", "Mrs Adeyemi", `teacher.${stamp}`);
+  // Teachers can't sign themselves up any more, and are told how they get in.
+  await page.goto("/signup");
+  await expect(page.getByText("Teachers join with an invitation from their school.")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Teacher/ })).toHaveCount(0);
+  await firstLogIn(page, OLD_TEACHER);
   await page.waitForURL("**/teach", { timeout: 60_000 });
   await accessible(page);
   await page.getByRole("link", { name: "Make your first class" }).click();
@@ -228,7 +231,7 @@ test("a teacher sets a class test, two students take it, and the results show wh
   await page.context().clearCookies();
   await page.goto("/login");
   await page.waitForLoadState("networkidle");
-  await page.getByLabel("Username", { exact: true }).last().fill(`teacher.${stamp}`);
+  await page.getByLabel("Username", { exact: true }).last().fill(OLD_TEACHER);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL("**/teach", { timeout: 30_000 });

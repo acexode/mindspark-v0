@@ -15,7 +15,7 @@ export const subjectProblem = (name: string) => textProblem(name, "The subject's
 
 /** A key that never changes, even if the subject is renamed: "civic-education", then "civic-education-2". */
 export function subjectKey(name: string, taken: ReadonlySet<string>): string {
-  const base = tidy(name).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "subject";
+  const base = tidy(name).toLowerCase().normalize("NFKD").replace(/\p{M}+/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "subject";
   let key = base;
   for (let n = 2; taken.has(key); n += 1) key = `${base}-${n}`;
   return key;

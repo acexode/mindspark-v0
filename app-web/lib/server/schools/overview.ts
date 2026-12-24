@@ -46,6 +46,7 @@ export async function schoolHome({ school, repo }: SchoolPass, now = Date.now())
   return {
     counts: { classes: classes.length, staff: staff.length, students: students.length },
     attention: attention({
+      waiting: school.status === "waiting",
       classes,
       teaching,
       subjects: subjectNamesOf(school),
@@ -63,6 +64,5 @@ export async function schoolHome({ school, repo }: SchoolPass, now = Date.now())
 /** Everything nobody teaches yet. */
 export async function freeWork({ school, repo }: SchoolPass): Promise<FreeWork[]> {
   const [classes, teaching] = await Promise.all([namedClasses(school, repo), repo.teaching()]);
-  const names = subjectNamesOf(school);
-  return classes.flatMap((c) => teaching.filter((t) => t.classId === c.id && !t.staffId && names.has(t.subjectKey)).map((t) => ({ classId: c.id, className: c.name, subjectKey: t.subjectKey, subject: names.get(t.subjectKey)! })));
+  return classes.flatMap((c) => school.subjects.filter((s) => teaching.some((t) => t.classId === c.id && !t.staffId && t.subjectKey === s.key)).map((s) => ({ classId: c.id, className: c.name, subjectKey: s.key, subject: s.name })));
 }
