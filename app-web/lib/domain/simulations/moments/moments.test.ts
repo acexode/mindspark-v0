@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkMomentsRow } from "./check";
-import { balanceDistance, balanceMark, massFromGradient, MAX_TILT, tilt, type MomentsBench } from "./model";
+import { balanceDistance, balanceMark, drawObject, LEVEL, massFromGradient, MAX_TILT, tilt, type MomentsBench } from "./model";
 
 const bench: MomentsBench = { object: 50, arm: 30, masses: [40, 50, 60, 70, 80, 100] };
 const decimals = { mass: 0, mark: 1, distance: 1, inverseMass: 4 };
@@ -27,5 +27,15 @@ describe("principle of moments", () => {
     expect(Object.values(checkMomentsRow(bench, 7, row, decimals)).every((c) => c.ok)).toBe(true);
     expect(checkMomentsRow(bench, 7, { ...row, mark: mark + 2 }, decimals).mark.reason).toMatch(/right side goes down/);
     expect(checkMomentsRow(bench, 7, { ...row, distance: mark }, decimals).distance.reason).toMatch(/mark − 50/);
+  });
+
+  it("can always be balanced: at the nearest millimetre the rule is seen to be level, on 2000 benches and every mass", () => {
+    for (let seed = 1; seed <= 2000; seed += 1) {
+      const drawn = { ...bench, object: drawObject({ min: 44, max: 62 }, seed) };
+      for (const mass of drawn.masses) {
+        const nearest = Math.round(balanceMark(mass, drawn, seed) * 10) / 10;
+        expect(Math.abs(tilt(nearest, mass, drawn, seed)), `seed ${seed}, ${mass} g`).toBeLessThan(LEVEL);
+      }
+    }
   });
 });

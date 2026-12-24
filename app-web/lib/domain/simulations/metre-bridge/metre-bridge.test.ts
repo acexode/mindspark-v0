@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkBridgeRow } from "./check";
-import { balanceLength, balancePoint, deflection, DIVISIONS, type BridgeBench } from "./model";
+import { balanceLength, balancePoint, deflection, DIVISIONS, drawUnknown, ON_ZERO, type BridgeBench } from "./model";
 
 const bench: BridgeBench = { unknown: 3.4, known: [1, 2, 3, 4, 5, 6] };
 const decimals = { known: 0, balance: 1, rest: 1, ratio: 3 };
@@ -36,5 +36,16 @@ describe("metre bridge", () => {
     expect(checkBridgeRow(bench, 7, { ...row, balance: Number((l + 1).toFixed(1)) }, decimals).balance.reason).toMatch(/protective resistor/);
     expect(checkBridgeRow(bench, 7, { ...row, balance: 80 }, decimals).balance.reason).toMatch(/does not balance there/);
     expect(checkBridgeRow(bench, 7, { ...row, known: 2.5 }, decimals).known.ok).toBe(false);
+  });
+
+  it("can always be balanced: the nearest millimetre rests on zero, on 2000 benches and every known resistance", () => {
+    for (let seed = 1; seed <= 2000; seed += 1) {
+      const drawn = { ...bench, unknown: drawUnknown({ min: 2.4, max: 4.8 }, seed) };
+      for (const known of drawn.known) {
+        const nearest = Math.round(balancePoint(known, drawn, seed) * 10) / 10;
+        expect(Math.abs(deflection(nearest, known, drawn, seed, false).divisions), `seed ${seed}, ${known} ohms`).toBeLessThan(ON_ZERO);
+        expect(Math.abs(deflection(nearest + 0.2, known, drawn, seed, false).divisions)).toBeGreaterThan(ON_ZERO);
+      }
+    }
   });
 });

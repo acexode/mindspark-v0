@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ArrowDown } from "@phosphor-icons/react";
-import { LAST_MARK, PIVOT_MARK, tilt as restingTilt, type MomentsBench as Bench } from "@/lib/domain/simulations/moments/model";
+import { LAST_MARK, LEVEL, PIVOT_MARK, tilt as restingTilt, type MomentsBench as Bench } from "@/lib/domain/simulations/moments/model";
 import { roundTo } from "@/lib/domain/simulations/random";
 import { useFrameLoop, useReducedMotion } from "../../use-lab-motion";
 import { FineSlide } from "../fine-slide";
@@ -20,8 +20,6 @@ const RANGE = { min: PIVOT_MARK + 2, max: LAST_MARK, step: 0.1, start: 80 };
 /** How fast the rule rocks, per second, and how quickly that dies away. */
 const ROCK = 8;
 const DAMPING = 0.62;
-/** Within this many degrees the end of the rule stands on its mark. */
-const LEVEL = 0.1;
 
 /** Hang a known mass, slide it until the rule is level, and read the mark it hangs from. */
 export function MomentsBench({ bench, seed, onRecord }: Props) {

@@ -21,6 +21,8 @@ export const PIVOT_MARK = 50;
 export const LAST_MARK = 99;
 /** How hard the rule is to tip, g cm for each degree: its weight hangs a little below the knife edge. */
 const STIFFNESS = 52;
+/** Within this many degrees the rule is seen to be level: the nearest millimetre to the balance point always is. */
+export const LEVEL = 0.1;
 /** The rule's end comes to rest on the bench. */
 export const MAX_TILT = 7;
 /** Thickness of the threads and small faults in the rule, cm. */

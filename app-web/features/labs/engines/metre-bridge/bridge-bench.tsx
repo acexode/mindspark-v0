@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown } from "@phosphor-icons/react";
 import type { RangeSetting } from "@/lib/domain/labs/engines";
-import { deflection, PROTECTIVE_OHMS, type BridgeBench as Bench, type Deflection } from "@/lib/domain/simulations/metre-bridge/model";
+import { deflection, ON_ZERO, PROTECTIVE_OHMS, type BridgeBench as Bench, type Deflection } from "@/lib/domain/simulations/metre-bridge/model";
 import { roundTo } from "@/lib/domain/simulations/random";
 import { FineSlide } from "../fine-slide";
 import { Picks } from "../picks";
@@ -102,6 +102,6 @@ function needleWords({ divisions, offScale }: Deflection): string {
   const side = divisions > 0 ? "right" : "left";
   if (offScale) return `The needle is hard against its stop on the ${side}`;
   const shown = Math.round(Math.abs(divisions));
-  if (Math.abs(divisions) < 0.5) return "The needle stays on zero";
+  if (Math.abs(divisions) < ON_ZERO) return "The needle stays on zero";
   return `The needle swings ${shown} ${shown === 1 ? "division" : "divisions"} to the ${side}`;
 }

@@ -25,8 +25,13 @@ const GALVANOMETER_OHMS = 50;
 /** The resistor put in series with the galvanometer until the balance point is nearly found. */
 export const PROTECTIVE_OHMS = 2000;
 /** Current for one division of the galvanometer, A, and the divisions each side of zero. */
-const PER_DIVISION = 25e-6;
+const PER_DIVISION = 30e-6;
 export const DIVISIONS = 30;
+/**
+ * Under half a division the needle is seen to stay on zero. A millimetre of wire is a little under one division, so
+ * the nearest millimetre to the balance point always rests on zero, wherever between two marks that point lies.
+ */
+export const ON_ZERO = 0.5;
 /** How far the wire's small unevenness moves the balance point, cm. */
 const WIRE_SD = 0.12;
 
