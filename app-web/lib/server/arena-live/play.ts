@@ -81,11 +81,26 @@ export async function openRoom(profileId: string, profile: StudentProfile, req: 
 /** Takes a seat in a room (or the one already held). Returns the player's id. */
 export async function enterRoom(profileId: string, profile: StudentProfile, code: string): Promise<{ playerId: string } | LiveError> {
   return changeRoom<{ playerId: string } | LiveError>(code, (room, now) => {
-    if (!room) return { result: { error: "There is no room with that code. Check it with the host." } };
-    if (room.level !== profile.educationLevel) return { result: { error: `This room is for ${room.level === "secondary" ? "secondary school" : "university"} students.` } };
+    const problem = entryProblem(room, profile);
+    if (!room || problem) return { result: { error: problem! } };
     const out = join(room, profileId, shortId(), now);
     return out.playerId ? { result: { playerId: out.playerId }, write: out.room } : { result: { error: out.error! } };
   });
+}
+
+/** A room from outside, for someone deciding whether to join. Takes no seat, and says so when there is none to take. */
+export async function roomFront(profileId: string, profile: StudentProfile, code: string, now = Date.now()): Promise<{ code: string; world: WorldId; scope: string; players: number; started: boolean } | LiveError> {
+  const room = await getRoom(code);
+  const problem = entryProblem(room, profile);
+  if (!room || problem) return { error: problem! };
+  const seat = join(room, profileId, "front", now);
+  if (!seat.playerId) return { error: seat.error! };
+  return { code, world: room.world, scope: scopeOf(room), players: room.players.filter((p) => !p.left).length, started: room.status === "running" };
+}
+
+function entryProblem(room: LiveRoom | null, profile: StudentProfile): string | null {
+  if (!room) return "There is no room with that code. Check it with the host.";
+  return room.level === profile.educationLevel ? null : `This room is for ${room.level === "secondary" ? "secondary school" : "university"} students.`;
 }
 
 export async function seatOf(profileId: string, code: string): Promise<{ room: LiveRoom; playerId: string } | null> {

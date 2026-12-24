@@ -3,6 +3,8 @@ import { getProgrammes, getSubjects } from "@/lib/content/loader";
 import { OnboardingWizard } from "@/features/onboarding/components/onboarding-wizard";
 import { toSelectableSubjects } from "@/features/onboarding/lib/selectable-subjects";
 import { readProfile } from "@/lib/server/profile/store";
+import { invitePath } from "@/lib/domain/invites/invite";
+import { keptInvite } from "@/lib/server/invites/keep";
 import { currentAccount } from "@/lib/server/auth";
 
 export const metadata = { title: "Set up your learning — Mindspark" };
@@ -20,6 +22,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   // A brand-new visitor signs up first. Continuing as a guest is an explicit choice from the log-in page.
   if (!profile && guest !== "1") redirect("/signup");
 
+  const invite = await keptInvite();
   const subjects = toSelectableSubjects(getSubjects());
   const programmes = getProgrammes();
 
@@ -27,6 +30,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
     <OnboardingWizard
       subjects={subjects}
       programmes={programmes}
+      startAt={invite ? invitePath(invite) : "/home"}
       initial={{
         name: profile?.preferredName ?? "",
         level: profile?.educationLevel ?? "secondary",

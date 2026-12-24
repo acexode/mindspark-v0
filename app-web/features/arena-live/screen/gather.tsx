@@ -1,18 +1,25 @@
+import { QrCode } from "@/components/ui/qr-code";
 import type { LiveView } from "@/lib/domain/arena-live/live-view";
 import { WORLDS } from "../worlds/meta";
 
-/** While people come in: the code, as big as it will go, and every name as it arrives under its team. */
-export function Gather({ view, address }: { view: LiveView; address?: string }) {
+/** While people come in: the code, as big as it will go, a QR code for phones, and every name as it arrives under its team. */
+export function Gather({ view, address, link }: { view: LiveView; address?: string; link?: string }) {
   const meta = WORLDS[view.world];
   const teams = Array.from({ length: view.teamCount }, (_, i) => i);
   const here = view.players.filter((p) => !p.away).length;
   return (
-    <div className="ls-gather">
+    <div className="ls-gather" data-qr={link ? "" : undefined}>
+      {link && (
+        <div className="ls-scan">
+          <QrCode text={link} label={`QR code to join room ${view.code.split("").join(" ")}`} />
+          <p>Scan to join</p>
+        </div>
+      )}
       <section aria-labelledby="ls-code">
         <h1 id="ls-code">
           {address ? (
             <>
-              Go to <b>{address}</b> and type
+              {link ? "Or go to" : "Go to"} <b>{address}</b> and type
             </>
           ) : (
             "Open the Arena and type"

@@ -62,6 +62,7 @@ import "@/src/teach.css";
 import "@/src/teach-test.css";
 import "@/src/classes.css";
 import "@/src/joins.css";
+import "@/src/invites.css";
 import "@/src/placement.css";
 import "@/src/board.css";
 import "@/src/board-tray.css";

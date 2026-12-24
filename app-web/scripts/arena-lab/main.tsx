@@ -138,12 +138,12 @@ Object.assign(window, { EventSource: FakeSource, lab: { room: () => room, say, s
 if (speed !== 1) Date.now = ((real) => () => born + (real.call(Date) - born) * speed)(Date.now);
 
 const root = createRoot(document.getElementById("root")!);
-if (q.get("page") === "hall") root.render(<Hall records={{ regatta: "1,240 m paddled, 2 wins", blackout: "3 cities with light" }} start={q.get("start") === "blackout" ? "blackout" : world} />);
+if (q.get("page") === "hall") root.render(<Hall join={async () => ({ error: "There are no rooms in the lab." })} records={{ regatta: "1,240 m paddled, 2 wins", blackout: "3 cities with light" }} start={q.get("start") === "blackout" ? "blackout" : world} />);
 else if (q.get("page") === "setup") {
   const topics = ["Algebra", "Geometry", "Statistics"].map((name) => ({ id: name, name, questions: 60 }));
   root.render(<WorldSetup world={world} subjects={["Mathematics", "Physics", "English Language", "Economics", "Biology"].map((name, i) => ({ id: name, name, mine: i < 4, topics }))} record="You: 1,240 m paddled in 3 games." />);
-} else if (watching) root.render(<ClassScreen first={view()} address="192.168.1.20:3000/arena" />);
+} else if (watching) root.render(<ClassScreen first={view()} address="192.168.1.20:3000/arena" link="http://192.168.1.20:3000/join/room/ABC34" />);
 else if (q.get("poster")) {
   const ui = uiOf(world);
   root.render(<Stage world={ui} view={view()} poster className="lab-poster" />);
-} else root.render(<LiveRoom first={view()} links={["http://192.168.1.20:3000/arena/live/KNR47"]} />);
+} else root.render(<LiveRoom first={view()} link="http://192.168.1.20:3000/join/room/ABC34" />);

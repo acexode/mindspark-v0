@@ -8,6 +8,7 @@ import { SoundButton } from "@/features/arena-sound/sound-button";
 import { useWorldSound } from "@/features/arena-sound/use-world-sound";
 import { cue } from "@/features/arena-sound/player";
 import { CityStage } from "@/features/arena/scene/city-stage";
+import type { JoinAction } from "@/features/invites/server/room-actions";
 import { WORLD_IDS, type WorldId } from "@/lib/domain/arena-live/types";
 import { WORLDS } from "../worlds/meta";
 import type { Chosen } from "./chosen";
@@ -40,7 +41,7 @@ const ENTRIES: Entry[] = [
 ];
 
 /** The Arena's front page: one world fills the screen with a game going on in it, and the rest wait along the bottom. */
-export function Hall({ records, start, about }: { records: Partial<Record<HallId, string>>; start: HallId; about?: Chosen }) {
+export function Hall({ records, start, about, join }: { records: Partial<Record<HallId, string>>; start: HallId; about?: Chosen; join: JoinAction }) {
   const [at, setAt] = useState<HallId>(start);
   useWorldSound("hall");
   const row = useRef<HTMLDivElement>(null);
@@ -64,7 +65,7 @@ export function Hall({ records, start, about }: { records: Partial<Record<HallId
       <div className="ah-top">
         <h1>The Arena</h1>
         <SoundButton className="lv-btn lv-btn--quiet lv-btn--sm ah-sound" />
-        <JoinRoom />
+        <JoinRoom join={join} />
       </div>
       <div className="ah-about" aria-live="polite">
         <h2>{entry.name}</h2>

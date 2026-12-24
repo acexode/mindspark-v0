@@ -16,6 +16,7 @@ import { consentRecord, needsConsent } from "@/lib/domain/privacy/consent";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
 import { getPrivacyNotice } from "@/lib/content/legal";
 import { accountForProfile, guestProfileId, isTaken, signIn, signOut, signUp as createAccount } from "@/lib/server/auth";
+import { startingPage } from "@/lib/server/invites/start";
 import { readProfileById, writeProfileById } from "@/lib/server/profile/store";
 
 export interface AuthState {
@@ -73,7 +74,7 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
     if (outcome.reason === "taken") return { errors: taken, values };
     return { errors: { form: outcome.reason === "rate-limited" ? BUSY : REFUSED }, values };
   }
-  redirect(base.onboarded ? "/home" : "/onboarding");
+  redirect(base.onboarded ? await startingPage() : "/onboarding");
 }
 
 export async function logIn(_previous: AuthState, formData: FormData): Promise<AuthState> {
@@ -97,14 +98,14 @@ export async function logIn(_previous: AuthState, formData: FormData): Promise<A
   }
   // Teachers have no profile to read: their own layout checks they have agreed to the notice.
   if ((await accountForProfile(outcome.profileId))?.role === "teacher") redirect("/teach");
-  redirect(afterSignIn(await readProfileById(outcome.profileId)));
+  redirect(await afterSignIn(await readProfileById(outcome.profileId)));
 }
 
 /** Where a student goes after logging in: the privacy notice first if they haven't agreed to this version, then on. */
-function afterSignIn(profile: StudentProfile | null): string {
+async function afterSignIn(profile: StudentProfile | null): Promise<string> {
   const next = profile?.onboarded ? "/home" : "/onboarding";
   if (needsConsent(profile?.consent, profile?.educationLevel ?? "secondary", getPrivacyNotice().version)) return `/privacy/agree?next=${next}`;
-  return next;
+  return next === "/home" ? startingPage() : next;
 }
 
 export async function logOut(): Promise<void> {

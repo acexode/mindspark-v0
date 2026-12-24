@@ -16,7 +16,7 @@ export const metadata = { title: "Join a class — Mindspark" };
 export default async function JoinClassPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const code = readClassCode((await searchParams).code ?? "");
   const access = await classStudentAccess();
-  if (!access.ok) return <ClassesGate code={code ? showClassCode(code) : undefined} />;
+  if (!access.ok) return <ClassesGate code={code ?? undefined} />;
   if (!code) redirect("/classes");
   const found = await previewClass(access.profileId, code);
   const back = (
