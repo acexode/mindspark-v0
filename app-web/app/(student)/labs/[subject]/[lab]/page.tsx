@@ -4,9 +4,10 @@ import type { Route } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { MathText } from "@/components/ui/math-text";
-import { toPublicLab } from "@/lib/content/lab-schema";
+import { isObservation, toPublicLab } from "@/lib/content/lab-schema";
 import { resolveLab } from "@/lib/content/labs";
 import { getQuestions, getSubject, getSubtopic, idSlug } from "@/lib/content/loader";
+import { asStarted, startedEarlier } from "@/lib/domain/labs/earlier";
 import { bestByLab, labStateOf } from "@/lib/domain/labs/state";
 import { aiMarkingAvailable } from "@/lib/server/ai/theory-marking";
 import { resumeState } from "@/lib/server/labs/view";
@@ -24,15 +25,19 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /** One virtual practical: the brief, then the assessed flow on a bench set up for this attempt. */
 export default async function LabPage({ params }: { params: Params }) {
   const slugs = await params;
-  const lab = resolveLab(slugs.subject, slugs.lab);
-  if (!lab) notFound();
-  const subject = getSubject(lab.subjectId);
+  const today = resolveLab(slugs.subject, slugs.lab);
+  if (!today) notFound();
+  const subject = getSubject(today.subjectId);
   if (!subject) notFound();
 
   const profile = await readProfileOrDefault();
   const labs = labStateOf(profile);
+  const active = labs.active[today.id];
+  // An attempt begun before the experiment gained columns keeps the table it was begun with.
+  const earlier = !isObservation(today) && startedEarlier(today, active);
+  const lab = isObservation(today) ? today : asStarted(today, active);
   const best = bestByLab(labs).get(lab.id) ?? null;
-  const resume = resumeState(lab, labs.active[lab.id]);
+  const resume = resumeState(lab, active);
   const linked = lab.subtopicIds.map((id) => getSubtopic(id)).filter((s) => s !== null);
   const practice = linked.find((s) => getQuestions(s.subtopic.id).length > 0);
   const practiceHref = practice ? `/practice/${idSlug(subject.id)}/${idSlug(practice.topic.id)}?subtopic=${idSlug(practice.subtopic.id)}` : null;
@@ -63,6 +68,8 @@ export default async function LabPage({ params }: { params: Params }) {
           <ArrowLeft size={18} aria-hidden /> {subject.name}
         </Link>
       </header>
+
+      {earlier && <p className="lab-earlier">This practical has more to measure now. Yours was already under way, so it keeps the table you began with. Your next attempt will have the new one.</p>}
 
       <LabRunner
         lab={toPublicLab(lab)}

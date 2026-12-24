@@ -28,7 +28,7 @@ export function EngineBench({ lab, seed, onRecord }: Props) {
     case "dc-circuit":
       return <CircuitBench bench={bench.bench} rheostat={bench.rheostat} seed={seed} onRecord={onRecord} />;
     case "spring":
-      return <SpringBench bench={bench.bench} slot={bench.slot} slots={bench.slots} seed={seed} onRecord={onRecord} />;
+      return <SpringBench bench={bench.bench} slot={bench.slot} slots={bench.slots} unload={bench.unload} seed={seed} onRecord={onRecord} />;
     case "metre-bridge":
       return <BridgeBench bench={bench.bench} jockey={bench.jockey} seed={seed} onRecord={onRecord} />;
     case "moments":
