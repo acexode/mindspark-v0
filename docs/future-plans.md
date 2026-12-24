@@ -4,6 +4,8 @@ Ideas agreed for later. Nothing here is built yet.
 
 ## School management, students and parents (coming weeks)
 
+The agreed plan is [schools-design.md](schools-design.md); it replaces the outline below.
+
 Mindspark grows from a student app into a school management app.
 
 - Students, parents and schools can each sign up.
