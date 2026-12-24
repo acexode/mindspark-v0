@@ -29,6 +29,7 @@ interface Options {
 export function useExamRecording({ id, questionId, answers, flagged, save: saveAction, view, onEnded }: Options): { saveState: SaveState; dirty: MutableRefObject<boolean> } {
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const dirty = useRef(false);
+  const lastSent = useRef(0);
   const latest = useRef({ answers, flagged });
   latest.current = { answers, flagged };
   const ended = useRef(onEnded);
@@ -38,14 +39,18 @@ export function useExamRecording({ id, questionId, answers, flagged, save: saveA
     if (!dirty.current) return;
     dirty.current = false;
     setSaveState("saving");
+    const sent = ++lastSent.current;
     const { answers: a, flagged: f } = latest.current;
     const result = await saveAction(id, a, [...f]).catch((): { ok: boolean; ended?: boolean } => ({ ok: false }));
     if (result.ended) {
       ended.current?.();
       return;
     }
-    setSaveState(result.ok ? "saved" : "offline");
+    // A later save is on its way and carries everything this one did, so what it says is what counts.
+    if (sent !== lastSent.current) return;
     if (!result.ok) dirty.current = true;
+    // Something answered while this was on its way isn't on the server yet.
+    setSaveState(!result.ok ? "offline" : dirty.current ? "saving" : "saved");
   }, [id, saveAction]);
   useEffect(() => {
     // "Saved" is only ever said of what the server has.
