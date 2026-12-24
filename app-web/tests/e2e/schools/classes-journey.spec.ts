@@ -80,7 +80,7 @@ async function sit(page: Page, answers: number) {
     const option = page.locator(".qv__option").first();
     await option.click();
     await expect(page.locator('.qv__option[aria-checked="true"], .qv__option:has(input:checked)')).toHaveCount(1);
-    const next = page.getByRole("button", { name: "Next", exact: false }).last();
+    const next = page.getByRole("button", { name: "Next", exact: true });
     if (i < 4) await next.click();
   }
   // What the screen says is saved is still there after a reload.
