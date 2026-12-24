@@ -96,8 +96,8 @@ const measurementLab = z.object({
   kind: z.literal("measurement").optional(),
   setup: measuredSetupSchema,
   table: z.object({
-    columns: z.array(columnSchema).min(2).max(6),
-    rows: z.object({ min: z.number().int().min(2).max(10), max: z.number().int().min(2).max(12), labels: z.array(z.string().max(20)).optional() }),
+    columns: z.array(columnSchema).min(2).max(7),
+    rows: z.object({ min: z.number().int().min(2).max(12), max: z.number().int().min(2).max(12), labels: z.array(z.string().max(20)).optional() }),
   }),
   graph: z.object({ x: z.string(), y: z.string(), title: prose.max(80) }).optional(),
   analysis: z.array(analysisSchema).min(1).max(4),

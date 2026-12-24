@@ -8,7 +8,7 @@ import { TEST_IDS } from "@/lib/domain/simulations/salt-analysis/reactions";
  */
 
 /** Engines whose experiments fill a table of readings. */
-export const MEASURED_ENGINES = ["pendulum", "dc-circuit", "titration", "osmosis", "optics", "spring"] as const;
+export const MEASURED_ENGINES = ["pendulum", "dc-circuit", "titration", "osmosis", "optics", "spring", "metre-bridge", "moments", "calorimetry", "reaction-rate"] as const;
 export type MeasuredEngineName = (typeof MEASURED_ENGINES)[number];
 /** Every engine, the observation practicals' included. */
 export const LAB_ENGINES = [...MEASURED_ENGINES, "salt-analysis"] as const;
@@ -77,6 +77,8 @@ const osmosisSetup = z.object({
   minutes: z.number().int().min(20).max(180),
   /** A concentration between two tubes, for the student to read a percentage change off their curve. */
   readAt: z.number().positive(),
+  /** Every strip is cut to this length, mm. With it the table also has each strip's length at the end, and the change. */
+  stripLength: z.number().int().min(30).max(80).optional(),
 });
 
 const opticsSetup = z.object({
@@ -102,6 +104,56 @@ const springSetup = z.object({
   slot: z.number().int().min(10).max(200),
   slots: z.number().int().min(5).max(10),
   gravity: z.number().min(9.7).max(10),
+  /** Read the pointer again as the masses come off, and use the mean. Not for a spring taken past its elastic limit. */
+  unload: z.boolean().optional(),
+});
+
+/** A quantity drawn from this range by the attempt's seed. */
+const drawn = z.object({ min: z.number().positive(), max: z.number().positive() }).refine((r) => r.min < r.max, "min must be below max");
+const rising = (values: number[]) => values.every((v, i) => i === 0 || v > values[i - 1]);
+
+const bridgeSetup = z.object({
+  engine: z.literal("metre-bridge"),
+  /** The unknown in the right-hand gap, Ω. */
+  unknown: drawn,
+  /** What the resistance box in the left-hand gap can be set to, Ω, smallest first. One table row each. */
+  known: z.array(z.number().positive()).min(5).max(8).refine(rising, "known must rise"),
+});
+
+const momentsSetup = z.object({
+  engine: z.literal("moments"),
+  /** The unknown mass, g, and how far left of the knife edge it hangs, cm. */
+  object: drawn,
+  arm: z.number().min(10).max(45),
+  /** Known masses, g, smallest first. One table row each. */
+  masses: z.array(z.number().positive()).min(5).max(8).refine(rising, "masses must rise"),
+});
+
+const calorimetrySetup = z.object({
+  engine: z.literal("calorimetry"),
+  /** Specific heat capacities the painted block may have, J kg⁻¹ K⁻¹. */
+  metals: z.array(z.number().min(100).max(1000)).min(2).max(6),
+  /** Masses in grams: the block, the water, and the copper calorimeter with its stirrer. */
+  block: drawn,
+  water: drawn,
+  calorimeter: drawn,
+  /** Minutes between readings, and the last one. */
+  every: z.number().positive(),
+  last: z.number().positive().max(15),
+});
+
+const rateSetup = z.object({
+  engine: z.literal("reaction-rate"),
+  /** Sodium thiosulphate stock, mol dm⁻³; it and water always make `total` cm³. */
+  stock: z.number().positive().max(1),
+  total: z.number().positive().max(100),
+  volumes: z.array(z.number().positive()).min(5).max(8).refine(rising, "volumes must rise"),
+  /** Dilute hydrochloric acid added each time, cm³ and mol dm⁻³. */
+  acid: z.object({ volume: z.number().positive().max(50), concentration: z.number().positive().max(4) }),
+  /** Time × concentration for the cross to go, mol dm⁻³ s. */
+  constant: drawn,
+  /** The unlabelled solution's concentration, mol dm⁻³. */
+  unknown: drawn,
 });
 
 /** The salt analysis bench: which salts the bottle may hold, and which tests are laid out. */
@@ -118,7 +170,7 @@ export const saltSetup = z
   });
 
 /** Setups for experiments with a table of readings. An observation practical has its own setup (`saltSetup`). */
-export const measuredSetupSchema = z.discriminatedUnion("engine", [pendulumSetup, circuitSetup, titrationSetup, osmosisSetup, opticsSetup, springSetup]);
+export const measuredSetupSchema = z.discriminatedUnion("engine", [pendulumSetup, circuitSetup, titrationSetup, osmosisSetup, opticsSetup, springSetup, bridgeSetup, momentsSetup, calorimetrySetup, rateSetup]);
 export type MeasuredSetup = z.infer<typeof measuredSetupSchema>;
 export type LabSetup = MeasuredSetup | SaltSetup;
 export type SaltSetup = z.infer<typeof saltSetup>;

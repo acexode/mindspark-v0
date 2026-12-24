@@ -11,7 +11,7 @@ export interface TubeLook {
   liquid: string;
   /** How strongly the liquid is coloured, 0 to 1. */
   strength: number;
-  ppt: { colour: string; amount: number; kind: "gel" | "chalk" } | null;
+  ppt: { colour: string; amount: number; kind: "gel" | "chalk"; /** It dissolves away before it comes back like this, as when a hot tube cools. */ again?: boolean } | null;
   solid: { colour: string; amount: number } | null;
   fumes: { colour: string; amount: number } | null;
   bubbles: number;
@@ -30,7 +30,7 @@ const SOLUTION: Partial<Record<Cation, { liquid: string; strength: number }>> = 
 };
 const FAINT = { liquid: "clear", strength: 0.5 };
 
-const PPT: Record<string, string> = { "ppt-white": "white", "ppt-blue": "cu-ppt", "ppt-green": "fe2-ppt", "ppt-rust": "fe3-ppt" };
+const PPT: Record<string, string> = { "ppt-white": "white", "ppt-blue": "cu-ppt", "ppt-green": "fe2-ppt", "ppt-rust": "fe3-ppt", "ppt-cream": "agbr", "ppt-yellow": "agi", "ppt-golden": "pbi2" };
 /** Gelatinous hydroxides look like jelly; lead's and calcium's, and the anion precipitates, like chalk dust. */
 const GEL: ReadonlySet<Cation> = new Set(["cu2", "fe2", "fe3", "zn2", "al3"]);
 
@@ -88,7 +88,14 @@ export function lookAfter(step: StepId, salt: Salt, before: TubeLook): TubeLook 
     case "silver.acid":
       return seen === "clears" ? { ...CLEARED, level: wide.level, bubbles: acidGas(salt) === "co2" ? 0.5 : 0.2 } : { ...wide, ppt: before.ppt };
     case "silver.ammonia":
-      return { ...CLEARED, level: 0.4 };
+      // The washed precipitate in fresh ammonia: all, a little or none of it goes.
+      return { ...CLEARED, level: 0.4, ppt: seen === "clears" ? null : { ...before.ppt!, amount: seen === "partly" ? 0.26 : 0.4 } };
+    case "iodide.add":
+      if (seen === "ppt-in-brown") return { ...before, level: before.level + 0.05, liquid: "iodine", strength: 0.7, ppt: { colour: "cui", amount: 0.3, kind: "chalk" } };
+      if (seen === "turns-brown") return { ...before, level: before.level + 0.05, liquid: "iodine", strength: 0.85 };
+      return precipitate(before, seen, 0.4, false);
+    case "iodide.warm":
+      return { ...before, ppt: { colour: "pbi2", amount: 0.24, kind: "chalk", again: true } };
     case "ring.add":
       return { ...before, level: 0.62, liquid: "fe2", strength: 0.35, ring: seen === "ring" ? 1 : 0.001 };
     case "heat.strong":
@@ -130,7 +137,7 @@ export function blend(a: TubeLook, b: TubeLook, p: number): TubeLook {
     level: mix(a.level, b.level, smooth(p, 0, 0.6)),
     liquid: p > 0.45 ? b.liquid : a.level > 0 ? a.liquid : b.liquid,
     strength: a.liquid === b.liquid || a.level === 0 ? mix(a.strength, b.strength) : p > 0.45 ? b.strength * smooth(p, 0.3, 1) : a.strength * (1 - smooth(p, 0, 0.6) * 0.5),
-    ppt: ppt ? { ...ppt, colour: b.ppt && a.ppt && p < 0.5 ? a.ppt.colour : ppt.colour, amount: mix(a.ppt?.amount ?? 0, b.ppt?.amount ?? 0, b.ppt ? late : fade) } : null,
+    ppt: ppt ? { ...ppt, colour: b.ppt && a.ppt && p < 0.5 ? a.ppt.colour : ppt.colour, amount: b.ppt?.again ? (a.ppt?.amount ?? 0) * (1 - smooth(p, 0.1, 0.45)) + b.ppt.amount * smooth(p, 0.62, 1) : mix(a.ppt?.amount ?? 0, b.ppt?.amount ?? 0, b.ppt ? late : fade) } : null,
     solid: solid ? { colour: p > 0.5 || !a.solid ? solid.colour : a.solid.colour, amount: mix(a.solid?.amount ?? 0, b.solid?.amount ?? 0, fade) } : null,
     fumes: fumes ? { ...fumes, amount: mix(a.fumes?.amount ?? 0, b.fumes?.amount ?? 0, fade) } : null,
     bubbles: Math.max(a.bubbles * (1 - p), b.bubbles * smooth(p, 0.1, 0.3)),

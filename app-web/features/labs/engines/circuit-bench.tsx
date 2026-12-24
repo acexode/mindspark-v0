@@ -83,7 +83,7 @@ export function CircuitBench({ bench, rheostat: range, seed, onRecord }: Props) 
         <label className="lab-slider">
           <span className="lab-slider__head">
             <span>Rheostat in use</span>
-            <output className="num">{formatValue(setting, 1)} Ω</output>
+            <strong className="num">{formatValue(setting, 1)} Ω</strong>
           </span>
           <input type="range" min={range.min} max={range.max} step={range.step} value={setting} onChange={(e) => changeSetting(Number(e.target.value))} />
           <span className="lab-slider__hint">Drag the rheostat&apos;s slider on the diagram, or use this. More resistance in use, less current.</span>

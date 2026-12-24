@@ -39,7 +39,7 @@ export function checkNaming(salt: Salt, part: NamingPart, value: string, previou
   const settled = ok || tries >= MAX_ANALYSIS_TRIES;
   const answer = part === "formula" ? formulaOf(salt) : ionText(salt[part]);
   const reasons: Record<NamingPart, [string, string]> = {
-    cation: ["Your tests with alkali point to this ion.", "Go down the Inference column. Which positive ion fits every line?"],
+    cation: [salt.cation === "na" || salt.cation === "k" ? "Your flame test points to this ion." : "Your tests with alkali point to this ion.", "Go down the Inference column. Which positive ion fits every line?"],
     anion: ["Your tests with acid, barium and silver solutions point to this ion.", "Go down the Inference column. Which negative ion fits every line?"],
     formula: ["The charges balance.", "The total positive charge must equal the total negative charge. Count them again."],
   };

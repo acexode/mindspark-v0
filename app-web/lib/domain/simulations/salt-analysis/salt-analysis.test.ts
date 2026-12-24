@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { SaltSetup } from "@/lib/content/lab-setups";
 import type { TestRecord } from "@/lib/domain/labs/types";
 import { checkNotebook, cleanRecords } from "./check";
 import { ANIONS, CATIONS, exists, formulaOf, ION_INFO, SALTS, saltById, soluble, type Cation } from "./ions";
@@ -33,6 +34,8 @@ describe("the standard table of tests for positive ions", () => {
     ["pb2", "ppt-white", "clears", "ppt-white", "stays"],
     ["ca2", "ppt-white", "stays", "ppt-none", "still-none"],
     ["nh4", "ppt-none", "still-none", "ppt-none", "still-none"],
+    ["na", "ppt-none", "still-none", "ppt-none", "still-none"],
+    ["k", "ppt-none", "still-none", "ppt-none", "still-none"],
   ] as const)("%s", (ion, a, b, c, d) => {
     expect([at(ion, "naoh.drops"), at(ion, "naoh.excess"), at(ion, "ammonia.drops"), at(ion, "ammonia.excess")]).toEqual([a, b, c, d]);
   });
@@ -46,7 +49,7 @@ describe("the standard table of tests for positive ions", () => {
   });
 
   it("gives the flame colours", () => {
-    expect((["cu2", "ca2", "pb2", "zn2"] as const).map((c) => at(c, "flame.hold"))).toEqual(["flame-green", "flame-brick", "flame-pale", "flame-none"]);
+    expect((["cu2", "ca2", "pb2", "zn2", "na", "k", "nh4"] as const).map((c) => at(c, "flame.hold"))).toEqual(["flame-green", "flame-brick", "flame-pale", "flame-none", "flame-yellow", "flame-lilac", "flame-none"]);
   });
 });
 
@@ -60,6 +63,21 @@ describe("negative ions", () => {
     ["no3", "no-change", "ppt-none", null, "ppt-none", null, "ring"],
   ] as const)("%s", (anion, ...expected) => {
     expect((["acid.add", "barium.add", "barium.acid", "silver.add", "silver.acid", "ring.add"] as const).map((s) => nh4(anion, s))).toEqual(expected);
+  });
+
+  it.each([
+    ["cl", "ppt-white", "stays", "clears"],
+    ["br", "ppt-cream", "stays", "partly"],
+    ["i", "ppt-yellow", "stays", "stays"],
+  ] as const)("tells the halides apart with silver nitrate, nitric acid and ammonia: %s", (anion, ...expected) => {
+    for (const cation of ["na", "k"] as const) expect((["silver.add", "silver.acid", "silver.ammonia"] as const).map((s) => observe(s, { cation, anion }))).toEqual(expected);
+  });
+
+  it("finds lead with potassium iodide: golden, gone when hot, crystals when cold", () => {
+    expect(CATIONS.map((c) => at(c, "iodide.add"))).toEqual(["ppt-in-brown", "ppt-none", "turns-brown", "ppt-none", "ppt-none", "ppt-golden", "ppt-none", "ppt-none", "ppt-none", "ppt-none"]);
+    expect(at("pb2", "iodide.warm")).toBe("golden-crystals");
+    expect(acceptedInferences("iodide.add", saltById("lead-nitrate")!)).toEqual(["pb"]);
+    expect(candidates(saltById("lead-nitrate")!, ["water.shake", "iodide.add"]).cations).toEqual(["pb2"]);
   });
 
   it("tells sulphur dioxide from carbon dioxide with dichromate paper, not with lime water", () => {
@@ -79,7 +97,9 @@ describe("negative ions", () => {
 });
 
 describe("the marking key agrees with the chemistry", () => {
-  const NAMES: Record<string, string> = { zn: "zn2", al: "al3", pb: "pb2", ca: "ca2", cu: "cu2", fe2: "fe2", fe3: "fe3", nh4: "nh4" };
+  const NAMES: Record<string, string> = { zn: "zn2", al: "al3", pb: "pb2", ca: "ca2", cu: "cu2", fe2: "fe2", fe3: "fe3", nh4: "nh4", na: "na", k: "k" };
+  /** Two ids older than the sodium and potassium salts, whose words name those ions too. */
+  const SAYS: Record<string, string> = { "nh4-maybe": "nh4-na-k", "ca-nh4": "ca-nh4-na-k" };
   it("has one observation and at least one accepted inference, both on the lists, for every step of every salt", () => {
     for (const salt of SALTS) for (const step of STEP_IDS) {
       const seen = observe(step, salt);
@@ -97,7 +117,7 @@ describe("the marking key agrees with the chemistry", () => {
         const sample = { cation, anion: "no3" as const };
         const fits = candidates(sample, steps.slice(0, i + 1)).cations;
         const id = acceptedInferences(step, sample)[0];
-        const named = id.replace("-maybe", "").split("-").map((x) => NAMES[x]);
+        const named = (SAYS[id] ?? id).split("-").map((x) => NAMES[x]);
         expect([...named].sort(), `${test} ${step} ${cation}`).toEqual([...fits].sort());
       });
     }
@@ -108,7 +128,7 @@ describe("the marking key agrees with the chemistry", () => {
   });
 });
 
-const TESTS = ["water", "naoh", "ammonia", "acid", "barium", "silver", "ring", "flame"] as const;
+const TESTS = ["water", "naoh", "ammonia", "acid", "barium", "silver", "iodide", "ring", "flame"] as const;
 const write = (saltId: string, steps?: StepId[]): TestRecord[] => {
   const salt = saltById(saltId)!;
   return (steps ?? everyStep(salt, TESTS)).map((step) => ({ step, observation: observe(step, salt), inference: acceptedInferences(step, salt)[0] ?? null }));
@@ -122,6 +142,14 @@ describe("the notebook", () => {
       expect(check.complete, salt.id).toBe(true);
       expect(check.ok).toBe(check.total);
     }
+  });
+
+  it("is not finished with sodium or potassium until the flame has been seen", () => {
+    const steps: StepId[] = ["water.shake", "naoh.drops", "naoh.excess", "naoh.warm", "silver.add", "silver.acid"];
+    const before = checkNotebook(saltById("potassium-iodide")!, write("potassium-iodide", steps));
+    expect(before.complete).toBe(false);
+    expect(before.problems.join(" ")).toMatch(/More than one positive ion/);
+    expect(checkNotebook(saltById("potassium-iodide")!, write("potassium-iodide", [...steps, "flame.hold"])).complete).toBe(true);
   });
 
   it("wants the ions separated, and shown directly", () => {
@@ -175,11 +203,19 @@ describe("offering steps", () => {
 
 describe("setup checks", () => {
   it("catches a lead salt with barium chloride, a sulphite with nitric acid, and tests that cannot decide", () => {
-    const base = { engine: "salt-analysis" as const, bottle: "X", tests: [...TESTS], salts: ["zinc-sulphate", "lead-nitrate", "calcium-chloride", "ammonium-chloride"] };
+    const base = { engine: "salt-analysis" as const, bottle: "X", tests: [...TESTS] as SaltSetup["tests"], salts: ["zinc-sulphate", "lead-nitrate", "calcium-chloride", "ammonium-chloride"] };
     expect(saltSetupIssues({ ...base, barium: "chloride" }).join()).toMatch(/use barium nitrate/);
     expect(saltSetupIssues({ ...base, barium: "nitrate" })).toEqual([]);
     expect(saltSetupIssues({ ...base, salts: ["ammonium-sulphite"], barium: "nitrate" }).join()).toMatch(/sulphite use barium chloride/);
     expect(saltSetupIssues({ ...base, barium: "nitrate", tests: ["water", "naoh", "barium", "silver"] }).join("\n")).toMatch(/cannot name zinc sulphate/);
+  });
+
+  it("keeps the ring test away from bromides and iodides", () => {
+    const setup = { engine: "salt-analysis" as const, bottle: "W", salts: ["sodium-bromide", "potassium-iodide", "sodium-chloride", "potassium-sulphate"], barium: "chloride" as const };
+    const tests = ["water", "naoh", "acid", "barium", "silver", "flame"] as SaltSetup["tests"];
+    expect(saltSetupIssues({ ...setup, tests })).toEqual([]);
+    expect(saltSetupIssues({ ...setup, tests: [...tests, "ring"] }).join()).toMatch(/leave out the ring test/);
+    expect(saltSetupIssues({ ...setup, tests: tests.filter((t) => t !== "flame") }).join()).toMatch(/cannot name/);
   });
 
   it("has every pair of ions either real or left out", () => {

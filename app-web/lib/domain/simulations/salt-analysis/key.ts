@@ -22,21 +22,25 @@ const INFERENCE_KEY: Readonly<Record<StepId, Readonly<Record<string, readonly st
   "acid.dichromate": { "dichromate-green": ["so3"], "dichromate-same": ["not-so3"] },
   "barium.add": { "ppt-white": ["so4-so3-co3"], "ppt-none": ["no-so4"] },
   "barium.acid": { stays: ["so4"], clears: ["so3-co3"] },
-  "silver.add": { "ppt-white": ["cl-so3-co3"], "ppt-none": ["no-cl"] },
-  "silver.acid": { stays: ["cl"], clears: ["so3-co3"] },
-  "silver.ammonia": { clears: ["cl"] },
+  "silver.add": { "ppt-white": ["cl-so3-co3"], "ppt-cream": ["br"], "ppt-yellow": ["i"], "ppt-none": ["no-cl"] },
+  "silver.acid": { clears: ["so3-co3"] },
+  "silver.ammonia": { clears: ["cl"], partly: ["br", "br-i"], stays: ["i", "br-i"] },
+  "iodide.add": { "ppt-golden": ["pb"], "ppt-in-brown": ["cu"], "turns-brown": ["fe3"], "ppt-none": ["no-pb"] },
+  "iodide.warm": { "golden-crystals": ["pb"] },
   "ring.add": { ring: ["no3"], "no-ring": ["no-no3"] },
-  "flame.hold": { "flame-green": ["cu"], "flame-brick": ["ca"], "flame-pale": ["pb"], "flame-none": ["no-flame"] },
+  "flame.hold": { "flame-green": ["cu"], "flame-brick": ["ca"], "flame-pale": ["pb"], "flame-yellow": ["na"], "flame-lilac": ["k"], "flame-none": ["no-flame"] },
   "heat.strong": { "colour-water": ["hydrated"], water: ["hydrated"], "brown-fumes": ["no3"], sublimes: ["nh4"], steamy: ["cl-hydrated"], "red-brown": ["fe2"], choking: ["nh4"] },
   "heat.litmus": { "litmus-to-blue": ["basic"], "litmus-to-red": ["acidic"] },
   "heat.splint": { relights: ["oxygen"], "goes-out": ["no-oxygen"] },
 };
 
-/** A precipitate that stays in excess is read together with its colour, seen the step before. */
+/** A precipitate that stays is read together with its colour, seen the step before. */
 const STAYS_BY_COLOUR: Readonly<Partial<Record<StepId, Readonly<Record<string, string>>>>> = {
   "naoh.excess": { "ppt-white": "ca", "ppt-blue": "cu", "ppt-green": "fe2", "ppt-rust": "fe3" },
   "ammonia.excess": { "ppt-white": "al-pb", "ppt-green": "fe2", "ppt-rust": "fe3" },
+  "silver.acid": { "ppt-white": "cl", "ppt-cream": "br", "ppt-yellow": "i" },
 };
+const COLOUR_SEEN_AT: Readonly<Partial<Record<StepId, StepId>>> = { "naoh.excess": "naoh.drops", "ammonia.excess": "ammonia.drops", "silver.acid": "silver.add" };
 
 export function acceptedInferences(step: StepId, sample: Sample): readonly string[] {
   const seen = observe(step, sample);
@@ -45,7 +49,7 @@ export function acceptedInferences(step: StepId, sample: Sample): readonly strin
   if (step === "acid.limewater") return sample.anion === "co3" ? ["co3", "co3-so3"] : ["co3-so3"];
   const byColour = seen === "stays" ? STAYS_BY_COLOUR[step] : undefined;
   if (byColour) {
-    const first = observe(step === "naoh.excess" ? "naoh.drops" : "ammonia.drops", sample);
+    const first = observe(COLOUR_SEEN_AT[step]!, sample);
     const id = first === null ? undefined : byColour[first];
     return id ? [id] : [];
   }
@@ -58,7 +62,7 @@ export interface Candidates {
 }
 
 const SAYS_NOTHING_OF_CATION: ReadonlySet<TestId> = new Set(["barium", "silver", "ring"]);
-const SAYS_NOTHING_OF_ANION: ReadonlySet<TestId> = new Set(["naoh", "ammonia", "flame"]);
+const SAYS_NOTHING_OF_ANION: ReadonlySet<TestId> = new Set(["naoh", "ammonia", "iodide", "flame"]);
 
 /** Heating depends on the whole salt, not on one ion, so by itself it proves only what it shows of a nitrate. */
 function consistent(step: StepId, sample: Sample, pair: Pair): boolean {

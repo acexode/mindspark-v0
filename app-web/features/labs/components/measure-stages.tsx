@@ -3,8 +3,9 @@
 import { useEffect, useState, useTransition } from "react";
 import type { PublicMeasurementLab } from "@/lib/content/lab-schema";
 import { MAX_ANALYSIS_TRIES } from "@/lib/domain/labs/tries";
-import { specFor } from "@/lib/domain/labs/engines";
+import { benchFor, specFor } from "@/lib/domain/labs/engines";
 import { pointsFrom } from "@/lib/domain/labs/fit";
+import { linePoints } from "@/lib/domain/labs/line-points";
 import type { AnalysisCheck, ReadingsCheck } from "@/lib/domain/labs/types";
 import type { LabResume } from "@/lib/server/labs/view";
 import { CalculatorButton } from "@/features/calculator/components/calculator-button";
@@ -71,6 +72,10 @@ export function MeasureStages({ lab, seed, open, resume, onProgress, onError }: 
   const rows = table.asRows();
   const graph = lab.graph;
   const gradient = analysis.gradient;
+  const points = graph ? pointsFrom(rows, graph.x, graph.y) : [];
+  const onLine = linePoints(benchFor(lab.setup, seed), points);
+  // Where the straight part ends is a question of its own: the line shows it only once that is settled.
+  const lineTo = isSettled("elasticLimit") ? Math.max(...onLine.map((p) => p.x)) : undefined;
   return (
     <>
       <LabSection step={2} title="Measure" state={!open ? "locked" : complete ? "done" : "current"} lockedNote="Opens once you have made your prediction.">
@@ -102,8 +107,12 @@ export function MeasureStages({ lab, seed, open, resume, onProgress, onError }: 
             title={graph.title}
             xLabel={columnLabel(lab, graph.x)}
             yLabel={columnLabel(lab, graph.y)}
-            points={pointsFrom(rows, graph.x, graph.y)}
+            points={points}
+            onLine={onLine}
+            lineTo={lineTo}
             curve={spec.curve}
+            lineFrom={spec.lineFrom}
+            freeY={spec.freeY}
             showFit={isSettled(spec.fitAfter ?? spec.result)}
             studentGradient={gradient ? gradient.value : null}
           />

@@ -39,6 +39,8 @@ import "@/src/labs-results.css";
 import "@/src/labs-salt.css";
 import "@/src/labs-bio.css";
 import "@/src/labs-physics.css";
+import "@/src/labs-wide.css";
+import "@/src/labs-list.css";
 import "@/src/followups.css";
 import "@/src/challenges.css";
 import "@/src/challenges-stages.css";
