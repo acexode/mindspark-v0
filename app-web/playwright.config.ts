@@ -14,6 +14,9 @@ const schools = process.env.E2E_STORE === "db";
 const dataDir = process.env.E2E_DATA_DIR ?? path.join(os.tmpdir(), schools ? "mindspark-e2e-schools" : "mindspark-e2e-data");
 process.env.E2E_DATA_DIR = dataDir;
 
+/** Two checkouts can run their journeys at the same time, each on its own port. */
+const port = process.env.E2E_PORT ?? "3100";
+
 export default defineConfig({
   testDir: schools ? "./tests/e2e/schools" : "./tests/e2e",
   testIgnore: schools ? undefined : "**/schools/**",
@@ -24,7 +27,7 @@ export default defineConfig({
   reporter: [["list"]],
   timeout: 60_000,
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100",
+    baseURL: process.env.E2E_BASE_URL ?? `http://127.0.0.1:${port}`,
     trace: "on-first-retry",
     // Each test onboards afresh; a shared session would leak state between them.
     storageState: { cookies: [], origins: [] },
@@ -34,8 +37,8 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: "npm run dev -- --port 3100",
-        url: "http://127.0.0.1:3100",
+        command: `npm run dev -- --port ${port}`,
+        url: `http://127.0.0.1:${port}`,
         reuseExistingServer: !process.env.CI && !schools,
         timeout: 120_000,
         // No online model: journeys must pass offline (the Teach Me Back quick check, deterministic hints) and never
