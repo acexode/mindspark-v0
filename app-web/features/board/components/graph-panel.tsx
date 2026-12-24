@@ -8,6 +8,7 @@ import { AXIS_SCALES, tidy } from "@/lib/domain/board/graphs/ticks";
 import { MAX_CURVES } from "@/lib/domain/board/schema";
 import { INKS, type GraphMarks } from "@/lib/domain/board/types";
 import { MathInput, type MathInputHandle } from "@/features/maths-workspace/components/math-input";
+import { latexToSpeech } from "@/lib/domain/read-aloud/latex";
 import { newItemId, type BoardStore } from "../engine/board";
 import { featureFinder } from "../engine/features";
 import { fnOf } from "../engine/paint-graphs";
@@ -84,7 +85,7 @@ export function GraphPanel({ board }: { board: BoardStore }) {
             const r = readings[c.latex];
             return (
               <li key={c.id} className="bd-curve" data-ink={c.ink} data-hidden={c.hidden || undefined}>
-                <button type="button" className="bd-curve__ink" aria-label={`Change the colour of ${c.latex}`} onClick={() => change({ curves: doc.curves.map((o) => (o.id === c.id ? { ...o, ink: INKS[(INKS.indexOf(o.ink) + 1) % INKS.length]! } : o)) }, "Colour changed.")} />
+                <button type="button" className="bd-curve__ink" aria-label={`Change the colour of ${latexToSpeech(c.latex)}`} onClick={() => change({ curves: doc.curves.map((o) => (o.id === c.id ? { ...o, ink: INKS[(INKS.indexOf(o.ink) + 1) % INKS.length]! } : o)) }, "Colour changed.")} />
                 <span className="bd-curve__text">
                   <MathText text={`$${/=/.test(c.latex) ? c.latex : `y=${c.latex}`}$`} />
                   {r && !r.ok && <small>{r.message}</small>}

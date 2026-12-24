@@ -22,11 +22,15 @@ const FULL_EVIDENCE = 6;
 const DEPTH_WEIGHT = [1, 0.8, 0.6] as const;
 /** An ancestor never seen at all is a fair suspect, but weaker than one with low marks. */
 const UNTESTED_WEIGHT = 0.35;
+/** The placement check judged the student past it, so it is a weaker suspect still, but the check can be wrong. */
+const PLACED_PAST_WEIGHT = 0.2;
 
 export interface RootCauseInput {
   mastery: MasteryMap;
   /** Subtopics the student has opened or answered: an untested ancestor counts only if never seen. */
   seen: ReadonlySet<string>;
+  /** Subtopics the placement check put the student past and that they have never answered on. */
+  placedPast?: ReadonlySet<string>;
   /** Secondary: only subtopics this class has been taught are suggested. */
   studentClass?: string;
 }
@@ -36,6 +40,8 @@ export interface RootCause {
   /** For `subtopicId`: the target it was found for. */
   targetId: string;
   kind: "weak" | "untested";
+  /** Untested because the placement check took the student past it. */
+  placedPast: boolean;
   /** Steps back from the target (1 = a direct prerequisite). */
   depth: number;
   /** Subtopics between the cause and the target, nearest the cause first. */
@@ -78,7 +84,8 @@ export function rootCauses(graph: KnowledgeGraph, input: RootCauseInput, targetI
   }
 
   return found
-    .sort((a, b) => b.priority - a.priority || a.depth - b.depth || a.subtopicId.localeCompare(b.subtopicId))
+    // A lesson the placement check passed over never comes before one with answers behind it.
+    .sort((a, b) => Number(a.placedPast) - Number(b.placedPast) || b.priority - a.priority || a.depth - b.depth || a.subtopicId.localeCompare(b.subtopicId))
     .slice(0, MAX_ROOT_CAUSES);
 }
 
@@ -104,11 +111,13 @@ function assess(
     const weakness = (WEAK_BELOW - record.score) / WEAK_BELOW;
     const certainty = 0.5 + 0.5 * Math.min(1, record.evidenceCount / FULL_EVIDENCE);
     const strong = record.score < STRONG_BELOW && record.evidenceCount >= STRONG_MIN_EVIDENCE;
-    const cause = { ...base, kind: "weak" as const, priority: round(weakness * certainty * depthWeight), strong };
+    const cause = { ...base, kind: "weak" as const, placedPast: false, priority: round(weakness * certainty * depthWeight), strong };
     return { ...cause, reason: reasonFor(graph, cause) };
   }
   if (input.seen.has(id)) return null;
-  const cause = { ...base, kind: "untested" as const, priority: round(UNTESTED_WEIGHT * depthWeight), strong: false };
+  const placedPast = input.placedPast?.has(id) ?? false;
+  const weight = placedPast ? PLACED_PAST_WEIGHT : UNTESTED_WEIGHT;
+  const cause = { ...base, kind: "untested" as const, placedPast, priority: round(weight * depthWeight), strong: false };
   return { ...cause, reason: reasonFor(graph, cause) };
 }
 
@@ -121,8 +130,9 @@ export function reasonFor(graph: KnowledgeGraph, cause: Omit<RootCause, "reason"
   const subjectId = graph.nodes.get(cause.targetId)?.subjectId;
   const target = nodeLabel(graph, cause.targetId);
   const name = nodeLabel(graph, cause.subtopicId, subjectId);
-  const evidence =
-    cause.kind === "untested"
+  const evidence = cause.placedPast
+    ? "your placement check skipped it, so you have not answered anything on it here"
+    : cause.kind === "untested"
       ? "you have not tried it yet"
       : `your mastery there is ${cause.score}% after ${cause.evidenceCount} answer${cause.evidenceCount === 1 ? "" : "s"}`;
 
@@ -133,7 +143,11 @@ export function reasonFor(graph: KnowledgeGraph, cause: Omit<RootCause, "reason"
   if (cause.via.length === 0) return `${target} builds on ${name}, and ${evidence}.`;
   const chain = [...cause.via].reverse().map((id) => nodeLabel(graph, id, subjectId));
   const counted = `${cause.evidenceCount} answer${cause.evidenceCount === 1 ? "" : "s"}`;
-  const tail = cause.kind === "untested" ? `You have not tried ${name} yet.` : `Your mastery in ${name} is ${cause.score}% after ${counted}.`;
+  const tail = cause.placedPast
+    ? `Your placement check skipped ${name}, so you have not answered anything on it here.`
+    : cause.kind === "untested"
+      ? `You have not tried ${name} yet.`
+      : `Your mastery in ${name} is ${cause.score}% after ${counted}.`;
   return `${target} builds on ${[...chain, name].join(", which builds on ")}. ${tail}`;
 }
 
@@ -157,7 +171,8 @@ export function strongestRootCause(graph: KnowledgeGraph, input: RootCauseInput,
 export const ROOT_CAUSE_MINUTES = 15;
 
 /** "Before Differentiation, spend 15 minutes on Limits." */
-export function suggestionHeadline(cause: Pick<RootCause, "kind">, targetName: string, causeName: string): string {
+export function suggestionHeadline(cause: Pick<RootCause, "kind"> & { placedPast?: boolean }, targetName: string, causeName: string): string {
+  if (cause.placedPast) return `Before ${targetName}, make sure of ${causeName}. Your placement check skipped it.`;
   return cause.kind === "untested"
     ? `Before ${targetName}, try ${causeName}. You have not opened it yet.`
     : `Before ${targetName}, spend ${ROOT_CAUSE_MINUTES} minutes on ${causeName}.`;

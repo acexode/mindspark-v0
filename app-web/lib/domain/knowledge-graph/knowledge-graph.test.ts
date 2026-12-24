@@ -119,6 +119,26 @@ describe("rootCauses", () => {
     expect(causes[0].reason).toContain("You have not tried Basics yet.");
   });
 
+  it("still suggests a lesson the placement check passed over, says so, and never ahead of one with answers behind it", () => {
+    // Basics is only just weak and two steps back; Simplify, one step back, was placed past.
+    const m = mastery({ "sec.maths.algebra.basics": [64, 2] });
+    const input = { mastery: m, seen: new Set(["sec.maths.calculus.limits"]), placedPast: new Set(["sec.maths.algebra.simplify"]) };
+    const causes = rootCauses(graph, input, "sec.maths.calculus.differentiation");
+    expect(causes.map((c) => [c.subtopicId, c.kind, c.placedPast])).toEqual([
+      ["sec.maths.algebra.basics", "weak", false],
+      ["sec.maths.algebra.simplify", "untested", true],
+    ]);
+    expect(causes[1]!.reason).toBe("Differentiation builds on Simplify, and your placement check skipped it, so you have not answered anything on it here.");
+    expect(causes[1]!.strong).toBe(false);
+    expect(suggestionHeadline(causes[1]!, "Differentiation", "Simplify")).toBe("Before Differentiation, make sure of Simplify. Your placement check skipped it.");
+  });
+
+  it("lets the student's own answers speak once there are some, placed past or not", () => {
+    const m = mastery({ "sec.maths.algebra.simplify": [20, 4] });
+    const [cause] = rootCauses(graph, { mastery: m, seen: new Set(), placedPast: new Set(["sec.maths.algebra.simplify"]) }, "sec.maths.calculus.differentiation");
+    expect(cause).toMatchObject({ subtopicId: "sec.maths.algebra.simplify", kind: "weak", placedPast: false });
+  });
+
   it("prefers more evidence at the same score", () => {
     const m = mastery({ "sec.maths.calculus.limits": [30, 1], "sec.maths.algebra.simplify": [30, 8] });
     const causes = rootCauses(graph, { mastery: m, seen: new Set() }, "sec.maths.calculus.differentiation");

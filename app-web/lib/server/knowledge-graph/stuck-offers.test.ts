@@ -71,4 +71,11 @@ describe("stuckOffers", () => {
     const offers = stuckOffers(p, ["sec.mathematics.algebra.not-a-subtopic", QUADRATICS, FACTORISATION, LINEAR]);
     expect(offers.map((o) => o.subtopicId)).toEqual([FACTORISATION, QUADRATICS]);
   });
+
+  it("says when the cause is a lesson the placement check skipped", () => {
+    const own = { [QUADRATICS]: record(QUADRATICS, 20, 4), [LINEAR]: record(LINEAR, 90, 6), [EXPRESSIONS]: record(EXPRESSIONS, 90, 6) };
+    const p = profile(own);
+    p.placement = { "sec.mathematics": { result: { at: "2026-12-20T10:00:00.000Z", classLevel: "JSS3", answers: [], pastSubtopicIds: [FACTORISATION], openTopicIds: [] } } };
+    expect(stuckOffers(p, [QUADRATICS])[0]).toMatchObject({ causeName: "Expansion and Factorisation", causeKind: "untested", causePlacedPast: true, causeScore: null });
+  });
 });

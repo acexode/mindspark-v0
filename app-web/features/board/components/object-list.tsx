@@ -6,6 +6,7 @@ import { MathText } from "@/components/ui/math-text";
 import { describeBoard, type Listed } from "@/lib/domain/board/describe";
 import { evaluate } from "@/lib/domain/board/geometry/evaluate";
 import { removeObjects } from "@/lib/domain/board/geometry/build";
+import { textToSpeech } from "@/lib/domain/read-aloud/text";
 import type { BoardStore } from "../engine/board";
 import { useBoard } from "./use-board";
 
@@ -49,7 +50,7 @@ export function ObjectList({ board, kinds, id, empty = "Nothing here yet." }: { 
           {l.given ? (
             <span className="bd-list__given">given</span>
           ) : (
-            <button type="button" className="bd-list__remove" aria-label={`Remove ${l.name.replaceAll("$", "")}`} onClick={() => remove(l)}>
+            <button type="button" className="bd-list__remove" aria-label={`Remove ${textToSpeech(l.name)}`} onClick={() => remove(l)}>
               <Trash size={16} aria-hidden />
             </button>
           )}
