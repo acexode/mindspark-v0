@@ -4,6 +4,7 @@ import { CheckCircle, Plus, WarningCircle } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
 import type { PublicMeasurementLab } from "@/lib/content/lab-schema";
 import type { ReadingsCheck } from "@/lib/domain/labs/types";
+import { TableScroll } from "./table-scroll";
 
 interface Props {
   columns: PublicMeasurementLab["table"]["columns"];
@@ -35,7 +36,7 @@ export function ResultsTable({ columns, derived, signed, rowLabels, maxRows, cel
 
   return (
     <div className="lab-table" data-stale={stale || undefined}>
-      <div className="lab-table__scroll">
+      <TableScroll>
         <table>
           <caption className="sr-only">Results table. Type each reading; the server checks them when you press Check my readings.</caption>
           <thead>
@@ -80,7 +81,7 @@ export function ResultsTable({ columns, derived, signed, rowLabels, maxRows, cel
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       {!rowLabels && cells.length < maxRows && (
         <button type="button" className="btn btn--ghost btn--sm lab-table__add" onClick={onAddRow}>

@@ -90,7 +90,7 @@ export function MomentsBench({ bench, seed, onRecord }: Props) {
           <Picks legend={<>Mass on the right, <i>m</i> in grams</>} options={bench.masses.map((m) => ({ value: m, label: m }))} value={mass} onChange={setMass} />
           <FineSlide label="Mark it hangs from" name="mark" value={mark} range={RANGE} onChange={move} hint="Drag the mass along the rule, or use this. The arrows move it 1 mm." />
           <button type="button" className="btn btn--primary" disabled={!still} onClick={() => onRecord({ mass, mark }, bench.masses.indexOf(mass))}>
-            <ArrowDown size={18} aria-hidden /> <span>Write <i>m</i> and the mark in the table</span>
+            <ArrowDown size={18} aria-hidden /> <span>Write both in the table</span>
           </button>
         </div>
       </div>

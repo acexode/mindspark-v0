@@ -1,5 +1,5 @@
 import type { LabAnalysisItem, MeasurementLab } from "@/lib/content/lab-schema";
-import { coolingLine, heatGained, specificHeat } from "@/lib/domain/simulations/calorimetry/model";
+import { heatGained, specificHeat } from "@/lib/domain/simulations/calorimetry/model";
 import { equivalentResistance } from "@/lib/domain/simulations/dc-circuit/model";
 import { unknownFromGradient } from "@/lib/domain/simulations/metre-bridge/model";
 import { massFromGradient } from "@/lib/domain/simulations/moments/model";
@@ -11,6 +11,7 @@ import { acidConcentrationFromTitre, concordantTitres, mean } from "@/lib/domain
 import { show } from "./cells";
 import { benchFor } from "./engines";
 import { leastSquares, pointsFrom, withinTolerance } from "./fit";
+import { linePoints } from "./line-points";
 import { MAX_ANALYSIS_TRIES } from "./tries";
 import type { AnalysisCheck, AnalysisReference, LabRow } from "./types";
 
@@ -63,8 +64,7 @@ export function analysisReferences(lab: MeasurementLab, seed: number, rows: read
     }
     case "spring": {
       const limit = bench.bench.limit;
-      // The line is drawn through the straight part only; points past the elastic limit leave it.
-      const fit = leastSquares(pointsFrom(rows, "extension", "load").filter((p) => limit === null || p.y <= limit));
+      const fit = leastSquares(linePoints(bench, pointsFrom(rows, "extension", "load")));
       return {
         values: { gradient: own(fit?.gradient), springConstant: accepted(bench.bench.k), elasticLimit: limit === null ? null : accepted(limit) },
         ownResult: fit ? fit.gradient * 100 : null,
@@ -100,7 +100,7 @@ export function analysisReferences(lab: MeasurementLab, seed: number, rows: read
     }
     case "calorimetry": {
       const points = pointsFrom(rows, "time", "temperature");
-      const corrected = coolingLine(points)?.intercept;
+      const corrected = leastSquares(linePoints(bench, points))?.intercept;
       const start = points.find((p) => p.x === 0)?.y;
       const known = corrected !== undefined && start !== undefined;
       return {

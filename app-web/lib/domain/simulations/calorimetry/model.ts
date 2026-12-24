@@ -67,9 +67,14 @@ export function readingTimes(bench: Pick<CalorimetryBench, "every" | "last">): n
   return Array.from({ length: Math.round(bench.last / bench.every) + 1 }, (_, i) => roundTo(i * bench.every, 2));
 }
 
+/** The readings after the peak, when the water is only cooling. */
+export function coolingPoints(points: readonly Point[]): Point[] {
+  return points.filter((p) => p.x >= COOLING_FROM - 1e-9);
+}
+
 /** The straight cooling line through the later readings; its value at 0 min is the corrected temperature. */
 export function coolingLine(points: readonly Point[]): LineFit | null {
-  const later = points.filter((p) => p.x >= COOLING_FROM - 1e-9);
+  const later = coolingPoints(points);
   return later.length >= 3 ? leastSquares(later) : null;
 }
 

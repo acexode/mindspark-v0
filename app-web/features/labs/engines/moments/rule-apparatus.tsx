@@ -2,6 +2,7 @@
 
 import type { PointerEventHandler, Ref } from "react";
 import { PIVOT_MARK } from "@/lib/domain/simulations/moments/model";
+import { Stone } from "./stone";
 
 export const PIVOT = { x: 380, y: 122 } as const;
 export const PX_PER_CM = 6.4;
@@ -48,11 +49,6 @@ export function RuleApparatus({ ref, tilt, mark, mass, objectMark, onGrip, onPoi
           <stop offset="0" stopColor="var(--lab-metal-light)" />
           <stop offset="1" stopColor="var(--lab-metal-dark)" />
         </linearGradient>
-        <radialGradient id="mom-stone" cx=".35" cy=".28" r=".85">
-          <stop offset="0" stopColor="var(--mom-stone-light)" />
-          <stop offset=".6" stopColor="var(--mom-stone)" />
-          <stop offset="1" stopColor="var(--mom-stone-dark)" />
-        </radialGradient>
       </defs>
       <rect x="0" y={BENCH} width="760" height="24" className="lab-bench-top" />
       <line x1="0" y1={BENCH} x2="760" y2={BENCH} className="lab-bench-edge" />
@@ -87,9 +83,10 @@ export function RuleApparatus({ ref, tilt, mark, mass, objectMark, onGrip, onPoi
       </g>
 
       <g transform={`translate(${stone.x} ${stone.y})`}>
-        <path d={`M0 0 V${THREAD + 6}`} className="lab-thread" />
-        <path d={`M-4 ${THREAD - 2} Q-20 ${THREAD + 1} -23 ${THREAD + 17} Q-27 ${THREAD + 34} -12 ${THREAD + 42} Q4 ${THREAD + 49} 18 ${THREAD + 40} Q28 ${THREAD + 30} 23 ${THREAD + 14} Q16 ${THREAD - 3} -4 ${THREAD - 2} Z`} fill="url(#mom-stone)" className="mom-stone" />
-        <path d={`M-9 ${THREAD} Q0 ${THREAD + 22} -4 ${THREAD + 45} M9 ${THREAD} Q3 ${THREAD + 20} 8 ${THREAD + 45}`} className="lab-thread" />
+        <path d={`M0 0 V${THREAD - 1}`} className="lab-thread" />
+        <g transform={`translate(0 ${THREAD})`}>
+          <Stone />
+        </g>
         <text x="0" y={THREAD + 70} textAnchor="middle" className="lab-label--strong mom-label"><tspan fontStyle="italic">M</tspan></text>
       </g>
 
