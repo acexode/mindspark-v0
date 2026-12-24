@@ -1,5 +1,7 @@
 import { boxOfAll } from "./edit";
 import { evaluate } from "./geometry/evaluate";
+import { graphBox, graphsOf } from "./graphs/frame";
+import type { CurveReading } from "./graphs/read";
 import { thin } from "./stroke";
 import type { BoardDoc } from "./types";
 import { union, type Box } from "./view";
@@ -7,14 +9,15 @@ import { union, type Box } from "./view";
 /** Points a small picture of a board may carry: enough to recognise it, little enough to send forty at once. */
 const POINTS = 900;
 
-/** What the drawing covers: hand-drawn items, points, whole circles. Graphs are shown round the origin. */
-export function boxOfDoc(doc: BoardDoc): Box | null {
+/** What the drawing covers: hand-drawn items, points, whole circles. Graphs are shown round the origin, with every circle whole. */
+export function boxOfDoc(doc: BoardDoc, readings: Record<string, CurveReading> = {}): Box | null {
+  const curves = Object.fromEntries(Object.entries(readings).flatMap(([latex, r]) => (r.ok ? [[latex, r.curve] as const] : [])));
   const shapes = [...evaluate(doc.geo).values()].map((s): Box | null => {
     if (!s || s.k === "line") return null;
     const r = s.k === "circle" ? s.r : 0;
     return { minX: s.x - r, maxX: s.x + r, minY: s.y - r, maxY: s.y + r };
   });
-  return union([boxOfAll(doc.items), ...shapes, doc.curves.length ? { minX: -6, maxX: 6, minY: -4.5, maxY: 4.5 } : null]);
+  return union([boxOfAll(doc.items), ...shapes, graphBox(doc, graphsOf(doc, curves))]);
 }
 
 /** The same drawing with its strokes thinned to what shows at thumbnail size. */

@@ -39,7 +39,7 @@ describe("readCurve", () => {
     expect(fn("y=x^2", true)(30)).toBe(900);
   });
 
-  it.each(["", "y=", "hello world(", "y=ax+1", "x^2+y^2=25", "y>2x", "y=y+1", "x^2=4", "y=x=2", "y=alert(1)"])("gives a reason for %s", (latex) => {
+  it.each(["", "y=", "hello world(", "y=ax+1", "y=y+1", "x^2=-4", "y=x=2", "y=alert(1)"])("gives a reason for %s", (latex) => {
     const read = readCurve(latex);
     expect(read.ok).toBe(false);
     if (!read.ok) expect(read.message.length).toBeGreaterThan(10);

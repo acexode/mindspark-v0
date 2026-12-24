@@ -54,6 +54,7 @@ export const boardDocSchema = z
     axes: z.object({ x: z.number().positive().max(10_000), y: z.number().positive().max(10_000) }),
     degrees: yes,
     marks: z.object({ axes: yes, turns: yes, meets: yes }).optional(),
+    shade: z.literal("unwanted").optional(),
   })
   .refine((doc) => JSON.stringify(doc).length <= MAX_DOC_BYTES, "too big") as unknown as z.ZodType<BoardDoc, z.ZodTypeDef, unknown>;
 

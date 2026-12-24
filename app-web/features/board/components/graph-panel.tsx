@@ -1,24 +1,28 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition } from "react";
-import { Eye, EyeSlash, Plus, Trash } from "@phosphor-icons/react";
-import { MathText } from "@/components/ui/math-text";
+import { Plus } from "@phosphor-icons/react";
 import { FEATURE_WORDS } from "@/lib/domain/board/graphs/features";
+import { openingAxes } from "@/lib/domain/board/graphs/frame";
 import { AXIS_SCALES, tidy } from "@/lib/domain/board/graphs/ticks";
+import { graphWords } from "@/lib/domain/board/graphs/words";
 import { MAX_CURVES } from "@/lib/domain/board/schema";
 import { INKS, type GraphMarks } from "@/lib/domain/board/types";
 import { MathInput, type MathInputHandle } from "@/features/maths-workspace/components/math-input";
 import { newItemId, type BoardStore } from "../engine/board";
 import { featureFinder } from "../engine/features";
-import { fnOf } from "../engine/paint-graphs";
+import { fnOf, graphFor, graphWindow, shownGraphs } from "../engine/graphs";
 import { readEquation } from "../server/board-actions";
+import { CurveRow } from "./curve-row";
+import { RegionChoice } from "./region-choice";
 import { ValueTable } from "./value-table";
 import { useBoard } from "./use-board";
 
-const MARKS: Array<{ key: keyof GraphMarks; label: string }> = [
+/** What can be marked, in the words that fit what is drawn. */
+const marksFor = (round: boolean, regions: boolean): Array<{ key: keyof GraphMarks; label: string }> => [
   { key: "axes", label: "Where it crosses the axes" },
-  { key: "turns", label: "Turning points" },
-  { key: "meets", label: "Where curves meet" },
+  { key: "turns", label: round ? "Turning points and centres" : "Turning points" },
+  { key: "meets", label: regions ? "Corners of the region" : "Where curves meet" },
 ];
 const CURVE_INKS = ["blue", "red", "green", "violet", "ink"] as const satisfies readonly (typeof INKS)[number][];
 
@@ -39,6 +43,10 @@ export function GraphPanel({ board }: { board: BoardStore }) {
     return r?.ok && r.curve.form !== "x" && r.curve.trig;
   });
 
+  const shown = shownGraphs({ doc, curves: board.curves }).map((s) => s.graph);
+  const shaded = shown.filter((g) => g.op);
+  const marks = marksFor(shown.some((g) => g.k === "both"), shaded.length > 1);
+
   const add = () => {
     const text = latex.trim();
     if (!text || reading) return;
@@ -51,6 +59,9 @@ export function GraphPanel({ board }: { board: BoardStore }) {
       const ink = CURVE_INKS.find((i) => !now.curves.some((c) => c.ink === i)) ?? "blue";
       const isTrig = read.curve.form !== "x" && read.curve.trig;
       const first = now.curves.length === 0;
+      const graph = graphFor(read.curve, false);
+      const axes = first && graph ? openingAxes(graph) : null;
+      const words = graph ? graphWords(graph) : null;
       board.set({ readings: { ...board.state.readings, [text]: read } });
       board.commit(
         {
@@ -58,9 +69,10 @@ export function GraphPanel({ board }: { board: BoardStore }) {
           curves: [...now.curves, { id: newItemId(), latex: text, ink }],
           ...(first && now.items.length === 0 && now.geo.length === 0 ? { paper: "graph" as const } : {}),
           // School trigonometry is in degrees, and needs about 360 of them across the page.
+          ...(axes ? { axes } : {}),
           ...(isTrig && first ? { degrees: true as const, axes: { x: 30, y: 0.5 } } : {}),
         },
-        "Graph drawn.",
+        `Graph drawn. ${words ?? ""}`,
       );
       input.current?.setValue("");
       input.current?.focus();
@@ -71,7 +83,7 @@ export function GraphPanel({ board }: { board: BoardStore }) {
   return (
     <div className="bd-graphs">
       <div className="bd-graphs__add">
-        <MathInput ref={input} label="An equation to draw, for example y = x squared minus 4" placeholder="y=x^2-4" onChange={(v) => { setLatex(v); setProblem(null); }} onSubmit={add} />
+        <MathInput ref={input} label="An equation or inequality to draw, for example y = x squared minus 4, or y < 2x + 1" placeholder="y=x^2-4" onChange={(v) => { setLatex(v); setProblem(null); }} onSubmit={add} />
         <button type="button" className="btn btn--primary bd-graphs__go" onClick={add} disabled={reading || !latex.trim()} aria-label="Draw this graph">
           <Plus size={20} weight="bold" aria-hidden />
         </button>
@@ -80,32 +92,25 @@ export function GraphPanel({ board }: { board: BoardStore }) {
 
       {doc.curves.length > 0 && (
         <ul className="bd-curves" aria-label="Graphs on this board">
-          {doc.curves.map((c) => {
-            const r = readings[c.latex];
-            return (
-              <li key={c.id} className="bd-curve" data-ink={c.ink} data-hidden={c.hidden || undefined}>
-                <button type="button" className="bd-curve__ink" aria-label={`Change the colour of ${c.latex}`} onClick={() => change({ curves: doc.curves.map((o) => (o.id === c.id ? { ...o, ink: INKS[(INKS.indexOf(o.ink) + 1) % INKS.length]! } : o)) }, "Colour changed.")} />
-                <span className="bd-curve__text">
-                  <MathText text={`$${/=/.test(c.latex) ? c.latex : `y=${c.latex}`}$`} />
-                  {r && !r.ok && <small>{r.message}</small>}
-                </span>
-                <button type="button" aria-label={c.hidden ? "Show this graph" : "Hide this graph"} onClick={() => change({ curves: doc.curves.map((o) => (o.id === c.id ? { id: o.id, latex: o.latex, ink: o.ink, ...(o.hidden ? {} : { hidden: true as const }) } : o)) }, c.hidden ? "Shown." : "Hidden.")}>
-                  {c.hidden ? <EyeSlash size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
-                </button>
-                <button type="button" aria-label="Remove this graph" onClick={() => change({ curves: doc.curves.filter((o) => o.id !== c.id) }, "Graph removed.")}>
-                  <Trash size={18} aria-hidden />
-                </button>
-              </li>
-            );
-          })}
+          {doc.curves.map((c) => (
+            <CurveRow key={c.id} curve={c} reading={readings[c.latex]} degrees={Boolean(doc.degrees)} onChange={(next, said) => change({ curves: doc.curves.flatMap((o) => (o.id !== c.id ? [o] : next ? [next] : [])) }, said)} />
+          ))}
         </ul>
+      )}
+      {shaded.length > 0 && (
+        <RegionChoice
+          graphs={shaded}
+          window={graphWindow({ doc, view, size: board.state.size })}
+          unwanted={doc.shade === "unwanted"}
+          onChange={(yes) => change({ shade: yes ? "unwanted" : undefined }, yes ? "Shading the part that is not wanted." : "Shading the answer.")}
+        />
       )}
 
       {doc.curves.length > 0 && (
         <>
           <fieldset className="bd-marks">
             <legend>Mark on the graph</legend>
-            {MARKS.filter((m) => m.key !== "meets" || doc.curves.length > 1).map((m) => (
+            {marks.filter((m) => m.key !== "meets" || doc.curves.length > 1).map((m) => (
               <label key={m.key} className="bd-check">
                 <input
                   type="checkbox"
@@ -122,7 +127,7 @@ export function GraphPanel({ board }: { board: BoardStore }) {
                 {features.map((f, i) => {
                   const curve = doc.curves.find((c) => c.id === f.curve);
                   return (
-                    <li key={i} data-ink={f.kind === "meet" ? "ink" : curve?.ink}>
+                    <li key={i} data-ink={f.kind === "meet" || f.kind === "corner" ? "ink" : curve?.ink}>
                       <strong>({tidy(f.x)}, {tidy(f.y)})</strong> {FEATURE_WORDS[f.kind]}
                     </li>
                   );

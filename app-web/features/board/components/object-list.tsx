@@ -15,9 +15,10 @@ import { useBoard } from "./use-board";
  */
 export function ObjectList({ board, kinds, id, empty = "Nothing here yet." }: { board: BoardStore; kinds?: ReadonlyArray<Listed["kind"]>; id?: string; empty?: string }) {
   const doc = useBoard(board, (s) => s.doc);
+  const readings = useBoard(board, (s) => s.readings);
   const picked = useBoard(board, (s) => s.picked);
   const geoPicked = useBoard(board, (s) => s.geoPicked);
-  const list = useMemo(() => describeBoard(doc, evaluate(doc.geo)).filter((l) => !kinds || kinds.includes(l.kind)), [doc, kinds]);
+  const list = useMemo(() => describeBoard(doc, evaluate(doc.geo), readings).filter((l) => !kinds || kinds.includes(l.kind)), [doc, kinds, readings]);
 
   const choose = (l: Listed) => {
     if (l.kind === "item") {

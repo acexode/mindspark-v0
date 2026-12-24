@@ -1,6 +1,7 @@
 import type { Rounding } from "./format";
 import { int, minus, plus } from "./operate";
 import { read } from "./read";
+import { RELATIONS } from "./rule";
 import type { AngleMode, Stored, Token, Value } from "./types";
 
 /** One finished sum on the paper roll. It keeps the angle setting it was worked out in. */
@@ -55,7 +56,7 @@ const CARRIES_ON = new Set([...SIGNS, "^", "root", "C", "P", "²", "³", "⁻¹"
 
 const last = (state: Calculator): Line | undefined => state.history[state.history.length - 1];
 const stored = (line: Line): Stored => ({ label: "Ans", value: line.value });
-const endsValue = (t: Token | undefined) => t !== undefined && (typeof t === "object" || /^[\d.)πex²³!%]$|^⁻¹$|^ten$/.test(t));
+const endsValue = (t: Token | undefined) => t !== undefined && (typeof t === "object" || /^[\d.)πexy²³!%]$|^⁻¹$|^ten$/.test(t));
 const isDigit = (t: Token | undefined) => typeof t === "string" && /^[\d.]$/.test(t);
 
 function insert(state: Calculator, added: Token[]): Calculator {
@@ -73,9 +74,16 @@ function insert(state: Calculator, added: Token[]): Calculator {
     const asMinus = first === "−" && ["×", "÷"].includes(String(before[before.length - 1]));
     while (!asMinus && before.length && typeof before[before.length - 1] === "string" && SIGNS.includes(before[before.length - 1] as string)) before = before.slice(0, -1);
   }
+  if (typeof first === "string" && RELATIONS.includes(first)) {
+    const sign = before[before.length - 1];
+    // < and then = is ≤. Any other sign takes the place of the one before it, and one typed first is about y.
+    if (first === "=" && (sign === "<" || sign === ">")) added = [sign === "<" ? "≤" : "≥"];
+    if (typeof sign === "string" && RELATIONS.includes(sign)) before = before.slice(0, -1);
+    else if (!before.length) before = ["y"];
+  }
   const previous = before[before.length - 1];
   // An answer or a 10 beside a digit would run together: 5 and Ans is 5 × Ans.
-  const runsTogether = (endsValue(previous) && (typeof first === "object" || first === "ten")) || ((typeof previous === "object" || previous === "x") && isDigit(first));
+  const runsTogether = (endsValue(previous) && (typeof first === "object" || first === "ten")) || ((typeof previous === "object" || previous === "x" || previous === "y") && isDigit(first));
   if (runsTogether) before = [...before, "×"];
   const next = [...before, ...added, ...tokens.slice(cursor)];
   if (next.length > MAX_TOKENS) return { ...state, message: "That is as long as a sum can be here." };

@@ -94,7 +94,7 @@ function Pad({ sketch, onClose }: { sketch: Opened; onClose(): void }) {
         </SheetActions>
       </header>
       <div className="bd-stage">
-        <BoardSurface board={board} home={boxOfDoc(doc)} label={summarise(doc)} wheelPans={false} onPointers={(p) => void (pointers.current = p)} />
+        <BoardSurface board={board} home={boxOfDoc(doc, sketch.readings)} label={summarise(doc, sketch.readings)} wheelPans={false} onPointers={(p) => void (pointers.current = p)} />
         <Tray board={board} allowed={null} compact />
       </div>
       <p className="sr-only" role="status">

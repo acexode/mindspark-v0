@@ -20,6 +20,22 @@ export function AngleSwitch({ mode, onMode }: { mode: AngleMode; onMode(mode: An
   );
 }
 
+/** Which part of an inequality to shade: the answer, or everything but, as some exam questions ask. */
+export function ShadeSwitch({ unwanted, onChange }: { unwanted: boolean; onChange(unwanted: boolean): void }) {
+  return (
+    <div className="cal-shade">
+      <span id="cal-shade">Shade</span>
+      <div className="cal-switch" role="group" aria-labelledby="cal-shade">
+        {[false, true].map((yes) => (
+          <button key={String(yes)} type="button" aria-pressed={unwanted === yes} title={yes ? "Shade the part you don't want and leave the answer clear" : "Shade the part that makes it true"} onPointerDown={(e) => e.preventDefault()} onClick={() => onChange(yes)}>
+            {yes ? "What I don't want" : "The answer"}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface PickProps<T extends string> {
   label: string;
   value: T;

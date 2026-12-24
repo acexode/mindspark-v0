@@ -13,10 +13,10 @@ export const WORKSPACE_KEYBOARD = {
   tooltip: "Numbers and the maths you need",
   displayEditToolbar: false,
   rows: [
-    ["x", "y", gap, "[7]", "[8]", "[9]", "[/]", gap, { latex: "#@^{2}", label: "x²", tooltip: "Square" }, { latex: "#@^{#?}", label: "xⁿ", tooltip: "Power" }, "[backspace]"],
-    ["[(]", "[)]", gap, "[4]", "[5]", "[6]", "[*]", gap, { latex: "\\sqrt{#0}", tooltip: "Square root" }, { latex: "\\sqrt[#?]{#0}", tooltip: "Root" }, { latex: "\\pi", tooltip: "Pi", width: 1.5 }],
-    ["a", "b", gap, "[1]", "[2]", "[3]", "[-]", gap, { latex: "\\frac{#@}{#?}", tooltip: "Fraction" }, { latex: "\\pm", tooltip: "Plus or minus" }, { latex: "\\log", insert: "\\log(#0)", tooltip: "Logarithm", width: 1.5 }],
-    ["[left]", "[right]", gap, "[0]", "[.]", "[=]", "[+]", gap, { insert: "\\text{ or }", label: "or", class: "small", tooltip: "Or, between two answers" }, "[,]", "[return]"],
+    ["x", "y", { latex: "<", tooltip: "Less than" }, gap, "[7]", "[8]", "[9]", "[/]", gap, { latex: "#@^{2}", label: "x²", tooltip: "Square" }, { latex: "#@^{#?}", label: "xⁿ", tooltip: "Power" }, "[backspace]"],
+    ["[(]", "[)]", { latex: ">", tooltip: "Greater than" }, gap, "[4]", "[5]", "[6]", "[*]", gap, { latex: "\\sqrt{#0}", tooltip: "Square root" }, { latex: "\\sqrt[#?]{#0}", tooltip: "Root" }, { latex: "\\pi", tooltip: "Pi", width: 1.5 }],
+    ["a", "b", { latex: "\\le", tooltip: "Less than or equal to" }, gap, "[1]", "[2]", "[3]", "[-]", gap, { latex: "\\frac{#@}{#?}", tooltip: "Fraction" }, { latex: "\\pm", tooltip: "Plus or minus" }, { latex: "\\log", insert: "\\log(#0)", tooltip: "Logarithm", width: 1.5 }],
+    ["[left]", "[right]", { latex: "\\ge", tooltip: "Greater than or equal to" }, gap, "[0]", "[.]", "[=]", "[+]", gap, { insert: "\\text{ or }", label: "or", class: "small", tooltip: "Or, between two answers" }, "[,]", "[return]"],
   ],
 };
 

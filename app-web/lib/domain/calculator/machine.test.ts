@@ -76,7 +76,7 @@ describe("± and the memory", () => {
 
 describe("the pad", () => {
   it("fills every row in each mode, each key with its own name", () => {
-    expect([STANDARD_KEYS.length % 4, SCIENTIFIC_KEYS.length % 5, GRAPH_KEYS.length % 5]).toEqual([0, 0, 0]);
+    expect([STANDARD_KEYS.length % 4, SCIENTIFIC_KEYS.length % 5, GRAPH_KEYS.length % 6]).toEqual([0, 0, 0]);
     for (const keys of [STANDARD_KEYS, SCIENTIFIC_KEYS, GRAPH_KEYS]) {
       const names = keys.flatMap((k) => [k.name, ...(k.second ? [k.second.name] : [])]);
       expect(new Set(names).size).toBe(names.length);

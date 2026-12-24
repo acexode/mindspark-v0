@@ -90,6 +90,8 @@ export interface BoardDoc {
   /** sin, cos and tan read x in degrees. */
   degrees?: true;
   marks?: GraphMarks;
+  /** Inequalities rule over the part that is not wanted, as WAEC often asks. Otherwise the part that fits is tinted. */
+  shade?: "unwanted";
 }
 
 export const emptyDoc = (paper: Paper = "squared"): BoardDoc => ({ v: 1, paper, items: [], geo: [], curves: [], axes: { x: 1, y: 1 } });

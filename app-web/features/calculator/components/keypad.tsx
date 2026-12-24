@@ -19,7 +19,7 @@ const Face = ({ text }: { text: string }) => {
   const m = /^(.*?)(⁻¹|²|³|ˣ|ʸ)$/.exec(text);
   const raised: Record<string, string> = { "⁻¹": "−1", "²": "2", "³": "3", "ˣ": "x", "ʸ": "y" };
   // Letters that stand for a number are written in italics, as in a textbook. Names (sin, log) are not.
-  const plain = (s: string) => (s === "x" ? <i>x</i> : s);
+  const plain = (s: string) => (s === "x" || s === "y" ? <i>{s}</i> : s);
   return m ? (
     <span>
       {plain(m[1]!)}

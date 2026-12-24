@@ -25,7 +25,7 @@ export function BoardThumb({ doc, readings }: { doc: BoardDoc; readings: Record<
       el.width = Math.round(size.w * ratio);
       el.height = Math.round(size.h * ratio);
       const board = new BoardStore(doc, { readings });
-      board.state = { ...board.state, size, view: fit(boxOfDoc(doc), size, 14, 34) };
+      board.state = { ...board.state, size, view: fit(boxOfDoc(doc, readings), size, 14, 34) };
       const scene = makeScene(board, readPalette(el), ratio, []);
       paintScene(ctx, scene);
       paintMaths(ctx, scene);
