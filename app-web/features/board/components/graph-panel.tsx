@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Plus } from "@phosphor-icons/react";
 import { FEATURE_WORDS } from "@/lib/domain/board/graphs/features";
 import { openingAxes } from "@/lib/domain/board/graphs/frame";
@@ -36,8 +36,13 @@ export function GraphPanel({ board }: { board: BoardStore }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [reading, start] = useTransition();
   const finder = useMemo(() => featureFinder(board), [board]);
-  // `view` and `doc` are what the finder looks at; naming them keeps the list in step with the picture.
-  const features = useMemo(() => finder(), [finder, doc, view, readings]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The list is worked out again when a graph changes, and once the paper has stopped moving.
+  const [looked, look] = useState(0);
+  useEffect(() => {
+    const still = setTimeout(() => look((n) => n + 1), 180);
+    return () => clearTimeout(still);
+  }, [view]);
+  const features = useMemo(() => finder(), [finder, doc, readings, looked]); // eslint-disable-line react-hooks/exhaustive-deps
   const trig = doc.curves.some((c) => {
     const r = readings[c.latex];
     return r?.ok && r.curve.form !== "x" && r.curve.trig;

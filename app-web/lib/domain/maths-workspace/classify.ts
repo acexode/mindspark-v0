@@ -80,7 +80,8 @@ const tex = (json: MathJson): string => `$${toLatex(json)}$`;
 
 /** A tidy number for a sentence: 3, −2, 1/2. */
 export function plainNumber(k: number): string {
-  if (Number.isInteger(k)) return String(k).replace("-", "−");
+  // Worked out from the values at a few points, so −3 can arrive as −2.9999999999999996.
+  if (sameNumber(k, Math.round(k))) return String(Math.round(k)).replace("-", "−");
   for (let d = 2; d <= 12; d++) if (sameNumber(k * d, Math.round(k * d))) return `${Math.round(k * d)}/${d}`.replace("-", "−");
   return String(Math.round(k * 1000) / 1000);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { holds, type Graph } from "@/lib/domain/board/graphs/relation";
-import { axisStep, fit, graphNotes, pointsOf, pointWords, square, SQUARE } from "./graph";
+import { axisStep, cutOff, fit, graphNotes, pointsOf, pointWords, square, SQUARE } from "./graph";
 import { GRAPH_KEYBOARD, inWords, KEYBOARD } from "./keys";
 import { press, START } from "./machine";
 import { graphOfRule, isWhole, readRule } from "./rule";
@@ -24,6 +24,20 @@ const of = (tokens: Token[]): Graph => {
 const graph = (text: string) => of(typed(text));
 const height = (g: Graph, x: number) => (g.k === "fn" ? g.f(x) : NaN);
 const words = (graphs: Graph[], frame = SQUARE) => Object.fromEntries(pointWords(pointsOf(graphs, frame)).map((w) => [w.name, w.at]));
+
+describe("a circle in the window", () => {
+  const circle = graph("x^2+y^2=25");
+  it("is seen to be cut off, and is whole after fitting, whatever shape the paper is", () => {
+    expect(cutOff([circle], { x0: -10, x1: 10, y0: -4, y1: 4 })).toBe(true);
+    expect(cutOff([graph("y<2x+1")], { x0: -1, x1: 1, y0: -1, y1: 1 })).toBe(false);
+    for (const [w, h] of [[336, 200], [1400, 420], [350, 260]] as const) expect(cutOff([circle], square(fit([circle], false, "deg"), [circle], w, h))).toBe(false);
+  });
+  it("crosses both axes in the window that is drawn", () => {
+    const seen = words([circle], square(fit([circle], false, "deg"), [circle], 1400, 420));
+    expect(seen["Crosses the x-axis at"]).toBe("\u22125, 5");
+    expect(seen["Highest point"]).toBe("(0, 5)");
+  });
+});
 
 describe("curves", () => {
   it("reads a rule as it is written", () => {

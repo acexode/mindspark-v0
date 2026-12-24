@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useDeferredValue, useMemo, useRef } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { isStrict, type Graph } from "@/lib/domain/board/graphs/relation";
-import { fit, graphNotes, hasTrig, pointsOf, pointWords, square, type Frame } from "@/lib/domain/calculator/graph";
+import { cutOff, fit, graphNotes, hasTrig, pointsOf, pointWords, square, type Frame } from "@/lib/domain/calculator/graph";
 import { GRAPH_KEYS, inWords } from "@/lib/domain/calculator/keys";
 import { graphOfRule, isWhole, readRule } from "@/lib/domain/calculator/rule";
 import { actOnCurve, setDesk, useDesk } from "../store";
@@ -26,13 +26,18 @@ export function GraphMode() {
   const trig = hasTrig(first) || hasTrig(second);
   const shaded = there.some((g) => g.op);
 
-  const size = useRef({ w: 336, h: 200 });
-  const onSize = useCallback((w: number, h: number) => void (size.current = { w, h }), []);
-  const doFit = () => setFrame(square(fit(there, trig, mode), there, size.current.w, size.current.h));
+  const [size, setSize] = useState({ w: 336, h: 200 });
+  const onSize = useCallback((w: number, h: number) => setSize({ w, h }), []);
+  const frame = useMemo(() => square(graph.frame, there, size.w, size.h), [graph.frame, there, size]);
+  const doFit = () => setFrame(fit(there, trig, mode));
   useSumKeys(actOnCurve, doFit, true);
+  // A circle that has just been typed is shown whole. After that the window is the student's to move.
+  useEffect(() => {
+    setDesk(({ graph: now }) => (cutOff(there, now.frame) ? { graph: { ...now, frame: fit(there, trig, mode) } } : {}));
+  }, [there, trig, mode]);
 
   // Looking for crossings takes a moment, so it follows a drag and does not hold it up.
-  const settled = useDeferredValue(graph.frame);
+  const settled = useDeferredValue(frame);
   const points = useMemo(() => pointsOf(there, settled), [there, settled]);
   const words = pointWords(points);
   const notes = useMemo(() => graphNotes(there, settled, unwanted), [there, settled, unwanted]);
@@ -45,7 +50,7 @@ export function GraphMode() {
       <GraphPlot
         graphs={graphs}
         points={points}
-        frame={graph.frame}
+        frame={frame}
         angles={trig && mode === "deg"}
         unwanted={unwanted}
         onFrame={setFrame}

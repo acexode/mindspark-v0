@@ -6,7 +6,7 @@ import type { Feature } from "@/lib/domain/board/graphs/features";
 import { drawGraph, lengthTo } from "@/lib/domain/board/graphs/region";
 import { holds, isStrict, type Graph } from "@/lib/domain/board/graphs/relation";
 import { multiples, tidy } from "@/lib/domain/board/graphs/ticks";
-import { axisStep, slide, square, zoom, type Frame } from "@/lib/domain/calculator/graph";
+import { axisStep, slide, zoom, type Frame } from "@/lib/domain/calculator/graph";
 import { GraphRegions } from "./graph-regions";
 
 /** To the nearest number worth reading out at this zoom: 0.5, not 0.4837. Marked points keep their own. */
@@ -31,11 +31,10 @@ interface GraphPlotProps {
 }
 
 /** The squared paper with the graphs on it. Drag to move, wheel or buttons to zoom, point at a place to read it. */
-export function GraphPlot({ graphs, points, frame: asked, angles, unwanted, onFrame, onFit, onSize, label }: GraphPlotProps) {
+export function GraphPlot({ graphs, points, frame, angles, unwanted, onFrame, onFit, onSize, label }: GraphPlotProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 336, h: 200 });
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
-  const frame = useMemo(() => square(asked, graphs.filter((g) => g !== null), size.w, size.h), [asked, graphs, size]);
   const latest = useRef({ frame, onFrame });
   latest.current = { frame, onFrame };
 

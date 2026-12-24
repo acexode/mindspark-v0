@@ -60,6 +60,7 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
   const [checking, startCheck] = useTransition();
   const [hinting, startHint] = useTransition();
   const [submitting, startSubmit] = useTransition();
+  const queued = useRef(false);
   const stats = useRef({ hints: 0, slips: new Set<string>(), startedAt: 0 });
 
   useEffect(() => {
@@ -95,7 +96,9 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
 
   function addLine() {
     const latex = draft.trim();
-    if (!latex || checking || locked) return;
+    if (!latex || locked) return;
+    // Enter pressed while the last line is still being checked: this one goes in as soon as that is done.
+    if (checking) return void (queued.current = true);
     const next = editing === null ? [...lines, latex] : lines.map((line, i) => (i === editing ? latex : line));
     setEditing(null);
     setHint(null);
@@ -103,6 +106,14 @@ export function Workspace({ problem, graded, backHref, backLabel, nextHref, init
     recheck(next);
     input.current?.focus();
   }
+
+  useEffect(() => {
+    if (checking || !queued.current) return;
+    queued.current = false;
+    if (!solved) addLine();
+    // Only the end of a check matters here; the draft is read as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checking]);
 
   function edit(index: number) {
     setEditing(index);

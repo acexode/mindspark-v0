@@ -90,6 +90,11 @@ describe("checking the working", () => {
     expect(lines[0]!.slip!.misconceptionId).toBe("sec.mathematics.mc.inequality-sign-not-reversed-for-negative");
   });
 
+  it("names the number divided by in full, however the arithmetic rounds", () => {
+    expect(check("5-3x\\ge14", "-3x\\ge9", "x\\ge-3").lines[1]!.message).toContain("divided both sides by $−3$.");
+    expect(check("-7x<21", "x<-3").lines[0]!.message).toContain("divided both sides by $−7$.");
+  });
+
   it("wants a sign, and lets a tried number stand beside the working", () => {
     expect(check("2x<10", "x=5").lines[0]!.message).toContain("This is an inequality");
     expect(check("2x<10", "2(4)<10", "x<5")).toMatchObject({ solved: true });

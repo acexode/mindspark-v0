@@ -23,15 +23,29 @@ export function square(f: Frame, graphs: Graph[], w: number, h: number): Frame {
   return { x0: cx - a, x1: cx + a, y0: cy - b, y1: cy + b };
 }
 
+/** The box round a circle or an ellipse. */
+function boxOf(g: Graph): Frame | null {
+  const s = g.k === "both" ? g.shape : null;
+  if (s?.k !== "circle" && s?.k !== "ellipse") return null;
+  const [rx, ry] = s.k === "circle" ? [s.r, s.r] : [s.rx, s.ry];
+  return { x0: s.x - rx, x1: s.x + rx, y0: s.y - ry, y1: s.y + ry };
+}
+/** Whether a circle or an ellipse runs out of the window. */
+export const cutOff = (graphs: Graph[], f: Frame) =>
+  graphs.some((g) => {
+    const b = boxOf(g);
+    return b !== null && (b.x0 <= f.x0 || b.x1 >= f.x1 || b.y0 <= f.y0 || b.y1 >= f.y1);
+  });
+
 /** A window that shows what matters: where the graphs cross the axes, turn and meet, with every circle whole. */
 export function fit(graphs: Graph[], trig: boolean, mode: AngleMode): Frame {
   if (!graphs.length) return SQUARE;
   const wide = trig ? (mode === "deg" ? 360 : 2 * Math.PI) : 10;
   let [x0, x1] = [-wide, wide];
   const sides = graphs.flatMap((g): Array<[number, number]> => {
+    const b = boxOf(g);
+    if (b) return [[b.x0, b.y0], [b.x1, b.y1]];
     const s = g.k === "both" ? g.shape : null;
-    if (s?.k === "circle") return [[s.x - s.r, s.y - s.r], [s.x + s.r, s.y + s.r]];
-    if (s?.k === "ellipse") return [[s.x - s.rx, s.y - s.ry], [s.x + s.rx, s.y + s.ry]];
     // Room to see which way it opens.
     return s?.k === "sideways" ? [[s.x + (s.opens === "right" ? 6 : -6), s.y + 4], [s.x, s.y - 4]] : [];
   });

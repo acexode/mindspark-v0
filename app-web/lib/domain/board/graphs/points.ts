@@ -95,6 +95,8 @@ export function pointsOfGraphs(graphs: Array<Graph | null>, w: Window, want: Wan
       const region = g.op && other.op;
       for (const p of meet(g, other, w)) {
         const corner = region && shaded.every((s) => holds(s!, p.x, p.y, true));
+        // Two edges that cross outside the shared region are no corner of it, and only crowd the ones that are.
+        if (region && !corner) continue;
         if (!out.some((o) => (o.kind === "meet" || o.kind === "corner") && Math.hypot(o.x - p.x, o.y - p.y) < 1e-6)) out.push({ ...p, kind: corner ? "corner" : "meet", graph: i });
       }
     });

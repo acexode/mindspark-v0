@@ -129,7 +129,8 @@ describe("points on graphs of every kind", () => {
     const all = ["x\\ge0", "y\\ge0", "x+y\\le6", "2x+y\\le8"].map(graph);
     const ps = pointsOfGraphs(all, WIN, { meets: true });
     expect(at("corner", ps)).toEqual([[0, 0], [0, 6], [2, 4], [4, 0]]);
-    expect(at("meet", ps)).toEqual([[6, 0], [0, 8]].sort((a, b) => a[0]! - b[0]!));
+    // (0, 8) and (6, 0) are where edges cross outside the region: not corners, so not marked.
+    expect(at("meet", ps)).toEqual([]);
     expect(anyCommon(all, WIN)).toBe(true);
     expect(anyCommon(["y>x+1", "y<x-1"].map(graph), WIN)).toBe(false);
   });

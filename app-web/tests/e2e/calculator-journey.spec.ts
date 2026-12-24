@@ -70,6 +70,20 @@ test("the calculator works beside a quiz and never answers it", async ({ page })
   await panel(page).getByRole("button", { name: "Fill the screen" }).click();
   expect((await panel(page).boundingBox())!.width).toBeGreaterThan(900);
   await page.keyboard.press("Escape");
+  // Two inequalities at once, typed with the signs on the keyboard, and then a circle on the calculator's own keys.
+  await page.keyboard.press("Delete");
+  await page.keyboard.type("y<2x+1");
+  await panel(page).getByRole("button", { name: "Type the second graph" }).click();
+  await page.keyboard.type("x+y<=6");
+  await page.keyboard.press("Enter");
+  await expect(panel(page).getByRole("img", { name: /The shaded part makes both true.*Corner of the region \(1\.67, 4\.33\)/ })).toBeVisible();
+  await panel(page).getByRole("button", { name: "What I don't want" }).click();
+  await expect(panel(page).getByText("The part left clear makes both true.")).toBeVisible();
+  await page.keyboard.press("Delete");
+  await panel(page).getByRole("button", { name: "Type the first graph" }).click();
+  await page.keyboard.press("Delete");
+  for (const key of ["x", "squared", "plus", "y", "squared", "is equal to", "2", "5"]) await panel(page).getByRole("button", { name: key, exact: true }).click();
+  await expect(panel(page).getByRole("img", { name: /Circle, centre \(0, 0\), radius 5/ })).toBeVisible();
   await mode("Scientific");
   await expect(panel(page).getByRole("button", { name: /^Use the answer 0\.5/ })).toBeVisible();
 
