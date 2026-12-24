@@ -17,7 +17,7 @@ export default async function MoveUpPage({ params }: { params: Promise<{ schoolI
           <p>For the end of a school year. Mark who repeats and who leaves; everyone else goes with their class. Nothing changes until you&apos;ve checked it.</p>
         </div>
       </header>
-      {sheet.classes.some((c) => c.students.length > 0) ? <MoveUp schoolId={pass.school.id} sheet={sheet} /> : <p className="sl-none">There is nobody on your lists to move yet.</p>}
+      <MoveUp schoolId={pass.school.id} sheet={sheet} />
     </section>
   );
 }

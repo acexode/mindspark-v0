@@ -14,7 +14,9 @@ const encode = (d: Destination) => (d.kind === "class" ? `class:${d.id}` : d.kin
 const decode = (v: string): Destination => (v.startsWith("class:") ? { kind: "class", id: v.slice(6) } : { kind: v as "leave" | "make" | "stay" });
 
 /** The end of a year on one page: where each class goes, who stays or leaves, then one button that does all of it. */
-export function MoveUp({ schoolId, sheet }: { schoolId: string; sheet: MoveUpSheet }) {
+export function MoveUp({ schoolId, sheet: opened }: { schoolId: string; sheet: MoveUpSheet }) {
+  // The page refreshes with the new classes as soon as everyone has moved. This form is about the lists as they were opened.
+  const [sheet] = useState(opened);
   const levels = useMemo(() => sheet.levels.map((l) => l.id), [sheet]);
   const full = sheet.classes.filter((c) => c.students.length > 0);
   const [to, setTo] = useState(() => new Map(full.map((c) => [c.id, usualMove(c, sheet.classes, levels)])));
@@ -70,6 +72,8 @@ export function MoveUp({ schoolId, sheet }: { schoolId: string; sheet: MoveUpShe
     );
   }
 
+  if (full.length === 0) return <p className="sl-none">There is nobody on your lists to move yet.</p>;
+
   return (
     <div className="sl-up">
       {error && (
@@ -120,8 +124,8 @@ export function MoveUp({ schoolId, sheet }: { schoolId: string; sheet: MoveUpShe
                           }}
                         >
                           <option value="">With the class</option>
-                          <option value="repeat">Repeats {c.name}</option>
-                          <option value="leave">Leaves the school</option>
+                          <option value="repeat">Repeats</option>
+                          <option value="leave">Leaves</option>
                         </select>
                       </li>
                     ))}

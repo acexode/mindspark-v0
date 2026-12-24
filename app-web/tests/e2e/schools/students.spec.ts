@@ -173,3 +173,18 @@ test("the student is told who did it", async ({ browser }) => {
   await card.getByRole("button", { name: "OK, thanks" }).click();
   await expect(card).toHaveCount(0);
 });
+
+test("everyone moves up at once, after a look at what will happen", async ({ browser }) => {
+  const page = await as(browser, "grace@unity.test", PASSWORD);
+  await openStudents(page);
+  await page.getByRole("link", { name: "Move everyone up at the end of the year" }).click();
+  await page.locator("summary").first().click();
+  await page.getByRole("combobox", { name: "Eze Tobi" }).selectOption("repeat");
+  await page.getByRole("button", { name: "Check it" }).click();
+  await expect(page.getByRole("heading", { name: "This is what will happen" })).toBeVisible();
+  await page.getByRole("button", { name: "Move everyone" }).click();
+  await expect(page.getByRole("heading", { name: "The new year's classes are ready" })).toBeVisible();
+  await page.getByRole("link", { name: "See the lists" }).click();
+  await expect(page.getByRole("row", { name: /Obi Ada SS3 Gold/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Eze Tobi SS2 Gold/ })).toBeVisible();
+});
