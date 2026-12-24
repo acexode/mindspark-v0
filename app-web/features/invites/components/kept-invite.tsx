@@ -5,8 +5,8 @@ import { keptInvite } from "@/lib/server/invites/keep";
 const WORDS: Record<InviteKind, string> = {
   class: "We’ve kept this class code. Once you’re in, you’ll see whose class it is before you join.",
   room: "We’ve kept this room code. Once you’re in, you can join the room.",
-  staff: "We’ve kept your staff invitation. Once you’re in, you’ll see which school it’s from before you join.",
-  family: "We’ve kept your family code. Once you’re in, you’ll see whose it is before you’re linked.",
+  staff: "We’ve kept your invitation. Once you’re in, you’ll see which school it’s from before you accept.",
+  family: "We’ve kept this code. Once you’re in, you’ll see whose parent it makes you before you link.",
   school: "We’ve kept your school’s code. Log in to the account you already have, and you’ll see which school it’s from before you join.",
 };
 

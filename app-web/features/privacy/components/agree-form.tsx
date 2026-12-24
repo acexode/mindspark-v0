@@ -16,12 +16,14 @@ interface Props {
   summary: string[];
   /** True when they agreed to an older version: the wording says it changed. */
   changed: boolean;
+  /** A linked parent has agreed to this version in their own name. */
+  parentAgreed?: boolean;
 }
 
 const INITIAL: AgreeState = {};
 
 /** The one-time step for an existing account: read the notice (in a new tab), tick, carry on. */
-export function AgreeForm({ level, next, name, summary, changed }: Props) {
+export function AgreeForm({ level, next, name, summary, changed, parentAgreed }: Props) {
   const [state, action, pending] = useActionState(agreeToNotice, INITIAL);
   const errors = state.errors ?? {};
   // "Mrs" on its own is no way to greet a teacher.
@@ -55,7 +57,7 @@ export function AgreeForm({ level, next, name, summary, changed }: Props) {
 
       <form action={action} className="pv-agree__form" noValidate>
         <input type="hidden" name="next" value={next} />
-        <ConsentChecks level={level} errors={errors} />
+        <ConsentChecks level={level} errors={errors} parentAgreed={parentAgreed} />
         <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={pending}>
           {pending ? "Saving…" : "Continue"}
         </button>

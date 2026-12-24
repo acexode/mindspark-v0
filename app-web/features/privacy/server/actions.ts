@@ -10,6 +10,7 @@ import { adultRecord } from "@/lib/server/adults/access";
 import { classRepo } from "@/lib/server/classes/store";
 import { deleteEverything } from "@/lib/server/erasure";
 import { landingFor } from "@/lib/server/adults/landing";
+import { parentHasAgreed } from "@/lib/server/family/consent";
 import { keptInvite } from "@/lib/server/invites/keep";
 import { toAgree } from "@/lib/server/school-lists/join";
 import { startingPage } from "@/lib/server/invites/start";
@@ -28,12 +29,13 @@ export async function agreeToNotice(_previous: AgreeState, formData: FormData): 
   if (isAdultRole(account.role)) {
     if (formData.get("notice") !== "on") return { errors: { notice: CONSENT_MESSAGES.notice } };
     await classRepo().putTeacher({ ...(await adultRecord(account)), consent: { at: new Date().toISOString(), noticeVersion: getPrivacyNotice().version } });
+    // Someone on their way through an invitation goes back to it.
     const invite = await keptInvite();
     redirect(invite && isForAdults(invite) ? confirmPath(invite) : await landingFor(account));
   }
   const profile = await readProfile();
   const level = profile?.educationLevel ?? "secondary";
-  const input = { level, agreedToNotice: formData.get("notice") === "on", guardianAware: formData.get("guardian") === "on" };
+  const input = { level, agreedToNotice: formData.get("notice") === "on", guardianAware: formData.get("guardian") === "on", parentAgreed: level === "secondary" && (await parentHasAgreed(account.profileId)) };
   const errors = consentErrors(input);
   if (Object.keys(errors).length > 0) return { errors };
   const consent = consentRecord(input, getPrivacyNotice().version, "interstitial", new Date());

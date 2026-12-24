@@ -50,7 +50,7 @@ export function narrate(data: ReportData, audience: Audience): Narrative {
   }
 
   const { activity } = data;
-  if (activity.activeDays > 0) {
+  if (activity && activity.activeDays > 0) {
     lines.push({ kind: "habit", text: `${who} ${have} studied on ${activity.activeDays} of the last 30 days${activity.accuracy !== null ? `, with ${activity.accuracy}% of answers right` : ""}.` });
   }
 

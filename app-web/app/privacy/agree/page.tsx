@@ -2,10 +2,11 @@ import { redirect } from "next/navigation";
 import { AgreeForm } from "@/features/privacy/components/agree-form";
 import { PublicFrame } from "@/features/privacy/components/public-frame";
 import { getPrivacyNotice } from "@/lib/content/legal";
-import { needsConsent, safeNextPath } from "@/lib/domain/privacy/consent";
+import { safeNextPath } from "@/lib/domain/privacy/consent";
 import { currentAccount } from "@/lib/server/auth";
 import { isAdultRole } from "@/lib/domain/auth/validation";
 import { adultRecord } from "@/lib/server/adults/access";
+import { mustAgree, parentHasAgreed } from "@/lib/server/family/consent";
 import { readProfile } from "@/lib/server/profile/store";
 
 export const metadata = { title: "Before you carry on — Mindspark" };
@@ -31,11 +32,12 @@ export default async function AgreePage({ searchParams }: { searchParams: Promis
   }
   const profile = await readProfile();
   const level = profile?.educationLevel ?? "secondary";
-  if (!needsConsent(profile?.consent, level, notice.version)) redirect(next);
+  if (!(await mustAgree(account.profileId, profile))) redirect(next);
+  const parentAgreed = level === "secondary" && (await parentHasAgreed(account.profileId));
 
   return (
     <PublicFrame homeHref="/privacy">
-      <AgreeForm level={level} next={next} name={profile?.preferredName ?? ""} summary={notice.summary} changed={Boolean(profile?.consent)} />
+      <AgreeForm level={level} next={next} name={profile?.preferredName ?? ""} summary={notice.summary} changed={Boolean(profile?.consent)} parentAgreed={parentAgreed} />
     </PublicFrame>
   );
 }

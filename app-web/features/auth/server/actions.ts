@@ -12,7 +12,8 @@ import {
   type SignInKind,
   type SignUpErrors,
 } from "@/lib/domain/auth/validation";
-import { consentRecord, needsConsent } from "@/lib/domain/privacy/consent";
+import { consentRecord } from "@/lib/domain/privacy/consent";
+import { mustAgree } from "@/lib/server/family/consent";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
 import { getPrivacyNotice } from "@/lib/content/legal";
 import { confirmPath, isForAdults } from "@/lib/domain/invites/invite";
@@ -107,13 +108,13 @@ export async function logIn(_previous: AuthState, formData: FormData): Promise<A
     const invite = await keptInvite();
     redirect(invite && isForAdults(invite) ? confirmPath(invite) : await landingFor(account));
   }
-  redirect(await afterSignIn(await readProfileById(outcome.profileId)));
+  redirect(await afterSignIn(outcome.profileId, await readProfileById(outcome.profileId)));
 }
 
 /** Where a student goes after logging in: the privacy notice first if they haven't agreed to this version, then on. */
-async function afterSignIn(profile: StudentProfile | null): Promise<string> {
+async function afterSignIn(profileId: string, profile: StudentProfile | null): Promise<string> {
   const next = profile?.onboarded ? "/home" : "/onboarding";
-  if (needsConsent(profile?.consent, profile?.educationLevel ?? "secondary", getPrivacyNotice().version)) return `/privacy/agree?next=${next}`;
+  if (await mustAgree(profileId, profile)) return `/privacy/agree?next=${next}`;
   return next === "/home" ? startingPage() : next;
 }
 

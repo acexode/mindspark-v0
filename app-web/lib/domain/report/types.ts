@@ -67,10 +67,11 @@ export interface ReportData {
   overall: number;
   startedCount: number;
   answeredTotal: number;
-  streak: number;
+  /** Null, like `activity` and `studyHours`, on the report of a university student who doesn't share their study days. */
+  streak: number | null;
   /** Undergraduates only: hours of study logged. */
   studyHours: number | null;
-  activity: ReportActivity;
+  activity: ReportActivity | null;
   focus: FocusTopic[];
   mistakesOpen: number;
   utme: UtmeReport | null;

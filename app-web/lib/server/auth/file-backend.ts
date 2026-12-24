@@ -49,8 +49,8 @@ export function createFileAuthBackend(): AuthBackend {
     signOut: async () => {
       await clearProfileCookie();
     },
-    createFor: async (account) => {
-      const made = await createAccount({ ...account, temporaryPassword: true });
+    createFor: async ({ temporary = true, ...account }) => {
+      const made = await createAccount({ ...account, temporaryPassword: temporary });
       return made.ok ? { ok: true } : { ok: false, reason: "taken" };
     },
     // The cookie is the session here, so other browsers can't be signed out; schools and parents need the database.

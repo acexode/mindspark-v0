@@ -2,10 +2,9 @@ import { isAdultRole } from "@/lib/domain/auth/validation";
 import { landingFor } from "@/lib/server/adults/landing";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { getPrivacyNotice } from "@/lib/content/legal";
 import { confirmPath, isForAdults, readInvite } from "@/lib/domain/invites/invite";
-import { needsConsent } from "@/lib/domain/privacy/consent";
 import { currentAccount } from "@/lib/server/auth";
+import { mustAgree } from "@/lib/server/family/consent";
 import { dropInvite, keepInvite } from "@/lib/server/invites/keep";
 import { readProfile } from "@/lib/server/profile/store";
 
@@ -22,8 +21,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (isForAdults(invite)) {
     // Its page is open to anyone: it says who sent it, and offers an account or the log-in page.
     await keepInvite(invite);
-    // Someone on that page who has an account already: logging in brings them back to it.
-    redirect(request.nextUrl.searchParams.get("to") === "login" && !(await currentAccount()) ? "/login" : confirmPath(invite));
+    // From that page, to an account and back with the code kept. Staff make theirs on the page itself.
+    const to = request.nextUrl.searchParams.get("to");
+    if ((to === "login" || (to === "signup" && invite.kind === "family")) && !(await currentAccount())) redirect(to === "login" ? "/login" : "/signup/parent");
+    redirect(confirmPath(invite));
   }
   const account = await currentAccount();
   if (account && isAdultRole(account.role)) {
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (account?.temporaryPassword) redirect("/new-password");
 
   const profile = await readProfile();
-  const agreed = !account || !needsConsent(profile?.consent, profile?.educationLevel ?? "secondary", getPrivacyNotice().version);
+  const agreed = !account || !(await mustAgree(account.profileId, profile));
   if (profile?.onboarded && agreed && (account || invite.kind === "room")) {
     await dropInvite();
     redirect(confirmPath(invite));

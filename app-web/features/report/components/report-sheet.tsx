@@ -37,7 +37,7 @@ export function ReportSheet({ data, audience, school }: { data: ReportData; audi
   const hidden = data.subjects.length - shown.length;
   const noun = data.undergraduate ? "Course" : "Subject";
   const started = startingPointsLine(data.startingPoints ?? [], audience);
-  const maxWeek = Math.max(1, ...data.activity.weeks.map((w) => w.answered));
+  const maxWeek = Math.max(1, ...(data.activity?.weeks ?? []).map((w) => w.answered));
 
   return (
     <article className="rpt-sheet" data-audience={audience}>
@@ -76,8 +76,8 @@ export function ReportSheet({ data, audience, school }: { data: ReportData; audi
       <dl className="rpt-kpis">
         <Kpi label="Overall mastery" value={data.overall} unit="%" />
         <Kpi label="Questions answered" value={data.answeredTotal.toLocaleString("en")} />
-        {data.studyHours !== null ? <Kpi label="Hours studied" value={data.studyHours} /> : <Kpi label="Days studied, last 30" value={data.activity.activeDays} unit="/30" />}
-        <Kpi label="Day streak" value={data.streak} />
+        {data.studyHours !== null ? <Kpi label="Hours studied" value={data.studyHours} /> : data.activity && <Kpi label="Days studied, last 30" value={data.activity.activeDays} unit="/30" />}
+        {data.streak !== null && <Kpi label="Day streak" value={data.streak} />}
       </dl>
 
       <div className="rpt-cols">
@@ -136,18 +136,20 @@ export function ReportSheet({ data, audience, school }: { data: ReportData; audi
 
           {data.patterns && <ReportPatterns report={data.patterns} audience={audience} studentName={data.studentName} />}
 
-          <section className="rpt-block" aria-labelledby="rpt-weeks">
-            <h2 id="rpt-weeks">Questions per week</h2>
-            <ul className="rpt-weeks">
-              {data.activity.weeks.map((w) => (
-                <li key={w.label}>
-                  <span className="rpt-weeks__bar" style={{ height: `${Math.round((w.answered / maxWeek) * 100)}%` }} />
-                  <b>{w.answered}</b>
-                  <i>{w.label}</i>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {data.activity && (
+            <section className="rpt-block" aria-labelledby="rpt-weeks">
+              <h2 id="rpt-weeks">Questions per week</h2>
+              <ul className="rpt-weeks">
+                {data.activity.weeks.map((w) => (
+                  <li key={w.label}>
+                    <span className="rpt-weeks__bar" style={{ height: `${Math.round((w.answered / maxWeek) * 100)}%` }} />
+                    <b>{w.answered}</b>
+                    <i>{w.label}</i>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
 

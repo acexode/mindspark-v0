@@ -32,7 +32,10 @@ export type SignInOutcome =
   | { ok: false; reason: "mismatch" | "locked" | "rate-limited" | "refused" };
 
 /** An account made by somebody else, whose password its owner must change at the first log-in. */
-export type ManagedAccount = NewAccount;
+export interface ManagedAccount extends NewAccount {
+  /** False only when the owner was there and chose the password too (a parent and child together). */
+  temporary?: boolean;
+}
 
 /**
  * One storage's way of signing people in. index.ts adds what both share (the guest cookie, the lockout); a backend
