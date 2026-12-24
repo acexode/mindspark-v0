@@ -614,8 +614,8 @@ A ruler-and-compasses task on the Board that checks itself. Schema: `lib/content
 | Field | What it holds |
 |---|---|
 | `title`, `summary`, `order`, `minutes`, `examinedBy` | The card. `order` is teaching order, easiest first. |
-| `subtopicId` | The one subtopic a finished task counts towards. `alsoOn` lists other subtopics whose topic pages should show it. |
-| `practiceMatch` | Optional phrases that mark a WAEC, NECO or JAMB bank question in `subtopicId` or `alsoOn` as being about this construction ("Construct it yourself", under a marked answer and beside a theory question). Write whole phrases as plain words with no `$` ("construct an angle of 60°"); they match from the start of a word, in any case. If two tasks fit a question, neither is offered. **A wrong link is worse than none**: after changing a phrase, run `lib/content/constructions.test.ts`, read every question it newly matches, and only then add it to the list there. |
+| `subtopicId` | The one subtopic a finished task counts towards. `alsoOn` lists other subtopics whose topic pages should show it (3 at most). Put the junior ruler-and-compasses lesson there when JSS1 learns the construction: a junior student's finish counts towards that lesson instead. |
+| `practiceMatch` | Optional phrases that mark a WAEC, NECO, JAMB or junior (NERDC) bank question in `subtopicId` or `alsoOn` as being about this construction ("Construct it yourself", under a marked answer and beside a theory question). Write whole phrases as plain words with no `$` ("construct an angle of 60°"); they match from the start of a word, in any case. If two tasks fit a question, neither is offered. **A wrong link is worse than none**: after changing a phrase, run `lib/content/constructions.test.ts`, read every question it newly matches, and only then add it to the list there. |
 | `brief` | The task, worded as an exam would. Maths in `$…$`. |
 | `start` | The starting drawing. Every object has `"given": true`. |
 | `tools` | What the tray offers: `segment`, `ray`, `line`, `compass`, `circle`, and only where a task really allows them `mid`, `perp`, `parallel`. Points and crossings are always there. |
@@ -628,7 +628,7 @@ A ruler-and-compasses task on the Board that checks itself. Schema: `lib/content
 `{ "id": "A", "k": "point", "x": 0, "y": 0, "label": "A" }`, `on` (`of`, `t`: a point on a line or circle), `meet` (`a`, `b`, `n`: 0 or 1, which crossing), `segment` / `ray` / `line` (`a`, `b`), `arc` (`c`, and `r`: `{ "len": 4 }` or `{ "from": "A", "to": "B" }`), `circle` (`c`, `p`), `mid`, `perp` / `parallel` (`p`, `l`).
 For two circles, `n: 0` is the crossing on the left as you go from the first centre to the second. For a line and a circle, `n: 0` is the first one along the line.
 
-**Goal.** A list of things to find among whatever the student drew, in order: `as` (a small-letter name later facts can use), `find` (`line`, `point` or `circle`), `what` (shown in the checklist), and `must`: facts with `rel`, `args` (names from `start` or earlier `as`), a `value` for `angle` and `distance`, and `missing`.
+**Goal.** A list of things to find among whatever the student drew, in order: `as` (a small-letter name later facts can use), `find` (`line`, `point` or `circle`), `what` (shown in the checklist), and `must`: facts with `rel`, `args` (names from `start` or earlier `as`), a `value` for `angle`, `arm`, `distance` and `divides`, and `missing`.
 
 | `rel` | `args` | True when |
 |---|---|---|
@@ -636,6 +636,10 @@ For two circles, `n: 0` is the crossing on the left as you go from the first cen
 | `halves` | line, A, B | it goes through the middle of AB |
 | `perpendicular`, `parallel` | line, line | |
 | `angle` + `value` | line, line | they meet at that angle (0 to 90) |
+| `arm` + `value` | line, V, B | drawn out from V, it makes that angle with VB (0 to 180). Use it for an angle at a point: `angle` cannot tell 60 from 120 |
+| `copies` | line, V, B, P, O, Q | drawn out from V, it makes the same angle with VB as OQ makes with OP |
+| `apart` | line, line | they are two different lines |
+| `divides` + `value` | point, A, B | it is that share of the way from A to B (`0.4` for 2 : 3) |
 | `bisects` | line, P, V, Q | it runs along the inside bisector of angle PVQ |
 | `distance` + `value` | A, B | they are that many cm apart |
 | `joins` | line, A, B | the drawn line reaches both |

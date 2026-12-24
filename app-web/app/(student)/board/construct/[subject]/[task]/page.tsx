@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ConstructionRoom } from "@/features/board/components/construction-room";
 import { toPublicConstruction, type Construction } from "@/lib/content/construction-schema";
-import { constructionFor, constructionHref, getConstructionsForSubject, resolveConstruction } from "@/lib/content/constructions";
+import { constructionFor, constructionHref, getConstructionsForSubject, resolveConstruction, subtopicForClass } from "@/lib/content/constructions";
 import { getQuestionById, getSubtopic, idSlug } from "@/lib/content/loader";
 import { readConstructions, roomFor, stepObjects, withTrueStart } from "@/lib/domain/board/constructions";
 import { structureProblem } from "@/lib/domain/board/geometry/build";
@@ -51,7 +51,7 @@ export default async function ConstructionPage({ params, searchParams }: { param
       room={roomFor(task.solution)}
       answering={answering}
       seen={answering ? [] : task.steps.slice(0, records[task.id]?.steps ?? 0).map((s) => ({ text: s.text, objects: stepObjects(task.solution, task.start, s.adds) }))}
-      subtopicName={getSubtopic(task.subtopicId)?.subtopic.name ?? "constructions"}
+      subtopicName={getSubtopic(subtopicForClass(task, access.profile.classLevel))?.subtopic.name ?? "constructions"}
       doneBefore={Boolean(records[task.id]?.doneOn)}
       back={{ href: `/board/construct/${idSlug(task.subjectId)}`, label: "All constructions" }}
       next={after ? { href: constructionHref(after), title: after.title } : null}

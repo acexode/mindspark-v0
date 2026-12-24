@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Target } from "@/lib/domain/board/geometry/check";
-import { RELATIONS, type RelationName } from "@/lib/domain/board/geometry/relations";
+import { RELATIONS, VALUED, type RelationName } from "@/lib/domain/board/geometry/relations";
 import { geometrySchema } from "@/lib/domain/board/geometry/schema";
 import type { GeoObject } from "@/lib/domain/board/geometry/types";
 import { ID_PATTERNS } from "./schema";
@@ -23,14 +23,14 @@ const relationNames = Object.keys(RELATIONS) as [RelationName, ...RelationName[]
 const factSchema = z
   .object({
     rel: z.enum(relationNames),
-    args: z.array(z.string().min(1).max(16)).min(2).max(4),
+    args: z.array(z.string().min(1).max(16)).min(2).max(6),
     value: z.number().positive().optional(),
     /** Said when this is the fact that is missing: what is right so far and what to look at, never the answer. */
     missing: prose.max(240),
   })
   .superRefine((fact, ctx) => {
     if (fact.args.length !== RELATIONS[fact.rel].refs) ctx.addIssue({ code: "custom", message: `${fact.rel} takes ${RELATIONS[fact.rel].refs} names` });
-    if ((fact.rel === "angle" || fact.rel === "distance") !== (fact.value !== undefined)) ctx.addIssue({ code: "custom", message: "angle and distance need a value; nothing else takes one" });
+    if (VALUED.has(fact.rel) !== (fact.value !== undefined)) ctx.addIssue({ code: "custom", message: `${[...VALUED].join(", ")} need a value; nothing else takes one` });
   });
 
 const targetSchema = z.object({
@@ -55,10 +55,10 @@ export const constructionSchema = z.object({
   /** Other subtopics whose topic pages should list it too. */
   alsoOn: z.array(z.string().regex(ID_PATTERNS.subtopic)).max(3).default([]),
   /**
-   * Phrases that mark a WAEC, NECO or JAMB bank question in these subtopics as being about this construction, for a
+   * Phrases that mark a WAEC, NECO, JAMB or junior (NERDC) bank question in these subtopics as being about this construction, for a
    * "Construct it yourself" link. Whole phrases, no maths marks ("angle of 60°"), and never one that could fit another task.
    */
-  practiceMatch: z.array(prose.min(8).max(80).regex(/^[^$\\]+$/, "Write it plainly, without $ or \\")).max(12).default([]),
+  practiceMatch: z.array(prose.min(8).max(80).regex(/^[^$\\]+$/, "Write it plainly, without $ or \\")).max(16).default([]),
   /** What to construct, as an exam would say it. */
   brief: prose.max(400),
   start: geometrySchema,

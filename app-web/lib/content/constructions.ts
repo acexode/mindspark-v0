@@ -1,5 +1,6 @@
+import { classLevelsForSubtopic, isClassVisible } from "./class-visibility";
 import type { Construction } from "./construction-schema";
-import { getContentIndex, idSlug } from "./loader";
+import { getContentIndex, getSubtopic, idSlug } from "./loader";
 import type { Question } from "./schema";
 
 export function getConstruction(id: string): Construction | null {
@@ -26,19 +27,31 @@ export function constructionHref(task: Pick<Construction, "id" | "subjectId">): 
 }
 
 type Asked = Pick<Question, "subtopicId" | "stem" | "examMeta">;
-const EXAM_BOARDS: ReadonlySet<string> = new Set(["WAEC", "NECO", "JAMB"]);
+const EXAM_BOARDS: ReadonlySet<string> = new Set(["WAEC", "NECO", "JAMB", "NERDC"]);
 
 /** A stem as plain words: no maths marks, "60^\\circ" as "60°", single spaces, small letters. */
 const plain = (text: string) =>
   text
     .replace(/\$/g, "")
-    .replace(/\s*\^?\s*\{?\s*\\circ\s*\}?/g, "°")
+    .replace(/\s*\^?\s*\{?\s*\\circ(?:\s*\})?/g, "°")
     .replace(/\\(?:angle|text)\b/g, " ")
     .replace(/[{}]/g, "")
     .replace(/\s+/g, " ")
     .toLowerCase();
 
-/** Whether an exam-board question in one of the task's subtopics uses one of its phrases, from the start of a word. */
+/** The one of a task's subtopics that a class has been taught: where its finish counts, and what the page names. */
+export function subtopicForClass(task: Pick<Construction, "subtopicId" | "alsoOn">, studentClass: string): string {
+  const taught = (id: string) => {
+    const found = getSubtopic(id);
+    return found && isClassVisible(studentClass, classLevelsForSubtopic(found.topic, found.subtopic));
+  };
+  return [task.subtopicId, ...task.alsoOn].find(taught) ?? task.subtopicId;
+}
+
+/**
+ * Whether a question from an exam board, or from the junior course, one of the task's subtopics uses one of its
+ * phrases, from the start of a word. A junior question is only offered a task listed on its own lesson, which its class has been taught.
+ */
 export function constructionMatchesQuestion(task: Pick<Construction, "subtopicId" | "alsoOn" | "practiceMatch">, question: Asked): boolean {
   if (!EXAM_BOARDS.has(question.examMeta.board)) return false;
   if (![task.subtopicId, ...task.alsoOn].includes(question.subtopicId)) return false;
