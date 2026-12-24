@@ -1,15 +1,14 @@
 import type { SaltSetup } from "@/lib/content/lab-setups";
 import { saltById, saltName, type Salt } from "./ions";
 import { candidates } from "./key";
-import { stepsOf, type StepId, type TestId } from "./reactions";
+import { observe, stepsOf, type StepId, type TestId } from "./reactions";
 
 /** Every step that can be done on this salt with these tests, in bench order: what a thorough student ends up with. */
 export function everyStep(sample: Salt, tests: readonly TestId[]): StepId[] {
   const done = new Set<StepId>();
   for (const test of tests) {
-    if (test === "ring" && sample.anion === "co3" && sample.cation !== "nh4") continue; // made with nitric acid
     // Each pass can open the next step in the same tube.
-    for (let i = 0; i < 4; i += 1) for (const step of stepsOf(test, sample, done)) done.add(step);
+    for (let i = 0; i < 4; i += 1) for (const step of stepsOf(test, sample, done)) if (observe(step, sample) !== null) done.add(step);
   }
   return [...done];
 }
@@ -22,6 +21,7 @@ export function saltSetupIssues(setup: SaltSetup): string[] {
   const salts = setup.salts.flatMap((id) => saltById(id) ?? []);
   if (setup.barium === "chloride" && salts.some((s) => s.cation === "pb2")) issues.push("setup: with a lead salt use barium nitrate (barium chloride precipitates lead chloride, a false sulphate)");
   if (setup.barium === "nitrate" && salts.some((s) => s.anion === "so3")) issues.push("setup: with a sulphite use barium chloride and hydrochloric acid (nitric acid turns sulphite into sulphate)");
+  if (setup.tests.includes("ring") && salts.some((s) => s.anion === "br" || s.anion === "i")) issues.push("setup: leave out the ring test with a bromide or iodide (concentrated sulphuric acid turns them brown by itself)");
   for (const s of salts) {
     if (setup.tests.includes("heat") && !s.heat) issues.push(`setup: ${saltName(s)} has no heating result; leave out the heat test or the salt`);
     const left = candidates(s, everyStep(s, setup.tests));

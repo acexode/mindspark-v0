@@ -29,14 +29,17 @@ const LOOK_AGAIN: Readonly<Record<ReturnType<typeof testOf>, string>> = {
   acid: "Do the step again and watch for bubbles, a smell or a solid.",
   barium: "Look at the tube again: is it clear, or is there a solid in it?",
   silver: "Look at the tube again: is it clear, or is there a solid in it?",
+  iodide: "Look at the tube again: is there a solid in it, and what colour are the solid and the liquid?",
   ring: "Look where the two liquids meet.",
   flame: "Hold the wire in the flame again and look at the edge of the flame.",
   heat: "Heat a fresh portion and watch both the solid and the mouth of the tube.",
 };
 
 /** The ions an inference names, read from its id: "zn-al-pb" names three. */
-const ION_CODES: ReadonlySet<string> = new Set(["zn", "al", "pb", "ca", "cu", "fe2", "fe3", "nh4", "so4", "so3", "co3", "cl", "no3"]);
-const ionsIn = (id: string) => id.split("-").filter((x) => ION_CODES.has(x));
+const ION_CODES: ReadonlySet<string> = new Set(["zn", "al", "pb", "ca", "cu", "fe2", "fe3", "nh4", "so4", "so3", "co3", "cl", "no3", "na", "k", "br", "i"]);
+/** Two ids are older than the sodium and potassium salts, and say less than their words do. */
+const MORE_IONS: Readonly<Record<string, string>> = { "nh4-maybe": "nh4-na-k", "ca-nh4": "ca-nh4-na-k" };
+const ionsIn = (id: string) => (MORE_IONS[id] ?? id).split("-").filter((x) => ION_CODES.has(x));
 
 function inferenceReason(chosen: string, accepted: string): string {
   const has = ionsIn(chosen);
@@ -68,6 +71,7 @@ const ALKALI: readonly StepId[] = ["naoh.drops", "ammonia.drops"];
 const SHOWS: Readonly<Record<Cation | Anion, readonly StepId[]>> = {
   cu2: ALKALI, fe2: ALKALI, fe3: ALKALI, zn2: ALKALI, al3: ALKALI, pb2: ALKALI, ca2: ALKALI,
   nh4: ["naoh.warm"], so4: ["barium.acid"], cl: ["silver.acid"], co3: ["acid.limewater"], so3: ["acid.dichromate"], no3: ["ring.add", "heat.strong"],
+  na: ["flame.hold"], k: ["flame.hold"], br: ["silver.acid"], i: ["silver.acid"],
 };
 
 const ANION_TESTS: ReadonlySet<string> = new Set(["acid", "barium", "silver", "ring"]);

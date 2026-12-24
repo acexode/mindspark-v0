@@ -10,6 +10,7 @@ const MATCHES: Record<string, string[]> = {
   "sec.physics.lab.metre-bridge": ["current-and-ohms-law.q041", "resistor-networks.q034", "resistor-networks.q052"],
   "sec.physics.lab.principle-of-moments": ["q005", "q009", "q034", "q035", "q038"].map((q) => `moments-and-levers.${q}`),
   "sec.physics.lab.method-of-mixtures": ["q010", "q014", "q015", "q027", "q049", "q057"].map((q) => `heat-capacity.${q}`),
+  "sec.chemistry.lab.alkali-metal-salts": ["qualitative-analysis.q001", "qualitative-analysis.q045"],
   "sec.chemistry.lab.disappearing-cross": ["rate-of-reaction.q036"],
 };
 
