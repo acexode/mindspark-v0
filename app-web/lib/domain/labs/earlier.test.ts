@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { MeasurementLab } from "@/lib/content/lab-schema";
 import { getLab } from "@/lib/content/labs";
 import { carefulRows } from "@/tests/helpers/lab-student";
@@ -16,6 +16,9 @@ function before(id: string): MeasurementLab {
   const now = lab(id);
   return { ...now, setup: { ...now.setup, unload: undefined, stripLength: undefined } as unknown as MeasurementLab["setup"], table: { ...now.table, columns: now.table.columns.filter((c) => !LATER.includes(c.id)) } };
 }
+
+// Reading all the content from disk is the slow part, and not what is being tested.
+beforeAll(() => void getLab(CHANGED[0]), 60_000);
 
 describe("an attempt begun before the table gained columns", () => {
   it.each(CHANGED)("%s: a full saved table still opens, checks and gives its results", (id) => {
@@ -44,8 +47,13 @@ describe("an attempt begun before the table gained columns", () => {
     expect(asStarted(lab(id), { rows: cleanRows([{}], lab(id)) })).toBe(lab(id));
   });
 
+  it("writes the spring's table as it was: one reading, extensions to a millimetre", () => {
+    const kept = asStarted(lab(CHANGED[0]), { rows: [{ mass: 0 }] });
+    expect(kept.table.columns.map((c) => [c.label, c.decimals])).toEqual([["$m$", 0], ["Load $F$", 2], ["Reading", 1], ["Extension $e$", 1]]);
+  });
+
   it("leaves every other experiment alone", () => {
-    const pendulum = lab("sec.physics.lab.elastic-limit");
-    expect(asStarted(pendulum, { rows: [{ mass: 0 }] })).toBe(pendulum);
+    const other = lab("sec.physics.lab.elastic-limit");
+    expect(asStarted(other, { rows: [{ mass: 0 }] })).toBe(other);
   });
 });

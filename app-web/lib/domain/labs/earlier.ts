@@ -6,12 +6,19 @@ import type { ActiveLab } from "./types";
  * was started with, so nothing already right has to be done again. A saved row always carries every column of its
  * table (blank cells as null), so a missing column means an earlier table. A new attempt gets today's.
  */
-const ADDED = {
-  spring: { setting: "unload", columns: ["unloading", "mean"] },
+type Column = MeasurementLab["table"]["columns"][number];
+interface Added {
+  setting: string;
+  columns: readonly string[];
+  /** Columns that were there before, but written differently. */
+  was?: Readonly<Record<string, Partial<Column>>>;
+}
+const ADDED: Record<"spring" | "osmosis", Added> = {
+  spring: { setting: "unload", columns: ["unloading", "mean"], was: { reading: { label: "Reading" }, extension: { decimals: 1 } } },
   osmosis: { setting: "stripLength", columns: ["length", "stretch"] },
-} as const;
+};
 
-function addedColumns(lab: MeasurementLab) {
+function addedColumns(lab: MeasurementLab): Added | null {
   if (lab.setup.engine === "spring" && lab.setup.unload) return ADDED.spring;
   if (lab.setup.engine === "osmosis" && lab.setup.stripLength) return ADDED.osmosis;
   return null;
@@ -27,10 +34,9 @@ export function startedEarlier(lab: MeasurementLab, active: Pick<ActiveLab, "row
 export function asStarted(lab: MeasurementLab, active: Pick<ActiveLab, "rows"> | undefined): MeasurementLab {
   const added = addedColumns(lab);
   if (!added || !startedEarlier(lab, active)) return lab;
-  const later: readonly string[] = added.columns;
   return {
     ...lab,
     setup: { ...lab.setup, [added.setting]: undefined },
-    table: { ...lab.table, columns: lab.table.columns.filter((c) => !later.includes(c.id)) },
+    table: { ...lab.table, columns: lab.table.columns.filter((c) => !added.columns.includes(c.id)).map((c) => ({ ...c, ...added.was?.[c.id] })) },
   };
 }
