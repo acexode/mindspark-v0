@@ -7,8 +7,10 @@ import { StudyDays } from "@/features/family/components/study-days";
 import { Patterns, Results, Subjects, Tests } from "@/features/family/components/child-sections";
 import { WeekBlock } from "@/features/family/components/week-block";
 import { PARENT_NEVER_SEES, SHARE_CHOICES } from "@/lib/domain/family/sees";
+import { SchoolReports } from "@/features/school-cards/components/school-reports";
 import { requireParentOf } from "@/lib/server/adults/access";
 import { childView, type ChildView } from "@/lib/server/family/view";
+import { cardsForParent } from "@/lib/server/school-cards/mine";
 
 export const metadata = { title: "Your child — Mindspark" };
 
@@ -16,6 +18,7 @@ export default async function ChildPage({ params }: { params: Promise<{ childId:
   const { child, link, adult } = await requireParentOf((await params).childId);
   const view = await childView(child, link, adult.country);
   const { name, sight } = view;
+  const cards = (await cardsForParent(child, link)) ?? [];
   return (
     <section className="page fam fam-page">
       <BackLink href="/family">Family</BackLink>
@@ -38,6 +41,7 @@ export default async function ChildPage({ params }: { params: Promise<{ childId:
         </Link>
       )}
 
+      <SchoolReports cards={cards} childId={view.id} />
       {view.days && <StudyDays days={view.days} name={name} />}
       {view.subjects && <Subjects name={name} university={view.university} {...view.subjects} />}
       <Exams utme={view.utme} ssce={view.ssce} name={name} />

@@ -3,7 +3,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { Plus } from "@phosphor-icons/react";
 import { saveTermResults } from "@/features/academics/server/actions";
-import { sortTerms, subjectLines, termTrend } from "@/lib/domain/academic-planning/terms";
+import { sameTerm, withSchoolTerms } from "@/lib/domain/school-cards/kept";
+import { sortTerms, subjectLines, termAverage, termTrend } from "@/lib/domain/academic-planning/terms";
 import type { SchoolTerm, TermResultsState, TermScore } from "@/lib/domain/academic-planning/types";
 import type { SsceTargetsView, StudentSubjectOption } from "@/lib/server/academics/results";
 import { SsceTargets } from "./ssce-targets";
@@ -16,6 +17,8 @@ const CLASSES = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"] as const;
 
 interface Props {
   initial: TermResultsState;
+  /** Terms the school has published, read only: they count in the average and the trend, and are never sent back. */
+  published: SchoolTerm[];
   subjects: StudentSubjectOption[];
   classLevel: string;
   ssce: SsceTargetsView | null;
@@ -37,25 +40,27 @@ function changeWords(change: number | null): string {
 }
 
 /** Term scores per subject, the average and trend, and WAEC/NECO targets. `children` is the UTME link, rendered on the server. */
-export function ResultsWorkspace({ initial, subjects, classLevel, ssce, children }: Props) {
+export function ResultsWorkspace({ initial, published, subjects, classLevel, ssce, children }: Props) {
   const [state, setState] = useState<TermResultsState>(initial);
   const status = useAutosave(state, saveTermResults);
   const update = useCallback((change: (s: TermResultsState) => TermResultsState) => setState(change), []);
 
   const terms = useMemo(() => sortTerms(state.terms), [state.terms]);
-  const trend = useMemo(() => termTrend(terms), [terms]);
-  const lines = useMemo(() => subjectLines(terms), [terms]);
+  const all = useMemo(() => withSchoolTerms(state.terms, published), [state.terms, published]);
+  const trend = useMemo(() => termTrend(all), [all]);
+  const lines = useMemo(() => subjectLines(all), [all]);
   const latest = trend.filter((p) => p.average !== null).at(-1) ?? null;
 
   const setTerm = (id: string, change: (t: SchoolTerm) => SchoolTerm) => update((s) => ({ ...s, terms: s.terms.map((t) => (t.id === id ? change(t) : t)) }));
   const addTerm = () =>
     update((s) => {
-      const previous = sortTerms(s.terms).at(-1);
+      const known = withSchoolTerms(s.terms, published);
+      const previous = sortTerms(known).at(-1);
       // A new term starts with the subjects of the last one (or the student's own), scores blank.
       const rows: TermScore[] = previous
         ? previous.results.map((r) => ({ subjectId: r.subjectId, name: r.name, score: null }))
         : subjects.map((x) => ({ subjectId: x.subjectId, name: x.name, score: null }));
-      return { ...s, terms: [...s.terms, { id: newId(), ...nextTerm(s.terms, classLevel), results: rows }] };
+      return { ...s, terms: [...s.terms, { id: newId(), ...nextTerm(known, classLevel), results: rows }] };
     });
 
   return (
@@ -92,14 +97,14 @@ export function ResultsWorkspace({ initial, subjects, classLevel, ssce, children
       <section className="acad-section" aria-labelledby="acad-terms">
         <div className="acad-section__head">
           <div>
-            <h2 id="acad-terms">Your terms</h2>
+            <h2 id="acad-terms">{published.length > 0 ? "Terms you typed in" : "Your terms"}</h2>
             <p>Scores out of 100, as they are on your report card.</p>
           </div>
           <SaveIndicator status={status} />
         </div>
         {terms.length === 0 ? (
           <div className="acad-empty card">
-            <h3>Start with your last report card</h3>
+            <h3>{published.length > 0 ? "Add a term from before" : "Start with your last report card"}</h3>
             <p>We&rsquo;ll list your subjects; you type each score. Leave a box empty if a subject wasn&rsquo;t on that report.</p>
             <button type="button" className="btn btn--primary" onClick={addTerm}>
               <Plus size={18} aria-hidden /> Add a term
@@ -113,7 +118,8 @@ export function ResultsWorkspace({ initial, subjects, classLevel, ssce, children
                   key={t.id}
                   term={t}
                   subjects={subjects}
-                  average={trend.find((p) => p.termId === t.id)?.average ?? null}
+                  average={termAverage(t.results)}
+                  published={published.some((p) => sameTerm(p, t))}
                   onChange={(change) => setTerm(t.id, change)}
                   onRemove={() => update((s) => ({ ...s, terms: s.terms.filter((x) => x.id !== t.id) }))}
                 />

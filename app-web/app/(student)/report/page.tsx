@@ -8,6 +8,7 @@ import { vivaLine } from "@/lib/domain/report/viva";
 import type { Audience } from "@/lib/domain/report/types";
 import { currentSessionId, readProfile } from "@/lib/server/profile/store";
 import { listVivaSessions } from "@/lib/server/viva/store";
+import { cardsOf, publishedTerms } from "@/lib/server/school-cards/mine";
 import { buildReport } from "@/lib/server/report/view";
 import { readCalibration } from "@/lib/server/confidence/calibration";
 import { localDate } from "@/lib/domain/student/activity";
@@ -29,8 +30,8 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
   const { for: forParam } = await searchParams;
   const audience: Audience = forParam === "parent" ? "parent" : "student";
   const profileId = await currentSessionId();
-  const [calibration, vivas] = await Promise.all([readCalibration(), profileId ? listVivaSessions(profileId) : []]);
-  const data = { ...buildReport(profile, localDate(), calibration), vivas: vivaLine(vivas, profile.educationLevel === "undergraduate") };
+  const [calibration, vivas, cards] = await Promise.all([readCalibration(), profileId ? listVivaSessions(profileId) : [], profileId ? cardsOf(profileId, profile) : []]);
+  const data = { ...buildReport(profile, localDate(), calibration, publishedTerms(cards)), vivas: vivaLine(vivas, profile.educationLevel === "undergraduate") };
 
   return (
     <div className="page rpt-page">

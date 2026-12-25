@@ -17,6 +17,7 @@ import { clearVivaFor, listVivaSessions, restoreVivaSessions } from "@/lib/serve
 import { clearBoardsFor, listBoards, restoreBoards } from "@/lib/server/board/store";
 import { toPublicSession, type HomeworkSession } from "@/lib/domain/homework/types";
 import { myClasses } from "@/lib/server/classes/sitting";
+import { withCopies } from "@/lib/server/school-cards/keep";
 import { clearHomeworkFor, listHomework, saveNewHomework } from "@/lib/server/homework/store";
 
 /**
@@ -41,7 +42,7 @@ export async function collectExport(profileId: string): Promise<Record<keyof Exp
     myClasses(profileId),
   ]);
   return {
-    profile,
+    profile: profile && (await withCopies(profileId, profile)),
     evidence,
     materials,
     // Homework goes without the private answers: the file is readable, and they are worked out again when needed.

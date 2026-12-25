@@ -52,7 +52,11 @@ export async function saveTermResults(input: unknown): Promise<SaveResult> {
     ssceTargets: Object.fromEntries(Object.entries(parsed.ssceTargets ?? {}).filter(([id, grade]) => realSubject(id) && grades.has(grade))),
     updatedAt: savedAt,
   };
-  await updateProfile((current) => ({ ...current, termResults }));
+  // The school's own cards are never taken from the browser: what is kept stays as it is.
+  await updateProfile((current) => {
+    const fromSchool = current.termResults?.fromSchool;
+    return { ...current, termResults: fromSchool ? { ...termResults, fromSchool } : termResults };
+  });
   revalidatePath("/report");
   return { ok: true, savedAt };
 }
