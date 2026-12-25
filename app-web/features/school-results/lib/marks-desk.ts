@@ -24,6 +24,8 @@ export interface DeskState {
   /** Student -> part -> words typed and not yet the school's. */
   typed: Record<string, Record<string, string>>;
   clashes: Clash[];
+  /** Students who left the class list while the page was open. Their marks were not saved. */
+  gone: string[];
 }
 /** Unsent marks as this computer keeps them, in case the page is closed before they go. */
 export type Kept = Record<CellId, { was: Mark; now: Mark }>;
@@ -48,7 +50,7 @@ export class MarksDesk {
   private readonly tried = new Map<CellId, Mark[]>();
 
   constructor(private readonly options: Options) {
-    this.state = { saved: options.saved, typed: {}, clashes: [] };
+    this.state = { saved: options.saved, typed: {}, clashes: [], gone: [] };
     this.outbox = new Outbox<Mark>({ send: this.send, keep: () => this.keep(), quietMs: options.quietMs });
     if (!options.closed) this.restore(options.kept);
   }
@@ -121,6 +123,7 @@ export class MarksDesk {
     const again = new Set<CellId>();
     const clashes: Clash[] = [];
     this.take(answer.marks);
+    if (answer.gone.length > 0) this.set({ gone: [...new Set([...this.state.gone, ...answer.gone])] });
     for (const { studentId, partKey, theirs } of answer.clashes) {
       const id = cellId(studentId, partKey);
       // "Theirs" is one of ours whose answer was lost on the way back, so the newer one simply goes again.

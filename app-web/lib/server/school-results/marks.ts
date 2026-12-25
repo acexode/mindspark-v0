@@ -15,14 +15,15 @@ import { termWords } from "./facts";
  * Typing marks and handing them in. Everything here holds the sheet's row until it is done, so a mark on its way when
  * somebody hands the subject in is either in before that or refused, never slipped in afterwards.
  */
-const MAX_CELLS = 600;
+/** A whole class pasted at once, however large and however many parts. */
+const MAX_CELLS = 2000;
 const mark = z.union([z.number().min(0).max(100), z.literal("absent"), z.null()]);
 export const cellsSchema = z.array(z.object({ studentId: z.string().max(60), partKey: z.string().max(60), was: mark, now: mark })).max(MAX_CELLS);
 export type SentCell = z.infer<typeof cellsSchema>[number];
 
 export type MarksOf = Record<string, Marks>;
 export type SaveMarks =
-  | { ok: true; /** Everything in the subject now, whoever typed it. */ marks: MarksOf; /** Not written: somebody else changed the cell since this screen last saw it. */ clashes: Array<{ studentId: string; partKey: string; theirs: Mark }> }
+  | { ok: true; /** Everything in the subject now, whoever typed it. */ marks: MarksOf; /** Not written: somebody else changed the cell since this screen last saw it. */ clashes: Array<{ studentId: string; partKey: string; theirs: Mark }>; /** Not written: students who are no longer on the class list. */ gone: string[] }
   | { ok: false; closed: boolean; message: string };
 
 /** Why a subject can't be typed in now, or null. */
@@ -51,11 +52,16 @@ export async function saveMarks(pass: SheetPass, subjectKey: string, cells: Sent
       throw new Refused("This class doesn't take this subject any more.");
     }
     const clashes: Extract<SaveMarks, { ok: true }>["clashes"] = [];
+    const gone = new Set<string>();
     const write: MarksOf = {};
     for (const c of cells) {
       const part = sheet.scheme.parts.find((p) => p.key === c.partKey);
-      // Someone taken off the class list since the page was opened: nothing to write it against.
-      if (!part || !students.some((s) => s.id === c.studentId)) continue;
+      if (!part) continue;
+      // Taken off the class list since the page was opened: not written, and said so.
+      if (!students.some((s) => s.id === c.studentId)) {
+        gone.add(c.studentId);
+        continue;
+      }
       if (!isMark(c.now, part.max)) throw new Refused(`A mark for ${part.name} is out of range. It is out of ${part.max}.`);
       const there = now[c.studentId]?.[c.partKey] ?? null;
       if (sameMark(there, c.now)) continue;
@@ -68,7 +74,7 @@ export async function saveMarks(pass: SheetPass, subjectKey: string, cells: Sent
     await pass.repo.putScores(sheet.id, subjectKey, Object.entries(write).map(([studentId, marks]) => ({ studentId, marks })));
     const marks: MarksOf = { ...now };
     for (const [id, some] of Object.entries(write)) marks[id] = { ...marks[id], ...some };
-    return { marks, clashes };
+    return { marks, clashes, gone: [...gone] };
   });
   return done.ok ? done : { ...done, closed };
 }

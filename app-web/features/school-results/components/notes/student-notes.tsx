@@ -181,6 +181,11 @@ export function StudentNotes({ sheetId, mode, ratings, bands, students, closed }
             ))}
           </div>
         )}
+        {sending.status === "stopped" && sending.pending > 0 && (
+          <p className="banner banner--error" role="alert">
+            {sending.message} What you wrote since is still on this page: copy it before you leave.
+          </p>
+        )}
         <div className="res-notes__end">
           {closed && mode === "class" ? <p className="res-status">{closed}</p> : <SaveStatus outbox={sending} thing="change" wrong={wrong} onRetry={outbox.retry} />}
           {index < students.length - 1 && (

@@ -10,11 +10,13 @@ interface Props {
   thing: string;
   /** Things typed that can't be saved as they are. */
   wrong?: number;
+  /** In place of "Everything is saved" when that isn't so. */
+  saved?: string;
   onRetry: () => void;
 }
 
 /** Says "saved" only when there is nothing the school hasn't got. */
-export function SaveStatus({ outbox, thing, wrong = 0, onRetry }: Props) {
+export function SaveStatus({ outbox, thing, wrong = 0, saved = "Everything is saved", onRetry }: Props) {
   const n = plural(outbox.pending, thing);
   const are = outbox.pending === 1 ? "is" : "are";
   const [kind, words] = ((): [string, string] => {
@@ -23,7 +25,7 @@ export function SaveStatus({ outbox, thing, wrong = 0, onRetry }: Props) {
     if (outbox.pending > 0 && outbox.status === "lost") return ["lost", `No connection. ${n} ${are} kept on this computer and will be sent when it's back.`];
     if (wrong > 0) return ["bad", `${plural(wrong, thing)} to put right before ${wrong === 1 ? "it" : "they"} can be saved`];
     if (outbox.pending > 0) return ["busy", "Saving…"];
-    return ["ok", "Everything is saved"];
+    return ["ok", saved];
   })();
   const Icon = { ok: CheckCircle, busy: CircleNotch, lost: WifiSlash, bad: WarningCircle }[kind] ?? CheckCircle;
   return (

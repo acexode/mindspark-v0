@@ -17,7 +17,7 @@ interface Options {
   marks: Record<string, Marks>;
 }
 
-const NOTHING: DeskState = { saved: {}, typed: {}, clashes: [] };
+const NOTHING: DeskState = { saved: {}, typed: {}, clashes: [], gone: [] };
 const IDLE = { status: "idle", pending: 0, message: null } as const;
 const none = () => () => undefined;
 

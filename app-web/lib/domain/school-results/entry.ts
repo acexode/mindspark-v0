@@ -37,6 +37,8 @@ export interface Paste {
   over: number;
   /** Marks went to the names they came with, whatever the order. */
   byName: boolean;
+  /** Columns to the right of the last part, a total perhaps, were left out. */
+  wide: boolean;
   first?: string;
   last?: string;
 }
@@ -103,7 +105,8 @@ export function placePaste(text: string, at: { row: number; part: number }, line
       reached.push(to);
     });
   });
-  return { cells, unknown, over, byName: lead > 0, first: lines[Math.min(...reached)]?.name, last: lines[Math.max(...reached)]?.name };
+  const wide = grid.some((row) => row.slice(lead + parts.length - at.part).some(Boolean));
+  return { cells, unknown, over, wide, byName: lead > 0, first: lines[Math.min(...reached)]?.name, last: lines[Math.max(...reached)]?.name };
 }
 
 export interface Gaps {

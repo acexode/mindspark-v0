@@ -30,7 +30,12 @@ describe("pasting from a spreadsheet", () => {
   it("fills several columns, and leaves out what falls off the edge", () => {
     const p = placePaste("12\t13\t40\t99\r\n5\t6\t7\t99", { row: 3, part: 0 }, lines, parts);
     expect(cellsOf(p)).toEqual(["d.t1=12", "d.t2=13", "d.ex=40"]);
-    expect(p.over).toBe(1);
+    expect(p).toMatchObject({ over: 1, wide: true });
+  });
+  it("fills the class and counts what is left when the column is longer than the class", () => {
+    const p = placePaste("1\n2\n3\n4\n5\n6\n\n", { row: 0, part: 0 }, lines, parts);
+    expect(cellsOf(p)).toEqual(["a.t1=1", "b.t1=2", "c.t1=3", "d.t1=4"]);
+    expect(p).toMatchObject({ over: 2, wide: false });
   });
   it("skips a heading copied with the marks", () => expect(cellsOf(placePaste("Test 1\n12\n13", { row: 0, part: 0 }, lines, parts))).toEqual(["a.t1=12", "b.t1=13"]));
   it("gives each mark to its own student when names come with them, in any order and either way round", () => {

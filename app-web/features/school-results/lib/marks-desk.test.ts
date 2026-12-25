@@ -14,20 +14,21 @@ const A = cellId("a", "t");
 /** A school that behaves like lib/server/school-results/marks.ts, and can lose the way there or the way back. */
 function school(start: Record<string, Marks> = {}) {
   const has: Record<string, Marks> = structuredClone(start);
-  const wire = { down: false, loseAnswer: false, closed: false, calls: 0 };
+  const wire = { off: "", down: false, loseAnswer: false, closed: false, calls: 0 };
   const send = async (cells: SentCell[]): Promise<SaveMarks> => {
     wire.calls += 1;
     if (wire.down) throw new Error("offline");
     if (wire.closed) return { ok: false, closed: true, message: "This subject has been handed in." };
     const clashes: Extract<SaveMarks, { ok: true }>["clashes"] = [];
     for (const c of cells) {
+      if (c.studentId === wire.off) continue;
       const there = has[c.studentId]?.[c.partKey] ?? null;
       if (sameMark(there, c.now)) continue;
       if (!sameMark(there, c.was)) clashes.push({ studentId: c.studentId, partKey: c.partKey, theirs: there });
       else has[c.studentId] = { ...has[c.studentId], [c.partKey]: c.now };
     }
     if (wire.loseAnswer) throw new Error("lost");
-    return { ok: true, marks: structuredClone(has), clashes };
+    return { ok: true, marks: structuredClone(has), clashes, gone: cells.some((c) => c.studentId === wire.off) ? [wire.off] : [] };
   };
   return { has, wire, send };
 }
@@ -135,6 +136,18 @@ describe("typing marks", () => {
     await tick();
     expect(s.has.a!.t).toBe(12);
     expect(two.store.kept).toEqual({});
+  });
+
+  it("says so when a student has left the class list, and keeps what was typed on the screen", async () => {
+    const s = school();
+    const { desk: d } = desk(s);
+    s.wire.off = "a";
+    d.type(A, "12");
+    d.type(cellId("b", "t"), "13");
+    await tick();
+    expect(d.get().gone).toEqual(["a"]);
+    expect(d.textOf(A)).toBe("12");
+    expect(s.has).toEqual({ b: { t: 13 } });
   });
 
   it("asks about a kept mark when the cell has changed since", () => {

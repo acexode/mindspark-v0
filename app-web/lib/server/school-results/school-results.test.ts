@@ -121,11 +121,11 @@ describe("a school's results, from the first mark to a correction", () => {
     expect(await saveMarks(teacher, "maths", cells(y, { [parts[1]]: 9 }))).toMatchObject({ ok: true, clashes: [] });
   });
 
-  it("refuses a mark out of range, and ignores a part or student that isn't there", async () => {
+  it("refuses a mark out of range, and says which students aren't on the list any more", async () => {
     const teacher = await as(other, "marks");
     expect(failure(await saveMarks(teacher, "maths", cells(ids[3]!, { [parts[0]]: 21 })))).toMatch(/out of 20/);
     expect(failure(await saveMarks(teacher, "maths", cells(ids[3]!, { [parts[0]]: 10.25 })))).toMatch(/out of range/);
-    expect(await saveMarks(teacher, "maths", [...cells("somebody", { [parts[0]]: 3 }), ...cells(ids[3]!, { nothing: 3 })])).toMatchObject({ ok: true, clashes: [] });
+    expect(await saveMarks(teacher, "maths", [...cells("somebody", { [parts[0]]: 3 }), ...cells(ids[3]!, { nothing: 3 })])).toMatchObject({ ok: true, clashes: [], gone: ["somebody"] });
   });
 
   it("hands in only when every gap has been answered by name", async () => {

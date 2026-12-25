@@ -81,7 +81,8 @@ export function MarksTable({ sheetId, subjectKey, subject, className, staffId, p
         const said = [
           p.cells.length === 0 ? "No marks could be read from that." : `Pasted ${plural(p.cells.length, "mark")}${p.byName ? ", each to the student named beside it" : `, from ${p.first} to ${p.last}. Check the first and the last`}.`,
           p.unknown.length > 0 ? `Not on this list: ${p.unknown.slice(0, 6).join(", ")}${p.unknown.length > 6 ? ` and ${p.unknown.length - 6} more` : ""}.` : "",
-          p.over > 0 ? `${plural(p.over, "line")} below the last student ${p.over === 1 ? "was" : "were"} left out.` : "",
+          p.over > 0 ? `${plural(p.over, "line")} below the last student ${p.over === 1 ? "was" : "were"} left out, so your list is longer than this one. Check a few names, or undo.` : "",
+          p.wide ? `Columns after ${parts.at(-1)!.name} were left out.` : "",
         ];
         fill(p.cells, said.filter(Boolean).join(" "));
         return true;
@@ -104,13 +105,20 @@ export function MarksTable({ sheetId, subjectKey, subject, className, staffId, p
   );
   const gaps = gapsIn(lines, now, parts);
   const complete = lines.length - gaps.without.length - gaps.parts.length;
-  const blocked = unread.length > 0 ? "Put the marks shown in red right first." : state.clashes.length > 0 ? "Say which mark is right at the top of the table first." : stopped ? outbox.message : null;
+  const blocked = unread.length > 0 ? "Put the marks shown in red right first." : state.clashes.length > 0 ? "Say which mark is right at the top of the table first." : state.gone.length > 0 ? "The class list has changed. Reload the page first." : stopped ? outbox.message : null;
   return (
     <div className="res-desk">
       {stopped && outbox.pending > 0 && (
         <p className="banner banner--error" role="alert">
           <span>
             {outbox.message} {plural(outbox.pending, "mark")} you typed {outbox.pending === 1 ? "was" : "were"} not saved. {outbox.pending === 1 ? "It is" : "They are"} still here and kept on this computer.
+          </span>
+        </p>
+      )}
+      {state.gone.length > 0 && (
+        <p className="banner banner--error" role="alert">
+          <span>
+            {state.gone.map((id) => lines.find((l) => l.id === id)?.name).join(", ")}: no longer on the class list, so {state.gone.length === 1 ? "this student's" : "these students'"} new marks were not saved. Reload the page to see the list as it is.
           </span>
         </p>
       )}
@@ -140,7 +148,7 @@ export function MarksTable({ sheetId, subjectKey, subject, className, staffId, p
       </div>
       <div className="sl-bar res-bar">
         <div className="res-bar__say">
-          <SaveStatus outbox={outbox} thing="mark" wrong={unread.length} onRetry={() => desk?.outbox.retry()} />
+          <SaveStatus outbox={outbox} saved={state.gone.length > 0 ? "Everyone else's marks are saved" : undefined} thing="mark" wrong={unread.length} onRetry={() => desk?.outbox.retry()} />
           <p>
             {complete} of {lines.length} have every mark
           </p>
