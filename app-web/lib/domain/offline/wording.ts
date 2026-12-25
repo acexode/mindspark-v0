@@ -29,7 +29,7 @@ export function listNames(names: readonly string[]): string {
 export function sentLine(result: Pick<SyncResult, "answers" | "lessons" | "xp" | "opened">, { xp }: { xp: boolean }): string {
   const sent = [result.answers > 0 && count(result.answers, "answer"), result.lessons > 0 && count(result.lessons, "lesson")].filter((part): part is string => Boolean(part));
   const parts = [sent.length > 0 ? `${listNames(sent)} sent.` : "Your work was sent."];
-  if (xp && result.xp > 0) parts.push(`+${result.xp.toLocaleString("en")} XP.`);
+  if (xp && result.xp > 0) parts.push(`+${result.xp.toLocaleString("en")}\u00a0XP.`);
   if (result.opened.length > 0) parts.push(`${listNames(result.opened)} ${result.opened.length === 1 ? "is" : "are"} open now.`);
   return parts.join(" ");
 }

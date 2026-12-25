@@ -23,14 +23,15 @@ function ask(subjectSlug: string): Promise<ListedTopic[] | null> {
   return answer;
 }
 
-/** What can be saved in a subject and how big each topic is. Null until known, and when it could not be found out. */
-export function useListing(subjectSlug: string, wanted: boolean): ListedTopic[] | null {
-  const [found, setFound] = useState<ListedTopic[] | null>(null);
+/** What can be saved in a subject and how big each topic is: null while it is being found out, "unknown" when it could not be. */
+export function useListing(subjectSlug: string, wanted: boolean): ListedTopic[] | "unknown" | null {
+  const [found, setFound] = useState<ListedTopic[] | "unknown" | null>(null);
   useEffect(() => {
     if (!wanted) return;
     let live = true;
+    setFound((before) => (before === "unknown" ? null : before));
     void ask(subjectSlug).then((packs) => {
-      if (live) setFound(packs);
+      if (live) setFound(packs ?? "unknown");
     });
     return () => {
       live = false;

@@ -39,7 +39,7 @@ describe("what the student is holding", () => {
 describe("the words of coming back", () => {
   const sent = { answers: 12, lessons: 0, xp: 85, opened: ["Fractions"] };
   it("says what was sent and what it did", () => {
-    expect(sentLine(sent, { xp: true })).toBe("12 answers sent. +85 XP. Fractions is open now.");
+    expect(sentLine(sent, { xp: true })).toBe("12 answers sent. +85\u00a0XP. Fractions is open now.");
     expect(sentLine({ answers: 1, lessons: 2, xp: 0, opened: ["Fractions", "Sets"] }, { xp: true })).toBe("1 answer and 2 lessons sent. Fractions and Sets are open now.");
   });
   it("shows no XP to students who are not shown any", () => expect(sentLine(sent, { xp: false })).not.toContain("XP"));

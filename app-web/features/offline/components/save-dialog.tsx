@@ -22,7 +22,8 @@ interface Props {
 export function SaveDialog({ open, onClose, subjectSlug, name, noun, device }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const { saved, busy, problem } = useOffline();
-  const topics = useListing(subjectSlug, open);
+  const listing = useListing(subjectSlug, open);
+  const topics = listing === "unknown" ? null : listing;
   /** Topics the student has unticked. Kept this way round so a list that arrives late is all ticked. */
   const [without, setWithout] = useState<ReadonlySet<string>>(new Set());
   const [started, setStarted] = useState(0);
@@ -74,7 +75,7 @@ export function SaveDialog({ open, onClose, subjectSlug, name, noun, device }: P
 
       <div className="ofl-dialog__list">
         {topics === null ? (
-          <p className="ofl-dialog__wait">{open ? "Finding out what can be saved\u2026" : ""}</p>
+          <p className="ofl-dialog__wait">{!open ? "" : listing === "unknown" ? "The list of topics could not be opened. Check your connection, then close this and try again." : "Finding out what can be saved\u2026"}</p>
         ) : topics.length === 0 ? (
           <p className="ofl-dialog__wait">Nothing in {name} can be saved yet.</p>
         ) : (
@@ -118,7 +119,11 @@ export function SaveDialog({ open, onClose, subjectSlug, name, noun, device }: P
             </>
           ) : null}
         </p>
-        {left.length === 0 && saving === 0 ? (
+        {listing === "unknown" ? (
+          <button type="button" className="btn btn--secondary" onClick={onClose}>
+            Close
+          </button>
+        ) : topics !== null && left.length === 0 && saving === 0 ? (
           <button type="button" className="btn btn--primary" onClick={onClose}>
             Done
           </button>
