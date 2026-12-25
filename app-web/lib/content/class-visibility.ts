@@ -11,6 +11,11 @@ export function filterQuestionsByClass(questions: Question[], subject: Subject, 
   return questions.filter((question) => visible.has(question.subtopicId));
 }
 
+/** Fewer lessons than this for a class is a taster, not a subject the class takes: a few junior lessons in Physics, say. */
+const ENOUGH_LESSONS = 5;
+/** Whether a class is likely to take a subject, so it can start ticked. Anyone may still choose the others. */
+export const usuallyTaken = (subject: Subject, studentClass: string): boolean => visibleSubtopicIds(subject, studentClass).size >= ENOUGH_LESSONS;
+
 const JSS: ClassLevel[] = ["JSS1", "JSS2", "JSS3"];
 const SS: ClassLevel[] = ["SS1", "SS2", "SS3"];
 const YEAR: ClassLevel[] = ["Year1", "Year2", "Year3", "Year4", "Year5", "Year6"];

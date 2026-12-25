@@ -5,6 +5,7 @@ import type { ClassRoom } from "@/lib/domain/classes/types";
 import { LIMITS, textProblem, tidy } from "@/lib/domain/classes/words";
 import { signInAttemptKey } from "@/lib/domain/auth/rate-limit";
 import { allowSignInAttempt } from "@/lib/server/auth/attempt-store";
+import { forSchool } from "@/lib/server/schools/repo";
 import { classRepo } from "./store";
 import type { Outcome } from "./teacher";
 
@@ -22,17 +23,21 @@ export interface ClassFace {
   subjects: string[];
   teacher: string;
   school?: string;
+  /** A school keeps its list, so nobody joins or leaves it here. */
+  bySchool: boolean;
 }
 
 export async function faceOf(room: ClassRoom): Promise<ClassFace> {
   const teacher = await classRepo().getTeacher(room.teacherId);
+  const school = room.schoolId ? (await forSchool(room.schoolId).school())?.name : teacher?.school;
   return {
     id: room.id,
     name: room.name,
     classLevel: room.classLevel,
     subjects: room.subjectIds.flatMap((id) => getSubject(id)?.name ?? []),
     teacher: teacher?.name ?? "Your teacher",
-    ...(teacher?.school ? { school: teacher.school } : {}),
+    ...(school ? { school } : {}),
+    bySchool: Boolean(room.schoolId),
   };
 }
 
@@ -69,6 +74,8 @@ export async function joinClass(profileId: string, raw: string, rawName: string,
 }
 
 /** Leaving hides the student and their marks from the teacher at once. Their attempts stay theirs until they come back or delete their account. */
-export async function leaveClass(profileId: string, classId: string): Promise<void> {
+export async function leaveClass(profileId: string, classId: string): Promise<Outcome> {
+  if ((await classRepo().getClass(classId))?.schoolId) return no("Your school keeps this class list. You can stop sharing under Who can see my work, or ask your class teacher.");
   await classRepo().removeMember(classId, { profileId });
+  return { ok: true };
 }

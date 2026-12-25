@@ -4,15 +4,15 @@ import { countBeforeDeleting } from "./settle";
 import { classRepo } from "./store";
 
 /**
- * A teacher leaving: their classes and tests go, and with them who was in each and what they scored. What students learnt stays:
+ * An adult leaving: a teacher's own classes and tests go, and with them who was in each and what they scored. What students learnt stays:
  * their answers go into their own practice record first (settle.ts).
  */
 export const teacherEraser: ProfileEraser = {
   name: "teacher",
-  holdsWhat: "a teacher's name and school, their classes, class codes and tests",
+  holdsWhat: "an adult's name, country and agreement to the notice; a teacher's own classes, class codes and tests",
   tables: ["teachers", "classes", "class_tests"],
   erase: async (id) => {
-    const rooms = await classRepo().classesOf(id);
+    const rooms = (await classRepo().classesOf(id)).filter((r) => !r.schoolId); // a school keeps its own
     await countBeforeDeleting(await classRepo().testsOf(rooms.map((r) => r.id)));
     await classRepo().removeTeacher(id);
   },

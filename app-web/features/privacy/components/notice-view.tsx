@@ -1,4 +1,4 @@
-import { ChatsCircle, ClockCounterClockwise, DownloadSimple, EnvelopeSimple, Eye, Heart, MapPin, Prohibit, ShieldCheck, Tray, UsersThree, ArrowsClockwise } from "@phosphor-icons/react/dist/ssr";
+import { Buildings, ChalkboardTeacher, ChatsCircle, ClockCounterClockwise, DownloadSimple, EnvelopeSimple, Eye, Heart, IdentificationCard, LinkSimple, LockSimple, MapPin, Prohibit, ShieldCheck, Tray, UsersThree, ArrowsClockwise } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import { MathText } from "@/components/ui/math-text";
 import type { FilledNotice } from "@/lib/domain/privacy/notice";
@@ -8,6 +8,11 @@ const ICONS: Record<string, Icon> = {
   "what-we-keep": Tray,
   why: Heart,
   never: Prohibit,
+  classes: ChalkboardTeacher,
+  "classes-private": LockSimple,
+  schools: Buildings,
+  "parents-linked": LinkSimple,
+  adults: IdentificationCard,
   ai: ChatsCircle,
   where: MapPin,
   "how-long": ClockCounterClockwise,

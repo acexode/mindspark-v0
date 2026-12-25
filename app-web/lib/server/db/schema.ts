@@ -1,7 +1,9 @@
 import { bigint, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { authAccounts, authLockouts, authRateLimits, authSessions, authUsers, authVerifications } from "./auth-schema";
+import { accessLog, guardians, inviteCodes, schoolClasses, schools, schoolStaff, schoolStudents, schoolTeaching } from "./school-schema";
 
 export * from "./auth-schema";
+export * from "./school-schema";
 
 /**
  * One Postgres schema for every run mode: Neon when hosted, PGlite (Postgres in WebAssembly, one folder) on a
@@ -97,7 +99,10 @@ export const arenaRooms = pgTable(
   (t) => [index("arena_rooms_expires_idx").on(t.expiresAt)],
 );
 
-/** Teachers: the name and school students see, and the notice they agreed to. The sign-in itself is in `auth_users`. */
+/**
+ * Adults (lib/domain/adults): their name and country, and the notice they agreed to. The table is called `teachers`
+ * because teachers were the first of them. The sign-in itself is in `auth_users`.
+ */
 export const teachers = pgTable("teachers", {
   profileId: text("profile_id").primaryKey(),
   data: jsonb("data").notNull(),
@@ -105,7 +110,7 @@ export const teachers = pgTable("teachers", {
   updatedAt: updatedAt(),
 });
 
-/** A teacher's classes (lib/domain/classes). Deleting one takes its members, tests and attempts with it. */
+/** Classes that sit tests (lib/domain/classes): a teacher's own, or one subject of a school's class. Deleting one takes its members, tests and attempts with it. */
 export const classes = pgTable(
   "classes",
   {
@@ -243,6 +248,14 @@ export const schema = {
   classMembers,
   classTests,
   classAttempts,
+  schools,
+  schoolStaff,
+  schoolClasses,
+  schoolTeaching,
+  schoolStudents,
+  inviteCodes,
+  guardians,
+  accessLog,
   tutorKeys,
   evidenceEvents,
   aiUsage,

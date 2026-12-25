@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function ClassCodePage({ params }: { params: Promise<{ classId: string }> }) {
   const teacher = await requireTeacher();
   const room = await classFor(teacher.id, (await params).classId);
-  if (!room) notFound();
+  if (!room || room.schoolId) notFound();
   return (
     <div data-level="teacher">
       <CodeScreen classId={room.id} className={room.name} teacher={teacher.name} code={room.code} joining={room.joining} link={inviteLink(await headers(), { kind: "class", code: room.code })} initialCount={(await classRepo().membersOf([room.id])).length} />

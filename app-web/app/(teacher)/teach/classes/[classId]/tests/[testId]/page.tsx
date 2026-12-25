@@ -15,6 +15,7 @@ import { getSubject } from "@/lib/content/loader";
 import { canReopen, extraOf, waitingUntil } from "@/lib/domain/classes/extra-time";
 import { plural } from "@/lib/domain/classes/labels";
 import { GRACE_MS, resultsAt, testState, whenWords } from "@/lib/domain/classes/schedule";
+import { schoolOf } from "@/lib/server/classes/access";
 import { questionsFor } from "@/lib/server/classes/bank";
 import { requireTeacher } from "@/lib/server/classes/require-teacher";
 import { misconceptionName, testProgress, testResults, topicName } from "@/lib/server/classes/results";
@@ -77,7 +78,7 @@ export default async function TeacherTestPage({ params, searchParams }: Props) {
             <QuestionList testId={test.id} questions={questions} topicNames={topicNames} results={analysis.questions} />
           </>
         ) : (
-          <ResultsSheet room={room} test={test} subject={subject} school={teacher.school} questions={questions} analysis={analysis} topicNames={topicNames} ideas={ideas} questionsHref={`${here}?view=questions`} />
+          <ResultsSheet room={room} test={test} subject={subject} school={await schoolOf(room, teacher)} questions={questions} analysis={analysis} topicNames={topicNames} ideas={ideas} questionsHref={`${here}?view=questions`} />
         )}
       </section>
     );

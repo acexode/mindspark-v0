@@ -1,3 +1,5 @@
+import { isAdultRole } from "@/lib/domain/auth/validation";
+import { landingFor } from "@/lib/server/adults/landing";
 import { redirect } from "next/navigation";
 import { StudentShell } from "@/components/layout/student-shell";
 import type { AcademicSummary } from "@/components/layout/student-footer";
@@ -8,8 +10,7 @@ import { localDate } from "@/lib/domain/student/activity";
 import { asksConfidence } from "@/lib/domain/student/types";
 import { readProfile } from "@/lib/server/profile/store";
 import { currentAccount } from "@/lib/server/auth";
-import { getPrivacyNotice } from "@/lib/content/legal";
-import { needsConsent } from "@/lib/domain/privacy/consent";
+import { mustAgree } from "@/lib/server/family/consent";
 import { ssceEligible } from "@/lib/server/ssce/access";
 import { utmeEligible } from "@/lib/server/utme/access";
 
@@ -30,12 +31,13 @@ function academicSummaryFor(profile: NonNullable<Awaited<ReturnType<typeof readP
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const account = await currentAccount();
-  if (account?.role === "teacher") redirect("/teach");
+  if (account && isAdultRole(account.role)) redirect(await landingFor(account));
+  if (account?.temporaryPassword) redirect("/new-password");
   const profile = await readProfile();
   if (!profile) redirect("/signup");
   if (!profile.onboarded) redirect("/onboarding");
   // An account that hasn't agreed to this version of the privacy notice is asked once; a guest never is.
-  if (needsConsent(profile.consent, profile.educationLevel, getPrivacyNotice().version) && account) redirect("/privacy/agree?next=/home");
+  if (account && (await mustAgree(account.profileId, profile))) redirect("/privacy/agree?next=/home");
 
   // Guests in SS2 and SS3 see the exam pages too, and are asked to sign up there.
   const nav = navFor(profile.educationLevel, {

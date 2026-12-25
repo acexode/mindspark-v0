@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmPath, invitePath, packInvite, readInvite, showInviteCode, unpackInvite } from "./invite";
+import { confirmPath, invitePath, isForAdults, packInvite, readInvite, showInviteCode, unpackInvite } from "./invite";
 
 describe("invitations", () => {
   it("tidies a code and leads to the page that asks", () => {
@@ -11,6 +11,16 @@ describe("invitations", () => {
     const room = readInvite("room", "abc34")!;
     expect(invitePath(room)).toBe("/join/room/ABC34");
     expect(confirmPath(room)).toBe("/arena/live/ABC34");
+  });
+
+  it("has a page for each one-use code: a school's staff, a student's place, a child's parent", () => {
+    const code = "KHM4R7WXYF";
+    for (const [kind, page] of [["staff", "/invited/staff"], ["family", "/invited/family"], ["school", "/my-school/join"]] as const) {
+      const invite = readInvite(kind, "khm4r-7wxyf")!;
+      expect(confirmPath(invite)).toBe(`${page}?code=${code}`);
+      expect(isForAdults(invite)).toBe(kind !== "school");
+      expect(unpackInvite(packInvite(invite))).toEqual(invite);
+    }
   });
 
   it("refuses anything that is not one of ours, so a link can never lead elsewhere", () => {

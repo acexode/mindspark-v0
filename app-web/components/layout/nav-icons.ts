@@ -1,5 +1,7 @@
 import {
+  ArrowsLeftRight,
   Backpack,
+  Buildings,
   Calculator,
   CalendarBlank,
   CalendarCheck,
@@ -12,6 +14,7 @@ import {
   Flask,
   Exam,
   House,
+  ListChecks,
   Plus,
   Gauge,
   GraduationCap,
@@ -30,6 +33,8 @@ import {
 
 /** Nav items name a Phosphor icon as a string (lib/domain stays framework-free); this resolves it. */
 export const NAV_ICONS: Record<string, Icon> = {
+  ArrowsLeftRight,
+  Buildings,
   Backpack,
   Calculator,
   ChartLineUp,
@@ -38,6 +43,7 @@ export const NAV_ICONS: Record<string, Icon> = {
   Books,
   ChalkboardTeacher,
   House,
+  ListChecks,
   Plus,
   Flask,
   PencilSimpleLine,

@@ -1,4 +1,4 @@
-import { accountForProfile, checkLogin, checkProfilePassword, createAccount, findAccount, removeAccount, type Account } from "@/lib/server/accounts/store";
+import { accountForProfile, checkLogin, checkProfilePassword, createAccount, findAccount, removeAccount, setPassword, type Account } from "@/lib/server/accounts/store";
 import { clearProfileCookie, readProfileCookie, renewProfileCookieIfDue, setProfileCookie } from "./cookies";
 import type { AccountSummary, AuthBackend } from "./types";
 
@@ -15,6 +15,7 @@ function summary(account: Account): AccountSummary {
     kind,
     signInName: (kind === "username" ? account.username : account.email) ?? "",
     role: account.role ?? "student",
+    temporaryPassword: account.temporaryPassword ?? false,
     createdAt: account.createdAt,
   };
 }
@@ -31,6 +32,7 @@ export function createFileAuthBackend(): AuthBackend {
       return profileId ? forProfile(profileId) : null;
     },
     accountForProfile: forProfile,
+    accountsForProfiles: async (ids) => new Map((await Promise.all(ids.map(forProfile))).flatMap((a) => (a ? [[a.profileId, a] as const] : []))),
     isTaken: async (kind, identifier) => Boolean(await findAccount(kind, identifier)),
     signUp: async ({ kind, identifier, name, password, profileId, role }) => {
       const created = await createAccount({ kind, identifier, name, password, profileId, role });
@@ -47,6 +49,12 @@ export function createFileAuthBackend(): AuthBackend {
     signOut: async () => {
       await clearProfileCookie();
     },
+    createFor: async ({ temporary = true, ...account }) => {
+      const made = await createAccount({ ...account, temporaryPassword: temporary });
+      return made.ok ? { ok: true } : { ok: false, reason: "taken" };
+    },
+    // The cookie is the session here, so other browsers can't be signed out; schools and parents need the database.
+    setPassword: (profileId, password, { temporary }) => setPassword(profileId, password, temporary),
     checkPassword: checkProfilePassword,
     // The profile cookie is the session here, so there are no sessions to end: the action clears this browser's.
     deleteAccount: removeAccount,

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import {
   isAccountLevel,
+  isAdultRole,
   normaliseEmail,
   normaliseUsername,
   signInKindFor,
@@ -11,18 +12,21 @@ import {
   type SignInKind,
   type SignUpErrors,
 } from "@/lib/domain/auth/validation";
-import { teacherSignUp } from "./teacher-sign-up";
-import { consentRecord, needsConsent } from "@/lib/domain/privacy/consent";
+import { consentRecord } from "@/lib/domain/privacy/consent";
+import { mustAgree } from "@/lib/server/family/consent";
 import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/student/types";
 import { getPrivacyNotice } from "@/lib/content/legal";
+import { confirmPath, isForAdults } from "@/lib/domain/invites/invite";
+import { landingFor } from "@/lib/server/adults/landing";
+import { keptInvite } from "@/lib/server/invites/keep";
 import { accountForProfile, guestProfileId, isTaken, signIn, signOut, signUp as createAccount } from "@/lib/server/auth";
 import { startingPage } from "@/lib/server/invites/start";
 import { readProfileById, writeProfileById } from "@/lib/server/profile/store";
 
 export interface AuthState {
-  errors?: SignUpErrors & { form?: string; school?: string; identifier?: string };
+  errors?: SignUpErrors & { form?: string };
   /** Echoed back so a failed submit does not clear what the student typed. The password is never echoed. */
-  values?: { name?: string; school?: string; username?: string; email?: string; level?: string; identifier?: string; method?: SignInKind };
+  values?: { name?: string; username?: string; email?: string; level?: string; identifier?: string; method?: SignInKind };
 }
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? "");
@@ -31,7 +35,6 @@ const BUSY = "Too many tries from this device. Wait a minute, then try again.";
 const REFUSED = "Something went wrong on our side. Please try again.";
 
 export async function signUp(_previous: AuthState, formData: FormData): Promise<AuthState> {
-  if (text(formData, "level") === "teacher") return teacherSignUp(formData);
   const input = {
     name: text(formData, "name"),
     level: text(formData, "level"),
@@ -43,6 +46,8 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
   };
   const values = { name: input.name, username: input.username, email: input.email, level: input.level };
   const errors = validateSignUp(input);
+  // An adult's account is made with what brought them: a school, an invitation to work at one, or a child.
+  if (input.level === "teacher") errors.level = "Teachers join with an invitation from their school.";
   if (Object.keys(errors).length > 0 || !isAccountLevel(input.level)) return { errors, values };
 
   const kind = signInKindFor(input.level);
@@ -96,15 +101,20 @@ export async function logIn(_previous: AuthState, formData: FormData): Promise<A
     };
     return { errors: { form: messages[outcome.reason] }, values };
   }
-  // Teachers have no profile to read: their own layout checks they have agreed to the notice.
-  if ((await accountForProfile(outcome.profileId))?.role === "teacher") redirect("/teach");
-  redirect(await afterSignIn(await readProfileById(outcome.profileId)));
+  const account = await accountForProfile(outcome.profileId);
+  if (account?.temporaryPassword) redirect("/new-password");
+  // Adults have no profile to read: their own pages check they have agreed to the notice.
+  if (account && isAdultRole(account.role)) {
+    const invite = await keptInvite();
+    redirect(invite && isForAdults(invite) ? confirmPath(invite) : await landingFor(account));
+  }
+  redirect(await afterSignIn(outcome.profileId, await readProfileById(outcome.profileId)));
 }
 
 /** Where a student goes after logging in: the privacy notice first if they haven't agreed to this version, then on. */
-async function afterSignIn(profile: StudentProfile | null): Promise<string> {
+async function afterSignIn(profileId: string, profile: StudentProfile | null): Promise<string> {
   const next = profile?.onboarded ? "/home" : "/onboarding";
-  if (needsConsent(profile?.consent, profile?.educationLevel ?? "secondary", getPrivacyNotice().version)) return `/privacy/agree?next=${next}`;
+  if (await mustAgree(profileId, profile)) return `/privacy/agree?next=${next}`;
   return next === "/home" ? startingPage() : next;
 }
 

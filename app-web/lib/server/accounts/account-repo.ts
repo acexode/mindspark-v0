@@ -15,7 +15,9 @@ export interface Account {
   /** Normalised (trimmed, lowercase). Absent for email accounts. */
   username?: string;
   /** Absent for a student. */
-  role?: "teacher";
+  role?: "teacher" | "adult";
+  /** Somebody else chose the password: it must be changed at the next log-in. */
+  temporaryPassword?: true;
   /** scrypt, `scrypt:N:r:p:salt:hash` (or the older `salt:hash`); see lib/server/auth/password.ts. */
   passwordHash: string;
   createdAt: string;
@@ -29,6 +31,8 @@ export interface AccountRepo {
   insert(account: Account): Promise<boolean>;
   /** Replaces the password hash of the account for this profile (re-hashing at a higher cost). */
   setPasswordHash(profileId: string, passwordHash: string): Promise<void>;
+  /** A new password, and whether its owner must change it. False when there is no such account. */
+  setPassword(profileId: string, passwordHash: string, temporary: boolean): Promise<boolean>;
   /** Deletes the account for this profile, if there is one (deleting a student). */
   remove(profileId: string): Promise<void>;
   list(): Promise<Account[]>;
@@ -79,6 +83,18 @@ export function createFileAccountRepo(dataDir: () => string): AccountRepo {
       if (!key || !store[key]) return;
       store[key] = { ...store[key], passwordHash };
       writeAll(store);
+    },
+    setPassword: async (profileId, passwordHash, temporary) => {
+      const store = readAll();
+      const key = Object.keys(store).find((k) => store[k]?.profileId === profileId);
+      const account = key ? store[key] : undefined;
+      if (!key || !account) return false;
+      const next = { ...account, passwordHash };
+      if (temporary) next.temporaryPassword = true;
+      else delete next.temporaryPassword;
+      store[key] = next;
+      writeAll(store);
+      return true;
     },
     remove: async (profileId) => {
       const store = readAll();

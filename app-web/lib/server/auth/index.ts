@@ -1,6 +1,6 @@
 import { lockoutKey } from "@/lib/domain/auth/lockout";
 import { signInAttemptKey } from "@/lib/domain/auth/rate-limit";
-import { emailError, normaliseEmail, normaliseUsername, signInKindOf, type SignInKind } from "@/lib/domain/auth/validation";
+import { emailError, isAdultRole, normaliseEmail, normaliseUsername, signInKindOf, type SignInKind } from "@/lib/domain/auth/validation";
 import { byMode } from "@/lib/server/db/by-mode";
 import type { ProfileEraser } from "@/lib/server/erasure/types";
 import { clearProfileCookie, readProfileCookie, renewProfileCookieIfDue, setProfileCookie } from "./cookies";
@@ -10,7 +10,7 @@ import { createDbAuthBackend } from "./db-backend";
 import { createFileAuthBackend } from "./file-backend";
 import { clearFailedSignIns, lockedOut, recordFailedSignIn } from "./lockout-store";
 import { requestIp } from "./request-context";
-import type { AccountSummary, NewAccount, SignInOutcome, SignUpOutcome } from "./types";
+import type { AccountSummary, ManagedAccount, NewAccount, SignInOutcome, SignUpOutcome } from "./types";
 
 export type { AccountSummary, SignInOutcome, SignUpOutcome } from "./types";
 
@@ -24,9 +24,9 @@ export type { AccountSummary, SignInOutcome, SignUpOutcome } from "./types";
  * - a guest: the profile cookie holds a profile id nobody has an account for;
  * - new: nothing yet. The first saved change makes it a guest (`ensureProfileId`).
  *
- * Signed in, it is a student's or a teacher's. A teacher has no student profile, so as far as every student page, route
- * and action can tell there is nobody here: reads find no profile and writes are refused. Teachers' own pages ask
- * lib/server/classes/access.ts.
+ * Signed in, it is a student's or an adult's. An adult has no student profile, so as far as every student page, route and
+ * action can tell there is nobody here: reads find no profile and writes are refused. Adults' own pages ask
+ * lib/server/adults/access.ts, lib/server/schools/access.ts and lib/server/classes/access.ts.
  */
 const backend = byMode({ file: createFileAuthBackend, db: createDbAuthBackend });
 
@@ -34,10 +34,10 @@ export async function currentAccount(): Promise<AccountSummary | null> {
   return backend().signedInAccount();
 }
 
-/** The student profile this browser works on, or null (a teacher has none). Safe in Server Components (sets no cookie). */
+/** The student profile this browser works on, or null (an adult has none). Safe in Server Components (sets no cookie). */
 export async function currentProfileId(): Promise<string | null> {
   const account = await currentAccount();
-  if (account) return account.role === "teacher" ? null : account.profileId;
+  if (account) return isAdultRole(account.role) ? null : account.profileId;
   const guestId = await readProfileCookie();
   if (!guestId) return null;
   // A profile id that belongs to an account is not a guest's: knowing (or copying) the id is not enough to use it.
@@ -55,7 +55,7 @@ export async function ensureProfileId(): Promise<string> {
     await keepSessionAlive();
     return existing;
   }
-  if (await currentAccount()) throw new Error("A teacher account has no student profile to change.");
+  if (await currentAccount()) throw new Error("An adult's account has no student profile to change.");
   const id = crypto.randomUUID();
   await setProfileCookie(id);
   return id;
@@ -79,6 +79,11 @@ export async function guestProfileId(): Promise<string | null> {
 
 export function accountForProfile(profileId: string): Promise<AccountSummary | null> {
   return backend().accountForProfile(profileId);
+}
+
+/** The accounts of many profiles in one go, for a school's list. Ids with no account are left out. */
+export function accountsForProfiles(profileIds: readonly string[]): Promise<Map<string, AccountSummary>> {
+  return backend().accountsForProfiles(profileIds);
 }
 
 export function isTaken(kind: SignInKind, identifier: string): Promise<boolean> {
@@ -117,6 +122,37 @@ export async function signIn(identifier: string, password: string): Promise<Sign
     if (await lockedOut(key)) return { ok: false, reason: "locked" };
   }
   return outcome;
+}
+
+/** Makes an account for somebody else (a school's student, a parent's child). This browser stays signed in as it was. */
+export function createAccountFor(account: ManagedAccount): Promise<{ ok: true } | { ok: false; reason: "taken" }> {
+  return backend().createFor(account);
+}
+
+/**
+ * Gives an account a password its owner must change at the next log-in, signs it out everywhere, and lifts any lockout,
+ * since a reset is what follows one. Whether the person asking may do this is decided by the caller, which must also
+ * record it (lib/server/schools/log.ts).
+ */
+export async function resetPassword(profileId: string, password: string): Promise<boolean> {
+  const account = await backend().accountForProfile(profileId);
+  if (!account || !(await backend().setPassword(profileId, password, { temporary: true }))) return false;
+  await clearFailedSignIns(lockoutKey(account.kind, account.signInName));
+  return true;
+}
+
+/** The signed-in person chooses their own password. Their other browsers are signed out; this one is not. */
+export async function chooseOwnPassword(password: string): Promise<boolean> {
+  const account = await currentAccount();
+  return account ? backend().setPassword(account.profileId, password, { temporary: false }) : false;
+}
+
+/** Whether this is the password the signed-in person has now. Tries are limited, but a "no" is not a failed sign-in. */
+export async function isPresentPassword(password: string): Promise<boolean | "rate-limited"> {
+  const account = await currentAccount();
+  if (!account) return false;
+  if (!(await allowSignInAttempt(signInAttemptKey(await requestIp(), lockoutKey(account.kind, account.signInName))))) return "rate-limited";
+  return backend().checkPassword(account.profileId, password);
 }
 
 /** Signs this browser out. The profile and the account stay, ready for the next log-in. */

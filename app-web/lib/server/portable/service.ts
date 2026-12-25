@@ -1,3 +1,4 @@
+import { isAdultRole } from "@/lib/domain/auth/validation";
 import packageJson from "@/package.json";
 import { CURRENT_EXPORT_VERSION, fileNameFor, IMPORT_PROBLEM_MESSAGES, MAX_PASSWORD, MIN_PASSWORD, type ImportProblem } from "@/lib/domain/portable/format";
 import { migratePayload } from "@/lib/domain/portable/migrate";
@@ -62,8 +63,8 @@ const HAS_PROGRESS_MESSAGE =
 
 async function decodeFor(bytes: Uint8Array, password: string | undefined) {
   const account = await currentAccount();
-  // A teacher has no student progress to bring in or to hold.
-  if (!account || account.role === "teacher") return { ok: false as const, status: 403, problem: "guest" as const, message: GUEST_MESSAGE };
+  // An adult has no student progress to bring in or to hold.
+  if (!account || isAdultRole(account.role)) return { ok: false as const, status: 403, problem: "guest" as const, message: GUEST_MESSAGE };
   const decoded = await decodeExport(bytes, password || undefined);
   if (!decoded.ok) {
     const status = decoded.problem === "too-big" ? 413 : decoded.problem === "password-needed" || decoded.problem === "wrong-password" ? 401 : 422;

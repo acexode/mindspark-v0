@@ -50,11 +50,19 @@ export default async function StudentClassPage({ params, searchParams }: Props) 
       </section>
       <section aria-labelledby="class-sees" className="cls-class">
         <h2 id="class-sees">What you share here</h2>
-        <p className="cls-quiet">You joined as {joinedAs}.</p>
-        <WhatTheySee teacher={face.teacher} />
-        <div>
-          <LeaveButton classId={face.id} className={face.name} teacher={face.teacher} />
-        </div>
+        {face.bySchool ? (
+          <p className="cls-quiet">
+            {face.school ?? "Your school"} put you in this class as {joinedAs}. {face.teacher} sees your results in tests here, and how well you know each topic in {face.subjects.join(" and ")}. <Link href="/profile/who-can-see">Everyone who can see my work</Link>
+          </p>
+        ) : (
+          <>
+            <p className="cls-quiet">You joined as {joinedAs}.</p>
+            <WhatTheySee teacher={face.teacher} />
+            <div>
+              <LeaveButton classId={face.id} className={face.name} teacher={face.teacher} />
+            </div>
+          </>
+        )}
       </section>
     </section>
   );

@@ -28,19 +28,10 @@ function refresh<T extends teacher.Outcome>(result: T): T {
   return result;
 }
 
-/** The name and school students see. */
-export async function saveTeacher(_previous: FormState, form: FormData): Promise<FormState> {
-  const access = await teacherAccess();
-  if (!access.ok) return { error: access.message };
-  const saved = await teacher.saveTeacher(access.teacher, str(form.get("name")), str(form.get("school")));
-  if (!saved.ok) return { error: saved.message };
-  revalidatePath("/teach", "layout");
-  return { saved: true };
-}
-
 export async function createClass(_previous: FormState, form: FormData): Promise<FormState> {
   const access = await teacherAccess();
   if (!access.ok) return { error: access.message };
+  if (!access.ownClasses) return { error: "Your school makes its classes. Ask its administrator for one." };
   const classLevel = str(form.get("classLevel"));
   const made = await teacher.createClass(access.teacher.id, {
     name: str(form.get("name")),

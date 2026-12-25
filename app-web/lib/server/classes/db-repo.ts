@@ -1,6 +1,7 @@
 import { and, count, eq, inArray, sql } from "drizzle-orm";
-import type { ClassMember, ClassRoom, ClassTest, Teacher, TestAttempt } from "@/lib/domain/classes/types";
+import { NO_TEACHER, type ClassMember, type ClassRoom, type ClassTest, type Teacher, type TestAttempt } from "@/lib/domain/classes/types";
 import { inTransaction, type Db } from "@/lib/server/db/client";
+import { isUniqueViolation } from "@/lib/server/db/errors";
 import { classAttempts, classes, classMembers, classTests, teachers } from "@/lib/server/db/schema";
 import type { ClassRepo } from "./class-repo";
 
@@ -11,12 +12,6 @@ const toMember = (row: typeof classMembers.$inferSelect): ClassMember => ({
   name: row.name,
   joinedAt: new Date(row.joinedAt).toISOString(),
 });
-
-/** Postgres's "that value is taken" (unique_violation), however deep the driver has wrapped it. */
-function isTaken(error: unknown): boolean {
-  for (let e = error; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) if ((e as { code?: unknown }).code === "23505") return true;
-  return false;
-}
 
 /** Database mode. Members, tests and attempts go with their class (ON DELETE CASCADE). */
 export function createDbClassRepo(getDb: () => Promise<Db>): ClassRepo {
@@ -42,6 +37,11 @@ export function createDbClassRepo(getDb: () => Promise<Db>): ClassRepo {
     removeTeacher: (id) =>
       inTransaction(async () => {
         const db = await getDb();
+        // A school's class stays with the school, waiting for its next teacher; the teacher's own go with them.
+        const theirs = await db.select({ data: classes.data }).from(classes).where(eq(classes.teacherId, id)).for("update");
+        for (const room of theirs.map((r) => r.data as ClassRoom).filter((r) => r.schoolId)) {
+          await db.update(classes).set({ teacherId: NO_TEACHER, data: { ...room, teacherId: NO_TEACHER } }).where(eq(classes.id, room.id));
+        }
         await db.delete(classes).where(eq(classes.teacherId, id));
         await db.delete(teachers).where(eq(teachers.profileId, id));
       }),
@@ -72,11 +72,11 @@ export function createDbClassRepo(getDb: () => Promise<Db>): ClassRepo {
           const [row] = await db.select({ data: classes.data }).from(classes).where(eq(classes.id, id)).for("update");
           if (!row) return false;
           const next = change(row.data as ClassRoom);
-          await db.update(classes).set({ data: next, code: next.code }).where(eq(classes.id, id));
+          await db.update(classes).set({ data: next, code: next.code, teacherId: next.teacherId }).where(eq(classes.id, id));
           return true;
         });
       } catch (error) {
-        if (isTaken(error)) return false;
+        if (isUniqueViolation(error)) return false;
         throw error;
       }
     },

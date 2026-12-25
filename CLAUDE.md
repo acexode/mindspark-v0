@@ -365,7 +365,7 @@ What the sidebar and phone menu list is `navFor(level, options)` in `lib/domain/
 
 ### Classes (teachers)
 
-A teacher account (`role: "teacher"` on the sign-in account) has its own shell at `/teach` and no student profile; students join a class with a code at `/classes`.
+Someone who teaches (an old `role: "teacher"` account, or an adult a school gave classes to: see Schools and parents) has their own shell at `/teach` and no student profile; students join a class with a code at `/classes`.
 - **Roles.** `currentProfileId()` is null for a teacher, so every student page, route and action refuses them by default. Teacher pages call `requireTeacher()`, actions go through `teacherAccess()`, students' through `classStudentAccess()` (an account is needed; guests see a gate). A class or test that isn't the teacher's own is "not found".
 - **Pure logic** is in `lib/domain/classes/`: `code.ts` (six characters that can't be misread), `words.ts` (`textProblem`: titles and names can't hold links, handles or phone numbers), `schedule.ts` (`testState`, 30 s grace, Lagos times), `build.ts` (picking and swapping questions), `paper.ts` (each student's order from a seed, marking), `analysis.ts` and `overview.ts` (results, each finding with a reason), `notice.ts` (Home's one line), `extra-time.ts` (more time).
 - **Server** `lib/server/classes/`: `store.ts` (one contract, `file-repo.ts` and `db-repo.ts`), `teacher.ts`, `membership.ts` (joining and leaving), `sitting.ts`, `results.ts`, `settle.ts`, `erasers.ts`.
@@ -374,6 +374,20 @@ A teacher account (`role: "teacher"` on the sign-in account) has its own shell a
 - **Evidence**: after closing, answers count once as practice (`src: "class-test"`, `countedAt`; `counted` lists the questions already counted when an attempt is reopened), when the student next opens Home, Classes or the test, dated to the day they sat it. Deleting a test, class or teacher counts them first.
 - **Privacy**: a teacher sees the name a student joined with and that class's test results, nothing else (when giving more time, also that a student may have seen the answers). Leaving hides both. Students never see each other. The export (version 6) carries `classes` as a record that is never restored; teachers have no file, they print.
 - Styles: `src/teach.css`, `teach-test.css`, `classes.css`; colours are `data-level="teacher"` in the tokens. The printed sheets use the progress report's `.rpt-*`.
+
+### Schools and parents (database mode only)
+
+Design and decisions: [docs/schools-design.md](docs/schools-design.md). Students, parents and schools sign up; a teacher comes only by a school's invitation. Everything here needs `MINDSPARK_STORE=db` (`schoolsAvailable()`); in file mode the pages are not found.
+- **People.** `role` is `student`, `teacher` (from before schools; keeps their own classes) or `adult`. An adult's record is `Adult` (the `teachers` table); what they may do comes from links, never from the role: `school_staff`, `guardians`, or `owner` (made only with `npm run owner`). `areasOf()` (`lib/server/adults/landing.ts`) lists the places they can go, and `AdultShell` switches between them.
+- **What anyone may see** is decided in two pure files: `maySee` (`lib/domain/schools/sight.ts`) for staff, `parentSight` (`lib/domain/family/sight.ts`) for parents. The words students read (`lib/domain/school-lists/sees.ts`) are tested against the first. Tutor chats, homework, notes, boards and interviews are in neither.
+- **One school at a time.** School tables are reached only through `forSchool(id)` (`lib/server/schools/repo.ts`), which adds the school to every query; `isolation.test.ts` must cover each new method. Pages use `requireSchool` / `requireList`, actions `schoolAccess` / `listAccess` / `studentAccess`. What is not yours is "not found".
+- **Schools** (`/school/[id]`, `/owner`): signed up at `/signup/school`, usable with students only once the owner has phoned and approved. Changes run in `allOrNothing` with `lockSchool`. A school always keeps an administrator.
+- **Classes** are the school's (`SchoolClass`); a subject somebody teaches in one is a `ClassRoom` with a `schoolId`, kept in step by `syncClass` (`rooms.ts`), so class tests work unchanged. No joining code, settings or leaving for these (`ClassFace.bySchool`).
+- **Students** (`lib/domain/school-lists/`, `lib/server/school-lists/`): a pasted or uploaded list, slips with a one-time password, joining with an account they already have. Staff see learning only after the student agrees at `/my-school/agree`. A school may reset the password only of an account it made. No class figure from fewer than 3 students.
+- **Parents** (`/family`, `lib/domain/family/`, `lib/server/family/`): linked by a one-use code from the child or the school, or by making the account; four at most. A secondary student can't remove one alone: the school can end a link its own code made (`school-lists/parents.ts`), and we can end any with `npm run parents`. A university student chooses what to share and can unlink.
+- **Record.** What is done to a student's account goes in the log (`lib/server/schools/log.ts`) in the same transaction, and the student is told.
+- **Countries** are content: `content/countries/<name>.json` (classes, terms, regions, phone). Never write a class name, term or state in code for these pages (guard test).
+- **Tests**: `npm run test:e2e:schools` (own database, `scripts/e2e-seed-*.ts`), `tests/integration/whole-school.test.ts` (`FULL_SCHOOL=1` for 300 students and 20 teachers). Styles: `src/school*.css`, `slips.css`, `my-school.css`, `family.css`.
 
 ### Viva and interviews
 

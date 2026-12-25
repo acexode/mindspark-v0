@@ -3,11 +3,19 @@
 import { redirect } from "next/navigation";
 import { getPrivacyNotice } from "@/lib/content/legal";
 import { CONSENT_MESSAGES, consentErrors, consentRecord, safeNextPath, type ConsentErrors } from "@/lib/domain/privacy/consent";
+import { confirmPath, isForAdults } from "@/lib/domain/invites/invite";
 import { confirmPassword, currentAccount, currentProfileId, signOut } from "@/lib/server/auth";
-import { teacherAccess } from "@/lib/server/classes/access";
+import { isAdultRole } from "@/lib/domain/auth/validation";
+import { adultRecord } from "@/lib/server/adults/access";
 import { classRepo } from "@/lib/server/classes/store";
 import { deleteEverything } from "@/lib/server/erasure";
+import { landingFor } from "@/lib/server/adults/landing";
+import { parentHasAgreed } from "@/lib/server/family/consent";
+import { keptInvite } from "@/lib/server/invites/keep";
+import { toAgree } from "@/lib/server/school-lists/join";
 import { startingPage } from "@/lib/server/invites/start";
+import { schoolsAvailable } from "@/lib/server/schools/available";
+import { leaveSchools } from "@/lib/server/schools/staff";
 import { readProfile, updateProfile } from "@/lib/server/profile/store";
 
 export interface AgreeState {
@@ -18,21 +26,24 @@ export interface AgreeState {
 export async function agreeToNotice(_previous: AgreeState, formData: FormData): Promise<AgreeState> {
   const account = await currentAccount();
   if (!account) redirect("/login");
-  if (account.role === "teacher") {
+  if (isAdultRole(account.role)) {
     if (formData.get("notice") !== "on") return { errors: { notice: CONSENT_MESSAGES.notice } };
-    const access = await teacherAccess();
-    if (access.ok) await classRepo().putTeacher({ ...access.teacher, consent: { at: new Date().toISOString(), noticeVersion: getPrivacyNotice().version } });
-    redirect("/teach");
+    await classRepo().putTeacher({ ...(await adultRecord(account)), consent: { at: new Date().toISOString(), noticeVersion: getPrivacyNotice().version } });
+    // Someone on their way through an invitation goes back to it.
+    const invite = await keptInvite();
+    redirect(invite && isForAdults(invite) ? confirmPath(invite) : await landingFor(account));
   }
   const profile = await readProfile();
   const level = profile?.educationLevel ?? "secondary";
-  const input = { level, agreedToNotice: formData.get("notice") === "on", guardianAware: formData.get("guardian") === "on" };
+  const input = { level, agreedToNotice: formData.get("notice") === "on", guardianAware: formData.get("guardian") === "on", parentAgreed: level === "secondary" && (await parentHasAgreed(account.profileId)) };
   const errors = consentErrors(input);
   if (Object.keys(errors).length > 0) return { errors };
   const consent = consentRecord(input, getPrivacyNotice().version, "interstitial", new Date());
   await updateProfile((current) => ({ ...current, consent }));
   const next = safeNextPath(formData.get("next"));
-  redirect(next === "/home" ? await startingPage() : next);
+  const start = next === "/home" ? await startingPage() : next;
+  // An account a school made goes on to what its staff can see, once. An invitation they came with goes first.
+  redirect(start === "/home" && (await toAgree(account.profileId)).length > 0 ? "/my-school/agree" : start);
 }
 
 export interface DeleteState {
@@ -69,6 +80,12 @@ export async function deleteMyAccount(_previous: DeleteState, formData: FormData
     if (check !== "ok") return { error: MESSAGES[check], field: check === "mismatch" ? "password" : undefined };
   }
 
+  // A school must never be left with no administrator, and its classes pass on before the account goes.
+  if (account && isAdultRole(account.role) && schoolsAvailable()) {
+    const left = await leaveSchools(profileId);
+    if (!left.ok) return { error: left.message };
+  }
+
   await signOut();
   try {
     await deleteEverything(profileId);
@@ -76,6 +93,6 @@ export async function deleteMyAccount(_previous: DeleteState, formData: FormData
     console.error("[privacy] a deletion did not finish:", error instanceof Error ? error.message : String(error));
     return { error: MESSAGES.failed };
   }
-  if (account?.role === "teacher") redirect("/account-deleted?teacher=1");
+  if (account && isAdultRole(account.role)) redirect("/account-deleted?adult=1");
   redirect(account ? "/account-deleted" : "/account-deleted?guest=1");
 }

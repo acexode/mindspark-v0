@@ -16,7 +16,7 @@ const METHODS: { value: SignInKind; label: string }[] = [
 ];
 
 /** Secondary students log in with a username, university students with an email. Either is accepted in the field. */
-export function LoginForm() {
+export function LoginForm({ schools = false }: { schools?: boolean }) {
   const [state, action, pending] = useActionState(logIn, INITIAL);
   const [method, setMethod] = useState<SignInKind>(state.values?.method ?? "username");
   const failed = Boolean(state.errors?.form);
@@ -82,9 +82,11 @@ export function LoginForm() {
 
       <PasswordField autoComplete="current-password" error={undefined} />
       <p className="field__hint auth-form__recovery">
-        {method === "username"
-          ? "Forgot your password? Ask your teacher or the person who set up your account."
-          : "Forgot your password? Ask the person who set up Mindspark for you to reset it."}
+        {schools
+          ? "Forgot your password? If your school made your account, ask your class teacher or your school’s office for a new one. A parent who is linked to you can help too."
+          : method === "username"
+            ? "Forgot your password? Ask your teacher or the person who set up your account."
+            : "Forgot your password? Ask the person who set up Mindspark for you to reset it."}
       </p>
 
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={pending}>

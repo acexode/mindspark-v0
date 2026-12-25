@@ -5,7 +5,7 @@ import { MAX_QUESTIONS, MIN_QUESTIONS, pickQuestions, suggestedMinutes, swapQues
 import { newClassCode } from "@/lib/domain/classes/code";
 import { addForEveryone, addForSome, endedNow, staleProblem, waitingUntil, type Seen } from "@/lib/domain/classes/extra-time";
 import { scheduleProblem, testState } from "@/lib/domain/classes/schedule";
-import type { ClassRoom, ClassTest, Teacher } from "@/lib/domain/classes/types";
+import type { ClassRoom, ClassTest } from "@/lib/domain/classes/types";
 import { LIMITS, textProblem, tidy } from "@/lib/domain/classes/words";
 import { classesFor, type EducationLevel } from "@/lib/domain/student/types";
 import { seededRng } from "@/lib/domain/utme/random";
@@ -24,6 +24,8 @@ export const MAX_TESTS = 100;
 
 const NOT_FOUND = { ok: false, message: "That class or test can't be found." } as const;
 const no = (message: string) => ({ ok: false, message }) as const;
+/** A school's class belongs to the school: its name, its list and its end are changed there (lib/server/schools/classes.ts). */
+const SCHOOLS_OWN = { ok: false, message: "Your school looks after this class. Ask its administrator to change it." } as const;
 
 export async function classFor(teacherId: string, classId: string): Promise<ClassRoom | null> {
   const room = await classRepo().getClass(classId);
@@ -34,15 +36,6 @@ export async function testFor(teacherId: string, testId: string): Promise<{ room
   const test = await classRepo().getTest(testId);
   const room = test ? await classFor(teacherId, test.classId) : null;
   return test && room ? { room, test } : null;
-}
-
-export async function saveTeacher(teacher: Teacher, rawName: string, rawSchool: string): Promise<Outcome> {
-  const name = tidy(rawName);
-  const school = tidy(rawSchool);
-  const problem = textProblem(name, "Your name", LIMITS.teacherName) ?? (school ? textProblem(school, "The school name", LIMITS.school) : null);
-  if (problem) return no(problem);
-  await classRepo().putTeacher({ ...teacher, name, school: school || undefined });
-  return { ok: true };
 }
 
 /* ------------------------------------------------ classes */
@@ -72,7 +65,9 @@ export async function createClass(teacherId: string, input: NewClass): Promise<O
 }
 
 async function changeClass(teacherId: string, classId: string, change: (room: ClassRoom) => ClassRoom): Promise<Outcome> {
-  if (!(await classFor(teacherId, classId))) return NOT_FOUND;
+  const room = await classFor(teacherId, classId);
+  if (!room) return NOT_FOUND;
+  if (room.schoolId) return SCHOOLS_OWN;
   return (await classRepo().updateClass(classId, change)) ? { ok: true } : no("That didn't work just now. Please try again.");
 }
 
@@ -86,7 +81,7 @@ export async function renameClass(teacherId: string, classId: string, raw: strin
 export async function renewCode(teacherId: string, classId: string): Promise<Outcome> {
   for (let tries = 0; tries < 8; tries += 1) {
     const result = await changeClass(teacherId, classId, (room) => ({ ...room, code: newClassCode(randomInt) }));
-    if (result.ok || result === NOT_FOUND) return result;
+    if (result.ok || result === NOT_FOUND || result === SCHOOLS_OWN) return result;
   }
   return no("We couldn't make a new code just now. Please try again.");
 }
@@ -96,12 +91,16 @@ export function setJoining(teacherId: string, classId: string, joining: boolean)
 }
 
 export async function removeMember(teacherId: string, classId: string, memberId: string): Promise<Outcome> {
-  if (!(await classFor(teacherId, classId))) return NOT_FOUND;
+  const room = await classFor(teacherId, classId);
+  if (!room) return NOT_FOUND;
+  if (room.schoolId) return SCHOOLS_OWN;
   return (await classRepo().removeMember(classId, { memberId })) ? { ok: true } : no("That student is no longer in the class.");
 }
 
 export async function deleteClass(teacherId: string, classId: string): Promise<Outcome> {
-  if (!(await classFor(teacherId, classId))) return NOT_FOUND;
+  const room = await classFor(teacherId, classId);
+  if (!room) return NOT_FOUND;
+  if (room.schoolId) return SCHOOLS_OWN;
   await countBeforeDeleting(await classRepo().testsOf([classId]));
   await classRepo().removeClass(classId);
   return { ok: true };

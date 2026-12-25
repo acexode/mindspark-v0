@@ -80,6 +80,7 @@ export function createMindsparkAuth(db: Db, secret: string) {
         // Set only by the hook below, never from the request body.
         profileId: { type: "string", required: false, input: false },
         role: { type: "string", required: false, input: false },
+        temporaryPassword: { type: "boolean", required: false, input: false },
       },
     },
     session: {

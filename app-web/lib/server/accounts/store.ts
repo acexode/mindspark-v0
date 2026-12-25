@@ -26,13 +26,15 @@ export async function createAccount(input: {
   password: string;
   profileId: string;
   role?: AccountRole;
+  temporaryPassword?: boolean;
 }): Promise<{ ok: true } | { ok: false; reason: "exists" }> {
   if (await findAccount(input.kind, input.identifier)) return { ok: false, reason: "exists" };
   const inserted = await repo().insert({
     profileId: input.profileId,
     name: input.name,
     ...(input.kind === "email" ? { email: input.identifier } : { username: input.identifier }),
-    ...(input.role === "teacher" ? { role: "teacher" as const } : {}),
+    ...(input.role && input.role !== "student" ? { role: input.role } : {}),
+    ...(input.temporaryPassword ? { temporaryPassword: true as const } : {}),
     passwordHash: await hashPassword(input.password),
     createdAt: new Date().toISOString(),
   });
@@ -44,6 +46,10 @@ export async function checkProfilePassword(profileId: string, password: string):
   const account = await accountForProfile(profileId);
   const ok = await verifyPassword(password, account?.passwordHash ?? DUMMY_HASH);
   return Boolean(account) && ok;
+}
+
+export async function setPassword(profileId: string, password: string, temporary: boolean): Promise<boolean> {
+  return repo().setPassword(profileId, await hashPassword(password), temporary);
 }
 
 export function removeAccount(profileId: string): Promise<void> {

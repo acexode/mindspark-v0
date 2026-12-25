@@ -81,7 +81,7 @@ export function createFileClassRepo(dataDir: () => string): ClassRepo {
       const doc = read();
       if (!doc.teachers[id] && !doc.classes.some((c) => c.teacherId === id)) return;
       delete doc.teachers[id];
-      dropClasses(doc, (c) => c.teacherId === id);
+      dropClasses(doc, (c) => c.teacherId === id); // schools need the database, so every class here is a teacher's own
       write(doc);
     },
 
