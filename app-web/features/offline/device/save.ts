@@ -6,7 +6,7 @@ import { ask, sleep, Unreachable, waitFor } from "./net";
 import { keepPictures, prunePictures } from "./pictures";
 import { reload, session, switchedOff, type Session } from "./session";
 import { getState, setState } from "./state";
-import { workerReady } from "./worker-setup";
+import { keepOfflinePage, settleWorker } from "./worker-setup";
 
 export type ListedPack = PackListing["packs"][number];
 
@@ -90,7 +90,10 @@ export async function saveTopics(subjectSlug: string, topicIds: string[]): Promi
       const kept = new Map(getState().saved.map((topic) => [topic.id, topic.version]));
       const left = wanted.flatMap((id) => available.find((entry) => entry.id === id && kept.get(id) !== entry.version) ?? []);
       for (const id of wanted) if (!left.some((entry) => entry.id === id)) finished(id);
-      if (left.length > 0 && !(await workerReady())) throw new Unreachable();
+      // First, so a topic is never called saved while the page that opens it is missing.
+      const page = left.length > 0 ? await keepOfflinePage() : "kept";
+      if (page === "full") throw new DOMException("no room for the offline page", "QuotaExceededError");
+      if (page === "failed") throw new Unreachable();
       let stopped = false;
       const worker = async () => {
         for (let next = left.shift(); next && !stopped; next = left.shift()) {
@@ -112,6 +115,7 @@ export async function saveTopics(subjectSlug: string, topicIds: string[]): Promi
   } catch (error) {
     setState({ problem: isFull(error) ? "full" : error instanceof NotTheirs ? "signed-out" : "network" });
     await prunePictures().catch(() => {});
+    if (getState().saved.length === 0) await settleWorker(who.owner);
   } finally {
     for (const id of wanted) finished(id);
     announce();
@@ -130,5 +134,7 @@ export async function removeTopics(topicIds: string[]): Promise<void> {
   if (getState().problem === "full") setState({ problem: null });
   await reload(who.owner);
   announce();
-  void prunePictures().catch(() => {}); // waits its turn behind any topic being saved
+  // Both wait their turn behind any topic being saved.
+  void prunePictures().catch(() => {});
+  if (getState().saved.length === 0) void settleWorker(who.owner);
 }

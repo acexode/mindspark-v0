@@ -5,6 +5,9 @@
  * saved topics, which the page itself puts in "ms-pictures". It never keeps a page made for a student or a reply from
  * /api. Saved topics and unsent answers are in IndexedDB (features/offline/device/db.ts): it only reads which topics
  * there are. Requests it has nothing to do with go through untouched.
+ *
+ * It is here only for a student who has a topic saved or work waiting to be sent. The page puts it in place with the
+ * first topic and takes it away after the last (features/offline/device/worker-setup.ts), so nobody else pays for it.
  */
 (function () {
   "use strict";
@@ -72,7 +75,7 @@
     return /dyslexic/i.test(path);
   }
 
-  /** Fonts any build has kept here: there are some only when a topic was saved. */
+  /** Fonts any build has kept here. */
   async function fontsKept() {
     var paths = [];
     for (var name of await caches.keys()) {
@@ -85,9 +88,8 @@
   }
 
   /**
-   * Fonts, and pictures, that the style sheets name. They are most of the download (KaTeX alone has twenty), so they
-   * come with the first saved topic and not with a visit: a student who saves nothing pays nothing for them. The
-   * dyslexia-friendly font is as big as all the others the page uses, so it is only for a student who has it on.
+   * Fonts, and pictures, that the style sheets name. The dyslexia-friendly font is as big as all the others the page
+   * uses, so it is only for a student who has it on.
    */
   async function keepFonts(dyslexic) {
     var cache = await caches.open(SHELL);
@@ -105,26 +107,49 @@
     });
   }
 
-  /** The page asks for these as it saves a topic (features/offline/device/worker-setup.ts). */
+  /* ------------------------------------------------------------------------ when to keep it */
+
+  var keeping = Promise.resolve();
+  /** The page asks for this as it saves a topic, and is told whether all of it is here: "kept", "full" or "failed". */
   self.addEventListener("message", function (event) {
-    if (!event.data || event.data.type !== "fonts") return;
-    event.waitUntil(
-      keepFonts(Boolean(event.data.dyslexic)).then(
-        function () {
-          event.ports[0].postMessage(true);
-        },
-        function () {
-          event.ports[0].postMessage(false);
-        },
-      ),
-    );
+    if (!event.data || event.data.type !== "keep") return;
+    keeping = keeping
+      .then(async function () {
+        if (!(await offlinePage())) await install();
+        await keepFonts(Boolean(event.data.dyslexic));
+        return "kept";
+      })
+      .catch(function (error) {
+        return error && error.name === "QuotaExceededError" ? "full" : "failed";
+      })
+      .then(function (answer) {
+        event.ports[0].postMessage(answer);
+      });
+    event.waitUntil(keeping);
   });
 
+  async function keptByAnyBuild() {
+    for (var name of await caches.keys()) {
+      if (name.indexOf("ms-shell-") === 0 && (await caches.match(PAGE, { cacheName: name }))) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Where one build takes over from another. The new build's page is fetched whole before the old one is touched; the
+   * old one goes in "activate". Checked with two real builds and one browser: closed half way through this step, the
+   * old copy was still whole and still in use, and the next visit fetched the new one and only then removed the old.
+   * With no copy to replace there is nothing to do yet: the page asks ("message" above) when a topic is saved.
+   */
   self.addEventListener("install", function (event) {
     event.waitUntil(
-      install().then(function () {
-        return self.skipWaiting();
-      }),
+      keptByAnyBuild()
+        .then(function (kept) {
+          return kept ? install() : undefined;
+        })
+        .then(function () {
+          return self.skipWaiting();
+        }),
     );
   });
 
@@ -201,9 +226,9 @@
 
   /* --------------------------------------------------------------------------- answering */
 
-  async function offlinePage() {
-    var cache = await caches.open(SHELL);
-    return cache.match(PAGE);
+  // By name through `caches.match`, which, unlike `open`, does not make a cache that is not there.
+  function offlinePage() {
+    return caches.match(PAGE, { cacheName: SHELL });
   }
 
   function after(ms, value) {
@@ -261,8 +286,7 @@
   }
 
   async function kept(request, cacheName) {
-    var cache = await caches.open(cacheName);
-    return (await cache.match(new URL(request.url).pathname)) || fetch(request);
+    return (await caches.match(new URL(request.url).pathname, { cacheName: cacheName })) || fetch(request);
   }
 
   self.addEventListener("fetch", function (event) {

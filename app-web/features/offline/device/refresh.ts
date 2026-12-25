@@ -5,7 +5,7 @@ import { download, listing } from "./save";
 import { reload, type Session } from "./session";
 import { getState } from "./state";
 import { announce } from "./tabs";
-import { workerReady } from "./worker-setup";
+import { keepOfflinePage } from "./worker-setup";
 
 /**
  * Compares saved topics with ours, once a day for each subject (or now, when something has just opened), and quietly
@@ -35,7 +35,7 @@ export async function refresh(who: Session, now = false): Promise<void> {
     }
   }
   // The offline page of a newer build, or a reading font chosen since.
-  if (looked) await workerReady().catch(() => false);
+  if (looked) await exclusively("save", keepOfflinePage).catch(() => {});
   await reload(who.owner).catch(() => {});
   announce();
 }
