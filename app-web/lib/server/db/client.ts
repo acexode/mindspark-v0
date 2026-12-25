@@ -14,23 +14,26 @@ export interface DbHandle {
   db: Db;
   driver: DbTarget["driver"];
   close: () => Promise<void>;
+  /** PGlite only: the whole folder as one tar, as it stands between two queries, for a safety copy (lib/server/hub/copies). */
+  dump?: () => Promise<Uint8Array>;
 }
 
 /**
  * Opens PGlite in a folder (created if missing) and applies the checked-in migrations. PGlite is one process
  * per folder: never point two running servers at the same `MINDSPARK_DB_DIR`.
  */
-export async function openPglite(dir: string, options: { migrate?: boolean } = {}): Promise<DbHandle> {
+export async function openPglite(dir: string, options: { migrate?: boolean; from?: Uint8Array } = {}): Promise<DbHandle> {
   mkdirSync(dir, { recursive: true });
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
-  const client = await PGlite.create(dir);
+  // `from`: a dump to fill a new folder with, instead of an empty database.
+  const client = await PGlite.create(dir, options.from ? { loadDataDir: new Blob([options.from as Uint8Array<ArrayBuffer>]) } : {});
   const db = drizzle(client, { schema });
   if (options.migrate !== false) {
     const { migrate } = await import("drizzle-orm/pglite/migrator");
     await migrate(db, { migrationsFolder: migrationsDir() });
   }
-  return { db, driver: "pglite", close: () => client.close() };
+  return { db, driver: "pglite", close: () => client.close(), dump: async () => new Uint8Array(await (await client.dumpDataDir("none")).arrayBuffer()) };
 }
 
 /**
@@ -90,6 +93,11 @@ export async function inTransaction<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 function sharedDb(): Promise<Db> {
+  return sharedHandle().then((handle) => handle.db);
+}
+
+/** The process's own handle, for the few things that are about the database itself and not what is in it. */
+export function sharedHandle(): Promise<DbHandle> {
   const holder = globalThis as GlobalWithDb;
   if (!holder[globalKey]) {
     holder[globalKey] = openDb().catch((error: unknown) => {
@@ -97,7 +105,7 @@ function sharedDb(): Promise<Db> {
       throw error;
     });
   }
-  return holder[globalKey].then((handle) => handle.db);
+  return holder[globalKey];
 }
 
 /** For scripts and tests: closes the shared handle if one was opened. */

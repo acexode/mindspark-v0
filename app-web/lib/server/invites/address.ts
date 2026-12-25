@@ -1,15 +1,13 @@
 import "server-only";
-import { networkInterfaces } from "node:os";
 import { invitePath, type Invite } from "@/lib/domain/invites/invite";
+import { chosenAddress } from "@/lib/domain/school-server/address";
+import { thisComputer } from "@/lib/server/hub/network";
+import { readServerSettings } from "@/lib/server/hub/settings";
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
-/** This computer's address on its own network, for a school hub or a laptop sharing its Wi-Fi. */
-function networkAddress(): string | null {
-  const all = Object.values(networkInterfaces()).flatMap((list) => list ?? []);
-  const usable = all.filter((i) => i.family === "IPv4" && !i.internal && !i.address.startsWith("169.254."));
-  return (usable.find((i) => i.address.startsWith("192.168.")) ?? usable[0])?.address ?? null;
-}
+/** This computer's address on its own network, for a school's server or a laptop sharing its Wi-Fi: the one somebody chose on the server page, or the likeliest. */
+const networkAddress = (): string | null => chosenAddress(thisComputer().addresses, readServerSettings().address)?.address ?? null;
 
 /**
  * Where others can reach this server: the host the page was asked for on. Opened as "localhost" nobody else could

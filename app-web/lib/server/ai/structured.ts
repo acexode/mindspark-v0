@@ -6,7 +6,7 @@ import { failureNote } from "@/lib/domain/tutor/provider-errors";
 import { getTutorKey } from "@/lib/server/profile/tutor-key-store";
 import { resolveCloudModel } from "./cloud-models";
 import { asFeature, type AiFeature, type LimitKind } from "@/lib/domain/ai-usage/limits";
-import { tutorProviders, type ModelTier, type ProviderName, type TutorProvider } from "./providers";
+import { noModelWords, tutorProviders, type ModelTier, type ProviderName, type TutorProvider } from "./providers";
 import { meter, type Metered } from "./usage/meter";
 
 /**
@@ -49,7 +49,6 @@ export interface StructuredTask<T> {
 /** `limited` is set when the operator's online model was left out because today's allowance or ceiling was used up. */
 export type StructuredResult<T> = { ok: true; value: T; source: ProviderName } | { ok: false; reason: string; limited?: LimitKind };
 
-const NO_MODEL = "No model is available. Start Ollama on this laptop, or save an online key in your profile.";
 const NO_VISION = "This needs an online model. Save an online key in your profile to use it.";
 const ALL_FAILED = "No model could finish this just now. Please try again in a moment.";
 const LIMITED = "Today's online model time is used up. It comes back tomorrow.";
@@ -84,7 +83,7 @@ export async function runStructuredTask<T>(spec: StructuredTask<T>): Promise<Str
   const candidates = orderProviders(all, spec.order, vision).filter((p) => !failed.has(p.name));
   if (candidates.length === 0) {
     if (limited) return { ok: false, reason: LIMITED, limited };
-    return { ok: false, reason: vision ? NO_VISION : NO_MODEL };
+    return { ok: false, reason: vision ? NO_VISION : noModelWords() };
   }
 
   const { system, prompt } = buildStructuredPrompt(spec.system, spec.prompt, spec.data);

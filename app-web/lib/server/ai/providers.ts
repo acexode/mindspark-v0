@@ -2,6 +2,14 @@ import "server-only";
 import { createOpenAI } from "@ai-sdk/openai";
 import { wrapLanguageModel, type LanguageModelV1 } from "ai";
 import { STUDENT_CLOUD_BASE_URL, STUDENT_CLOUD_MODEL } from "@/lib/domain/tutor/cloud-key";
+import { runMode } from "@/lib/server/mode";
+import { isDown, openaiDown } from "./reach";
+
+/** When there is nothing to ask. On a school's server a student can start no model and has no "this laptop". */
+export const noModelWords = (): string =>
+  runMode() === "hub"
+    ? "The AI helper isn't available on the school's server just now. Your lessons, practice and tests all work without it."
+    : "No model is available. Start Ollama on this laptop, or save an online key in your profile.";
 
 /** "ollama" is the local model, "cloud" is any OpenAI-compatible hosted API, "ai" is OpenAI itself. */
 export type ProviderName = "ollama" | "cloud" | "ai";
@@ -27,7 +35,11 @@ const ORDER_NAMES: Record<string, ProviderName> = { ollama: "ollama", local: "ol
 export function providerOrder(env: Record<string, string | undefined> = process.env, hasStudentKey = false): ProviderName[] {
   const raw = env.TUTOR_PROVIDER_ORDER?.trim();
   // A student who saved their own key asked for the online model: it goes first unless the operator set an order.
-  if (!raw) return hasStudentKey ? ["cloud", "ollama", "ai"] : DEFAULT_ORDER;
+  if (!raw) {
+    // A whole school asking one computer's own model would wait minutes: there it is the last resort.
+    if (runMode() === "hub") return ["cloud", "ai", "ollama"];
+    return hasStudentKey ? ["cloud", "ollama", "ai"] : DEFAULT_ORDER;
+  }
   const order = raw
     .split(",")
     .map((part) => ORDER_NAMES[part.trim().toLowerCase()])
@@ -89,22 +101,24 @@ export function tutorProviders(
   tier: ModelTier = "helper",
 ): TutorProvider[] {
   const baseUrl = (env.OLLAMA_BASE_URL ?? "http://localhost:11434").replace(/\/+$/, "");
-  const available: Partial<Record<ProviderName, TutorProvider>> = {
-    ollama: {
+  const available: Partial<Record<ProviderName, TutorProvider>> = {};
+  // On a school server or a laptop, whatever is known not to answer is left out, so nobody waits for it (reach.ts).
+  if (!isDown(baseUrl)) {
+    available.ollama = {
       name: "ollama",
       modelId: env.OLLAMA_MODEL ?? DEFAULT_OLLAMA_MODEL,
       // Ollama ignores the key; the SDK just requires one.
       model: createOpenAI({ baseURL: `${baseUrl}/v1`, apiKey: "ollama" })(env.OLLAMA_MODEL ?? DEFAULT_OLLAMA_MODEL),
       timeoutMs: Number(env.OLLAMA_TIMEOUT_MS) || 60_000,
       billing: "local",
-    },
-  };
+    };
+  }
 
   // The student's own key (saved on their profile) wins over the machine-wide one, so each student's usage is theirs.
   const cloudKey = studentCloudKey ?? env.CLOUD_AI_API_KEY;
   const cloudBase = studentCloudKey ? (env.CLOUD_AI_BASE_URL ?? STUDENT_CLOUD_BASE_URL) : env.CLOUD_AI_BASE_URL;
   const cloudModel = studentCloudKey ? (studentCloudModel ?? env.CLOUD_AI_MODEL ?? STUDENT_CLOUD_MODEL) : env.CLOUD_AI_MODEL;
-  if (cloudKey && cloudBase && cloudModel) {
+  if (cloudKey && cloudBase && cloudModel && !isDown(cloudBase)) {
     available.cloud = {
       name: "cloud",
       modelId: cloudModel,
@@ -114,7 +128,7 @@ export function tutorProviders(
     };
   }
 
-  if (env.OPENAI_API_KEY) {
+  if (env.OPENAI_API_KEY && !openaiDown()) {
     const modelId = openaiModelFor(tier, env);
     available.ai = {
       name: "ai",

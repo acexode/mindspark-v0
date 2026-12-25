@@ -71,8 +71,13 @@ export interface ContentError {
   message: string;
 }
 
-let cached: ContentIndex | null = null;
-let cachedAt = 0;
+const HELD = Symbol.for("mindspark.content.index");
+/**
+ * Next bundles pages, actions and routes apart, each with its own copy of this module: kept in a variable, the index would be
+ * read from disk and held in memory once for each. In production they share one.
+ */
+const store: { index: ContentIndex | null; at: number } =
+  process.env.NODE_ENV === "production" ? ((globalThis as { [HELD]?: { index: ContentIndex | null; at: number } })[HELD] ??= { index: null, at: 0 }) : { index: null, at: 0 };
 /** In development the index is reused briefly: short, so an author sees a change at once. The browser journeys never edit content and set it to an hour: reading it all again fills the server's memory. */
 export const DEV_CACHE_MS = Number(process.env.CONTENT_DEV_CACHE_MS) || 2_000;
 
@@ -395,18 +400,18 @@ function formatZod(error: { issues: Array<{ path: (string | number)[]; message: 
 }
 
 export function getContentIndex(): ContentIndex {
-  if (cached) {
-    if (process.env.NODE_ENV !== "development") return cached;
-    if (Date.now() - cachedAt < DEV_CACHE_MS) return cached;
+  if (store.index) {
+    if (process.env.NODE_ENV !== "development") return store.index;
+    if (Date.now() - store.at < DEV_CACHE_MS) return store.index;
   }
-  cached = buildContentIndex();
-  cachedAt = Date.now();
-  return cached;
+  store.index = buildContentIndex();
+  store.at = Date.now();
+  return store.index;
 }
 
 export function clearContentCache(): void {
-  cached = null;
-  cachedAt = 0;
+  store.index = null;
+  store.at = 0;
 }
 
 /* ------------------------------------------------------------------ queries */

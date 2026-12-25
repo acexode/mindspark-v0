@@ -17,14 +17,15 @@ describe("the front doors of schools and parents", () => {
     ["app/(school)", /require(School|List|Adult)\(|schoolAccess\(/],
     ["app/(family)", /require(ParentOf|Adult)\(|parentAccess\(/],
     ["app/(owner)", /requireOwner\(|ownerAccess\(/],
+    ["app/(server)/server", /requireServer\(|needsSettingUp\(/],
   ])("every page and route in %s checks who is asking", (dir, door) => {
     const open = list([dir], '-name "page.tsx" -o -name "route.ts" -o -name "layout.tsx"').filter((file) => !door.test(read(file)));
     expect(open).toEqual([]);
   });
 
   it("every exported action does too", () => {
-    const doors = /listAccess\(|sheetAccess\(|registerAccess\(|changing\(|studentAccess\(|schoolAccess\(|parentAccess\(|ownerAccess\(|adultAccess\(|currentAccount\(|classStudentAccess\(|currentProfileId\(/;
-    const open = list(["features/schools/server", "features/school-lists/server", "features/family/server", "features/school-results/server", "features/school-cards/server", "features/school-days/server", "features/notices/server", "features/owner/server"], '-name "*actions.ts"').flatMap((file) =>
+    const doors = /listAccess\(|sheetAccess\(|registerAccess\(|changing\(|studentAccess\(|schoolAccess\(|parentAccess\(|ownerAccess\(|adultAccess\(|currentAccount\(|classStudentAccess\(|currentProfileId\(|serverAccess\(|serverAdmin\(|onThisComputer\(/;
+    const open = list(["features/schools/server", "features/school-lists/server", "features/family/server", "features/school-results/server", "features/school-cards/server", "features/school-days/server", "features/notices/server", "features/owner/server", "features/school-server/server"], '-name "*actions.ts"').flatMap((file) =>
       read(file)
         .split(/^export async function /m)
         .slice(1)

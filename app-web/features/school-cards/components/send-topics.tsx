@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PaperPlaneTilt } from "@phosphor-icons/react";
+import { copyText } from "@/lib/utils/copy-text";
 
 /** Hands the lesson names and links to whatever the parent writes to their child with. Mindspark sends nothing itself. */
 export function SendTopics({ name, message }: { name: string; message: string }) {
@@ -12,10 +13,9 @@ export function SendTopics({ name, message }: { name: string; message: string })
         await navigator.share({ text: message });
         return;
       }
-      await navigator.clipboard.writeText(message);
-      setState("copied");
+      setState((await copyText(message)) ? "copied" : "by-hand");
     } catch (error) {
-      // They closed the phone's share sheet: nothing to say. Otherwise there is no clipboard here (plain http).
+      // They closed the phone's share sheet: nothing to say. Otherwise they copy it by hand.
       if (!(error instanceof DOMException && error.name === "AbortError")) setState("by-hand");
     }
   };

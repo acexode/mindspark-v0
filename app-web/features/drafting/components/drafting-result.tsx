@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { DraftingResultData } from "./drafting-types";
+import { copyText } from "@/lib/utils/copy-text";
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -70,7 +71,7 @@ export function DraftingResult({ result, script, onScriptChange, onRerun, busy }
             type="button"
             className="secondary-action"
             onClick={() => {
-              void navigator.clipboard?.writeText(script).then(() => setCopied(true));
+              void copyText(script).then(setCopied);
               setTimeout(() => setCopied(false), 1500);
             }}
           >

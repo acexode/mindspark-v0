@@ -2,17 +2,12 @@
 
 import { useState } from "react";
 import { Check, Copy } from "@phosphor-icons/react";
+import { copyText } from "@/lib/utils/copy-text";
 
 export function CopyLink({ link }: { link: string }) {
   const [said, setSaid] = useState("Copy the link");
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setSaid("Copied");
-    } catch {
-      // Plain http on a school's own network has no clipboard.
-      setSaid("Can't copy here: use the QR code");
-    }
+    setSaid((await copyText(link)) ? "Copied" : "Can't copy here: use the QR code");
   };
   return (
     <button type="button" className="btn btn--secondary btn--sm" onClick={() => void copy()}>

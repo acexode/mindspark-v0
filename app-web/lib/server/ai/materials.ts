@@ -8,7 +8,7 @@ import { planSections } from "@/lib/domain/materials/sections";
 import { writeGuide } from "./topic-guide";
 import { failureNote } from "@/lib/domain/tutor/provider-errors";
 import type { LimitKind } from "@/lib/domain/ai-usage/limits";
-import type { ProviderName, TutorProvider } from "./providers";
+import { noModelWords, type ProviderName, type TutorProvider } from "./providers";
 
 /** "topic" writes a study guide from the material's saved topic first, then questions from that guide. */
 export type MaterialTask = "explain" | "questions" | "both" | "topic";
@@ -168,7 +168,7 @@ async function questionsForSection(
 export async function runMaterialTask({ title, text, topic, reference, task, providers: all, emit, signal }: RunArgs): Promise<MaterialResult> {
   const result: MaterialResult = {};
   if (all.length === 0) {
-    emit({ type: "error", message: "No model is available. Start Ollama on this laptop, or save an online key in your profile." });
+    emit({ type: "error", message: noModelWords() });
     return result;
   }
 
