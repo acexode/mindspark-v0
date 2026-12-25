@@ -8,6 +8,7 @@ import { guardiansOf, linkGuardian, setGuardianConsent } from "@/lib/server/adul
 import { inTransaction } from "@/lib/server/db/client";
 import { deleteEverything } from "@/lib/server/erasure";
 import { updateProfileById } from "@/lib/server/profile/store";
+import { keepSchoolCards } from "@/lib/server/school-cards/keep";
 import { schoolsAvailable } from "@/lib/server/schools/available";
 import { lookAtInvite, spendInvite } from "@/lib/server/schools/invites";
 import { record } from "@/lib/server/schools/log";
@@ -77,6 +78,8 @@ export async function joinSchool(profileId: string, profile: StudentProfile, raw
     if (!(await spendInvite("student", found.code))) return false;
     const fresh = await repo.studentById(student.id);
     if (!fresh || fresh.leftAt || fresh.profileId !== unused) return false;
+    // Before any school lets go of the account: the results it published stay with the student.
+    await keepSchoolCards(profileId, now);
     // A place they had at this school before, and left, lets go of their account.
     for (const old of (await repo.students({ left: true })).filter((s) => s.profileId === profileId)) await repo.changeStudent(old.id, { profileId: null, madeBySchool: false, agreedAt: null });
     await repo.changeStudent(student.id, { profileId, madeBySchool: false, agreedAt: now });

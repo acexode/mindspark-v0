@@ -12,6 +12,8 @@ interface Props {
   term: SchoolTerm;
   subjects: StudentSubjectOption[];
   average: number | null;
+  /** The school has published this term, so its marks are the ones that count. */
+  published?: boolean;
   onChange: (change: (t: SchoolTerm) => SchoolTerm) => void;
   onRemove: () => void;
 }
@@ -22,7 +24,7 @@ function parseScore(text: string): number | null {
   return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n * 10) / 10)) : null;
 }
 
-export function TermCard({ term, subjects, average, onChange, onRemove }: Props) {
+export function TermCard({ term, subjects, average, published, onChange, onRemove }: Props) {
   const [confirming, setConfirming] = useState(false);
   const label = termLabel(term);
   const setRow = (i: number, change: Partial<TermScore>) => onChange((t) => ({ ...t, results: t.results.map((r, j) => (j === i ? { ...r, ...change } : r)) }));
@@ -68,6 +70,7 @@ export function TermCard({ term, subjects, average, onChange, onRemove }: Props)
         </div>
       </header>
 
+      {published && <p className="acad-published">Your school has published this term, so its marks are used in your average instead of these.</p>}
       {term.results.length > 0 && (
         <ul className="acad-scores" aria-label={`Scores in ${label}`}>
           {term.results.map((r, i) => (
