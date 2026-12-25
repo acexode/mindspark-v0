@@ -36,6 +36,7 @@ function browser(build: string, stores: Map<string, FakeCache>, network: (path: 
     open: async (name: string) => stores.get(name) ?? stores.set(name, new FakeCache()).get(name)!,
     delete: async (name: string) => stores.delete(name),
     keys: async () => [...stores.keys()],
+    match: async (key: string, { cacheName }: { cacheName: string }) => stores.get(cacheName)?.match(key),
   };
   const ask = <T,>(value: T) => {
     const request: { result: T; onsuccess?: () => void } = { result: value };
@@ -81,37 +82,67 @@ const down = async (): Promise<Response> => {
 };
 const text = async (reply: Promise<Response> | undefined) => (await reply)?.text();
 
+const KEEP = { type: "keep", dyslexic: false };
+
 describe("keeping the offline page", () => {
-  it("keeps the page, without cookies, and every file it names: in tags and in its data", async () => {
+  it("keeps the page, without cookies, and every file it names: in tags, in its data and in style sheets", async () => {
     const stores = new Map<string, FakeCache>();
     const worker = browser("one", stores, site);
-    await worker.fire("install");
+    expect(await worker.say(KEEP)).toEqual(["kept"]);
     expect([...stores.get("ms-shell-one")!.kept.keys()].sort()).toEqual([
       "/_next/static/chunks/812-ab.js",
       "/_next/static/chunks/main-1.js",
       "/_next/static/css/a1.css",
+      "/_next/static/media/kat.woff2",
+      "/_next/static/media/lex.woff2",
       "/offline",
     ]);
     for (const [, init] of worker.fetched.mock.calls) expect(init?.credentials).toBe("omit");
-    expect(worker.self.skipWaiting).toHaveBeenCalled();
   });
 
-  it("brings the fonts with the first saved topic, and with every build after that", async () => {
+  it("fetches nothing by itself while nothing is kept, even in place of the first worker of all", async () => {
+    const stores = new Map([["mindspark-v2", new FakeCache()]]);
+    const worker = browser("one", stores, site);
+    await worker.fire("install");
+    await worker.fire("activate");
+    expect(worker.fetched).not.toHaveBeenCalled();
+    expect(worker.self.skipWaiting).toHaveBeenCalled();
+    expect([...stores.keys()]).toEqual([]);
+    // A page opened meanwhile leaves no empty cache behind.
+    await worker.open("/_next/static/chunks/main-1.js", { mode: "no-cors", destination: "script" });
+    expect([...stores.keys()]).toEqual([]);
+  });
+
+  it("says whether there was no room or no connection, and keeps nothing of either", async () => {
+    const stores = new Map<string, FakeCache>();
+    expect(await browser("one", stores, down).say(KEEP)).toEqual(["failed"]);
+    expect([...stores.keys()]).toEqual([]);
+    const small = new FakeCache();
+    small.put = async () => {
+      throw new DOMException("no room", "QuotaExceededError");
+    };
+    const full = new Map<string, FakeCache>();
+    full.delete = () => true; // the small one stays the one opened
+    full.set("ms-shell-one", small);
+    expect(await browser("one", full, site).say(KEEP)).toEqual(["full"]);
+  });
+
+  it("brings the reading font only for a student who has it on, and again with every build after that", async () => {
     const stores = new Map<string, FakeCache>();
     const fonts = (name: string) => [...stores.get(name)!.kept.keys()].filter((where) => where.endsWith(".woff2")).sort();
     const worker = browser("one", stores, site);
-    await worker.fire("install");
-    expect(await worker.say({ type: "fonts", dyslexic: false })).toEqual([true]);
+    expect(await worker.say(KEEP)).toEqual(["kept"]);
     expect(fonts("ms-shell-one")).toEqual(["/_next/static/media/kat.woff2", "/_next/static/media/lex.woff2"]);
-    expect(await worker.say({ type: "fonts", dyslexic: true })).toEqual([true]);
+    expect(await worker.say({ ...KEEP, dyslexic: true })).toEqual(["kept"]);
     expect(fonts("ms-shell-one")).toHaveLength(3);
     await browser("two", stores, site).fire("install");
     expect(fonts("ms-shell-two")).toHaveLength(3);
-    expect(await browser("two", new Map([["ms-shell-two", stores.get("ms-shell-one")!]]), down).say({ type: "fonts" })).toEqual([true]);
+    expect(await browser("two", new Map([["ms-shell-two", stores.get("ms-shell-one")!]]), down).say(KEEP)).toEqual(["kept"]);
   });
 
   it("changes nothing when the new build cannot be fetched whole", async () => {
     const old = new FakeCache();
+    await old.put("/offline", new Response(HTML));
     const stores = new Map([["ms-shell-one", old]]);
     const worker = browser("two", stores, async (where) => (where.includes("812") ? new Response("", { status: 404 }) : site(where)));
     await expect(worker.fire("install")).rejects.toThrow("812");
@@ -132,7 +163,7 @@ describe("answering", () => {
   let stores: Map<string, FakeCache>;
   beforeEach(async () => {
     stores = new Map();
-    await browser("one", stores, site).fire("install");
+    await browser("one", stores, site).say(KEEP);
     vi.useFakeTimers();
   });
   afterEach(() => vi.useRealTimers());

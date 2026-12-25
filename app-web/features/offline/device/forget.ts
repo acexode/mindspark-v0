@@ -1,9 +1,9 @@
 import { OWNED_STORES, startingWith, transact } from "./db";
-import { prunePictures } from "./pictures";
 import { sendNow } from "./send";
 import { leave, session } from "./session";
 import { INITIAL, setState } from "./state";
 import { announce } from "./tabs";
+import { removeWorker } from "./worker-setup";
 
 /** Leaving must never hang on a poor connection. */
 const LAST_SEND_MS = 8_000;
@@ -16,7 +16,8 @@ async function clear(owner: string, everything: boolean): Promise<number> {
     if ((await tables.meta.get("owner")) === owner) await tables.meta.remove("owner");
     return tables.events.count([owner]);
   });
-  await prunePictures().catch(() => {});
+  // Unsent work waits without the worker: it is put back when its student is.
+  await removeWorker().catch(() => {});
   announce();
   return unsent;
 }

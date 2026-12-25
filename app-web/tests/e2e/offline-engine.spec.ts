@@ -197,8 +197,104 @@ test("logging out sends what is waiting and leaves nothing of the student's behi
   await page.waitForURL("**/login**");
   expect(totals(id)).toBe(2);
   await road.cut();
-  await openOffline(page, `/learn/${topic!.subject.slug}/${topic!.topic.slug}/${topic!.lessons[0]!.slug}`);
-  expect(await onDevice(page, async ({ device }) => [await device.session(), device.getState().saved.length], null)).toEqual([null, 0]);
+  // Nothing of the student's is here, so nothing of ours is either.
+  await expect(page.goto(`${road.origin}/learn/${topic!.subject.slug}/${topic!.topic.slug}`)).rejects.toThrow();
+});
+
+/** What the browser keeps for us: the worker, and the names of its caches. */
+const footprint = (page: Page) => page.evaluate(async () => ({ workers: (await navigator.serviceWorker.getRegistrations()).length, caches: await caches.keys() }));
+const NOTHING = { workers: 0, caches: [] };
+
+test("the offline page comes with the first saved topic and goes with the last", async ({ page }) => {
+  await newGuest(page, "Ada");
+  await page.goto("/library");
+  await page.waitForLoadState("networkidle");
+  expect(await footprint(page)).toEqual(NOTHING);
+  expect(road.asked.filter((asked) => /\/offline|\/sw\.js|offline-worker/.test(asked))).toEqual([]);
+
+  const [first, second] = await save(page);
+  expect((await footprint(page)).workers).toBe(1);
+  const remove = (id: string) => onDevice(page, async ({ device, given }) => device.removeTopics([given]), id);
+  await remove(first!.id);
+  await page.waitForTimeout(1_000);
+  expect((await footprint(page)).workers).toBe(1);
+  await remove(second!.id);
+  await expect.poll(() => footprint(page)).toEqual(NOTHING);
+
+  // Saved again on the same page, which the removed worker still answers for: all of it is there again.
+  await save(page, 1);
+  await practise(page, first!, 1, 0, "p1");
+  const address = `/practice/${first!.subject.slug}/${first!.topic.slug}`;
+  await road.cut();
+  await openOffline(page, address);
+
+  // The last topic goes, but the answers do not until they are sent. Then everything does.
+  await practise(page, first!, 2, 0, "p2");
+  await remove(first!.id);
+  await page.waitForTimeout(1_000);
+  expect((await footprint(page)).workers).toBe(1);
+  await openOffline(page, address);
+  await road.open();
+  await page.goto("/home");
+  await expect.poll(() => footprint(page)).toEqual(NOTHING);
+});
+
+test("a full phone says so, keeps nothing by halves, and the topics saved before still open", async ({ page, context }) => {
+  const id = await newGuest(page, "Ada");
+  await withDevice(page);
+  // The browser's own limit, set just above what is used, so that its own refusals are what is tested.
+  const chrome = await context.newCDPSession(page);
+  const roomFor = async (bytes: number | null) => {
+    const used = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
+    await chrome.send("Storage.overrideQuotaForOrigin", { origin: road.origin, ...(bytes === null ? {} : { quotaSize: used + bytes }) });
+  };
+  const { plain, pictured } = await onDevice(
+    page,
+    async ({ given }) => {
+      const { packs } = await (await fetch(`/api/v1/offline/packs?subject=${given}`)).json();
+      const found = { plain: [] as string[], pictured: "" };
+      for (const { id } of packs) {
+        const { assets } = await (await fetch(`/api/v1/offline/packs/${id}`)).json();
+        if (assets.length === 0) found.plain.push(id);
+        if (assets.length > 1) found.pictured ||= id;
+      }
+      return found;
+    },
+    SUBJECT,
+  );
+  const tryToSave = (topic: string) =>
+    onDevice(
+      page,
+      async ({ device, given }) => {
+        await device.saveTopics(given.subject, [given.topic]);
+        const { saved, busy, problem } = device.getState();
+        return { saved: saved.map((entry) => entry.id), busy: busy.length, problem, readable: (await device.readTopic(given.topic)) !== null };
+      },
+      { subject: SUBJECT, topic },
+    );
+
+  // No room for the offline page itself.
+  await roomFor(100_000);
+  expect(await tryToSave(plain[0]!)).toEqual({ saved: [], busy: 0, problem: "full", readable: false });
+  await expect.poll(() => footprint(page)).toEqual(NOTHING);
+
+  await roomFor(null);
+  expect(await tryToSave(plain[0]!)).toEqual({ saved: [plain[0]], busy: 0, problem: null, readable: true });
+
+  // No room for a picture, then none for a topic that is only words.
+  const before = await footprint(page);
+  await roomFor(1);
+  expect(await tryToSave(pictured)).toEqual({ saved: [plain[0]], busy: 0, problem: "full", readable: false });
+  expect(await page.evaluate(async () => ((await caches.has("ms-pictures")) ? (await (await caches.open("ms-pictures")).keys()).length : 0))).toBe(0);
+  expect(await tryToSave(plain[1]!)).toEqual({ saved: [plain[0]], busy: 0, problem: "full", readable: false });
+  expect((await footprint(page)).workers).toBe(before.workers);
+
+  await road.cut();
+  const kept = (await onDevice(page, async ({ device, given }) => device.readTopic(given), plain[0]!)) as OfflinePack;
+  await openOffline(page, `/practice/${kept.subject.slug}/${kept.topic.slug}`);
+  expect(await onDevice(page, async ({ device, given }) => (await device.readTopic(given))?.id, kept.id)).toBe(kept.id);
+  await road.open();
+  expect(profileOf(id)).toBeDefined();
 });
 
 test("a topic is saved whole or not at all, and deleting everything leaves nothing on the device", async ({ page }) => {
@@ -241,7 +337,7 @@ test("a topic is saved whole or not at all, and deleting everything leaves nothi
   expect(profileOf(id)).toBeUndefined();
   await withDevice(page);
   await expect.poll(() => onDevice(page, async ({ device }) => [await device.session(), device.getState().saved.length], null)).toEqual([null, 0]);
-  await expect.poll(() => page.evaluate(async () => (await (await caches.open("ms-pictures")).keys()).length)).toBe(0);
+  await expect.poll(() => footprint(page)).toEqual(NOTHING);
 });
 
 test("a very slow connection shows the saved topic instead, and only that", async ({ page }) => {
@@ -275,6 +371,7 @@ test("a new build takes over whole, a broken one not at all, and a switched-off 
   await page.goto(`${road.origin}/home`);
   await lookAgain();
   await expect.poll(() => shells(page)).toEqual(["ms-shell-next"]);
+  await page.waitForLoadState("networkidle");
   await road.cut();
   await openOffline(page, `/practice/${topic!.subject.slug}/${topic!.topic.slug}`);
   expect(await onDevice(page, async ({ device }) => (await device.session(), device.getState().saved.length), null)).toBe(2);

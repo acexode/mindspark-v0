@@ -6,6 +6,7 @@ import { refresh } from "./refresh";
 import { reload, session, switchedOff, type Session } from "./session";
 import { getState, setState } from "./state";
 import { announce } from "./tabs";
+import { settleWorker } from "./worker-setup";
 
 /** After a failure: soon, then less and less often, a little unevenly so a whole class does not ask at once. */
 const BACK_OFF_MS = [5_000, 15_000, 60_000, 300_000];
@@ -59,6 +60,7 @@ async function sendAll(): Promise<SyncResult | null> {
     else if (stop === "done" && getState().problem === "signed-out") setState({ problem: null });
     if (stop === "later") schedule(waitMs ?? BACK_OFF_MS[Math.min(failures, BACK_OFF_MS.length) - 1]! * (0.8 + Math.random() * 0.4));
     else if (stop === "done" && getState().waiting > 0) schedule(GATHER_MS); // something was added as we finished
+    if (total && getState().waiting === 0 && getState().saved.length === 0) void settleWorker(who.owner);
     if (total && total.opened.length > 0) void refresh(who, true);
     return total;
   } catch (error) {

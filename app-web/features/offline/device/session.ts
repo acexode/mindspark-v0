@@ -2,7 +2,7 @@ import { OWNED_STORES, startingWith, transact } from "./db";
 import { prunePictures } from "./pictures";
 import { setState } from "./state";
 import type { SavedTopic } from "./types";
-import { installWorker, removeWorker } from "./worker-setup";
+import { removeWorker, settleWorker } from "./worker-setup";
 
 /** Whose work this page keeps. `online` pages know from the server; /offline goes by who was here last. */
 export interface Session {
@@ -68,8 +68,8 @@ async function begin(page: { owner: string; offered: boolean } | null): Promise<
   setState({ supported: true });
   if (!owner) return null;
   await reload(owner);
-  if (page) void installWorker();
   if (changed) void prunePictures().catch(() => {});
+  if (page) void settleWorker(owner);
   return { owner, device };
 }
 
