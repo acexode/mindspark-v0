@@ -17,6 +17,9 @@ const SERVER = new URL(process.env.E2E_BASE_URL ?? `http://127.0.0.1:${process.e
 const ROAD_PORT = Number(SERVER.port) + 91;
 test.use({ baseURL: `http://127.0.0.1:${ROAD_PORT}` });
 
+/** Now and then the card asks how sure they are, and the rating hands the answer in. */
+const CHECK = /check (your )?answer$/i;
+
 let road: WeakConnection;
 test.beforeEach(async () => {
   road = new WeakConnection(SERVER, ROAD_PORT);
@@ -34,7 +37,7 @@ async function answerRight(page: Page, pack: OfflinePack): Promise<void> {
   const asked = pack.questions.find((entry) => entry.id === id)!;
   if (asked.options) await card.locator(`[data-option-id="${asked.correctOptionId}"]`).click();
   else await card.locator("input").fill(String(asked.correctValue));
-  await card.getByRole("button", { name: "Check answer" }).click();
+  await card.getByRole("button", { name: CHECK }).first().click();
 }
 
 test("a topic is saved, studied with no connection, and counted afterwards", async ({ page }) => {
@@ -47,12 +50,12 @@ test("a topic is saved, studied with no connection, and counted afterwards", asy
 
   // Saving, and the mark that says so.
   await page.getByRole("button", { name: /^Save/ }).click();
-  await expect(page.getByText(/^Saved on this laptop/)).toBeVisible();
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await expect(page.locator(".ofl-save__done", { hasText: "Saved on this laptop" })).toBeVisible();
+  // Nothing else is waited for: once it says "Saved", it must open.
   const address = new URL(page.url()).pathname;
   const pack = (await page.evaluate(async (topicSlug) => {
     const listing = await (await fetch("/api/v1/offline/packs?subject=mathematics")).json();
-    const entry = listing.packs.find((one: { topic: { slug: string } }) => one.topic.slug === topicSlug);
+    const entry = listing.packs.find((one: { id: string }) => one.id.endsWith(`.${topicSlug}`));
     return (await fetch(`/api/v1/offline/packs/${entry.id}`)).json();
   }, address.split("/").pop()!)) as OfflinePack;
   const before = answered(id);
@@ -116,7 +119,7 @@ test("an answer given as the connection drops stays on the page", async ({ page 
   const before = answered(id);
 
   await road.cut();
-  await card.getByRole("button", { name: "Check answer" }).click();
+  await card.getByRole("button", { name: CHECK }).first().click();
   await expect(card.getByRole("alert")).toContainText("No connection. Your answer is still here.");
 
   await road.open();
