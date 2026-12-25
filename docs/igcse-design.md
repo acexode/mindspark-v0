@@ -16,3 +16,14 @@ Agreed 24 December 2026, started 25 December 2026. The first course for students
 ## Money and places in questions
 
 Students are anywhere in the world. Use a mix of currencies and countries, and never the dollar sign for money in content: it marks maths. Write "45 dollars", "€45", "£45", "1200 rupees".
+
+## Papers and marking (`/igcse`)
+
+For a student in an IGCSE class with an account (`igcseAccess()`); a guest sees a sign-up gate.
+
+- **Marking** is pure, in `lib/domain/igcse/`. The screen and the marker read a box with the same function (`readBox`), so what the student sees read back is what is marked. An answer is right, nearly right (the right value in the wrong form or accuracy: the last mark is lost), wrong, left blank, or one we can't read. **An answer we can't read is never a zero**: it is typed again, before or after handing in.
+- **Marks for working are the student's to claim.** A right final answer earns the whole part. Otherwise the working is shown and the student ticks the lines on their own page; a line that needs the right answer has no box (`tickable`). Marks from the computer and marks the student ticked are always shown apart.
+- **A paper** (`buildPaper`) has 100 marks, only questions its calculator rule allows, short ones first, all nine parts of the syllabus by `weight` (our own choice: Cambridge publishes none), and nothing from the last four papers while other questions remain. With too few questions it is shorter, with less time, and says so. `lib/server/igcse/real-papers.test.ts` checks this and every stored answer against the real content.
+- **Sessions** are a store like the other mocks (`igcse-papers`), on the server's clock. `kind: "print"` is a paper to write on by hand: no clock, answers typed in later, or its mark scheme opened, after which nothing from it is recorded. A paper still being sat never shows its scheme.
+- **State** is `StudentProfile.igcse`: papers with marks by section, how each question went last time (coverage is worked out from it on read), and one practice question waiting for its ticks. Export format version 10.
+- **Course practice**: each question counts once (`src: "igcse"`), right from 60% of its marks, as soon as the student's ticks can no longer change that, and at the latest when they finish marking.

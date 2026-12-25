@@ -13,6 +13,8 @@ const paperSchema = z.object({
   /** Its part of the whole result, 0 to 1. */
   share: z.number().min(0).max(1),
   note: z.string().min(10),
+  /** Rules of this paper alone, after the ones every paper shares: what to do with a calculator, on the paper that allows one. */
+  rules: z.array(z.string().min(10)).default([]),
 });
 
 export const igcseExamSchema = z.object({
@@ -48,6 +50,8 @@ export const igcseSyllabusSchema = z.object({
       z.object({
         id: slug,
         name: z.string().min(2),
+        /** About how many of a paper's 100 marks come from it when we build one. Our own choice: Cambridge publishes none. */
+        weight: z.number().positive(),
         lines: z.array(z.object({ id: z.string().regex(/^igcse\.[a-z0-9-]+\.e\d-\d{1,2}$/), code: z.string().regex(/^E\d\.\d{1,2}$/), title: z.string().min(2), subtopicIds: z.array(z.string().regex(ID_PATTERNS.subtopic)).min(1), pastPaperCount: z.number().int().min(0) })).min(1),
       }),
     )

@@ -93,6 +93,8 @@ T = [
 ]
 
 SECTIONS = {"1": "Number", "2": "Algebra and graphs", "3": "Coordinate geometry", "4": "Geometry", "5": "Mensuration", "6": "Trigonometry", "7": "Transformations and vectors", "8": "Probability", "9": "Statistics"}
+# About how many of a paper's 100 marks each section gets in ours. Our own choice: Cambridge publishes none.
+WEIGHT = {"1": 20, "2": 26, "3": 8, "4": 10, "5": 8, "6": 9, "7": 6, "8": 6, "9": 7}
 E = {
 "1.1":"Types of number","1.2":"Sets","1.3":"Powers and roots","1.4":"Fractions, decimals and percentages","1.5":"Ordering","1.6":"The four operations","1.7":"Indices in number","1.8":"Standard form","1.9":"Estimation","1.10":"Limits of accuracy","1.11":"Ratio and proportion","1.12":"Rates","1.13":"Percentages","1.14":"Using a calculator","1.15":"Time","1.16":"Money","1.17":"Exponential growth and decay","1.18":"Surds",
 "2.1":"Introduction to algebra","2.2":"Algebraic manipulation","2.3":"Algebraic fractions","2.4":"Indices in algebra","2.5":"Equations","2.6":"Inequalities","2.7":"Sequences","2.8":"Proportion","2.9":"Graphs in practical situations","2.10":"Graphs of functions","2.11":"Sketching curves","2.12":"Differentiation","2.13":"Functions",
@@ -131,7 +133,7 @@ os.makedirs("content/exams/igcse/syllabus", exist_ok=True)
 def write(p, d):
     with open(p, "w", encoding="utf-8", newline="\n") as f: json.dump(d, f, ensure_ascii=False, indent=2); f.write("\n")
 write("content/subjects/igcse-mathematics/subject.json", subject)
-sections = [{"id": n.lower().replace(" ", "-"), "name": n, "lines": [{"id": "igcse.mathematics.e" + e.replace(".", "-"), "code": "E" + e, "title": E[e], "subtopicIds": uses[e], "pastPaperCount": 0} for e in E if e.split(".")[0] == k]} for k, n in SECTIONS.items()]
+sections = [{"id": n.lower().replace(" ", "-"), "name": n, "weight": WEIGHT[k], "lines": [{"id": "igcse.mathematics.e" + e.replace(".", "-"), "code": "E" + e, "title": E[e], "subtopicIds": uses[e], "pastPaperCount": 0} for e in E if e.split(".")[0] == k]} for k, n in SECTIONS.items()]
 write("content/exams/igcse/syllabus/mathematics.json", {"subjectId": SUB, "name": "IGCSE Mathematics", "source": {"title": SOURCES[0]["title"], "url": SOURCES[0]["url"]}, "sections": sections})
 print(len(topics), "topics", len(ids), "lessons,", len(E), "syllabus sections")
 for t in topics: print(len(t["subtopics"]), t["name"])

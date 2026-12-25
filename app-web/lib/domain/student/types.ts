@@ -11,6 +11,7 @@ import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlacementState } from "@/lib/domain/placement/types";
 import type { PlannerState } from "@/lib/domain/planner/types";
 import type { SchoolBranding } from "@/lib/domain/report/types";
+import type { IgcseState } from "@/lib/domain/igcse/types";
 import type { SsceState } from "@/lib/domain/ssce/types";
 import type { TeachBackState } from "@/lib/domain/teach-back/types";
 import type { UtmeState } from "@/lib/domain/utme/types";
@@ -96,6 +97,8 @@ export interface StudentProfile {
   planner?: PlannerState;
   /** SS2/SS3 with an account only. Created the first time the student practises for WAEC/NECO. */
   ssce?: SsceState;
+  /** Cambridge IGCSE written papers and questions (/igcse). */
+  igcse?: IgcseState;
   /** Name and logo printed on the progress report. Set by the student or a parent; absent until then. */
   school?: SchoolBranding;
   /** Teach Me Back per subtopic: best coverage, badge date, last attempt. Absent until the first one. */

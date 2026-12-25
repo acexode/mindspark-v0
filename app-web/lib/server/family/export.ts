@@ -8,6 +8,7 @@ import { myClasses } from "@/lib/server/classes/sitting";
 import { readEvidence } from "@/lib/server/evidence/store";
 import { encodeExport } from "@/lib/server/portable/codec";
 import { APP_VERSION } from "@/lib/server/portable/service";
+import { listIgcsePapers } from "@/lib/server/igcse/paper-store";
 import { listSsceMocks } from "@/lib/server/ssce/mock-store";
 import { listMocks } from "@/lib/server/utme/mock-store";
 import { withCopies } from "@/lib/server/school-cards/keep";
@@ -52,6 +53,7 @@ export function profileForParent(p: StudentProfile): Partial<StudentProfile> {
     preferences: p.preferences,
     utme: p.utme,
     ssce: p.ssce,
+    igcse: p.igcse,
     mistakes: p.mistakes,
     planner: p.planner,
     school: p.school,
@@ -68,12 +70,12 @@ export function profileForParent(p: StudentProfile): Partial<StudentProfile> {
 }
 
 export async function collectForParent({ id, profile, account }: Child): Promise<Record<keyof ExportPayload, unknown>> {
-  const [evidence, utme, ssce, classes] = await Promise.all([readEvidence(id), listMocks(id), listSsceMocks(id), myClasses(id)]);
+  const [evidence, utme, ssce, igcse, classes] = await Promise.all([readEvidence(id), listMocks(id), listSsceMocks(id), listIgcsePapers(id), myClasses(id)]);
   return {
     profile: profileForParent(await withCopies(id, profile)),
     evidence: evidenceForParent(evidence),
     materials: [],
-    sessions: { "utme-mocks": utme, "ssce-mocks": ssce, "teach-back": [], homework: [] },
+    sessions: { "utme-mocks": utme, "ssce-mocks": ssce, "teach-back": [], homework: [], "igcse-papers": igcse },
     account: { kind: account.kind, signInName: account.signInName, createdAt: account.createdAt },
     viva: [],
     boards: [],

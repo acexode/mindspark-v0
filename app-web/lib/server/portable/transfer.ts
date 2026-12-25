@@ -18,6 +18,7 @@ import { clearBoardsFor, listBoards, restoreBoards } from "@/lib/server/board/st
 import { toPublicSession, type HomeworkSession } from "@/lib/domain/homework/types";
 import { myClasses } from "@/lib/server/classes/sitting";
 import { withCopies } from "@/lib/server/school-cards/keep";
+import { clearIgcsePapersFor, listIgcsePapers, saveIgcsePaper, type IgcsePaperSession } from "@/lib/server/igcse/paper-store";
 import { clearHomeworkFor, listHomework, saveNewHomework } from "@/lib/server/homework/store";
 
 /**
@@ -28,7 +29,7 @@ import { clearHomeworkFor, listHomework, saveNewHomework } from "@/lib/server/ho
  */
 // Unchecked: the export is validated against the file schema before it is written, like an import.
 export async function collectExport(profileId: string): Promise<Record<keyof ExportPayload, unknown>> {
-  const [profile, evidence, materials, utme, ssce, teachBack, homework, account, viva, boards, classes] = await Promise.all([
+  const [profile, evidence, materials, utme, ssce, teachBack, homework, account, viva, boards, classes, igcse] = await Promise.all([
     readProfileById(profileId),
     readEvidence(profileId),
     listMaterials(profileId),
@@ -40,13 +41,14 @@ export async function collectExport(profileId: string): Promise<Record<keyof Exp
     listVivaSessions(profileId),
     listBoards(profileId),
     myClasses(profileId),
+    listIgcsePapers(profileId),
   ]);
   return {
     profile: profile && (await withCopies(profileId, profile)),
     evidence,
     materials,
     // Homework goes without the private answers: the file is readable, and they are worked out again when needed.
-    sessions: { "utme-mocks": utme, "ssce-mocks": ssce, "teach-back": teachBack, homework: homework.map(toPublicSession) },
+    sessions: { "utme-mocks": utme, "ssce-mocks": ssce, "teach-back": teachBack, homework: homework.map(toPublicSession), "igcse-papers": igcse },
     account: account ? { kind: account.kind, signInName: account.signInName, createdAt: account.createdAt } : null,
     viva,
     boards,
@@ -61,7 +63,7 @@ export async function collectExport(profileId: string): Promise<Record<keyof Exp
 }
 
 export async function holdingsOf(profileId: string): Promise<AccountHoldings> {
-  const [profile, events, materials, utme, ssce, teachBack, homework, viva, boards] = await Promise.all([
+  const [profile, events, materials, utme, ssce, teachBack, homework, viva, boards, igcse] = await Promise.all([
     readProfileById(profileId),
     readEvidence(profileId, { kinds: LEARNING_KINDS }),
     listMaterials(profileId),
@@ -71,8 +73,9 @@ export async function holdingsOf(profileId: string): Promise<AccountHoldings> {
     listHomework(profileId),
     listVivaSessions(profileId),
     listBoards(profileId),
+    listIgcsePapers(profileId),
   ]);
-  return { profile, learningEvents: events.length, materials: materials.length, sessions: utme.length + ssce.length + teachBack.length + homework.length + viva.length + boards.length };
+  return { profile, learningEvents: events.length, materials: materials.length, sessions: utme.length + ssce.length + teachBack.length + homework.length + viva.length + boards.length + igcse.length };
 }
 
 /** Rows per insert: Postgres allows 65,535 parameters in one statement and an event takes 5. */
@@ -91,6 +94,7 @@ async function writeAll(profileId: string, plan: RestorePlan): Promise<void> {
   await restoreMaterials(profileId, plan.materials as StoredMaterial[]);
   for (const session of plan.sessions["utme-mocks"]) await saveMock(profileId, session as unknown as MockSession);
   for (const session of plan.sessions["ssce-mocks"]) await saveSsceMock(profileId, session as unknown as SsceMockSession);
+  for (const session of plan.sessions["igcse-papers"]) await saveIgcsePaper(profileId, session as unknown as IgcsePaperSession);
   for (const attempt of plan.sessions["teach-back"]) await saveAttempt(profileId, attempt as unknown as TeachBackAttempt);
   await restoreVivaSessions(profileId, (plan.viva ?? []) as unknown as VivaSession[]);
   await restoreBoards(profileId, plan.boards ?? []);
@@ -130,6 +134,7 @@ export async function applyRestore(profileId: string, plan: RestorePlan): Promis
         clearMaterialsFor(profileId),
         clearMocksFor(profileId),
         clearSsceMocksFor(profileId),
+        clearIgcsePapersFor(profileId),
         clearAttemptsFor(profileId),
         clearVivaFor(profileId),
         clearBoardsFor(profileId),

@@ -1,8 +1,9 @@
 import "server-only";
-import { isIgcse } from "@/lib/domain/student/curriculum";
-import type { StudentProfile } from "@/lib/domain/student/types";
+import { examAccess, igcseEligible, type ExamAccess } from "@/lib/server/exams/access";
 
-/** Who gets the IGCSE exam pages: anyone at school who follows Cambridge IGCSE, in either year. */
-export function igcseEligible(profile: Pick<StudentProfile, "educationLevel" | "classLevel">): boolean {
-  return profile.educationLevel === "secondary" && isIgcse(profile);
+export type IgcseAccess = ExamAccess;
+
+/** Every IGCSE page and action asks here first: a student in an IGCSE class, with an account. */
+export function igcseAccess(): Promise<IgcseAccess> {
+  return examAccess({ notEligible: "IGCSE papers are for students taking a Cambridge IGCSE course.", noAccount: "Create an account to practise IGCSE papers." }, igcseEligible);
 }

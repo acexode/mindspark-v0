@@ -21,6 +21,8 @@ import "@/src/revision.css";
 import "@/src/read-aloud.css";
 import "@/src/planner.css";
 import "@/src/ssce.css";
+import "@/src/igcse.css";
+import "@/src/igcse-print.css";
 import "@/src/coach.css";
 import "@/src/report.css";
 import "@/src/skills.css";

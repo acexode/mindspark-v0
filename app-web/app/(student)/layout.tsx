@@ -11,7 +11,7 @@ import { asksConfidence } from "@/lib/domain/student/types";
 import { readProfile } from "@/lib/server/profile/store";
 import { currentAccount } from "@/lib/server/auth";
 import { mustAgree } from "@/lib/server/family/consent";
-import { igcseEligible } from "@/lib/server/igcse/access";
+import { igcseEligible } from "@/lib/server/exams/access";
 import { curriculumOf } from "@/lib/domain/student/curriculum";
 import { ssceEligible } from "@/lib/server/ssce/access";
 import { utmeEligible } from "@/lib/server/utme/access";

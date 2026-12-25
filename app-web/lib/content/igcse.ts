@@ -3,6 +3,7 @@ import path from "node:path";
 import { igcseExamSchema, igcseSyllabusSchema, type IgcseExam, type IgcseSubject, type IgcseSyllabus } from "./igcse-schema";
 import { latexError, proseLatexIssues } from "./latex-check";
 import { CONTENT_ROOT, type ContentIndex } from "./loader";
+import { keyIsMarkedRight } from "@/lib/domain/igcse/marking";
 import type { PaperPart, PaperQuestion } from "./paper-question-schema";
 import { loadExamFile } from "./utme";
 
@@ -73,6 +74,7 @@ function partIssues(part: PaperPart, codes: ReadonlySet<string>): string[] {
   return [
     ...prose.flatMap((text) => proseLatexIssues(where, text)),
     ...part.working.flatMap((s) => (s.latex ? [latexError(s.latex)].filter((e) => e !== null).map((e) => `${where}: working does not render: ${e}`) : [])),
+    ...(keyIsMarkedRight(answer) ? [] : [`${where}: the answer as written here would not be marked right, so its form is not finished (a surd not simplified, a fraction not cancelled)`]),
     ...part.tests.filter((code) => codes.size > 0 && !codes.has(code)).map((code) => `${where}: no such syllabus section ${code}`),
   ];
 }

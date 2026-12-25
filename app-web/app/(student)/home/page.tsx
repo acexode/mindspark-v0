@@ -36,7 +36,7 @@ import { toAgree } from "@/lib/server/school-lists/join";
 import { noticesOf } from "@/lib/server/notices/read";
 import { newsFor } from "@/lib/server/school-lists/who";
 import { IgcsePrompt } from "@/features/home/components/igcse-prompt";
-import { igcseEligible } from "@/lib/server/igcse/access";
+import { igcseEligible } from "@/lib/server/exams/access";
 import { HomeworkPrompt } from "@/features/homework/components/homework-prompt";
 
 export const metadata = { title: "Today — Mindspark" };

@@ -118,7 +118,7 @@ export type PublicPaperAnswer =
 export type PublicPaperPart = Omit<PaperPart, "answer" | "working" | "tests"> & { answer: PublicPaperAnswer };
 export type PublicPaperQuestion = Omit<PaperQuestion, "parts" | "provenance" | "objectiveIds"> & { parts: PublicPaperPart[] };
 
-function publicAnswer(answer: PaperAnswer): PublicPaperAnswer {
+export function toPublicAnswer(answer: PaperAnswer): PublicPaperAnswer {
   switch (answer.kind) {
     case "number":
       return { kind: "number", accuracy: answer.accuracy, before: answer.before, after: answer.after };
@@ -136,5 +136,5 @@ function publicAnswer(answer: PaperAnswer): PublicPaperAnswer {
 /** The only shape of a paper question that may reach the browser before it is marked. */
 export function toPublicPaperQuestion(q: PaperQuestion): PublicPaperQuestion {
   const { id, subtopicId, calculator, difficulty, stem, media, table } = q;
-  return { id, subtopicId, calculator, difficulty, stem, media, table, parts: q.parts.map(({ label, prompt, media: figure, marks, answer }) => ({ label, prompt, media: figure, marks, answer: publicAnswer(answer) })) };
+  return { id, subtopicId, calculator, difficulty, stem, media, table, parts: q.parts.map(({ label, prompt, media: figure, marks, answer }) => ({ label, prompt, media: figure, marks, answer: toPublicAnswer(answer) })) };
 }
