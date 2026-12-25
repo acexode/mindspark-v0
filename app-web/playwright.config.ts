@@ -39,7 +39,8 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `npm run dev -- --port ${port}`,
+        // E2E_BUILT=1 runs on the last `npm run build`: much faster, and no dev server to run out of memory half way.
+        command: `npm run ${process.env.E2E_BUILT ? "start" : "dev"} -- --port ${port}`,
         url: `http://127.0.0.1:${port}`,
         reuseExistingServer: !process.env.CI && !schools,
         timeout: 120_000,

@@ -39,7 +39,7 @@ No database or auth setup is required for local development — the student prof
 | `npm run content:db:fix` | Make the corrections in `content/db-fixes/` in `data/content.db` |
 | `npm run content:index` | Write the generated content manifest |
 
-Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts` (add `E2E_CHANNEL=msedge` when Playwright's own Chromium is not installed; the e2e server runs with no model keys). When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
+Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts` (add `E2E_CHANNEL=msedge` when Playwright's own Chromium is not installed; the e2e server runs with no model keys; after `npm run build`, `E2E_BUILT=1` runs the journeys on the build, which takes minutes and does not run out of memory as the dev server does). When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
 
 ## Architecture
 

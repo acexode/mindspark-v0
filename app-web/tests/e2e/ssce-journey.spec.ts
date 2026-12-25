@@ -130,6 +130,7 @@ test("an SS3 student practises WAEC theory and sits an objective paper", async (
   }).toPass(SLOW);
   await shoot(page, "06-paper");
   // Its results address, opened too early, goes back to the paper with the answer still there.
+  await page.waitForTimeout(1500); // answers are sent a moment after they are chosen
   await expect(page.getByText("All answers saved")).toBeVisible(SLOW);
   await page.goto(`${page.url()}/review`, SLOW);
   await expect(page.locator(".exam__clock")).toBeVisible(SLOW);
