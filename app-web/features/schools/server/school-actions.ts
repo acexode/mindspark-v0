@@ -79,6 +79,16 @@ export async function saveDetails(schoolId: string, _previous: SchoolFormState, 
   return { saved: true, values: typed(form) };
 }
 
+export async function saveLetterhead(schoolId: string, _previous: SchoolFormState, form: FormData): Promise<SchoolFormState> {
+  const values = { motto: str(form.get("motto")), address: str(form.get("address")), email: str(form.get("email")), showPhone: str(form.get("showPhone")) };
+  const access = await schoolAccess(str(schoolId), "admin");
+  if (!access.ok) return { errors: { form: access.message }, values };
+  const saved = await schools.saveLetterhead(access, { ...values, showPhone: values.showPhone === "on" });
+  if (!saved.ok) return { errors: saved.errors, values };
+  revalidatePath(`/school/${access.school.id}`, "layout");
+  return { saved: true, values };
+}
+
 export async function saveLogo(schoolId: string, logo: string | null): Promise<ActionResult> {
   const access = await schoolAccess(str(schoolId), "admin");
   if (!access.ok) return access;

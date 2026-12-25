@@ -32,6 +32,7 @@ export interface SheetView {
   marked: number;
   places: boolean;
   ratings: ResultScheme["ratings"];
+  ratingGroups: ResultScheme["ratingGroups"];
   bands: GradeBand[];
   /** Why it can't be approved yet. */
   waitingFor: string | null;
@@ -61,6 +62,7 @@ export async function sheetView(pass: SheetPass): Promise<SheetView> {
     marked: students.filter((s) => s.average !== null).length,
     places: sheet.scheme.positions,
     ratings: sheet.scheme.ratings,
+    ratingGroups: sheet.scheme.ratingGroups,
     bands: sheet.scheme.bands,
     waitingFor: sheet.status === "open" ? notReadyBecause(facts) : null,
     leaveOff: leftOff(facts.progress).map(({ key, name }) => ({ key, name })),

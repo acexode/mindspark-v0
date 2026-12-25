@@ -1,9 +1,10 @@
 "use client";
 
 import { useId } from "react";
-import { Plus, X } from "@phosphor-icons/react";
+import { Add, Remove } from "./line-buttons";
+import { RatingFields } from "./rating-fields";
 import { LIMITS, type SchemeErrors } from "@/lib/domain/school-results/scheme";
-import { RATING_MAX, type ResultScheme } from "@/lib/domain/school-results/types";
+import type { ResultScheme } from "@/lib/domain/school-results/types";
 
 interface Props {
   draft: ResultScheme;
@@ -139,48 +140,23 @@ export function SchemeFields({ draft, levels, taken, errors, only, newKey, onCha
               <small>So a parent can see how a mark compares. Nobody is named.</small>
             </span>
           </label>
+          <label className="checkbox">
+            <input type="checkbox" checked={draft.earlierTerms ?? false} onChange={(e) => set({ earlierTerms: e.target.checked })} />
+            <span>
+              The terms before, and the average so far, from the second term
+              <small>The last term of the year always shows them.</small>
+            </span>
+          </label>
+          <label className="checkbox">
+            <input type="checkbox" checked={draft.overall ?? false} onChange={(e) => set({ overall: e.target.checked })} />
+            <span>
+              One grade for the whole result, and how many of each grade
+              <small>The grade goes by the student&apos;s average.</small>
+            </span>
+          </label>
         </div>
       </div>
-      <div className="res-scheme__row" role="group" aria-labelledby={`${id}rt`}>
-        <h3 id={`${id}rt`}>
-          What the class teacher rates
-          <span>From 1 to {RATING_MAX}. Leave it empty to rate nothing</span>
-        </h3>
-        <div className="res-lines">
-          <div className="res-ratings">
-            {draft.ratings.map((r, i) => (
-              <div key={r.key}>
-                <div className="res-lines__one res-lines__one--rate">
-                  <input className="input" aria-label={`Rating ${i + 1}`} value={r.name} maxLength={LIMITS.rating} onChange={(e) => set({ ratings: draft.ratings.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} {...wrong(`ratings.${i}`)} />
-                  <Remove label={`Remove ${r.name || `rating ${i + 1}`}`} onClick={() => set({ ratings: draft.ratings.filter((_, j) => j !== i) })} />
-                </div>
-                {Say({ of: `ratings.${i}` })}
-              </div>
-            ))}
-          </div>
-          <div className="res-lines__end">
-            <Add off={draft.ratings.length >= LIMITS.ratings} onClick={() => set({ ratings: [...draft.ratings, { key: newKey(), name: "" }] })}>
-              Add a rating
-            </Add>
-          </div>
-          {Say({ of: "ratings" })}
-        </div>
-      </div>
+      <RatingFields draft={draft} errors={errors} newKey={newKey} onChange={set} />
     </fieldset>
-  );
-}
-
-function Remove({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" className="btn btn--ghost btn--icon res-x" aria-label={label} onClick={onClick}>
-      <X size={16} weight="bold" aria-hidden />
-    </button>
-  );
-}
-function Add({ children, off, onClick }: { children: string; off: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className="btn btn--ghost btn--sm res-add" disabled={off} onClick={onClick}>
-      <Plus size={14} weight="bold" aria-hidden /> {children}
-    </button>
   );
 }

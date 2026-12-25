@@ -21,6 +21,9 @@ function jsonFiles(dir: string): string[] {
   });
 }
 
+/** What a written question's answer is marked against: typed maths, turned into proper maths before anyone sees it. */
+const TYPED = new Set(["value", "values"]);
+
 function plainPowers(value: unknown, at = "", examples = false): string[] {
   if (typeof value === "string") return /\^/.test(value.replace(MARKED, " ")) ? [`${at}: ${value}`] : [];
   if (Array.isArray(value)) return value.flatMap((item, i) => plainPowers(item, `${at}[${i}]`, examples));
@@ -28,6 +31,7 @@ function plainPowers(value: unknown, at = "", examples = false): string[] {
   return Object.entries(value).flatMap(([key, child]) => {
     // A worked example's `answer` is its last line of maths.
     if (NOT_PROSE.has(key) || (examples && key === "answer")) return [];
+    if (TYPED.has(key) && /\.papers\.json\b.*\.answer$/.test(at)) return [];
     return plainPowers(child, `${at}.${key}`, examples);
   });
 }

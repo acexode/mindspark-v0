@@ -38,7 +38,7 @@ export function forSchool(schoolId: string) {
       const [row] = await (await getDb()).select().from(schools).where(eq(schools.id, schoolId));
       return row ? toSchool(row) : null;
     },
-    changeSchool: async (patch: Partial<Pick<School, "name" | "region" | "town" | "phone" | "subjects" | "calendar" | "schemes" | "logo" | "setup">>): Promise<void> => {
+    changeSchool: async (patch: Partial<Pick<School, "name" | "region" | "town" | "phone" | "subjects" | "calendar" | "schemes" | "logo" | "letterhead" | "setup">>): Promise<void> => {
       await (await getDb()).update(schools).set(patch).where(eq(schools.id, schoolId));
     },
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CaretLeft, CaretRight, Check } from "@phosphor-icons/react";
+import { ratingSections } from "@/lib/domain/school-results/scheme";
 import { COMMENT_MAX, hasComment, isRated } from "@/lib/domain/school-results/progress";
 import { RATING_MAX, type CardNotes, type GradeBand, type ResultScheme } from "@/lib/domain/school-results/types";
 import { commentProblem, noteId, toSend, usedComments, withNote, type NoteValue } from "../../lib/notes-desk";
@@ -26,6 +27,7 @@ interface Props {
   /** The class teacher rates and comments; an administrator adds the head's comment, and sees what the class teacher wrote. */
   mode: "class" | "head";
   ratings: ResultScheme["ratings"];
+  ratingGroups?: ResultScheme["ratingGroups"];
   bands: GradeBand[];
   students: NotesStudent[];
   /** Why the class teacher's part can't be changed now. */
@@ -35,7 +37,7 @@ interface Props {
 const RATES = Array.from({ length: RATING_MAX }, (_, i) => i + 1);
 
 /** One student at a time, with their marks beside the box: a comment is worth writing only about somebody. */
-export function StudentNotes({ sheetId, mode, ratings, bands, students, closed }: Props) {
+export function StudentNotes({ sheetId, mode, ratings, ratingGroups, bands, students, closed }: Props) {
   const [notes, setNotes] = useState<Record<string, CardNotes>>(() => Object.fromEntries(students.map((s) => [s.id, s.notes])));
   const field = mode === "head" ? "headComment" : "teacherComment";
   const isDone = (id: string) => (mode === "head" ? Boolean(notes[id]?.headComment) : hasComment(notes[id]) && isRated(notes[id], { ratings }));
@@ -123,29 +125,33 @@ export function StudentNotes({ sheetId, mode, ratings, bands, students, closed }
         {mode === "class" && ratings.length > 0 && (
           <fieldset className="res-rate" disabled={closed !== null} key={student.id}>
             <legend>
-              Conduct <span>1 is poor, {RATING_MAX} is excellent</span>
+              {ratingGroups?.length ? "Ratings" : "Conduct"} <span>1 is poor, {RATING_MAX} is excellent</span>
             </legend>
-            <div className="res-rate__all">
-              <span>All the same</span>
-              <div>
-                {RATES.map((n) => (
-                  <button key={n} type="button" aria-label={`Rate everything ${n}`} onClick={() => ratings.forEach((r) => put(student.id, `r:${r.key}`, n))}>
-                    {n}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {ratings.map((r) => (
-              <div className="res-rate__line" key={r.key} role="radiogroup" aria-label={r.name}>
-                <span>{r.name}</span>
-                <div>
-                  {RATES.map((n) => (
-                    <label key={n}>
-                      <input type="radio" name={`${uid}${student.id}${r.key}`} value={n} checked={own.ratings?.[r.key] === n} onChange={() => put(student.id, `r:${r.key}`, n)} />
-                      <span>{n}</span>
-                    </label>
-                  ))}
+            {ratingSections(ratings, ratingGroups).map((section) => (
+              <div className="res-rate__part" key={section.key}>
+                <div className="res-rate__all">
+                  <span>{section.name ? <b>{section.name}</b> : null} All the same</span>
+                  <div>
+                    {RATES.map((n) => (
+                      <button key={n} type="button" aria-label={section.name ? `Rate all of ${section.name} ${n}` : `Rate everything ${n}`} onClick={() => section.ratings.forEach((r) => put(student.id, `r:${r.key}`, n))}>
+                        {n}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+                {section.ratings.map((r) => (
+                  <div className="res-rate__line" key={r.key} role="radiogroup" aria-label={r.name}>
+                    <span>{r.name}</span>
+                    <div>
+                      {RATES.map((n) => (
+                        <label key={n}>
+                          <input type="radio" name={`${uid}${student.id}${r.key}`} value={n} checked={own.ratings?.[r.key] === n} onChange={() => put(student.id, `r:${r.key}`, n)} />
+                          <span>{n}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             ))}
           </fieldset>

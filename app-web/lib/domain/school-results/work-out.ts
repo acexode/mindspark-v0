@@ -61,11 +61,11 @@ export interface StudentMarks {
 export type EarlierTerm = ReadonlyMap<string, Readonly<Record<string, number>>>;
 
 export interface WorkOutInput {
-  scheme: Pick<ResultScheme, "parts" | "bands" | "positions" | "comparisons">;
+  scheme: Pick<ResultScheme, "parts" | "bands" | "positions" | "comparisons" | "overall">;
   /** In the order they are printed. */
   subjects: readonly SubjectName[];
   students: readonly StudentMarks[];
-  /** Only in the last term of the year: the terms before it, oldest first. */
+  /** The terms before this one, oldest first: in the last term of the year, and in the others if the school shows them. */
   earlier?: readonly EarlierTerm[];
 }
 
@@ -79,7 +79,10 @@ export interface StudentResult {
   classSize: number;
   position?: number;
   classAverage?: number;
+  classHighest?: number;
+  classLowest?: number;
   yearAverage?: number;
+  overall?: { grade: string; remark: string };
 }
 
 /** Every student who takes at least one subject. Someone with no marks anywhere has no result and is not in it, or in the class size. */
@@ -94,6 +97,8 @@ export function workOut({ scheme, subjects, students, earlier }: WorkOutInput): 
   }
   const everyone = [...standings.values()];
   const classAverage = everyone.length > 0 ? oneDecimal(everyone.reduce((n, s) => n + s.sum / s.of, 0) / everyone.length / 10) : 0;
+
+  const averages = everyone.map((s) => oneDecimal(s.sum / s.of / 10));
 
   const results = new Map<string, StudentResult>();
   for (const { id, marks } of students) {
@@ -119,15 +124,18 @@ export function workOut({ scheme, subjects, students, earlier }: WorkOutInput): 
       }
       return [line];
     });
+    const average = oneDecimal(standing.sum / standing.of / 10);
+    const whole = gradeFor(average, bands);
     results.set(id, {
       subjects: lines,
       total: printed(standing.sum),
       outOf: standing.of * 100,
-      average: oneDecimal(standing.sum / standing.of / 10),
+      average,
       classSize: everyone.length,
       ...(scheme.positions ? { position: placeOf(standing, everyone) } : {}),
-      ...(scheme.comparisons ? { classAverage } : {}),
+      ...(scheme.comparisons ? { classAverage, classHighest: Math.max(...averages), classLowest: Math.min(...averages) } : {}),
       ...(earlier ? { yearAverage: oneDecimal(years.reduce((a, b) => a + b, 0) / years.length / 10) } : {}),
+      ...(scheme.overall ? { overall: { grade: whole.grade, remark: whole.remark } } : {}),
     });
   }
   return results;

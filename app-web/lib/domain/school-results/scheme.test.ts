@@ -33,6 +33,27 @@ describe("how a school marks", () => {
     expect(schemeFor([a, b], b.levels[0]!)).toBe(b);
   });
 
+  it("reads ratings under headings, drops a heading with nothing under it, and leaves none without one", () => {
+    const [s] = usual() as [ReturnType<typeof usual>[number]];
+    const [a, b] = s.ratings as [(typeof s.ratings)[number], (typeof s.ratings)[number]];
+    const sent = { ...s, ratingGroups: [{ key: "x", name: " Skills " }, { key: "y", name: "Empty" }], ratings: [{ ...a, group: "x" }, { ...b, group: "gone" }], earlierTerms: true, overall: false };
+    expect(schemeErrors(sent, levels)).toEqual({});
+    const [read] = readSchemes([sent], [s], id);
+    expect(read!.ratingGroups).toHaveLength(1);
+    expect(read!.ratingGroups![0]!.name).toBe("Skills");
+    expect(new Set(read!.ratings.map((r) => r.group))).toEqual(new Set([read!.ratingGroups![0]!.key]));
+    expect(read).toMatchObject({ earlierTerms: true });
+    expect(read).not.toHaveProperty("overall");
+    expect(schemeErrors({ ...sent, ratingGroups: [{ key: "x", name: "" }] }, levels)["ratingGroups.0"]).toMatch(/Give this heading a name/);
+  });
+
+  it("is the same way of marking whatever order the database hands its fields back in", () => {
+    const [s] = usual() as [ReturnType<typeof usual>[number]];
+    const turned = Object.fromEntries(Object.entries({ ...s, parts: s.parts.map((p) => Object.fromEntries(Object.entries(p).reverse())) }).reverse()) as unknown as typeof s;
+    expect(sameScheme(s, turned)).toBe(true);
+    expect(sameScheme(s, { ...turned, overall: true })).toBe(false);
+  });
+
   it("keeps a part's key when it is renamed, and never lets a new one take an old one's", () => {
     const [s] = usual() as [ReturnType<typeof usual>[number]];
     const [read] = readSchemes([{ ...s, parts: [{ ...s.parts[0]!, name: "  CA   1 " }, { key: "made-up", name: "Exam", max: 60 }] }], [s], id);
