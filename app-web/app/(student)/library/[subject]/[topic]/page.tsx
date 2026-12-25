@@ -23,6 +23,8 @@ import { getConstructionsForTopic } from "@/lib/content/constructions";
 import { placedPastIds } from "@/lib/domain/placement/state";
 import { ConstructionsSection } from "@/features/board/components/constructions-section";
 import { walkedExampleIds } from "@/lib/server/worked-examples/walked";
+import { SaveTopic } from "@/features/offline/components/save-topic";
+import { savesForOffline } from "@/lib/server/mode";
 import { walkedLabel } from "@/lib/domain/worked-examples/walked";
 
 export default async function TopicPage({
@@ -145,6 +147,7 @@ export default async function TopicPage({
             </Link>
           )}
         </div>
+        {savesForOffline() && <SaveTopic subjectSlug={subjectSlug} topicId={topic.id} name={topic.name} />}
       </header>
 
       <LessonList items={items} />

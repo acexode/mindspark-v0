@@ -1,3 +1,5 @@
+import { SavedShortcut } from "@/features/offline/components/saved-links";
+import { savesForOffline } from "@/lib/server/mode";
 import { catalogueCourses } from "@/lib/content/courses";
 import { subjectHref } from "@/lib/content/navigation";
 import type { StudentProfile } from "@/lib/domain/student/types";
@@ -38,6 +40,7 @@ export function CourseCatalogue({ profile }: { profile: StudentProfile }) {
           <h1>Courses</h1>
           <p>Every course on your programme, whichever year it belongs to. Enrol in what you are taking.</p>
         </div>
+        {savesForOffline() && <SavedShortcut />}
       </header>
       <CatalogueGrid rows={rows} />
     </section>
