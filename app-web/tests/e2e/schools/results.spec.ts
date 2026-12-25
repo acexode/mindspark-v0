@@ -22,6 +22,14 @@ const paste = (cell: Locator, text: string) =>
     element.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
   }, text);
 const cell = (page: Page, row: number, part: number) => page.locator(`[data-cell="${row}-${part}"]`);
+/** Follows a link once the page it is on has settled: the dev server can reload a page it has only just compiled. */
+const follow = async (page: Page, link: Locator, to: RegExp) => {
+  await link.waitFor();
+  await page.waitForLoadState("networkidle");
+  await link.click();
+  await page.waitForURL(to, { timeout: 240_000 });
+  await page.waitForLoadState("networkidle");
+};
 const saved = (page: Page) => expect(page.getByText("Everything is saved")).toBeVisible();
 
 let admin: Page;
@@ -41,7 +49,7 @@ test("an administrator says how the school marks", async () => {
   await expect(teacher.getByText("Results can't be entered yet")).toBeVisible();
 
   await admin.goto("/start");
-  await admin.getByRole("link", { name: /Say how the school marks/ }).click();
+  await follow(admin, admin.getByRole("link", { name: /Say how the school marks/ }), /tab=results/);
   await expect(admin.getByRole("heading", { name: "How the school marks" })).toBeVisible();
   const senior = admin.getByRole("group", { name: "Senior", exact: true });
   const exam = senior.getByLabel("Exam, out of");
@@ -57,8 +65,8 @@ test("an administrator says how the school marks", async () => {
 
 test("a teacher types and pastes marks, and loses none when the connection drops", async () => {
   await teacher.goto("/teach");
-  await teacher.getByRole("link", { name: /subjects to hand in/ }).click();
-  await teacher.getByRole("link", { name: "Physics, SS1 Gold" }).click();
+  await follow(teacher, teacher.getByRole("link", { name: /subjects to hand in/ }), /teach\/results$/);
+  await follow(teacher, teacher.getByRole("link", { name: "Physics, SS1 Gold" }), /\/physics$/);
   await expect(teacher.getByRole("button", { name: "Hand in", exact: true })).toBeEnabled();
 
   // Down a column with Enter, "abs" for someone absent, and one mark that can't be right.
@@ -109,9 +117,8 @@ test("handing in asks about each missing mark by name", async () => {
 
 test("the class teacher rates conduct and writes comments", async () => {
   await teacher.goto("/teach/results");
-  await teacher.getByRole("link", { name: "SS1 Gold", exact: true }).click();
-  await teacher.getByRole("link", { name: "Comments", exact: true }).click();
-  await teacher.waitForLoadState("networkidle");
+  await follow(teacher, teacher.getByRole("link", { name: "SS1 Gold", exact: true }), /results\/[^/]+$/);
+  await follow(teacher, teacher.getByRole("link", { name: "Comments", exact: true }), /tab=comments/);
   await teacher.getByRole("button", { name: "Rate everything 4" }).click();
   await teacher.getByLabel("Your comment").fill("Works hard and helps others.");
   await expect(teacher.getByText("1 of 30 done")).toBeVisible();
@@ -124,8 +131,8 @@ test("the class teacher rates conduct and writes comments", async () => {
 
 test("an administrator approves, publishes and corrects a mark", async () => {
   await admin.goto("/start");
-  await admin.getByRole("link", { name: "Results", exact: true }).first().click();
-  await admin.getByRole("link", { name: "SS1 Gold", exact: true }).click();
+  await follow(admin, admin.getByRole("link", { name: "Results", exact: true }).first(), /\/results$/);
+  await follow(admin, admin.getByRole("link", { name: "SS1 Gold", exact: true }), /results\/[^/]+$/);
   await admin.getByRole("button", { name: "Approve", exact: true }).click();
   const approve = admin.getByRole("dialog");
   await expect(approve.getByText(/28 students have no comment/)).toBeVisible();
@@ -138,7 +145,7 @@ test("an administrator approves, publishes and corrects a mark", async () => {
 
   const row = admin.locator(".res-class tbody tr").last();
   const before = await row.innerText();
-  await row.getByRole("link").click();
+  await follow(admin, row.getByRole("link"), /correct\?student=/);
   await admin.getByLabel("Subject", { exact: true }).selectOption({ label: "Physics" });
   await admin.getByLabel("Exam, out of 60").fill("59");
   await admin.getByRole("button", { name: "See what this changes" }).click();

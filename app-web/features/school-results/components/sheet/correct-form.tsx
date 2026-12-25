@@ -158,7 +158,7 @@ export function CorrectForm({ sheetId, studentId, name, parts, subjects }: Props
             {look.plan.after.position !== undefined && <Change name="Place in class" from={look.plan.before.position ? placeWords(look.plan.before.position) : "–"} to={placeWords(look.plan.after.position)} />}
           </dl>
           <p>
-            {look.plan.others === 0 ? "Nobody else's card changes." : `${plural(look.plan.others, "other card changes", "other cards change")} too: only places and the class's averages, highest and lowest on them, never anyone else's marks.`}
+            {look.plan.others === 0 ? "Nobody else's card changes." : `${plural(look.plan.others, "other card changes", "other cards change")} too: only what is worked out from the whole class, such as its average. Nobody else's marks move.`}
             {look.plan.year && ` The year's average on ${name}'s ${look.plan.year} card is worked out again.`}
           </p>
           <p>{name}&apos;s card will show the old mark, the new one and today&apos;s date. Printed copies stay as they are, so print a new one.</p>

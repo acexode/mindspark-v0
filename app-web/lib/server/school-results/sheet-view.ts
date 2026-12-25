@@ -2,7 +2,7 @@ import "server-only";
 import { getCountry } from "@/lib/content/countries";
 import { hasComment, leftOff, stageOf, type Stage, type SubjectProgress } from "@/lib/domain/school-results/progress";
 import type { CardNotes, GradeBand, Marks, ResultScheme } from "@/lib/domain/school-results/types";
-import type { StudentResult } from "@/lib/domain/school-results/work-out";
+import { missingParts, type StudentResult } from "@/lib/domain/school-results/work-out";
 import { dayIn, placeWords } from "@/lib/domain/school-results/words";
 import { maySee } from "@/lib/domain/schools/sight";
 import type { SheetPass } from "./access";
@@ -83,8 +83,11 @@ const line = (s: { id: string; name: string }, notes: CardNotes, r: Pick<Student
   notes,
 });
 
+/** While marks are still coming in, a subject with a part missing is left out: counting the gap as 0 would only alarm people. */
 function fromMarks(facts: SheetFacts): StudentLine[] {
-  const results = standing(facts);
+  const { parts } = facts.sheet.scheme;
+  const whole = new Map([...facts.marks].map(([id, subjects]) => [id, Object.fromEntries(Object.entries(subjects).filter(([, marks]) => missingParts(marks, parts).length === 0))]));
+  const results = standing({ ...facts, marks: whole });
   return facts.students.map((s) => line(s, facts.rows.get(s.id)?.notes ?? {}, results.get(s.id)));
 }
 /** Once published, what the cards say: also for somebody who has left the class since. */

@@ -60,7 +60,7 @@ async function main() {
   const repo = forSchool(school.id);
   let n = 0;
   const schemes = usualSchemes(country.results, country.classes.map((c) => c.id), () => `s${(n += 1)}`);
-  await repo.changeSchool({ subjects: SUBJECTS, calendar: { year, term: 0, startsOn: day(-80), endsOn: day(9) }, ...(FULL ? { schemes } : {}) });
+  await repo.changeSchool({ subjects: SUBJECTS, setup: { calendar: "done", classes: "done", subjects: "done", staff: "done", students: "done" }, calendar: { year, term: 0, startsOn: day(-80), endsOn: day(9) }, ...(FULL ? { schemes } : {}) });
   const staff = async (name: string, email: string, admin = false) => (await repo.addStaff({ profileId: await adult(name, email), name, admin })).id;
   const head = await staff("Folake Adebayo", "folake@harmony.test", true);
   const own = await staff("Tunji Bakare", "tunji@harmony.test");

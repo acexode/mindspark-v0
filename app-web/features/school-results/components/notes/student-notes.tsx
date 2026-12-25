@@ -189,7 +189,7 @@ export function StudentNotes({ sheetId, mode, ratings, bands, students, closed }
         <div className="res-notes__end">
           {closed && mode === "class" ? <p className="res-status">{closed}</p> : <SaveStatus outbox={sending} thing="change" wrong={wrong} onRetry={outbox.retry} />}
           {index < students.length - 1 && (
-            <button type="button" className="btn btn--primary" onClick={() => show(index + 1)}>
+            <button type="button" className={mode === "head" ? "btn btn--secondary" : "btn btn--primary"} onClick={() => show(index + 1)}>
               Next student
             </button>
           )}

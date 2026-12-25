@@ -83,7 +83,7 @@ function Progress({ c }: { c: ClassResults }) {
   const part = c.subjects === 0 ? 0 : Math.round((c.handedIn / c.subjects) * 100);
   return (
     <>
-      <td data-label="Subjects handed in">
+      <td data-label="Handed in">
         {c.subjects === 0 ? (
           <span data-empty>No subjects yet</span>
         ) : (

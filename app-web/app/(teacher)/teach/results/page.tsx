@@ -68,7 +68,7 @@ function OneSchool({ s, many }: { s: TeacherResults; many: boolean }) {
                     <td data-label="Comments" className="num">
                       {c.comments} of {c.students} written
                     </td>
-                    <td data-label="Subjects handed in" className="num">
+                    <td data-label="Handed in" className="num">
                       {c.handedIn} of {c.subjects}
                     </td>
                     <td data-label="Now">

@@ -17,6 +17,7 @@ const { schoolAccess } = await import("@/lib/server/schools/access");
 const { sheetAccess } = await import("./access");
 const { currentSheets, saveSchemes, schemesView } = await import("./sheets");
 const { giveBack, handIn, saveMarks } = await import("./marks");
+const { sheetView } = await import("./sheet-view");
 const { saveNotes } = await import("./notes");
 const { approve, openAgain, publish } = await import("./publish");
 const { correctResult, lookAtCorrection } = await import("./corrections");
@@ -140,6 +141,15 @@ describe("a school's results, from the first mark to a correction", () => {
     expect((await handIn(teacher, "maths", [])).ok).toBe(false); // the one with no marks at all hasn't been agreed to
     expect(await handIn(teacher, "maths", [ids.at(-1)!])).toEqual({ ok: true });
     expect(failure(await handIn(teacher, "maths", [ids.at(-1)!]))).toMatch(/handed in/);
+  });
+
+  it("leaves a subject with a part missing out of the class's totals until it is whole", async () => {
+    const teacher = await as(other, "marks");
+    await saveMarks(teacher, "yoruba", cells(ids[40]!, { [parts[0]]: 12 }));
+    const line = async () => (await sheetView(await as(tutor, "results"))).students.find((s) => s.id === ids[40])!;
+    expect((await line()).cells.yoruba).toBeUndefined();
+    expect((await line()).average).toBe((await line()).cells.maths?.total ?? null);
+    await saveMarks(teacher, "yoruba", cells(ids[40]!, { [parts[0]]: null }, { [parts[0]]: 12 }));
   });
 
   it("a save on its way when the subject is handed in is in before it or refused, never after", async () => {
