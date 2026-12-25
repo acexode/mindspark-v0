@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
+import { DeviceCleared } from "@/features/offline/components/device-cleared";
 import { PublicFrame } from "@/features/privacy/components/public-frame";
 
 export const metadata = { title: "Your account is deleted — Mindspark" };
@@ -24,6 +25,7 @@ export default async function AccountDeletedPage({ searchParams }: { searchParam
               : "Your account and everything in it are gone: your answers, lessons, exam practice, study lab notes and your sign-in. This can't be undone."}
         </p>
         {!adult && <p className="text-secondary">If you downloaded your progress first, that file is still yours. You can bring it into a new account at any time.</p>}
+        <DeviceCleared />
         <div className="pv-done__actions">
           <Link href="/signup" className="btn btn--primary">
             Create a new account

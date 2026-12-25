@@ -7,6 +7,7 @@ import { MathText } from "@/components/ui/math-text";
 import type { EducationLevel } from "@/lib/domain/student/types";
 import { agreeToNotice, type AgreeState } from "@/features/privacy/server/actions";
 import { logOut } from "@/features/auth/server/actions";
+import { LeaveForm } from "@/features/offline/components/leave-form";
 import { ConsentChecks } from "./consent-checks";
 
 interface Props {
@@ -18,12 +19,14 @@ interface Props {
   changed: boolean;
   /** A linked parent has agreed to this version in their own name. */
   parentAgreed?: boolean;
+  /** Whose saved topics this device may hold (lib/server/offline/owner.ts): they go when the student logs out. */
+  deviceOwner?: string | null;
 }
 
 const INITIAL: AgreeState = {};
 
 /** The one-time step for an existing account: read the notice (in a new tab), tick, carry on. */
-export function AgreeForm({ level, next, name, summary, changed, parentAgreed }: Props) {
+export function AgreeForm({ level, next, name, summary, changed, parentAgreed, deviceOwner = null }: Props) {
   const [state, action, pending] = useActionState(agreeToNotice, INITIAL);
   const errors = state.errors ?? {};
   // "Mrs" on its own is no way to greet a teacher.
@@ -62,11 +65,11 @@ export function AgreeForm({ level, next, name, summary, changed, parentAgreed }:
           {pending ? "Saving…" : "Continue"}
         </button>
       </form>
-      <form action={logOut} className="pv-agree__out">
+      <LeaveForm action={logOut} owner={deviceOwner} className="pv-agree__out">
         <button type="submit" className="btn btn--ghost btn--sm">
           Not now, log out
         </button>
-      </form>
+      </LeaveForm>
     </div>
   );
 }

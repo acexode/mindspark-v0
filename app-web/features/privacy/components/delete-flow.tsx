@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { ArrowRight, DownloadSimple, Trash, WarningCircle } from "@phosphor-icons/react";
+import { aboutToDelete } from "@/features/offline/device/forget";
 import { ExportDialog } from "@/features/profile/components/export-dialog";
 import { deleteMyAccount, type DeleteState } from "@/features/privacy/server/actions";
 import { DeleteConfirm } from "./delete-confirm";
@@ -93,7 +94,7 @@ export function DeleteFlow({ account, holdings }: Props) {
               </Link>
             </>
           ) : (
-            <form action={action} className="pv-confirm" noValidate>
+            <form action={action} onSubmit={() => void aboutToDelete()} className="pv-confirm" noValidate>
               <span className="pv-card__icon pv-card__icon--danger" aria-hidden>
                 <Trash size={28} weight="duotone" />
               </span>
