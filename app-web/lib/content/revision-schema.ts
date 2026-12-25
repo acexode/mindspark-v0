@@ -83,17 +83,4 @@ export type RevisionCard = z.infer<typeof revisionCardSchema>;
 /** A card is for one sitting: past this many points it stops being a summary. */
 export const MAX_REVISION_POINTS = 48;
 
-/** Points on a card: list items, table rows, and one per diagram. */
-export function revisionPointCount(card: RevisionCard): number {
-  return card.sections.reduce((sum, s) => sum + ("items" in s ? s.items.length : s.kind === "table" ? s.rows.length : 1), 0);
-}
-
-/** Every subtopic a card cites, in order of first appearance. */
-export function citedSubtopicIds(card: RevisionCard): string[] {
-  const ids: string[] = [];
-  for (const section of card.sections) {
-    const own = "items" in section ? section.items.map((item) => item.subtopicId) : [section.subtopicId];
-    for (const id of own) if (!ids.includes(id)) ids.push(id);
-  }
-  return ids;
-}
+export { citedSubtopicIds, revisionPointCount } from "@/lib/domain/revision/count";

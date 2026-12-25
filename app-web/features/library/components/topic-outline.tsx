@@ -5,6 +5,7 @@ import type { Topic } from "@/lib/content/schema";
 import type { TopicOverview } from "@/lib/content/study-overview";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import { getRecord } from "@/lib/domain/mastery/mastery";
+import { SavedMark } from "@/features/offline/components/saved-mark";
 import { MasteryBar } from "@/components/ui/mastery-badge";
 
 export interface OutlineTopic {
@@ -48,7 +49,9 @@ export function TopicOutline({ subjectSlug, topics, mastery, placedPast, isUnder
             <li key={topic.id} className="outline-row is-locked">
               {number}
               <div className="outline-locked">
-                <span>{topic.name}</span>
+                <span>
+                  {topic.name} <SavedMark topicId={topic.id} />
+                </span>
                 <small>
                   {topic.subtopics.length} {topic.subtopics.length === 1 ? "subtopic" : "subtopics"} · <span aria-hidden>🔒</span> Locked
                 </small>
@@ -65,6 +68,7 @@ export function TopicOutline({ subjectSlug, topics, mastery, placedPast, isUnder
                 <div>
                   <h2>
                     <Link href={`/library/${subjectSlug}/${topicSlug}` as Route}>{topic.name}</Link>
+                    <SavedMark topicId={topic.id} />
                   </h2>
                   <p>{topic.summary}</p>
                 </div>

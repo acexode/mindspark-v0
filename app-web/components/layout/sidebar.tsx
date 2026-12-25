@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { SidebarSimple, Sparkle } from "@phosphor-icons/react";
+import { SidebarSimple } from "@phosphor-icons/react";
 import { activeGroupId, type NavEntry } from "@/lib/domain/student/navigation";
+import { LogoMark } from "./logo-mark";
 import { NavList } from "./nav-list";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -20,10 +21,6 @@ const PIN_KEY = "ms.sidebar.pinned";
 const COLLAPSED_ROUTES = ["/learn", "/tutor"];
 const OPEN_DELAY_MS = 300;
 const CLOSE_DELAY_MS = 150;
-
-export function LogoMark({ size = 20 }: { size?: number }) {
-  return <Sparkle size={size} weight="fill" aria-hidden />;
-}
 
 export function Sidebar({ nav, homeHref, footer }: SidebarProps) {
   const pathname = usePathname();

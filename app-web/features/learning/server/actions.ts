@@ -7,7 +7,7 @@ import { filterSubjectForClass } from "@/lib/content/class-visibility";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
 import { targetsFor } from "@/lib/domain/student/curriculum";
 import type { StudentProfile } from "@/lib/domain/student/types";
-import { localDate, recordActivity } from "@/lib/domain/student/activity";
+import { applyLessonVisit } from "@/lib/server/practice/answer";
 import { logEvidence } from "@/lib/server/evidence/store";
 import { currentSessionId, readProfileOrDefault, resetProfile, updateProfile } from "@/lib/server/profile/store";
 
@@ -125,14 +125,7 @@ export async function updateStudentProfile(input: OnboardingInput): Promise<{ ok
 }
 
 export async function recordLessonVisit(subjectId: string, subtopicId: string): Promise<void> {
-  await updateProfile((current) => ({
-    ...current,
-    lastVisited: { ...current.lastVisited, [subjectId]: subtopicId },
-    visitedSubtopicIds: { ...current.visitedSubtopicIds, [subtopicId]: new Date().toISOString() },
-    lastStudiedAt: { ...current.lastStudiedAt, [subjectId]: new Date().toISOString() },
-    activity: recordActivity(current.activity, localDate(), { lesson: true }),
-    lastActiveDate: new Date().toISOString().slice(0, 10),
-  }));
+  await updateProfile((current) => applyLessonVisit(current, subjectId, subtopicId, new Date()));
   await logEvidence(await currentSessionId(), [{ k: "lesson", at: new Date().toISOString(), sub: subtopicId }]);
 }
 

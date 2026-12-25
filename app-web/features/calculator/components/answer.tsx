@@ -5,6 +5,7 @@ import { Check, Copy } from "@phosphor-icons/react";
 import { copyText, degreesMinutes, exactParts, mixedNumber, show, type Rounding } from "@/lib/domain/calculator/format";
 import type { Answer } from "@/lib/domain/calculator/types";
 import { Figure } from "./figure";
+import { copyText as toClipboard } from "@/lib/utils/copy-text";
 
 const Fraction = ({ top, bottom }: { top: string; bottom: string }) => (
   <span className="cal-frac">
@@ -46,7 +47,8 @@ export function BigAnswer({ answer, rounding, final }: { answer: Answer | null; 
   if (!answer) return <span className="cal-big" data-final={false} />;
   const shown = show(answer.value, rounding);
   const copy = () =>
-    void navigator.clipboard?.writeText(copyText(shown)).then(() => {
+    void toClipboard(copyText(shown)).then((done) => {
+      if (!done) return;
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     });

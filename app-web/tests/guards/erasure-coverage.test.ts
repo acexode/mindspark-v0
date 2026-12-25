@@ -82,6 +82,7 @@ const NO_STUDENT_DATA: Record<string, string> = {
   "lib/server/auth/instance.ts": "writes the server's own auth secret, not a student's",
   "lib/server/db/import-classes.ts": "copies classes into the database tables, which the class erasers cover",
   "lib/server/db/import-dev-data.ts": "copies .dev-data into the database tables, each covered by its own eraser",
+  "lib/server/hub/settings.ts": "a school server's own choices (address, drive, a key made from the password for copies). Safety copies themselves keep a deleted student until they expire, as the privacy notice says of backups",
   "lib/server/secrets/secret-key.ts": "writes the server's own encryption key, not a student's",
 };
 

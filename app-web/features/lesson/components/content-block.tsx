@@ -1,5 +1,6 @@
 import type { ContentBlock } from "@/lib/content/schema";
 import { markdownChunks } from "@/lib/content/markdown-chunks";
+import { Picture } from "@/components/ui/picture";
 import { MathText, MathBlock } from "@/components/ui/math-text";
 
 /**
@@ -31,8 +32,7 @@ export function ContentBlockView({ block }: { block: ContentBlock }) {
     case "image":
       return (
         <figure className="block-image">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={block.src} alt={block.alt} loading="lazy" />
+          <Picture src={block.src} alt={block.alt} />
           <Caption text={block.caption} />
         </figure>
       );

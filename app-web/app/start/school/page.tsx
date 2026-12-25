@@ -5,13 +5,13 @@ import { AddSchoolForm } from "@/features/schools/components/school-sign-up-form
 import { countryChoice } from "@/features/schools/country-choice";
 import { openCountries } from "@/lib/content/countries";
 import { requireAdult } from "@/lib/server/adults/access";
-import { schoolsAvailable } from "@/lib/server/schools/available";
+import { schoolsCanSignUp } from "@/lib/server/schools/available";
 
 export const metadata = { title: "Add a school — Mindspark" };
 export const dynamic = "force-dynamic";
 
 export default async function AddSchoolPage() {
-  if (!schoolsAvailable()) notFound();
+  if (!schoolsCanSignUp()) notFound();
   const { adult } = await requireAdult();
   return (
     <PublicFrame

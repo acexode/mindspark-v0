@@ -9,7 +9,10 @@ import { navFor } from "@/lib/domain/student/navigation";
 import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import { asksConfidence } from "@/lib/domain/student/types";
 import { readProfile } from "@/lib/server/profile/store";
-import { currentAccount } from "@/lib/server/auth";
+import { currentAccount, currentProfileId } from "@/lib/server/auth";
+import { savesForOffline } from "@/lib/server/mode";
+import { ownerCode } from "@/lib/server/offline/owner";
+import { OfflineOwner } from "@/features/offline/components/offline-owner";
 import { mustAgree } from "@/lib/server/family/consent";
 import { igcseEligible } from "@/lib/server/exams/access";
 import { curriculumOf } from "@/lib/domain/student/curriculum";
@@ -35,6 +38,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const account = await currentAccount();
   if (account && isAdultRole(account.role)) redirect(await landingFor(account));
   if (account?.temporaryPassword) redirect("/new-password");
+  const profileId = await currentProfileId();
   const profile = await readProfile();
   if (!profile) redirect("/signup");
   if (!profile.onboarded) redirect("/onboarding");
@@ -61,6 +65,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       confidence={{ enabled: asksConfidence(profile), today: localDate() }}
     >
       {children}
+      {profileId && <OfflineOwner owner={ownerCode(profileId)} offered={savesForOffline()} />}
     </StudentShell>
   );
 }

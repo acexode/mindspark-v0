@@ -83,7 +83,8 @@ export function LessonPlayer({
   const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    void recordLessonVisit(subjectId, lesson.subtopicId);
+    // Reading goes on without a connection; only this note of the visit is lost.
+    recordLessonVisit(subjectId, lesson.subtopicId).catch(() => {});
   }, [subjectId, lesson.subtopicId]);
 
   const checkCount = lesson.blocks.filter((b) => b.type === "check").length;

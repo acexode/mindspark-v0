@@ -8,7 +8,7 @@ import type { Guardian } from "@/lib/domain/schools/types";
 import { currentAccount } from "@/lib/server/auth";
 import type { AccountSummary } from "@/lib/server/auth/types";
 import { classRepo } from "@/lib/server/classes/store";
-import { schoolsAvailable } from "@/lib/server/schools/available";
+import { schoolsAvailable, schoolsCanSignUp } from "@/lib/server/schools/available";
 import { guardianLink } from "./guardians";
 
 export type AdultAccess = { ok: true; adult: Adult; account: AccountSummary } | { ok: false; reason: "signed-out" | "student" | "password" | "notice"; message: string };
@@ -75,9 +75,9 @@ export async function requireParentOf(childId: string): Promise<Extract<ParentAc
 
 /* ------------------------------------------------ the owner */
 
-/** Whoever runs Mindspark: may approve schools. Given on the server by `npm run owner`, never by anything a browser sends. */
+/** Whoever runs Mindspark: may approve schools, so there is none on a school's own server. Given on the server by `npm run owner`, never by anything a browser sends. */
 export async function ownerAccess(): Promise<{ ok: true; adult: Adult } | { ok: false }> {
-  if (!schoolsAvailable()) return { ok: false };
+  if (!schoolsCanSignUp()) return { ok: false };
   const access = await adultAccess();
   return access.ok && access.adult.owner ? { ok: true, adult: access.adult } : { ok: false };
 }

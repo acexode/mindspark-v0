@@ -8,6 +8,7 @@ import { MAX_PLAYERS, WORLD_IDS } from "@/lib/domain/arena-live/types";
 import { WORLDS } from "../worlds/meta";
 import { SoundHint } from "./sound-hint";
 import type { Room } from "./use-room";
+import { copyText } from "@/lib/utils/copy-text";
 
 const LEVELS: Array<[BotLevel, string]> = [["easy", "Easy"], ["fair", "Fair"], ["strong", "Strong"]];
 
@@ -22,13 +23,10 @@ export function Lobby({ room, link }: { room: Room; link?: string }) {
   const mine = view.players.find((p) => p.id === view.me);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(link ?? view.code);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1_800);
-    } catch {
-      // No clipboard here: the code is on the screen to read out.
-    }
+    // If it can't be copied, the code is on the screen to read out.
+    if (!(await copyText(link ?? view.code))) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1_800);
   }
 
   return (

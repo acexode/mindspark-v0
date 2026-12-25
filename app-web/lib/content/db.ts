@@ -69,6 +69,8 @@ export function openContentDb(file: string = dbPath(), opts: { create?: boolean 
     mkdirSync(path.dirname(file), { recursive: true });
   }
   const { DatabaseSync } = loadSqlite();
+  // Installed from the Windows package, the lessons sit with the program, where the app may read but not write.
+  if (process.env.CONTENT_DB_READONLY === "1" && !opts.create) return new DatabaseSync(file, { readOnly: true });
   const db = new DatabaseSync(file);
   db.exec("PRAGMA journal_mode = WAL;");
   db.exec(SCHEMA);

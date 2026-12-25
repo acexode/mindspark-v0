@@ -33,7 +33,25 @@ const MAX_P = 16;
 /** Bytes scrypt needs: OpenSSL counts 128*r*(N+2) for V plus 128*r*p for B. Node refuses anything over maxmem. */
 const memoryFor = ({ N, r, p }: ScryptParams) => 128 * r * (N + 2) + 128 * r * p;
 
-function scrypt(password: string, salt: Buffer, length: number, params: ScryptParams): Promise<Buffer> {
+/** Node reads files on the same few threads, so two are left free: a class logging in must not hold up everybody's pages. */
+const AT_ONCE = Math.max(2, (Number(process.env.UV_THREADPOOL_SIZE) || 4) - 2);
+const waiting: Array<() => void> = [];
+let running = 0;
+
+async function scrypt(password: string, salt: Buffer, length: number, params: ScryptParams): Promise<Buffer> {
+  if (running >= AT_ONCE) await new Promise<void>((go) => waiting.push(go));
+  else running += 1;
+  try {
+    return await derive(password, salt, length, params);
+  } finally {
+    // The place goes straight to whoever is next, so it is never counted twice.
+    const next = waiting.shift();
+    if (next) next();
+    else running -= 1;
+  }
+}
+
+function derive(password: string, salt: Buffer, length: number, params: ScryptParams): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     // No Unicode normalisation: existing hashes were made without it, and changing that would lock people out.
     scryptCallback(password, salt, length, { ...params, maxmem: memoryFor(params) + 1024 * 1024 }, (error, key) =>

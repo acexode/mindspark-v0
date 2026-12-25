@@ -5,14 +5,13 @@ import { constructionFor } from "@/lib/content/constructions";
 import { experimentFor } from "@/lib/content/labs";
 import { misconceptionNote, type MisconceptionNote } from "@/lib/content/misconception-note";
 import { gradeAnswer, type SubmittedAnswer } from "@/lib/domain/assessment/grading";
-import { applyEvidence, getRecord } from "@/lib/domain/mastery/mastery";
-import { describeOutcome, recordInNotebook, type MistakeOutcome } from "@/lib/domain/mistakes/notebook";
-import { recordAnswered } from "@/lib/domain/student/coverage";
-import { localDate, recordActivity } from "@/lib/domain/student/activity";
+import { getRecord } from "@/lib/domain/mastery/mastery";
+import { describeOutcome, type MistakeOutcome } from "@/lib/domain/mistakes/notebook";
 import { answerEvent } from "@/lib/domain/evidence/log";
 import { confidenceFeedback, parseConfidence } from "@/lib/domain/confidence/confidence";
 import { logEvidence } from "@/lib/server/evidence/store";
 import { recordMisconceptions } from "@/lib/server/misconceptions/record";
+import { applyAnswer, type AppliedAnswer } from "@/lib/server/practice/answer";
 import { currentSessionId, readProfileOrDefault, updateProfile } from "@/lib/server/profile/store";
 
 export interface AnswerResult {
@@ -91,29 +90,18 @@ export async function submitAnswer(
   }
 
   // Read, change and write the profile as one unit, so two answers arriving together both count.
-  let update!: ReturnType<typeof applyEvidence>;
-  let notebook!: ReturnType<typeof recordInNotebook>;
+  let applied!: AppliedAnswer;
   await updateProfile((profile) => {
-    update = applyEvidence(getRecord(profile.mastery, question.subtopicId), {
-      subtopicId: question.subtopicId,
+    applied = applyAnswer(profile, question, {
       correct: grade.correct,
-      difficulty: question.difficulty,
-      attempts: context.attempts ?? 1,
-      hintsUsed: context.hintsUsed ?? 0,
+      at: new Date(),
+      attempts: context.attempts,
+      hintsUsed: context.hintsUsed,
       confidence: confidence.value,
     });
-    const today = localDate();
-    notebook = recordInNotebook(profile.mistakes, question.id, grade.correct, today, confidence.value);
-    return {
-      ...profile,
-      mistakes: notebook.notebook,
-      xp: profile.xp + update.xpAwarded,
-      mastery: { ...profile.mastery, [question.subtopicId]: update.record },
-      answeredQuestionIds: recordAnswered(profile.answeredQuestionIds, question.subtopicId, question.id),
-      activity: recordActivity(profile.activity, today, { answered: { correct: grade.correct } }),
-      lastActiveDate: new Date().toISOString().slice(0, 10),
-    };
+    return applied.profile;
   });
+  const { update, outcome } = applied;
   const profileId = await currentSessionId();
   const events = [
     answerEvent({
@@ -142,8 +130,8 @@ export async function submitAnswer(
     masteryState: update.record.state,
     xpAwarded: update.xpAwarded,
     reason: update.reason,
-    notebookNote: describeOutcome(notebook.outcome) ?? undefined,
-    notebookOutcome: notebook.outcome,
+    notebookNote: describeOutcome(outcome) ?? undefined,
+    notebookOutcome: outcome,
     confidenceNote: confidenceFeedback(grade.correct, confidence.value) ?? undefined,
     misconception: misconceptionNote(question, answer.optionId, grade.correct) ?? undefined,
     experiment,

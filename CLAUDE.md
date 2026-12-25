@@ -38,6 +38,9 @@ No database or auth setup is required for local development — the student prof
 | `npm run content:options` | Questions whose right answer is plainly the longest option |
 | `npm run content:db:fix` | Make the corrections in `content/db-fixes/` in `data/content.db` |
 | `npm run content:index` | Write the generated content manifest |
+| `npm run package:windows` | Build the Windows package (laptop or school server) in `app-web/dist/windows/` |
+| `npm run hub -- copy\|restore\|password` | School server tools, with the server stopped |
+| `npm run hub:load` | 60 students at once against a production build |
 
 Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts` (add `E2E_CHANNEL=msedge` when Playwright's own Chromium is not installed; the e2e server runs with no model keys; after `npm run build`, `E2E_BUILT=1` runs the journeys on the build, which takes minutes and does not run out of memory as the dev server does). When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
 
@@ -409,6 +412,27 @@ Design: [docs/schools-design.md](docs/schools-design.md) §6. Tables are in `lib
 - **Register** (`school-days`): `/teach/school/[classId]?tab=register` and `/school/[id]/registers`. A register stores only who was absent or late. `attendanceFor` gives a term's totals and counts a day once. Term dates are needed. The head's page (`head.ts`) shows no figure from fewer than 3 students who agreed.
 - **Notices** (`notices`): one way, text only, school to staff, students or parents; the list says how many opened one, never who.
 - **Tests**: `tests/integration/term-results.test.ts` follows one mark from teacher to parent. `E2E_SEED_FULL=1 npm run test:e2e:schools -- looks` opens every school, teacher and parent page in light and dark and measures contrast and phone width; run it after changing one of these pages.
+
+### Offline (saved topics, school server, Windows package)
+
+Design: [docs/offline-design.md](docs/offline-design.md). `MINDSPARK_MODE` is `hosted` (default), `hub` or `desktop`, read only in `lib/server/mode.ts`.
+
+**Saved topics** (`hosted` only, `savesForOffline()`).
+- The contract is `lib/domain/offline/types.ts`. Server: `lib/server/offline/` (packs, sync), routes `/api/v1/offline/*`. Browser: `features/offline/device/` (IndexedDB, unsent answers, sending; use only what its `index.ts` exports), offline screens `features/offline/app/`, online pieces `features/offline/components/`, styles `src/offline.css`.
+- A pack holds answer keys, for practice questions only. The server marks every offline answer again and takes each device's events once, by number (`StudentProfile.offline`, never exported). Online and offline answers share `lib/server/practice/answer.ts`.
+- The worker (`public/offline-worker.js`, served through `app/sw.js/route.ts`) exists only while a topic is saved or work is waiting. It keeps `/offline`, its files and saved pictures: **never a student's page or an API reply**. It runs only on a production build.
+- **Nothing on `/offline` may load lazily** (`dynamic()`, `import()`): a lazy part would not be on the device. Links there are not `next/link` (`LinkLike`). Measure `FIRST_SAVE` (`lib/domain/offline/sizes.ts`) again if the page grows; add new content fonts to the worker's list.
+- Every way for a student to log out uses `LeaveForm`, which sends what is waiting and clears the device.
+- `QuestionCardView` is the card itself and takes a `submit`; `QuestionCard` wraps it for the server. A lost connection keeps the answer and offers Try again.
+- Tests: `offline-engine.spec.ts` and `offline-journey.spec.ts`, on a build only (`E2E_BUILT=1`); the connection is cut with `tests/e2e/helpers/weak-connection.ts`.
+
+**School server** (`hub`, always PGlite). `lib/server/hub/`, started by `instrumentation.ts`; pure logic `lib/domain/school-server/`; pages `/server`, `/server/set-up`, `/server/poster`; styles `src/server.css`; guide for schools [docs/school-server-guide.md](docs/school-server-guide.md).
+- `door.ts` drops forwarded headers a browser made up and marks requests from the computer itself. Pages use `requireServer`, actions `serverAccess` or `serverAdmin`.
+- One program per database folder: every tool must hold it with `takeFolder`. Safety copies (`.mscopy`) hold the database and both secrets.
+- It is served over plain http: use `copyText()`, never `navigator.clipboard`, and nothing else that needs https (`tests/guards/plain-http.test.ts`).
+- A large in-memory cache must live on `globalThis` in production: each Next bundle has its own copy of a module.
+
+**Windows package.** `scripts/package-windows.ts`, set-up in `windows/setup/`, `windows/tools/run.cjs` keeps the app running. An installed laptop stays in file mode. Never use `outputFileTracingExcludes`. Try set-up changes with `-Root <folder> -ShowSystemSteps -Quiet`, never against the real `C:\ProgramData\Mindspark`.
 
 ### Viva and interviews
 

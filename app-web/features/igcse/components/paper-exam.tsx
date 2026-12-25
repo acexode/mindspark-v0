@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Flag } from "@phosphor-icons/react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { LogoMark } from "@/components/layout/sidebar";
+import { LogoMark } from "@/components/layout/logo-mark";
 import { CalculatorButton } from "@/features/calculator/components/calculator-button";
 import { saveIgcseProgress, submitIgcsePaper } from "@/features/igcse/server/paper-actions";
 import { Palette } from "@/features/utme/components/exam/palette";

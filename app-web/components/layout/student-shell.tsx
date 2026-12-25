@@ -3,6 +3,9 @@ import { Sidebar } from "./sidebar";
 import { StudentFooter, type AcademicSummary } from "./student-footer";
 import { CurriculumProvider } from "./curriculum-context";
 import { MobileNav } from "./mobile-nav";
+import { ConnectionWord, SidebarConnection } from "@/features/offline/components/connection";
+import { RememberLook } from "@/features/offline/components/remember-look";
+import { SentLine } from "@/features/offline/components/sent-line";
 import type { NavEntry } from "@/lib/domain/student/navigation";
 import { TutorLevelProvider } from "@/features/tutor/components/tutor-tone";
 import { CalculatorHost } from "@/features/calculator/components/calculator-host";
@@ -31,9 +34,18 @@ export function StudentShell({ children, level, curriculum, nav, name, xp, strea
   return (
     <CurriculumProvider curriculum={curriculum}>
       <div className="app-shell" data-level={level}>
-        <Sidebar nav={nav} homeHref="/home" footer={<StudentFooter xp={xp} streak={streak} summary={summary} />} />
+        <Sidebar
+          nav={nav}
+          homeHref="/home"
+          footer={
+            <>
+              <SidebarConnection />
+              <StudentFooter xp={xp} streak={streak} summary={summary} />
+            </>
+          }
+        />
         <div className="app-main">
-          <MobileNav nav={nav} name={name} homeHref="/home" profileHref="/profile" tabs={TAB_HREFS} />
+          <MobileNav nav={nav} name={name} homeHref="/home" profileHref="/profile" tabs={TAB_HREFS} status={<ConnectionWord />} />
           <main className="app-content">
             <TutorLevelProvider level={level}>
               <ConfidenceProvider enabled={confidence.enabled} today={confidence.today}>
@@ -43,6 +55,8 @@ export function StudentShell({ children, level, curriculum, nav, name, xp, strea
           </main>
         </div>
         <CalculatorHost />
+        <SentLine xp={level === "secondary"} />
+        <RememberLook level={level} asks={confidence.enabled} />
       </div>
     </CurriculumProvider>
   );

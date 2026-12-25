@@ -6,7 +6,7 @@ import { requireAdult } from "@/lib/server/adults/access";
 import { childrenOf } from "@/lib/server/adults/guardians";
 import { accountForProfile } from "@/lib/server/auth";
 import { classRepo } from "@/lib/server/classes/store";
-import { schoolsAvailable } from "@/lib/server/schools/available";
+import { schoolsAvailable, schoolsCanSignUp } from "@/lib/server/schools/available";
 import { workplacesOf } from "@/lib/server/schools/repo";
 
 export const metadata = { title: "Your account — Mindspark" };
@@ -61,9 +61,11 @@ export default async function AccountPage() {
                     ))}
                   </ul>
                 )}
-                <Link className="acc-more" href="/start/school">
-                  Add a school you run
-                </Link>
+                {schoolsCanSignUp() && (
+                  <Link className="acc-more" href="/start/school">
+                    Add a school you run
+                  </Link>
+                )}
               </div>
             </section>
             <section className="acc-row" aria-labelledby="acc-children">

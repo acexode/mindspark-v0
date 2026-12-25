@@ -1,13 +1,13 @@
 import Link from "next/link";
-import type { Route } from "next";
 import { Cards } from "@phosphor-icons/react/dist/ssr";
+import type { LinkLike } from "@/components/ui/link-like";
 
 /** The quiet "Revise" entry on topic and lesson pages. */
-export function ReviseLink({ href, label = "Revision card" }: { href: string; label?: string }) {
+export function ReviseLink({ href, label = "Revision card", link: A = Link }: { href: string; label?: string; link?: LinkLike }) {
   return (
-    <Link className="revise-link" href={href as Route}>
+    <A className="revise-link" href={href}>
       <Cards size={16} weight="duotone" aria-hidden />
       <span>{label}</span>
-    </Link>
+    </A>
   );
 }
