@@ -225,6 +225,15 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 - **State** is `StudentProfile.ssce`, written through `lib/server/ssce/record.ts`, which applies course mastery through the same `applyCourseEvidence()` UTME uses. A theory answer counts as correct at 60%. Objective paper sessions live in `.dev-data/ssce-mocks/` (shared `createMockStore`).
 - **Styles** are in `src/ssce.css`, on top of the UTME layer.
 
+### Cambridge IGCSE Mathematics
+
+`sec.igcse-mathematics` (0580 Extended, exams to 2030), for the classes `IGCSE1` and `IGCSE2`. Design and decisions: [docs/igcse-design.md](docs/igcse-design.md).
+- **Curriculum, not country.** `lib/domain/student/curriculum.ts` works it out from the class. Subjects name theirs (`curricula`); `curriculum-fit.ts` decides what a student is offered. IGCSE and Nigerian content never mix: not in lists, homework matching, tutor words or exam pages. An IGCSE student never sees UTME, WAEC/NECO or naira wording (`tests/guards/igcse-words.test.ts`).
+- **The course tree and syllabus map** are written by `scripts/igcse/course.py`: change them there. `scripts/igcse/check.ts` checks the course; `blind.py` prepares questions to be solved without their answers.
+- **Papers** are at `/igcse` (`igcseAccess()`: IGCSE class and an account). Questions with parts and marks are content, `<subtopic>.papers.json` (`lib/content/paper-question-schema.ts`). Marking is pure, in `lib/domain/igcse/`: an answer we can't read is never a zero, and marks for working are ticked by the student and always shown apart from the computer's. State is `StudentProfile.igcse`; sittings are the session store `igcse-papers`.
+- **Our own questions only**: never copy or adapt a Cambridge question, never suggest Cambridge approves of us, never predict a grade.
+- **Money in questions** is any currency but never the `$` sign.
+
 ### Progress report
 
 `/report` is a one-page, printable summary for every level (JSS, SSS, university), reached from Progress. The student and parent views share the same data and differ only in wording (`?for=parent`).

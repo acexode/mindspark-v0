@@ -1319,3 +1319,17 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **"Publish all" doesn't say when cards will carry no attendance** because the calendar has moved to another term; publishing one class does.
 - [ ] **Print on real paper**, in black and white, and from Firefox. Tested only as PDF from Edge.
 - [ ] **Row locks for marks and publishing** were tested on PGlite, which runs one transaction at a time. Try two teachers at once on real Postgres before hosting (hosting checklist).
+
+### From round 19: Cambridge IGCSE Mathematics
+
+- [ ] **A teacher should read the lessons.** Every question was solved again without its answer, but no person has read the course (`verified` is false).
+- [ ] **Time zones.** Every "day" in the app is the Lagos day: the streak, planner and allowances turn over at 03:00 in Dubai and 07:00 in Singapore. Needs a time zone on the profile. Do it before selling abroad.
+- [ ] **The country is not asked**, and the privacy notice and consent follow Nigerian law only. Each new country needs its own check.
+- [ ] **Core tier** (grades C to G), and **other IGCSE subjects**.
+- [ ] **IGCSE classes in Nigerian schools**: moving up a year goes from SS3, ages are guessed from class order, one results scheme for the whole school, and "Year 10" or "Grade 9" in a pasted list is not understood.
+- [ ] **A student who changes curriculum** keeps old mistakes and patterns from the other course.
+- [ ] **Patterns** are thin: four lessons have none (constructions and nets, chords and tangents, vector geometry, scatter diagrams).
+- [ ] **The progress report and the school's view of a student** say nothing about IGCSE papers.
+- [ ] **No challenges, practicals or squared paper in print** for IGCSE yet.
+- [x] **The day streak never moved from 1.** It is now worked out from the days studied. `free` had the same bug.
+- [x] **Opening a running mock's results address handed it in with blank answers** (UTME and WAEC/NECO). It now goes back to the paper.
