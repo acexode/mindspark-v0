@@ -80,6 +80,14 @@ export function allowSignInAttempt(key: string, now = Date.now()): Promise<boole
   return repo().consume(key, SIGN_IN_PER_NAME, now);
 }
 
+/**
+ * Counts one request of another kind against its own limit. `key` names the kind and who is asking, never a profile id
+ * itself. The window must be a minute, like the rest of the table (above).
+ */
+export function allowRequest(key: string, max: number, now = Date.now()): Promise<boolean> {
+  return repo().consume(`mindspark:${key}`, { windowMs: SIGN_IN_PER_NAME.windowMs, max }, now);
+}
+
 export function sweepSignInAttempts(now = Date.now()): Promise<number> {
   return repo().sweep(SIGN_IN_PER_NAME, now);
 }

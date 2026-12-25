@@ -9,6 +9,7 @@ import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { MisconceptionMap } from "@/lib/domain/misconceptions/types";
 import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlacementState } from "@/lib/domain/placement/types";
+import type { OfflineRecord } from "@/lib/domain/offline/types";
 import type { PlannerState } from "@/lib/domain/planner/types";
 import type { SchoolBranding } from "@/lib/domain/report/types";
 import type { IgcseState } from "@/lib/domain/igcse/types";
@@ -135,6 +136,8 @@ export interface StudentProfile {
    * from the beginning. A starting point only: it never touches mastery, XP or completion (lib/domain/placement).
    */
   placement?: PlacementState;
+  /** What each device that studied offline has sent so far (lib/server/offline). Never exported, so never imported. */
+  offline?: OfflineRecord;
 }
 
 /** One import: when it happened, when the file was made, and how many answers it brought. */
