@@ -11,23 +11,23 @@ const teaching = [
 ];
 const as = (id: string, admin = false, leftAt: string | null = null): Viewer => ({ staff: { id, admin, leftAt }, teaching, classes });
 const goldMaths = { classId: "gold", subjectKey: "maths" };
-const ALL: SchoolSight[] = ["tests", "topics", "patterns", "exams", "list", "whole-school"];
+const ALL: SchoolSight[] = ["tests", "topics", "patterns", "exams", "list", "marks", "results", "register", "whole-school"];
 
 describe("who sees what at a school", () => {
   it("a subject teacher sees their own subject in their own class, and no more", () => {
-    expect(ALL.filter((w) => maySee(as("obi"), w, goldMaths))).toEqual(["tests", "topics", "patterns"]);
+    expect(ALL.filter((w) => maySee(as("obi"), w, goldMaths))).toEqual(["tests", "topics", "patterns", "marks"]);
     expect(ALL.filter((w) => maySee(as("obi"), w, { classId: "gold", subjectKey: "biology" }))).toEqual([]);
     expect(maySee(as("obi"), "topics", { classId: "gold" })).toBe(false); // no subject named
   });
 
   it("a class teacher sees their class in every subject, but patterns only where they teach", () => {
-    expect(ALL.filter((w) => maySee(as("bello"), w, goldMaths))).toEqual(["tests", "topics", "exams", "list"]);
+    expect(ALL.filter((w) => maySee(as("bello"), w, goldMaths))).toEqual(["tests", "topics", "exams", "list", "marks", "results", "register"]);
     expect(maySee(as("bello"), "patterns", { classId: "gold", subjectKey: "biology" })).toBe(true);
     expect(ALL.filter((w) => maySee(as("bello"), w, { classId: "blue", subjectKey: "maths" }))).toEqual([]);
   });
 
-  it("an administrator sees totals and lists, never one student's learning", () => {
-    expect(ALL.filter((w) => maySee(as("head", true), w, goldMaths))).toEqual(["list", "whole-school"]);
+  it("an administrator sees totals, lists and the school's own records, never one student's learning", () => {
+    expect(ALL.filter((w) => maySee(as("head", true), w, goldMaths))).toEqual(["list", "marks", "results", "register", "whole-school"]);
   });
 
   it("someone who has left sees nothing", () => {

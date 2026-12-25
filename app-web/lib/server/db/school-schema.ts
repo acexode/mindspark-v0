@@ -26,6 +26,8 @@ export const schools = pgTable(
     subjects: jsonb("subjects").notNull().default([]),
     /** The year and term the school is in: SchoolCalendar, or null before set-up. */
     calendar: jsonb("calendar"),
+    /** How it marks its results: ResultScheme[]. Empty until the school sets it. */
+    schemes: jsonb("schemes").notNull().default([]),
     /** A small PNG data URL, as on the progress report. */
     logo: text("logo"),
     /** Which set-up steps were finished or skipped. */

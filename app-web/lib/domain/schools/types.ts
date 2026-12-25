@@ -1,3 +1,5 @@
+import type { ResultScheme } from "@/lib/domain/school-results/types";
+
 /** Schools and parents, as the rest of the app sees them. Rows and their links are described in lib/server/db/school-schema.ts. */
 export type SchoolStatus = "waiting" | "approved" | "refused" | "closed";
 
@@ -29,6 +31,8 @@ export interface School {
   status: SchoolStatus;
   subjects: SchoolSubject[];
   calendar: SchoolCalendar | null;
+  /** How results are marked. Empty until the school has set it (lib/domain/school-results). */
+  schemes: ResultScheme[];
   logo: string | null;
   /** Set-up step -> "done" or "skipped". */
   setup: Record<string, "done" | "skipped">;
@@ -134,7 +138,16 @@ export type LogAction =
   | "list-exported"
   | "school-signed-up"
   | "school-changed"
-  | "school-decided";
+  | "school-decided"
+  | "scheme-changed"
+  | "results-handed-in"
+  | "results-given-back"
+  | "results-approved"
+  | "results-published"
+  | "result-corrected"
+  | "register-changed"
+  | "notice-sent"
+  | "notice-withdrawn";
 
 export interface LogEntry {
   id: string;

@@ -87,6 +87,7 @@ export async function bringBack(pass: ListPass, student: SchoolStudent, classId:
 export async function takeOff(pass: ListPass, student: SchoolStudent): Promise<Outcome> {
   const state = loginState(student, student.profileId ? (await loginFacts([student.profileId])).get(student.profileId) : undefined);
   if (state !== "none" && state !== "waiting") return no(`${student.name} has used their account. Mark them as left instead.`);
+  if (await pass.repo.hasRecords({ studentId: student.id })) return no(`${student.name} has results or attendance here. Mark them as left instead, and the school keeps its record.`);
   await inTransaction(async () => {
     await pass.repo.dropSlipCodes(student.id, student.profileId);
     await pass.repo.removeStudents([student.id]);

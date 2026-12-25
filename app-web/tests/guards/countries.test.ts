@@ -11,7 +11,7 @@ import { getCountries, getCountry, HOME_COUNTRY, openCountries } from "@/lib/con
  */
 const ROOT = process.cwd();
 /** Where schools and parents live. Add a new folder of theirs here. */
-const PLACES = ["lib/domain/schools", "lib/domain/adults", "lib/domain/family", "lib/domain/school-lists", "lib/server/school-lists", "features/school-lists", "app/(student)/my-school", "app/my-school", "app/(student)/profile/who-can-see", "app/(teacher)/teach/school", "lib/server/schools", "lib/server/adults", "lib/server/family", "features/schools", "features/family", "features/owner", "app/(school)", "app/(family)", "app/(owner)"];
+const PLACES = ["lib/domain/schools", "lib/domain/adults", "lib/domain/family", "lib/domain/school-lists", "lib/domain/school-results", "lib/domain/school-days", "lib/domain/notices", "lib/server/school-results", "lib/server/school-days", "lib/server/notices", "features/school-results", "features/school-cards", "features/school-days", "features/notices", "app/(teacher)/teach/results", "lib/server/school-lists", "features/school-lists", "app/(student)/my-school", "app/my-school", "app/(student)/profile/who-can-see", "app/(teacher)/teach/school", "lib/server/schools", "lib/server/adults", "lib/server/family", "features/schools", "features/family", "features/owner", "app/(school)", "app/(family)", "app/(owner)"];
 const NIGERIAN = /\bJSS ?[123]?\b|\bSS ?[123]\b|₦|\bnaira\b|\bNGN\b|Africa\/Lagos|\+234|\bNigeria|["'`>](?:State|Session|First term|Second term|Third term)["'`<]/;
 
 function files(): string[] {
