@@ -19,7 +19,7 @@ it("keeps the paper when handing in does not go through, and hands in the same a
   expect(await screen.findByRole("alert")).toHaveTextContent("No connection. Your answers are still here.");
   expect(screen.getByRole("radio", { checked: true })).toHaveTextContent("Right one");
 
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Your results")).toBeInTheDocument();
   expect(submitQuiz).toHaveBeenCalledTimes(2);
   expect(submitQuiz.mock.calls[1]).toEqual(submitQuiz.mock.calls[0]);

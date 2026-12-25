@@ -19,7 +19,7 @@ it("keeps the answer when the connection drops, and sends the same one again", a
   expect(await screen.findByRole("alert")).toHaveTextContent("No connection. Your answer is still here.");
   expect(onAnswered).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Because it adds up.")).toBeVisible();
   expect(submit.mock.calls.map((call) => call[1])).toEqual([submit.mock.calls[0]![1], submit.mock.calls[0]![1]]);
   expect(submit.mock.calls[0]![1]).toMatchObject({ optionId: "a" });
