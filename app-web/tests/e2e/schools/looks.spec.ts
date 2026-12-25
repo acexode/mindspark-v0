@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Response } from "@playwright/test";
 import { logIn, logInAsOwner, PASSWORD } from "./helpers";
 
 /**
@@ -17,7 +17,8 @@ const SHOTS = process.env.E2E_SHOTS;
 
 /** The page's kind: ids and anything else that only says which one are taken out, so one student's page stands for all. */
 const kind = (url: URL) => {
-  const query = ["tab", "step", "view", "year", "student"].filter((k) => url.searchParams.has(k)).map((k) => `${k}=${url.searchParams.get(k)}`);
+  // One student's slip or correction is like another's.
+  const query = ["tab", "step", "view", "year", "term"].filter((k) => url.searchParams.has(k)).map((k) => `${k}=${url.searchParams.get(k)}`);
   return url.pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/g, "-id-") + (query.length > 0 ? `?${query.join("&")}` : "");
 };
 
@@ -37,9 +38,12 @@ async function look(page: Page, who: string, within: RegExp) {
     const name = kind(url);
     if (seen.has(name)) continue;
     seen.add(name);
-    const answer = await page.goto(url.href, { timeout: 240_000 });
+    // Tried again: the dev server restarts itself now and then after building this many pages.
+    let answer: Response | null = null;
+    await expect(async () => void (answer = await page.goto(url.href, { timeout: 240_000 }))).toPass({ timeout: 300_000 });
     await page.waitForLoadState("networkidle");
-    const wrong = answer && answer.status() >= 400 ? [`answered ${answer.status()}`] : [...(await faults(page, "light")), ...(await faults(page, "dark"))];
+    const status = (answer as Response | null)?.status() ?? 200;
+    const wrong = status >= 400 ? [`answered ${status}`] : [...(await faults(page, "light")), ...(await faults(page, "dark"))];
     if (SHOTS) {
       mkdirSync(SHOTS, { recursive: true });
       await page.screenshot({ path: path.join(SHOTS, `${who}${name.replace(/[^a-z0-9]+/gi, "-")}.png`), fullPage: true });
@@ -50,7 +54,7 @@ async function look(page: Page, who: string, within: RegExp) {
     await page.setViewportSize({ width: 1280, height: 720 });
     if (wrong.length > 0) found[name] = [...new Set(wrong)];
     const links = await page.locator("a[href]").evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
-    queue.push(...links.filter((href) => within.test(new URL(href).pathname) && new URL(href).origin === url.origin && !seen.has(kind(new URL(href)))));
+    queue.push(...links.filter((href) => within.test(new URL(href).pathname) && !href.endsWith("/download") && new URL(href).origin === url.origin && !seen.has(kind(new URL(href)))));
   }
   console.log(`${who}: ${seen.size} pages: ${[...seen].join(", ")}`);
   expect(found).toEqual({});

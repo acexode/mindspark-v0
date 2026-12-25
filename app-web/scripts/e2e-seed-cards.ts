@@ -60,7 +60,7 @@ async function main() {
   const school = await insertSchool({ ...SCHOOL, country: "NG", phone: "08031234567" });
   await decideSchool(school.id, "approved", "seed");
   const repo = forSchool(school.id);
-  await repo.changeSchool({ subjects: SUBJECT_LIST, logo: CREST, calendar: { year: "2026/2027", term: 1, startsOn: "2027-01-11", endsOn: "2027-04-02" } });
+  await repo.changeSchool({ subjects: SUBJECT_LIST, logo: CREST, schemes: [{ ...scheme({ positions: true }), levels: ["SS2", "SS3"] }], calendar: { year: "2026/2027", term: 1, startsOn: "2027-01-11", endsOn: "2027-04-02" } });
   await repo.addStaff({ profileId: await account("Halima Lawal", "halima@harmattan.test", "adult"), name: "Halima Lawal", admin: true });
 
   const gold = await newClass(repo, "SS2", "Gold", NAMES);
