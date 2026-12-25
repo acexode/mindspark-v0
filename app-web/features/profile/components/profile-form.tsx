@@ -164,7 +164,7 @@ export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileF
             <select name="curriculum" value={curriculum} onChange={(event) => handleCurriculumChange(event.target.value as Curriculum)}>
               {CURRICULA.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.id === "nigerian" ? "Nigerian curriculum (JSS and SS)" : c.title}
+                  {c.title}
                 </option>
               ))}
             </select>
