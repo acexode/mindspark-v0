@@ -73,8 +73,8 @@ export interface ContentError {
 
 let cached: ContentIndex | null = null;
 let cachedAt = 0;
-/** In development, reuse the index briefly so a page load does not re-parse every JSON file on each lookup. */
-const DEV_CACHE_MS = 2_000;
+/** In development the index is reused briefly: short, so an author sees a change at once. The browser journeys never edit content and set it to an hour: reading it all again fills the server's memory. */
+export const DEV_CACHE_MS = Number(process.env.CONTENT_DEV_CACHE_MS) || 2_000;
 
 function listDirs(dir: string): string[] {
   if (!existsSync(dir)) return [];

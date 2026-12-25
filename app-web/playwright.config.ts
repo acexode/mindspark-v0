@@ -45,6 +45,6 @@ export default defineConfig({
         timeout: 120_000,
         // No online model: journeys must pass offline (the Teach Me Back quick check, deterministic hints) and never
         // spend money. An empty value wins over .env.local, which Next only reads for variables that are unset.
-        env: { ...process.env, OPENAI_API_KEY: "", CLOUD_AI_API_KEY: "", MINDSPARK_STORE: schools ? "db" : "file", MINDSPARK_DATA_DIR: dataDir, ...(schools ? { DATABASE_URL: "", MINDSPARK_DB_DIR: path.join(dataDir, "db") } : {}) } as Record<string, string>,
+        env: { ...process.env, CONTENT_DEV_CACHE_MS: "3600000", OPENAI_API_KEY: "", CLOUD_AI_API_KEY: "", MINDSPARK_STORE: schools ? "db" : "file", MINDSPARK_DATA_DIR: dataDir, ...(schools ? { DATABASE_URL: "", MINDSPARK_DB_DIR: path.join(dataDir, "db") } : {}) } as Record<string, string>,
       },
 });

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { igcseExamSchema, igcseSyllabusSchema, type IgcseExam, type IgcseSubject, type IgcseSyllabus } from "./igcse-schema";
 import { latexError, proseLatexIssues } from "./latex-check";
-import { CONTENT_ROOT, type ContentIndex } from "./loader";
+import { CONTENT_ROOT, DEV_CACHE_MS, type ContentIndex } from "./loader";
 import { keyIsMarkedRight } from "@/lib/domain/igcse/marking";
 import type { PaperPart, PaperQuestion } from "./paper-question-schema";
 import { loadExamFile } from "./utme";
@@ -30,7 +30,7 @@ export function buildIgcseContent(): IgcseContent {
 }
 
 export function getIgcseContent(): IgcseContent {
-  if (cached && (process.env.NODE_ENV !== "development" || Date.now() - cachedAt < 2_000)) return cached;
+  if (cached && (process.env.NODE_ENV !== "development" || Date.now() - cachedAt < DEV_CACHE_MS)) return cached;
   cached = buildIgcseContent();
   cachedAt = Date.now();
   return cached;

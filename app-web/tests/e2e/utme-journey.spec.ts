@@ -37,7 +37,8 @@ async function answerOne(page: Page) {
   const sure = page.getByRole("button", { name: /^Fairly sure/ });
   await expect(page.locator(".qv__option").first()).toBeVisible(SLOW);
   await expect(async () => {
-    if (!(await verdict.isVisible()) && !(await sure.isVisible())) await page.locator(".qv__option").first().click({ timeout: 3000 });
+    // The ratings show before an option is chosen, but can't be pressed yet.
+    if (!(await verdict.isVisible()) && !((await sure.isVisible()) && (await sure.isEnabled()))) await page.locator(".qv__option").first().click({ timeout: 3000 });
     if (await sure.isVisible()) await sure.click({ timeout: 3000 });
     await expect(verdict).toBeVisible({ timeout: 5000 });
   }).toPass(SLOW);
