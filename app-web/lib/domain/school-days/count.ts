@@ -14,3 +14,14 @@ export function attendanceTotals(registers: ReadonlyArray<Pick<Register, "marks"
   }
   return totals;
 }
+
+/** One register for each day with this student on it, oldest first. Someone who changed class in the middle of a day is on two: the later one stands. */
+export function daysOf<R extends Pick<Register, "day" | "marks" | "takenAt">>(registers: readonly R[], studentId: string): R[] {
+  const byDay = new Map<string, R>();
+  for (const r of registers) {
+    if (!r.marks[studentId]) continue;
+    const kept = byDay.get(r.day);
+    if (!kept || kept.takenAt < r.takenAt) byDay.set(r.day, r);
+  }
+  return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
