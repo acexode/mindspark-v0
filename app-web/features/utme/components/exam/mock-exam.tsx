@@ -47,6 +47,7 @@ export function MockExam({ id, title, examName, save: saveAction, submit, calcul
   const [submitting, setSubmitting] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const dirty = useRef(false);
+  const lastSent = useRef(0);
   const latest = useRef({ answers, flagged });
   latest.current = { answers, flagged };
 
@@ -69,12 +70,18 @@ export function MockExam({ id, title, examName, save: saveAction, submit, calcul
     if (!dirty.current) return;
     dirty.current = false;
     setSaveState("saving");
+    const sent = ++lastSent.current;
     const { answers: a, flagged: f } = latest.current;
     const result = await saveAction(id, a, [...f]).catch(() => ({ ok: false }));
-    setSaveState(result.ok ? "saved" : "offline");
+    // A later save is on its way and carries everything this one did, so what it says is what counts.
+    if (sent !== lastSent.current) return;
     if (!result.ok) dirty.current = true;
+    // Something answered while this was on its way isn't on the server yet.
+    setSaveState(!result.ok ? "offline" : dirty.current ? "saving" : "saved");
   }, [id, saveAction]);
   useEffect(() => {
+    // "Saved" is only ever said of what the server has.
+    if (dirty.current) setSaveState("saving");
     const t = window.setTimeout(save, 1200);
     return () => window.clearTimeout(t);
   }, [answers, flagged, save]);
