@@ -106,8 +106,9 @@ export function giveBack(pass: SheetPass, subjectKey: string): Promise<Outcome> 
     const sheet = (await pass.repo.sheetById(pass.sheet.id, { lock: true }))!;
     if (sheet.status !== "open") throw new Refused(closedBecause(sheet, subjectKey)!);
     if (!sheet.handedIn[subjectKey]) throw new Refused("This subject isn't handed in. Its marks can be changed now.");
-    const { [subjectKey]: _back, ...rest } = sheet.handedIn;
-    await pass.repo.changeSheet(sheet.id, { handedIn: rest });
+    const handedIn = { ...sheet.handedIn };
+    delete handedIn[subjectKey];
+    await pass.repo.changeSheet(sheet.id, { handedIn });
     await say(pass, "results-given-back", `Gave ${nameOf(pass, subjectKey)} for ${pass.className} back to be changed`);
     return {};
   });

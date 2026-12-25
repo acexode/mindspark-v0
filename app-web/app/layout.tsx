@@ -76,6 +76,7 @@ import "@/src/calculator-modes.css";
 import "@/src/school.css";
 import "@/src/school-setup.css";
 import "@/src/school-lists.css";
+import "@/src/school-results.css";
 import "@/src/slips.css";
 import "@/src/my-school.css";
 import "@/src/family.css";

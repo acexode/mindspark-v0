@@ -3,6 +3,7 @@ import { Plus } from "@phosphor-icons/react/dist/ssr";
 import { FirstClass } from "@/features/classes/components/teacher/first-class";
 import { WaitingForClasses } from "@/features/classes/components/teacher/waiting-for-classes";
 import { Notices } from "@/features/classes/components/teacher/notices";
+import { ResultsLine } from "@/features/school-results/components/results-line";
 import { showClassCode } from "@/lib/domain/classes/code";
 import { classLevelName, plural } from "@/lib/domain/classes/labels";
 import { greeting, localHour } from "@/lib/domain/student/activity";
@@ -33,6 +34,7 @@ export default async function TeacherHomePage() {
         )}
       </header>
 
+      <ResultsLine adultId={teacher.id} />
       {classes.length === 0 && !ownClasses ? (
         <WaitingForClasses schools={await whoToAsk(teacher.id)} />
       ) : classes.length === 0 ? (
