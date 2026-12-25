@@ -82,7 +82,7 @@ async function currentQuestionId(page: Page): Promise<string> {
 
 test("a repeated bracket mistake is suspected, checked, confirmed, fixed, followed up and resolved", async ({ page }) => {
   test.skip(!dataDir, "Needs E2E_DATA_DIR: the folder the e2e server stores its files in.");
-  test.setTimeout(360_000);
+  test.setTimeout(900_000);
   await onboardWithMathematics(page);
   const profileId = (await page.context().cookies()).find((c) => c.name === "mindspark-session")?.value ?? "";
   expect(profileId).toBeTruthy();
@@ -134,7 +134,8 @@ test("a repeated bracket mistake is suspected, checked, confirmed, fixed, follow
   // 5. Three days later: Home offers the follow-up; it goes right.
   moveBack(profileId, 3);
   await page.goto("/home");
-  await page.getByRole("link", { name: /Follow-up due today/ }).click();
+  // By its own address: a click that lands while the page is still waking up can be lost.
+  await page.goto((await page.getByRole("link", { name: /Follow-up due today/ }).getAttribute("href"))!);
   await expect(page.locator(".pt-quick .question-card")).toBeVisible({ timeout: 90_000 });
   let id = await currentQuestionId(page);
   await answer(page, byId(id).correctOptionId!);

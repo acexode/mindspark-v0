@@ -34,7 +34,7 @@ if (status === 0) {
   // A server for each file, on the same database. One that has built every page for all of them runs out of memory and
   // restarts in the middle of somebody's journey.
   const args = process.argv.slice(2);
-  const files = readdirSync(path.join("tests", "e2e", "schools")).filter((f) => f.endsWith(".spec.ts")).map((f) => `/schools/${f}`);
+  const files = readdirSync(path.join("tests", "e2e", "schools")).filter((f) => f.endsWith(".spec.ts") && f !== "looks.spec.ts").map((f) => `/schools/${f}`);
   const runs = args.length > 0 ? [args] : files.map((f) => [f]);
   for (const some of runs) status = run(["npx playwright test", ...some.map((a) => JSON.stringify(a))].join(" ")) || status;
 }

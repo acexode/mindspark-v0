@@ -42,12 +42,15 @@ export function FormulaScroll() {
     const changes = new MutationObserver(() => soon(120));
     changes.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", onResize);
+    // A formula drawn before its letters arrived grows when they do, without its place changing size: nothing above would notice.
+    document.fonts?.addEventListener("loadingdone", onResize);
     soon(60);
     return () => {
       clearTimeout(timer);
       changes.disconnect();
       sizes.disconnect();
       window.removeEventListener("resize", onResize);
+      document.fonts?.removeEventListener("loadingdone", onResize);
     };
   }, []);
   return null;
