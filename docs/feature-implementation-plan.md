@@ -1337,7 +1337,7 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 ### From round 20: offline
 
 - [ ] **Try the Windows set-up for real** on a spare computer, with a phone: the start-up task, firewall rule, folder permissions and sleep settings were only printed. Also port 80, a restart, Windows 10, and double-clicking the set-up.
-- [ ] **Node's licence** must go in the package (`app-web/windows/node-licence.txt`, from the release that is packaged). The packager warns until it is there.
+- [x] **Node's licence** must go in the package (`app-web/windows/node-licence.txt`, from the release that is packaged). Added 26 December 2026 for Node 26.13.1; save it again when the packaged Node changes.
 - [ ] **Sync between a school server and the hosted app.** Needs the hosted app first (plan §11.5). Until then a school's records stay on its server.
 - [ ] **Real phones:** saved topics on Android Chrome and iPhone Safari, private mode, and a screen reader. Tested in Edge only.
 - [ ] **Whole-topic practice offline uses every saved lesson**; online it uses only lessons the student has reached.
