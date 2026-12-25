@@ -4,6 +4,7 @@
  * together and hand it in within a minute. Prints how long people waited and how much memory it took.
  *
  *   npm run build && npm run hub:load
+ *   npm run hub:load -- --cores 4            holds the server to four threads, as on a smaller computer (Windows only)
  *   npm run hub:load -- --students 60 --port 3103 --app <folder of a Windows package's app>
  *
  * Everything is in a temporary folder and a server of its own, both removed at the end.
@@ -23,6 +24,7 @@ const arg = (name: string) => (process.argv.includes(name) ? process.argv[proces
 const STUDENTS = Number(arg("--students") ?? 60);
 const PORT = Number(arg("--port") ?? 3103);
 const APP = path.resolve(arg("--app") ?? process.cwd());
+const CORES = Math.min(Number(arg("--cores") ?? 64), availableParallelism());
 const LETTERS = ["a", "b", "c", "d"];
 
 /** The working set of one process, in MB, as Task Manager shows it. */
@@ -83,7 +85,7 @@ function gate(count: number) {
 
 async function main() {
   const dir = mkdtempSync(path.join(tmpdir(), "mindspark-load-"));
-  const env = { ...process.env, MINDSPARK_MODE: "hub", MINDSPARK_STORE: "db", MINDSPARK_DATA_DIR: dir, MINDSPARK_DB_DIR: path.join(dir, "db"), DATABASE_URL: "", OPENAI_API_KEY: "", CLOUD_AI_API_KEY: "", UV_THREADPOOL_SIZE: String(Math.min(17, Math.max(4, availableParallelism() + 1))), KEEP_ALIVE_TIMEOUT: "65000", NODE_ENV: "production" as const, PORT: String(PORT), HOSTNAME: "0.0.0.0" };
+  const env = { ...process.env, MINDSPARK_MODE: "hub", MINDSPARK_STORE: "db", MINDSPARK_DATA_DIR: dir, MINDSPARK_DB_DIR: path.join(dir, "db"), DATABASE_URL: "", OPENAI_API_KEY: "", CLOUD_AI_API_KEY: "", UV_THREADPOOL_SIZE: String(Math.min(17, Math.max(4, CORES + 1))), KEEP_ALIVE_TIMEOUT: "65000", NODE_ENV: "production" as const, PORT: String(PORT), HOSTNAME: "0.0.0.0" };
   Object.assign(process.env, env);
   console.log(`Making ${STUDENTS} students…`);
   const plan = await makePeople(STUDENTS);
@@ -93,6 +95,7 @@ async function main() {
   const server = packaged
     ? spawn(path.join(APP, "..", "node", "node.exe"), ["server.js"], { cwd: APP, env, stdio: ["ignore", "ignore", "inherit", "ipc"] })
     : spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT), "-H", "0.0.0.0"], { cwd: APP, env, stdio: ["ignore", "ignore", "inherit", "ipc"] });
+  if (CORES < availableParallelism()) execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${server.pid}).ProcessorAffinity = ${2 ** CORES - 1}`]);
   let peak = 0;
   const watch = setInterval(() => (peak = Math.max(peak, memoryOf(server.pid!))), 3000);
   try {
@@ -125,7 +128,7 @@ async function main() {
     );
     console.log(`\n${clock.table()}\n`);
     console.log(`${STUDENTS} students in ${((performance.now() - from) / 1000).toFixed(0)} s; ${gaveUp} could not finish. Most memory: ${peak.toFixed(0)} MB.`);
-    console.log(`On ${cpus()[0]?.model.trim()}, ${availableParallelism()} threads, ${(totalmem() / 1024 ** 3).toFixed(0)} GB.`);
+    console.log(`On ${cpus()[0]?.model.trim()}, ${CORES} of ${availableParallelism()} threads, ${(totalmem() / 1024 ** 3).toFixed(0)} GB.`);
     if (gaveUp > 0 || clock.failures > 0) process.exitCode = 1;
   } finally {
     clearInterval(watch);

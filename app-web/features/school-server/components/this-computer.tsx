@@ -27,11 +27,10 @@ export function ThisComputer({ facts }: { facts: ServerFacts }) {
           <dd>{tutor.detail}</dd>
         </div>
         <div>
-          <dt>
-            Mindspark {version.version}
-            {version.built && `, made ${dateWords(version.built)}`}
-          </dt>
-          <dd>Windows calls this computer {computer}. To update, run the set-up from a newer Mindspark memory stick. Nothing is lost.</dd>
+          <dt>Mindspark {version.version.split("+")[0]}</dt>
+          <dd>
+            {version.built && `Made on ${dateWords(version.built)}. `}To update, run the set-up from a newer Mindspark memory stick. Nothing is lost. Windows calls this computer {computer}.
+          </dd>
         </div>
       </dl>
     </section>

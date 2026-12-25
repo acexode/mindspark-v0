@@ -135,7 +135,8 @@ try {
     Step 'Making a safety copy of everyone''s work'
     if ($server) {
       & (Join-Path $program 'node\node.exe') (Join-Path $program 'tools\school.cjs') copy | ForEach-Object { Step $_ }
-      if ($LASTEXITCODE -ne 0) { throw 'The safety copy could not be made, so nothing was changed.' }
+      # The whole folder is copied next, so there is a way back even without it.
+      if ($LASTEXITCODE -ne 0) { Step 'That did not work, so the whole folder is kept instead' }
     }
     Remove-Folder $dataBefore
     Copy-Folder $data $dataBefore
@@ -269,14 +270,16 @@ if ($ShowSystemSteps -and $systemSteps.Count) {
   Say ''
 }
 if ($server) {
-  $wifi = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' })
+  # Only networks with a router: Windows also lists made-up ones of its own.
+  $routed = @(Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { $_.InterfaceIndex })
+  $wifi = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' -and $routed -contains $_.InterfaceIndex })
   if ($wifi.Count) {
     Say "One more thing. Windows treats `"$($wifi[0].Name)`" as a public network, so phones can't reach this computer yet."
     Say 'Open Settings, Network and internet, choose that network, and set it to Private.'
     Say ''
   }
   Say 'Mindspark is running. It starts by itself whenever this computer is on.'
-  Say 'Your browser opens now, to give the school its name and make the first administrator.'
+  Say $(if ($updating) { 'Everybody''s work is where it was.' } else { 'Your browser opens now, to give the school its name and make the first administrator.' })
 } else {
   Say 'Mindspark is ready. Open it with the Mindspark picture on the desktop.'
 }
