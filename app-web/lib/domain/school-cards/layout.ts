@@ -44,7 +44,8 @@ const PAGE = 288;
 /** What a wide table's headings add, and how long a name can be before it takes two lines. */
 const WIDE = 5;
 const NAME_LETTERS = { wide: 18, usual: 32 } as const;
-const STUDENT_LETTERS = 28;
+/** A student's name longer than this has a line to itself, over the class and admission number. */
+export const STUDENT_LETTERS = 28;
 const KEY_LETTERS = 120;
 const RATINGS_BESIDE = 6;
 export const CORRECTIONS_SHOWN = 6;
@@ -60,7 +61,7 @@ export function heightOf(card: ReportCard, fit: Fit): number {
   return (
     ALWAYS[fit] +
     (wide ? WIDE : 0) +
-    (card.student.name.length > STUDENT_LETTERS ? 6 : 0) +
+    (card.student.name.length > STUDENT_LETTERS ? 12 : 0) +
     card.subjects.length * ROW[fit] +
     names * ROW[fit] * 0.4 +
     words * LEAD[fit] +

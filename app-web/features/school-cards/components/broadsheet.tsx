@@ -1,3 +1,4 @@
+import { plural } from "@/lib/domain/family/words";
 import type { Broadsheet, BroadsheetPage } from "@/lib/domain/school-cards/broadsheet";
 import { average, figure, ordinal } from "@/lib/domain/school-cards/words";
 
@@ -30,7 +31,7 @@ export function BroadsheetPages({ sheet, ...head }: Props) {
               </p>
             </div>
             <p>
-              {sheet.students} students{sheet.average !== null && <>, class average {average(sheet.average)}</>}
+              {plural(sheet.students, "student")}{sheet.average !== null && <>, class average {average(sheet.average)}</>}
               {sheet.pages.length > 1 && (
                 <span>
                   Page {i + 1} of {sheet.pages.length}

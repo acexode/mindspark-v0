@@ -28,8 +28,8 @@ export function CardReading({ mine: { card, broughtIn }, before, reader, behind,
   const facts: Array<[string, string, (string | null)?]> = [
     ["Average", `${average(card.average)} out of 100`, since],
     ...(card.yearAverage !== undefined ? [["Average for the year", `${average(card.yearAverage)} out of 100`] as [string, string]] : []),
-    ...(card.position !== undefined ? [["Place in class", `${ordinal(card.position)} of ${card.classSize}`] as [string, string]] : []),
-    ...(card.classAverage !== undefined ? [["Class average", `${average(card.classAverage)} out of 100`] as [string, string]] : []),
+    ...(card.position !== undefined && card.classSize > 1 ? [["Place in class", `${ordinal(card.position)} of ${card.classSize}`] as [string, string]] : []),
+    ...(card.classAverage !== undefined && card.classSize > 1 ? [["Class average", `${average(card.classAverage)} out of 100`] as [string, string]] : []),
     ...(attendance && attendance.opened > 0 ? [["In school", `${attendance.present} of ${plural(attendance.opened, "day")}`, attendance.late > 0 ? `Late on ${plural(attendance.late, "day")}` : null] as [string, string, string | null]] : []),
     ...(card.nextTermStarts ? [["Next term starts", dayOn(card.nextTermStarts)] as [string, string]] : []),
   ];

@@ -20,7 +20,7 @@ export function CardList({ cards, at }: { cards: MyCard[]; at: string }) {
             </span>
             <span className="rc-list__how">
               <b>{average(card.average)}</b>
-              <span>average{card.position !== undefined && `, ${ordinal(card.position)} of ${card.classSize}`}</span>
+              <span>average{card.position !== undefined && card.classSize > 1 && `, ${ordinal(card.position)} of ${card.classSize}`}</span>
             </span>
             <CaretRight size={16} weight="bold" aria-hidden />
           </Link>

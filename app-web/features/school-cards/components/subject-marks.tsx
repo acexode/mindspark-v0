@@ -30,11 +30,12 @@ export function SubjectMarks({ card }: { card: ReportCard }) {
 }
 
 function beside(s: CardSubject, card: ReportCard): string[] {
-  const inClass = [
+  // In a class of one there is nobody to compare with.
+  const inClass = card.classSize < 2 ? [] : [
     s.position !== undefined && `${ordinal(s.position)} in the class`,
     s.classAverage !== undefined && `class average ${average(s.classAverage)}`,
     s.highest !== undefined && s.lowest !== undefined && `marks from ${figure(s.lowest)} to ${figure(s.highest)}`,
-  ].filter(Boolean) as string[];
+  ].filter((words): words is string => Boolean(words));
   const earlier = (s.terms ?? []).slice(0, card.term).map((t) => (t === null ? "none" : figure(t)));
   return [
     ...(inClass.length > 0 ? [`${inClass.join(", ").replace(/^./, (c) => c.toUpperCase())}.`] : []),

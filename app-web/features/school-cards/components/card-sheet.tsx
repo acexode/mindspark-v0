@@ -1,5 +1,5 @@
 import { placeWords } from "@/lib/domain/schools/names";
-import { fitOf, shrinkOf } from "@/lib/domain/school-cards/layout";
+import { fitOf, shrinkOf, STUDENT_LETTERS } from "@/lib/domain/school-cards/layout";
 import type { CardFace } from "@/lib/domain/school-cards/types";
 import { average, dayAt, figure, ordinal } from "@/lib/domain/school-cards/words";
 import type { ReportCard } from "@/lib/domain/school-results/types";
@@ -43,7 +43,7 @@ export function CardSheet({ card, face }: { card: ReportCard; face: CardFace }) 
         <p>{card.year}</p>
       </div>
 
-      <section className="rc-who">
+      <section className="rc-who" data-long={card.student.name.length > STUDENT_LETTERS || undefined}>
         <h3>{card.student.name}</h3>
         <dl>
           {facts.map(([label, value]) => (
