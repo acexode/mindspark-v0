@@ -86,7 +86,7 @@ describe("a timed paper", () => {
 
     // An answer we could not read is typed again, not lost.
     expect(await papers.retypeIgcseAnswer(id, Q3, "a", { [box(Q3, "a")]: "12,5" })).toMatchObject({ ok: false });
-    expect(await papers.retypeIgcseAnswer(id, Q3, "a", { [box(Q3, "a")]: "12" })).toMatchObject({ ok: true, tally: { computer: 9, waiting: 0 }, part: { mark: { verdict: "right" }, scheme: { answer: { latex: "12" } } } });
+    expect(await papers.retypeIgcseAnswer(id, Q3, "a", { [box(Q3, "a")]: "12" })).toMatchObject({ ok: true, tally: { computer: 9, waiting: 0 }, part: { mark: { verdict: "right" }, scheme: { answer: "$12$" } } });
     expect(await papers.retypeIgcseAnswer(id, Q3, "b", { [box(Q3, "b")]: "20" })).toMatchObject({ ok: false });
 
     expect(await papers.finishIgcseMarking(id)).toMatchObject({ ok: true, finished: true });

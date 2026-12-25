@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { igcseSyllabusSchema } from "@/lib/content/igcse-schema";
 import { paperAnswerSchema } from "@/lib/content/paper-question-schema";
 import { sampleQuestion } from "@/tests/helpers/igcse-questions";
-import { answerText } from "./answer-text";
+import { answerLine, answerText } from "./answer-text";
 import { coverage, homeSection, nextQuestion, sectionOfCode } from "./coverage";
 import { nextStep } from "./next-step";
 import { markQuestion } from "./score";
@@ -86,4 +86,14 @@ describe("the right answer in words", () => {
     [{ kind: "number", value: "50*pi/3", accuracy: "3sf" }, "52.4"], [{ kind: "number", value: "12.0004", accuracy: "3sf" }, "12.0"], [{ kind: "number", value: "12465.9", accuracy: "3sf" }, "12500"], [{ kind: "number", value: "2*sqrt(5)" }, "2\\sqrt{5}"],
     [{ kind: "number", value: "0.00602345", accuracy: "3sf", form: "standard-form" }, "6.02 \\times 10^{-3}"], [{ kind: "numbers", values: ["3", "-1"], labels: ["x", "y"] }, "x = 3,\\; y = -1"], [{ kind: "inequality", value: "x>=3" }, "x \\geq 3"],
   ])("%j", (raw, latex) => expect(answerText(paperAnswerSchema.parse(raw))).toEqual({ latex }));
+});
+
+describe("an answer with what is printed round it", () => {
+  it.each([
+    [{ kind: "number", value: "99/4", before: "€" }, "€$24.75$"],
+    [{ kind: "number", value: "3/8" }, "$\\frac{3}{8}$"],
+    [{ kind: "number", value: "54.03", accuracy: "1dp", after: "°" }, "$54.0$°"],
+    [{ kind: "number", value: "5", before: "x =", after: "cm" }, "$5$ cm"],
+    [{ kind: "written", model: "Both sides are equal." }, "Both sides are equal."],
+  ])("%j", (raw, line) => expect(answerLine(paperAnswerSchema.parse(raw))).toBe(line));
 });

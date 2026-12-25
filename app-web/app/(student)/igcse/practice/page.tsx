@@ -30,7 +30,7 @@ export default async function IgcsePracticePage({ searchParams }: { searchParams
         <h1>{line?.title ?? home?.name ?? "Practice"}</h1>
       </header>
       {/* A new question is a new address, so it starts afresh; a save that redraws the page does not. */}
-      <PracticeRunner key={`${search.section}/${search.line}/${search.not}/${turn}`} view={view} nextHref={`/igcse/practice?${next}`} help={{ rules: course.subject.rules, formulas: course.subject.formulas }} />
+      <PracticeRunner key={`${search.section}/${search.line}/${search.not}/${turn}`} view={view} nextHref={`/igcse/practice?${next}`} help={{ rules: [...course.subject.rules, ...(course.subject.papers.find((p) => p.calculator === (view.question.calculator !== "no"))?.rules ?? [])], formulas: course.subject.formulas }} />
     </div>
   );
 }

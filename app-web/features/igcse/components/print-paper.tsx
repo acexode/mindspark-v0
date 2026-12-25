@@ -84,10 +84,11 @@ export function PrintPaper({ subject, paper, questions, outOf, minutes, short }:
         {short && <p>This paper is shorter than the real one, because we don&apos;t have enough questions yet. The time is shortened to match.</p>}
         <h3>Before you start</h3>
         <ul>
-          {subject.rules.map((rule) => (
+          {[...subject.rules, ...paper.rules].map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
           <li>The marks for each part are in brackets.</li>
+          <li>Have squared paper ready for graphs and drawings.</li>
         </ul>
         <h3>List of formulas</h3>
         <FormulaList formulas={subject.formulas} />

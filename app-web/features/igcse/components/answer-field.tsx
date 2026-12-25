@@ -88,7 +88,8 @@ interface BoxProps {
 /** One box, with what we read in it underneath: exactly what will be marked. */
 function Box({ box, text, read, name, before, after, wide, plain, onChange, onFocus }: BoxProps) {
   const reading = read(text);
-  // Half-typed maths is not a mistake: the hint waits for a pause, or for the student to leave the box.
+  // Half-typed maths is not a mistake, so the hint waits for a pause. It never appears on leaving the box: that would move
+  // the page under a click on the button below, and the click would be lost.
   const [paused, setPaused] = useState(true);
   useEffect(() => {
     if (paused) return;
@@ -118,7 +119,6 @@ function Box({ box, text, read, name, before, after, wide, plain, onChange, onFo
           aria-describedby={`${box}-read`}
           data-unread={unread || undefined}
           onFocus={onFocus}
-          onBlur={() => setPaused(true)}
           onChange={(e) => {
             setPaused(false);
             onChange(e.target.value);

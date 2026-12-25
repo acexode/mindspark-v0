@@ -13,6 +13,8 @@ const paperSchema = z.object({
   /** Its part of the whole result, 0 to 1. */
   share: z.number().min(0).max(1),
   note: z.string().min(10),
+  /** Rules of this paper alone, after the ones every paper shares: what to do with a calculator, on the paper that allows one. */
+  rules: z.array(z.string().min(10)).default([]),
 });
 
 export const igcseExamSchema = z.object({

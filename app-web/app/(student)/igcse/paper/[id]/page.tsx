@@ -25,7 +25,7 @@ export default async function IgcsePaperPage({ params }: { params: Promise<{ id:
       outOf={session.outOf}
       calculator={paper.calculator}
       notice={session.short && timed ? `This paper has ${session.outOf} marks, not ${paper.marks}, because we don't have enough questions yet. The time is shortened to match.` : undefined}
-      help={{ rules: course.subject.rules, formulas: course.subject.formulas }}
+      help={{ rules: [...course.subject.rules, ...paper.rules], formulas: course.subject.formulas }}
       clock={timed ? { deadline: session.deadline, serverNow: new Date().toISOString() } : null}
       initialAnswers={session.answers}
       initialFlagged={session.flagged}

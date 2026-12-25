@@ -1,6 +1,6 @@
 import { MathText } from "@/components/ui/math-text";
 import { marksOf, type PaperQuestion } from "@/lib/content/paper-question-schema";
-import { answerText } from "@/lib/domain/igcse/answer-text";
+import { answerLine } from "@/lib/domain/igcse/answer-text";
 import { partName } from "@/lib/domain/igcse/boxes";
 
 /** The mark scheme for a printed paper, on pages of its own. Rendered only once the student has asked for it, or handed in. */
@@ -24,8 +24,6 @@ export function PrintScheme({ title, questions }: { title: string; questions: Pa
         {questions.map((q, i) => (
           <tbody key={q.id}>
             {q.parts.map((part) => {
-              const answer = answerText(part.answer);
-              const after = "after" in part.answer && part.answer.after ? ` ${part.answer.after}` : "";
               return (
                 <tr key={part.label}>
                   <th scope="row">
@@ -33,7 +31,7 @@ export function PrintScheme({ title, questions }: { title: string; questions: Pa
                     {partName(part.label)}
                   </th>
                   <td>
-                    <MathText text={"latex" in answer ? `$${answer.latex}$${after}` : answer.text} />
+                    <MathText text={answerLine(part.answer)} />
                   </td>
                   <td>
                     <ul>
@@ -45,10 +43,9 @@ export function PrintScheme({ title, questions }: { title: string; questions: Pa
                           </b>{" "}
                           <MathText text={step.text} />
                           {step.latex && (
-                            <>
-                              {" "}
+                            <span className="ig-step__maths">
                               <MathText text={`$${step.latex}$`} />
-                            </>
+                            </span>
                           )}
                         </li>
                       ))}

@@ -3,6 +3,7 @@
 import { MathText } from "@/components/ui/math-text";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import type { PublicPaperPart, PublicPaperQuestion } from "@/lib/content/paper-question-schema";
+import { unitText } from "@/lib/domain/igcse/answer-text";
 import { boxesOf, boxKey, partName } from "@/lib/domain/igcse/boxes";
 import { readBox } from "@/lib/domain/igcse/typed";
 import type { PartTicks } from "@/lib/domain/igcse/types";
@@ -31,7 +32,7 @@ function Typed({ questionId, part, answers }: { questionId: string; part: Public
   const texts = Array.from({ length: boxesOf(answer) }, (_, i) => answers[boxKey(questionId, part.label, i)] ?? "");
   if (texts.every((t) => t.trim() === "")) return <>Nothing typed</>;
   if (answer.kind === "choice") return <MathText text={answer.options[Number(texts[0])] ?? ""} />;
-  const after = "after" in answer && answer.after ? ` ${answer.after}` : "";
+  const after = "after" in answer ? unitText(answer.after) : "";
   return (
     <>
       {texts.map((text, i) => {
@@ -89,7 +90,7 @@ export function MarkedQuestion({ question, number, parts, answers, ticks, onTick
                       <div>
                         <dt>{mark.verdict === "own" ? "A full answer" : "The answer"}</dt>
                         <dd>
-                          <MathText text={"latex" in scheme.answer ? `$${scheme.answer.latex}$${"after" in part.answer && part.answer.after ? ` ${part.answer.after}` : ""}` : scheme.answer.text} />
+                          <MathText text={scheme.answer} />
                         </dd>
                       </div>
                     )}

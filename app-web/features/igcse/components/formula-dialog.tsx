@@ -17,7 +17,8 @@ export function FormulaDialog({ rules, formulas, className = "btn btn--secondary
         List of formulas
       </button>
       <dialog ref={dialog} className="exam-dialog ig-formulas" aria-labelledby="ig-formulas-title">
-        <h2 id="ig-formulas-title">List of formulas</h2>
+        {/* Takes the focus on opening, so a long list starts at its top. */}
+        <h2 id="ig-formulas-title" tabIndex={-1}>List of formulas</h2>
         <p>These are printed in the real papers, so you don&apos;t need to learn them.</p>
         <FormulaList formulas={formulas} />
         <h3>Rules of the paper</h3>

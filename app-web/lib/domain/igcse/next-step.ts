@@ -44,7 +44,7 @@ export function nextStep({ papers, sections, state, running }: Input): NextStep 
   const taken = (id: string) => state.papers.filter((p) => p.paperId === id).length;
   const paper = [...papers].sort((a, b) => taken(a.id) - taken(b.id))[0];
   if (paper && taken(paper.id) === 0 && tried.length >= Math.min(READY, ready.length)) {
-    return { kind: "paper", paperId: paper.id, title: `Try ${paper.name}`, reason: `You have practised ${tried.length} of the ${ready.length} parts of the syllabus. A whole paper shows how they come together, ${paper.calculator ? "with a calculator" : "without a calculator"}.` };
+    return { kind: "paper", paperId: paper.id, title: `Try ${paper.name}`, reason: `You have tried ${tried.length === ready.length ? "every part" : `${tried.length} of the ${ready.length} parts`} of the syllabus. A whole paper shows how they come together, ${paper.calculator ? "with a calculator" : "without a calculator"}.` };
   }
   if (weakest) return { kind: "practise", sectionId: weakest.id, title: `Practise ${lower(weakest.name)}`, reason: `You have ${weakest.got} of ${weakest.outOf} marks there so far: more marks to win back than anywhere else.` };
   const untried = ready.find((s) => s.done === 0);
