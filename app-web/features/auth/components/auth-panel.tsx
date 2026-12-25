@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { CheckCircle } from "@phosphor-icons/react";
-import { LogoMark } from "@/components/layout/sidebar";
+import { LogoMark } from "@/components/layout/logo-mark";
 
 interface Pitch {
   title: string;
