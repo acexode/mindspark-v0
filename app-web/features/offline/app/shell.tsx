@@ -4,9 +4,9 @@ import { useEffect, type ReactNode } from "react";
 import { WifiHigh, WifiSlash } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/layout/logo-mark";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { CalculatorHost } from "@/features/calculator/components/calculator-host";
 import { useOffline } from "../device";
 import { SentLine } from "../components/sent-line";
+import { OfflineCalculator } from "./calculator";
 import { OfflineLink } from "./navigation";
 
 /** The frame round every offline screen: who we are, that there is no connection, and nothing that would lead nowhere. */
@@ -44,7 +44,7 @@ export function OfflineShell({ address, xp, children }: { address: string; xp: b
         </main>
       </div>
       <SentLine xp={xp} />
-      <CalculatorHost />
+      <OfflineCalculator address={address} />
     </div>
   );
 }

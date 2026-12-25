@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { SignOut } from "@phosphor-icons/react/dist/ssr";
 import { logOut } from "@/features/auth/server/actions";
+import { LeaveForm } from "@/features/offline/components/leave-form";
+import { deviceOwner } from "@/lib/server/offline/owner";
 
 interface ProfileHeaderProps {
   name: string;
@@ -23,7 +25,7 @@ function initials(name: string): string {
 }
 
 /** Who is signed in, with the way out. A guest sees what a guest has and a way to make an account. */
-export function ProfileHeader({ name, signInName, joinedAt }: ProfileHeaderProps) {
+export async function ProfileHeader({ name, signInName, joinedAt }: ProfileHeaderProps) {
   const joined = joinedAt ? new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Lagos" }).format(new Date(joinedAt)) : null;
 
   return (
@@ -38,11 +40,11 @@ export function ProfileHeader({ name, signInName, joinedAt }: ProfileHeaderProps
         </p>
       </div>
       {signInName ? (
-        <form action={logOut}>
+        <LeaveForm action={logOut} owner={await deviceOwner()}>
           <button type="submit" className="btn btn--ghost">
             <SignOut size={18} aria-hidden /> Log out
           </button>
-        </form>
+        </LeaveForm>
       ) : (
         <Link className="btn btn--secondary" href="/signup">
           Create an account

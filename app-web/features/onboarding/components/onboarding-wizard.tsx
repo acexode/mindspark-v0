@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle } from "@phosphor-icons/react";
 import { saveOnboarding } from "@/features/learning/server/actions";
 import { logOut } from "@/features/auth/server/actions";
+import { LeaveForm } from "@/features/offline/components/leave-form";
 import { subjectsForClass, type SelectableSubject } from "@/features/onboarding/lib/selectable-subjects";
 import {
   clearDraft,
@@ -33,6 +34,8 @@ interface OnboardingWizardProps {
   /** Where the finished wizard leads: Home, or the joining link of the class or room they were invited to. */
   startAt: string;
   igcseReady: string | null;
+  /** Whose saved topics this device may hold (lib/server/offline/owner.ts): they go when the student logs out. */
+  deviceOwner: string | null;
 }
 
 const STEP_BLURBS = [
@@ -45,7 +48,7 @@ const STEP_BLURBS = [
 ];
 
 /** One group of questions per step, with Back and Continue pinned to the edges and every answer kept as a local draft. */
-export function OnboardingWizard({ subjects, programmes, initial, startAt, igcseReady }: OnboardingWizardProps) {
+export function OnboardingWizard({ subjects, programmes, initial, startAt, igcseReady, deviceOwner }: OnboardingWizardProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState(1);
@@ -163,11 +166,11 @@ export function OnboardingWizard({ subjects, programmes, initial, startAt, igcse
           ))}
         </ol>
         {step < LAST_STEP ? (
-          <form action={logOut}>
+          <LeaveForm action={logOut} owner={deviceOwner}>
             <button type="submit" className="btn btn--ghost btn--sm" onClick={() => saveDraft({ step, data })}>
               Save and finish later
             </button>
-          </form>
+          </LeaveForm>
         ) : (
           <span />
         )}

@@ -1,0 +1,236 @@
+/**
+ * Mindspark's offline worker (docs/offline-design.md, section 2). /sw.js loads it with the build it belongs to.
+ *
+ * It keeps two things: the page /offline with the files that page needs, fetched with no cookies, and the pictures of
+ * saved topics, which the page itself puts in "ms-pictures". It never keeps a page made for a student or a reply from
+ * /api. Saved topics and unsent answers are in IndexedDB (features/offline/device/db.ts): it only reads which topics
+ * there are. Requests it has nothing to do with go through untouched.
+ */
+(function () {
+  "use strict";
+
+  var SHELL = "ms-shell-" + MINDSPARK_BUILD;
+  var PAGE = "/offline";
+  var PICTURES = "ms-pictures";
+  /** After this long a saved topic is better than a page that may still come. */
+  var SLOW_MS = 6000;
+  var PICTURE = /\.(svg|png|jpe?g|webp|gif|avif)$/i;
+
+  /* ------------------------------------------------------------ keeping the offline page */
+
+  /**
+   * Every file under /_next/static a text names. Next names scripts in three ways: in tags, in the data for the page
+   * ("static/chunks/..." with no beginning) and, for fonts, in style sheets.
+   */
+  function filesIn(text) {
+    var found = text.replace(/\\\//g, "/").match(/static\/(?:chunks|css|media)\/[^"'\\\s()<>?#,]+\.(?:js|css|woff2|svg|png|jpe?g|webp|gif|avif)/g) || [];
+    return Array.from(new Set(found)).map(function (file) {
+      return "/_next/" + decodeURI(file);
+    });
+  }
+
+  /** `cache: "reload"` for the page only: the other files never change under one name, so the browser's own copy will do. */
+  async function get(path, options) {
+    var reply = await fetch(path, Object.assign({ credentials: "omit" }, options));
+    if (!reply.ok || reply.redirected) throw new Error("could not keep " + path);
+    return reply;
+  }
+
+  async function inTurn(paths, work) {
+    var left = paths.slice();
+    async function worker() {
+      for (var path = left.shift(); path !== undefined; path = left.shift()) await work(path);
+    }
+    await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+  }
+
+  /** All of it or nothing: if one file is missing the install fails, and the worker already in place carries on. */
+  async function install() {
+    await caches.delete(SHELL);
+    try {
+      var cache = await caches.open(SHELL);
+      var page = await get(PAGE, { cache: "reload" });
+      var html = await page.clone().text();
+      var files = filesIn(html);
+      if (files.length === 0) throw new Error("the offline page names no files");
+      var more = new Set();
+      await inTurn(files, async function (path) {
+        var reply = await get(path);
+        if (/\.css$/.test(path)) {
+          filesIn(await reply.clone().text().then(absolute)).forEach(function (file) {
+            if (files.indexOf(file) < 0) more.add(file);
+          });
+        }
+        await cache.put(path, reply);
+      });
+      await inTurn(Array.from(more), async function (path) {
+        await cache.put(path, await get(path));
+      });
+      await cache.put(PAGE, page);
+    } catch (error) {
+      await caches.delete(SHELL);
+      throw error;
+    }
+  }
+
+  /** Style sheets name fonts from where they are: "../media/x.woff2". */
+  function absolute(css) {
+    return css.replace(/\.\.\/media\//g, "/_next/static/media/");
+  }
+
+  self.addEventListener("install", function (event) {
+    event.waitUntil(
+      install().then(function () {
+        return self.skipWaiting();
+      }),
+    );
+  });
+
+  self.addEventListener("activate", function (event) {
+    event.waitUntil(
+      caches
+        .keys()
+        .then(function (names) {
+          return Promise.all(
+            names
+              .filter(function (name) {
+                // Earlier builds, and the worker from before this one ("mindspark-v1", "mindspark-v2").
+                return (name.indexOf("ms-shell-") === 0 && name !== SHELL) || name.indexOf("mindspark-v") === 0;
+              })
+              .map(function (name) {
+                return caches.delete(name);
+              }),
+          );
+        })
+        .then(function () {
+          return self.clients.claim();
+        }),
+    );
+  });
+
+  /* ------------------------------------------------------------------- is this topic saved */
+
+  /** Opens what the page made. If it made nothing yet, nothing is made here either. */
+  function openSaved() {
+    return new Promise(function (resolve, reject) {
+      var request = indexedDB.open("mindspark-offline");
+      request.onupgradeneeded = function () {
+        request.transaction.abort();
+      };
+      request.onerror = function () {
+        reject(request.error);
+      };
+      request.onsuccess = function () {
+        resolve(request.result);
+      };
+    });
+  }
+
+  function result(request) {
+    return new Promise(function (resolve, reject) {
+      request.onsuccess = function () {
+        resolve(request.result);
+      };
+      request.onerror = function () {
+        reject(request.error);
+      };
+    });
+  }
+
+  /** Whether the address is a lesson, practice, revision card or topic page of a topic the student here has saved. */
+  async function isSaved(pathname) {
+    var match = /^\/(?:learn|practice|revise|library)\/([^/]+)\/([^/]+)(?:\/[^/]+)?\/?$/.exec(pathname);
+    if (!match) return false;
+    try {
+      var db = await openSaved();
+      try {
+        var tx = db.transaction(["meta", "topics"], "readonly");
+        var found = await Promise.all([result(tx.objectStore("meta").get("owner")), result(tx.objectStore("topics").getAll())]);
+        return found[1].some(function (row) {
+          return row.owner === found[0] && row.subject.slug === match[1] && row.topic.slug === match[2];
+        });
+      } finally {
+        db.close();
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  /* --------------------------------------------------------------------------- answering */
+
+  async function offlinePage() {
+    var cache = await caches.open(SHELL);
+    return cache.match(PAGE);
+  }
+
+  function after(ms, value) {
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        resolve(value);
+      }, ms);
+    });
+  }
+
+  /** Addresses found slow a moment ago, so that asking again does not wait all over again. */
+  var slow = new Map();
+  function foundSlow(pathname) {
+    return Date.now() - (slow.get(pathname) || 0) < 15000;
+  }
+
+  /** The network first, always. Without it, the offline page at the same address, which fills itself. */
+  async function page(request) {
+    var pathname = new URL(request.url).pathname;
+    var fromNetwork = fetch(request).then(
+      function (reply) {
+        // A proxy answering for a server that is not there.
+        return reply.status === 502 || reply.status === 503 || reply.status === 504 ? { gone: reply } : { reply: reply };
+      },
+      function (error) {
+        return { error: error };
+      },
+    );
+    var first = await Promise.race([fromNetwork, after(foundSlow(pathname) ? 0 : SLOW_MS, null)]);
+    if (!first) {
+      var instead = (await isSaved(pathname)) && (await offlinePage());
+      if (instead) return instead;
+      first = await fromNetwork;
+    }
+    if (first.reply) return first.reply;
+    var kept = await offlinePage();
+    return kept || first.gone || Response.error();
+  }
+
+  /**
+   * Moving between pages inside the app asks for data, not a page. Without a connection Next then opens the address as a
+   * page, which comes to `page` above. When it is only very slow and the topic is saved, we make it do the same.
+   */
+  async function movingOn(request) {
+    var pathname = new URL(request.url).pathname;
+    var fromNetwork = fetch(request);
+    fromNetwork.catch(function () {});
+    var first = await Promise.race([fromNetwork, after(SLOW_MS, null)]);
+    if (first) return first;
+    if ((await isSaved(pathname)) && (await offlinePage())) {
+      slow.set(pathname, Date.now());
+      return Response.error();
+    }
+    return fromNetwork;
+  }
+
+  async function kept(request, cacheName) {
+    var cache = await caches.open(cacheName);
+    return (await cache.match(new URL(request.url).pathname)) || fetch(request);
+  }
+
+  self.addEventListener("fetch", function (event) {
+    var request = event.request;
+    if (request.method !== "GET") return;
+    var url = new URL(request.url);
+    if (url.origin !== self.location.origin || url.pathname.indexOf("/api/") === 0) return;
+    if (request.mode === "navigate") return event.respondWith(page(request));
+    if (url.pathname.indexOf("/_next/static/") === 0) return event.respondWith(kept(request, SHELL));
+    if (PICTURE.test(url.pathname) && request.destination === "image") return event.respondWith(kept(request, PICTURES));
+    if (request.headers.get("rsc") === "1" && !request.headers.has("next-router-prefetch")) return event.respondWith(movingOn(request));
+  });
+})();

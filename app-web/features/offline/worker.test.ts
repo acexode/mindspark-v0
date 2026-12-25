@@ -1,0 +1,176 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The offline worker, run in a sandbox with a pretend browser. The real browser is in tests/e2e/offline-engine.spec.ts;
+ * here are the cases that are hard to bring about there: a half-finished install, a proxy's error page, what is left alone.
+ */
+const SOURCE = readFileSync(path.join(process.cwd(), "public/offline-worker.js"), "utf-8");
+const ORIGIN = "https://mindspark.test";
+const HTML = `<link href="/_next/static/css/a1.css"><script src="/_next/static/chunks/main-1.js"></script>
+<script>self.__next_f.push([1,"5:I[1,[\\"812\\",\\"static/chunks/812-ab.js\\"],\\"OfflineApp\\"]"])</script>`;
+const CSS = `@font-face{src:url(/_next/static/media/lex.woff2) format("woff2"),url(/_next/static/media/lex.woff) format("woff")}@font-face{src:url(../media/kat.woff2)}`;
+
+type Handler = (event: Record<string, unknown>) => void;
+interface FakeRequest {
+  method: string;
+  url: string;
+  mode: string;
+  destination: string;
+  headers: Headers;
+}
+
+class FakeCache {
+  readonly kept = new Map<string, Response>();
+  match = async (key: string) => this.kept.get(key)?.clone();
+  put = async (key: string, reply: Response) => void this.kept.set(key, reply);
+}
+
+function browser(build: string, stores: Map<string, FakeCache>, network: (path: string, init?: RequestInit) => Promise<Response>, saved: unknown[] = []) {
+  const handlers = new Map<string, Handler>();
+  const caches = {
+    open: async (name: string) => stores.get(name) ?? stores.set(name, new FakeCache()).get(name)!,
+    delete: async (name: string) => stores.delete(name),
+    keys: async () => [...stores.keys()],
+  };
+  const ask = <T,>(value: T) => {
+    const request: { result: T; onsuccess?: () => void } = { result: value };
+    queueMicrotask(() => request.onsuccess?.());
+    return request;
+  };
+  const db = { close() {}, transaction: () => ({ objectStore: (name: string) => ({ get: () => ask("me"), getAll: () => ask(name === "topics" ? saved : []) }) }) };
+  const self = {
+    location: { origin: ORIGIN },
+    addEventListener: (name: string, handler: Handler) => void handlers.set(name, handler),
+    skipWaiting: vi.fn(async () => {}),
+    clients: { claim: vi.fn(async () => {}) },
+  };
+  const fetched = vi.fn(async (target: string | FakeRequest, init?: RequestInit) => network(typeof target === "string" ? target : new URL(target.url).pathname, init));
+  // Timers are looked up when used, so a test's pretend clock is the one the worker sees.
+  const later = (work: () => void, ms: number) => setTimeout(work, ms);
+  vm.runInNewContext(SOURCE, { self, caches, indexedDB: { open: () => ask(db) }, fetch: fetched, Response, URL, setTimeout: later, MINDSPARK_BUILD: build, Date });
+  const fire = async (name: string) => {
+    let work: Promise<unknown> = Promise.resolve();
+    handlers.get(name)!({ waitUntil: (promise: Promise<unknown>) => (work = promise) });
+    await work;
+  };
+  /** The worker's answer, or undefined when it left the request alone. */
+  const open = (where: string, extra: Partial<FakeRequest> = {}): Promise<Response> | undefined => {
+    let answer: Promise<Response> | undefined;
+    const request: FakeRequest = { method: "GET", url: new URL(where, ORIGIN).href, mode: "navigate", destination: "document", headers: new Headers(), ...extra };
+    handlers.get("fetch")!({ request, respondWith: (reply: Promise<Response>) => (answer = Promise.resolve(reply)) });
+    return answer;
+  };
+  return { fire, open, fetched, self };
+}
+
+const site = async (where: string): Promise<Response> => new Response(where === "/offline" ? HTML : where.endsWith(".css") ? CSS : `file ${where}`);
+const down = async (): Promise<Response> => {
+  throw new TypeError("Failed to fetch");
+};
+const text = async (reply: Promise<Response> | undefined) => (await reply)?.text();
+
+describe("keeping the offline page", () => {
+  it("keeps the page, without cookies, and every file it names: in tags, in its data and in style sheets", async () => {
+    const stores = new Map<string, FakeCache>();
+    const worker = browser("one", stores, site);
+    await worker.fire("install");
+    expect([...stores.get("ms-shell-one")!.kept.keys()].sort()).toEqual([
+      "/_next/static/chunks/812-ab.js",
+      "/_next/static/chunks/main-1.js",
+      "/_next/static/css/a1.css",
+      "/_next/static/media/kat.woff2",
+      "/_next/static/media/lex.woff2",
+      "/offline",
+    ]);
+    for (const [, init] of worker.fetched.mock.calls) expect(init?.credentials).toBe("omit");
+    expect(worker.self.skipWaiting).toHaveBeenCalled();
+  });
+
+  it("changes nothing when the new build cannot be fetched whole", async () => {
+    const old = new FakeCache();
+    const stores = new Map([["ms-shell-one", old]]);
+    const worker = browser("two", stores, async (where) => (where.includes("812") ? new Response("", { status: 404 }) : site(where)));
+    await expect(worker.fire("install")).rejects.toThrow("812");
+    expect([...stores]).toEqual([["ms-shell-one", old]]);
+    expect(worker.self.skipWaiting).not.toHaveBeenCalled();
+  });
+
+  it("removes earlier builds and the first worker's pages when it takes over, and nothing else", async () => {
+    const stores = new Map(["ms-shell-one", "ms-shell-two", "ms-pictures", "mindspark-v1", "mindspark-v2", "somebody-else"].map((name) => [name, new FakeCache()]));
+    await browser("two", stores, site).fire("activate");
+    expect([...stores.keys()]).toEqual(["ms-shell-two", "ms-pictures", "somebody-else"]);
+  });
+});
+
+describe("answering", () => {
+  const mine = { owner: "me", subject: { slug: "maths" }, topic: { slug: "sets" } };
+  const theirs = { owner: "them", subject: { slug: "maths" }, topic: { slug: "graphs" } };
+  let stores: Map<string, FakeCache>;
+  beforeEach(async () => {
+    stores = new Map();
+    await browser("one", stores, site).fire("install");
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+  const never = () => new Promise<Response>(() => {});
+
+  it("prefers the network and keeps no copy of what it brought", async () => {
+    const before = [...stores.get("ms-shell-one")!.kept.keys()];
+    const worker = browser("one", stores, async () => new Response("Tolu's own page"));
+    expect(await text(worker.open("/home"))).toBe("Tolu's own page");
+    expect([...stores.keys()]).toEqual(["ms-shell-one"]);
+    expect([...stores.get("ms-shell-one")!.kept.keys()]).toEqual(before);
+  });
+
+  it("shows the offline page when the server cannot be reached, or a proxy says so", async () => {
+    expect(await text(browser("one", stores, down).open("/learn/maths/sets/union"))).toBe(HTML);
+    expect(await text(browser("one", stores, async () => new Response("bad gateway", { status: 502 })).open("/home"))).toBe(HTML);
+    expect(await text(browser("one", stores, async () => new Response("not found", { status: 404 })).open("/nowhere"))).toBe("not found");
+  });
+
+  it("gives up waiting after six seconds, for a topic this student saved and no other", async () => {
+    const worker = browser("one", stores, never, [mine, theirs]);
+    const seen: string[] = [];
+    for (const where of ["/learn/maths/sets/union", "/practice/maths/sets", "/learn/maths/graphs/lines", "/home"]) void worker.open(where)!.then(() => seen.push(where));
+    await vi.advanceTimersByTimeAsync(5_900);
+    expect(seen).toEqual([]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(seen.sort()).toEqual(["/learn/maths/sets/union", "/practice/maths/sets"]);
+  });
+
+  it("does the same when moving inside the app, and then does not wait twice", async () => {
+    const worker = browser("one", stores, never, [mine]);
+    const inside = { mode: "cors", destination: "", headers: new Headers({ rsc: "1" }) };
+    const moving = worker.open("/learn/maths/sets/union?_rsc=1", inside);
+    await vi.advanceTimersByTimeAsync(6_100);
+    expect((await moving)?.type).toBe("error");
+    const page = text(worker.open("/learn/maths/sets/union"));
+    await vi.advanceTimersByTimeAsync(50);
+    expect(await page).toBe(HTML);
+    expect(worker.open("/learn/maths/sets/union?_rsc=1", { ...inside, headers: new Headers({ rsc: "1", "next-router-prefetch": "1" }) })).toBeUndefined();
+  });
+
+  it("serves kept files and pictures, and asks the network for the rest", async () => {
+    stores.set("ms-pictures", new FakeCache());
+    await stores.get("ms-pictures")!.put("/figures/a.svg", new Response("kept picture"));
+    const worker = browser("one", stores, down);
+    const picture = { mode: "no-cors", destination: "image" };
+    expect(await text(worker.open("/_next/static/chunks/main-1.js", { mode: "no-cors", destination: "script" }))).toBe("file /_next/static/chunks/main-1.js");
+    expect(await text(worker.open("/figures/a.svg", picture))).toBe("kept picture");
+    await expect(worker.open("/figures/b.svg", picture)).rejects.toThrow();
+  });
+
+  it("leaves everything else alone", () => {
+    const worker = browser("one", stores, down);
+    const plain = { mode: "cors", destination: "" };
+    expect(worker.open("/api/v1/offline/packs?subject=maths", plain)).toBeUndefined();
+    expect(worker.open("/api/v1/arena/rooms/ABC234/stream", plain)).toBeUndefined();
+    expect(worker.open("/api/v1/profile/export")).toBeUndefined(); // even opened as a page
+    expect(worker.open("/learn/maths/sets/union", { method: "POST" })).toBeUndefined();
+    expect(worker.open("/manifest.webmanifest", plain)).toBeUndefined();
+    expect(worker.open("https://elsewhere.example/learn/maths/sets")).toBeUndefined();
+  });
+});

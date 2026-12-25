@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { LockKey } from "@phosphor-icons/react/dist/ssr";
 import { NewPasswordForm } from "@/features/auth/components/new-password-form";
 import { logOut } from "@/features/auth/server/actions";
+import { LeaveForm } from "@/features/offline/components/leave-form";
+import { deviceOwner } from "@/lib/server/offline/owner";
 import { PublicFrame } from "@/features/privacy/components/public-frame";
 import { currentAccount } from "@/lib/server/auth";
 
@@ -24,11 +26,11 @@ export default async function NewPasswordPage() {
           The password you just used was made for you, so someone else may have seen it. Choose one only you know. You&apos;ll log in as <b>{account.signInName}</b>.
         </p>
         <NewPasswordForm signInName={account.signInName} />
-        <form action={logOut} className="pv-agree__out">
+        <LeaveForm action={logOut} owner={await deviceOwner()} className="pv-agree__out">
           <button type="submit" className="btn btn--ghost btn--sm">
             Not now, log out
           </button>
-        </form>
+        </LeaveForm>
       </div>
     </PublicFrame>
   );

@@ -1,3 +1,4 @@
+import { deviceOwner } from "@/lib/server/offline/owner";
 import { redirect } from "next/navigation";
 import { AgreeForm } from "@/features/privacy/components/agree-form";
 import { PublicFrame } from "@/features/privacy/components/public-frame";
@@ -37,7 +38,7 @@ export default async function AgreePage({ searchParams }: { searchParams: Promis
 
   return (
     <PublicFrame homeHref="/privacy">
-      <AgreeForm level={level} next={next} name={profile?.preferredName ?? ""} summary={notice.summary} changed={Boolean(profile?.consent)} parentAgreed={parentAgreed} />
+      <AgreeForm level={level} next={next} name={profile?.preferredName ?? ""} summary={notice.summary} changed={Boolean(profile?.consent)} parentAgreed={parentAgreed} deviceOwner={await deviceOwner()} />
     </PublicFrame>
   );
 }

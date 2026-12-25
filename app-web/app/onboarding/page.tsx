@@ -1,3 +1,4 @@
+import { deviceOwner } from "@/lib/server/offline/owner";
 import { isAdultRole } from "@/lib/domain/auth/validation";
 import { landingFor } from "@/lib/server/adults/landing";
 import { redirect } from "next/navigation";
@@ -32,6 +33,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
 
   return (
     <OnboardingWizard
+      deviceOwner={await deviceOwner()}
       subjects={subjects}
       programmes={programmes}
       startAt={invite ? invitePath(invite) : "/home"}

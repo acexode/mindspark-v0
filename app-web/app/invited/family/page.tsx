@@ -3,6 +3,8 @@ import { AcceptForm } from "@/features/family/components/accept-form";
 import { CodeForm } from "@/features/family/components/code-form";
 import { SeesList } from "@/features/family/components/sees-list";
 import { logOut } from "@/features/auth/server/actions";
+import { LeaveForm } from "@/features/offline/components/leave-form";
+import { deviceOwner } from "@/lib/server/offline/owner";
 import { PublicFrame } from "@/features/privacy/components/public-frame";
 import { invitePath } from "@/lib/domain/invites/invite";
 import { readInviteCode } from "@/lib/domain/schools/codes";
@@ -100,7 +102,7 @@ function Ask({ error }: { error?: string }) {
   );
 }
 
-function ForStudent() {
+async function ForStudent() {
   return (
     <Frame>
       <h1>This code is for a parent</h1>
@@ -108,11 +110,11 @@ function ForStudent() {
       <a className="btn btn--primary btn--lg btn--block" href="/home">
         Back to my work
       </a>
-      <form action={logOut}>
+      <LeaveForm action={logOut} owner={await deviceOwner()}>
         <button type="submit" className="btn btn--ghost btn--block">
           Log out
         </button>
-      </form>
+      </LeaveForm>
     </Frame>
   );
 }

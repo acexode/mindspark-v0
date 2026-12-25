@@ -86,6 +86,8 @@ export const SYNC_BATCH = 200;
 export const syncRequestSchema = z.object({
   owner: z.string().min(1).max(100),
   device: z.string().uuid(),
+  /** What the device's clock says as it sends (ISO), so a clock that is wrong can be put right. */
+  clock: z.string().datetime().optional(),
   events: z.array(offlineEventSchema).max(SYNC_BATCH),
 });
 export type SyncRequest = z.infer<typeof syncRequestSchema>;
@@ -108,4 +110,13 @@ export interface OfflineDevice {
   seq: number;
   /** ISO, server clock: the last time this device spoke to us. */
   seenAt: string;
+  /** Set while a long queue is still arriving: the time of the last event taken, since the rest may be from soon after. */
+  from?: string;
+  /** Practices not finished yet: question id to whether it was right. A long practice can arrive in two goes. */
+  sessions?: Record<string, Record<string, boolean>>;
+}
+
+/** Kept on the profile. Not in the export file: a device's count means nothing in another account. */
+export interface OfflineRecord {
+  devices: Record<string, OfflineDevice>;
 }
