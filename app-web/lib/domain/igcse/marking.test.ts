@@ -145,3 +145,8 @@ describe("the rest", () => {
 
   it("rounds halves up", () => expect([roundTo(2.675, 0.01), roundTo(12.25, 0.1), roundTo(-2.5, 1), roundTo(99.96, 0.1)]).toEqual([2.68, 12.3, -3, 100]));
 });
+
+describe("an exact root asked for without saying how", () => {
+  const key = { kind: "number", value: "sqrt(954)", accuracy: "exact", after: "cm" } as const;
+  it.each([["√954", "right"], ["3√106", "right"], ["sqrt(954) cm", "right"], ["30.9", "nearly"]])("%s is %s", (typed, verdict) => expect(markAnswer(key, [typed]).verdict).toBe(verdict));
+});
