@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleQuestion } from "@/tests/helpers/igcse-questions";
-import { boxKeys, cleanAnswers, cleanTicks, earned, markQuestion, outcome, partKey, sectionTallies, tallyOf } from "./score";
+import { partKey } from "./boxes";
+import { boxKeys, cleanAnswers, cleanTicks, earned, markQuestion, outcome, sectionTallies, tallyOf } from "./score";
 
 const question = sampleQuestion("a.b", "w01");
 const [a, b, c] = question.parts.map((p) => partKey(question.id, p.label)) as [string, string, string];

@@ -2,7 +2,8 @@
 
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { buildPaper, minutesFor } from "@/lib/domain/igcse/build-paper";
-import { cleanAnswers, cleanTicks, markPart, markQuestion, partKey, tallyOf } from "@/lib/domain/igcse/score";
+import { partKey } from "@/lib/domain/igcse/boxes";
+import { cleanAnswers, cleanTicks, markPart, markQuestion, tallyOf } from "@/lib/domain/igcse/score";
 import type { Tally } from "@/lib/domain/igcse/types";
 import { logEvidence } from "@/lib/server/evidence/store";
 import { igcseAccess } from "@/lib/server/igcse/access";
@@ -183,4 +184,9 @@ export async function openIgcseScheme(id: string): Promise<{ ok: boolean }> {
     session.schemeOpenedAt = new Date().toISOString();
     return { result: { ok: true }, write: session };
   });
+}
+
+/** For a paper whose time ran out with the page closed: marks what was saved last. */
+export async function submitSavedIgcsePaper(id: string): Promise<{ ok: boolean }> {
+  return submitIgcsePaper(id, null, []);
 }

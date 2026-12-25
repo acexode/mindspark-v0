@@ -1,7 +1,8 @@
 import type { PaperPart, PaperQuestion } from "@/lib/content/paper-question-schema";
 import { toPublicAnswer } from "@/lib/content/paper-question-schema";
 import { markAnswer, marksFor, tickable } from "./marking";
-import { boxesOf, MAX_TYPED } from "./typed";
+import { boxesOf, boxKey, partKey } from "./boxes";
+import { MAX_TYPED } from "./typed";
 import type { PartMark, PartMarks, PartTicks, SectionTally, Tally } from "./types";
 
 type Question = Pick<PaperQuestion, "id" | "parts">;
@@ -9,9 +10,6 @@ type Question = Pick<PaperQuestion, "id" | "parts">;
 /** A question counts as right in the course once it earns this share of its marks, as WAEC/NECO theory does. */
 export const PASS_SHARE = 0.6;
 
-export const partKey = (questionId: string, label: string): string => `${questionId}/${label}`;
-/** One answer box: answers are saved as one flat list of these. */
-export const boxKey = (questionId: string, label: string, box: number): string => `${partKey(questionId, label)}/${box}`;
 
 export function boxKeys(question: Question): string[] {
   return question.parts.flatMap((part) => Array.from({ length: boxesOf(toPublicAnswer(part.answer)) }, (_, i) => boxKey(question.id, part.label, i)));

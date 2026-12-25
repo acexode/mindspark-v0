@@ -2,7 +2,7 @@ import "server-only";
 import type { PaperQuestion, PaperStep } from "@/lib/content/paper-question-schema";
 import { answerText, type AnswerText } from "@/lib/domain/igcse/answer-text";
 import { tickable } from "@/lib/domain/igcse/marking";
-import { partKey } from "@/lib/domain/igcse/score";
+import { partKey } from "@/lib/domain/igcse/boxes";
 import type { PartMark, PartMarks } from "@/lib/domain/igcse/types";
 
 /** A part once it is marked: only now do the answer and the working leave the server. */

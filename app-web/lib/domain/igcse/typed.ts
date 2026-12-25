@@ -78,9 +78,6 @@ export function readBox(answer: PublicPaperAnswer, text: string): BoxReading | n
   return read.find((r) => !r.ok) ?? (read.length > 0 ? { ok: true, latex: read.map((r) => (r.ok ? r.latex : "")).join(",\\; ") } : { ok: false, hint: EXAMPLES.number });
 }
 
-/** How many boxes an answer has. */
-export const boxesOf = (answer: PublicPaperAnswer): number => (answer.kind === "numbers" ? answer.count : answer.kind === "written" ? 0 : 1);
-
 /** The same letters as the key: a phone writes the first letter as a capital. */
 export function sameLetters(text: string, key: ReadonlySet<string>): string {
   const mine = readMaths(text)?.letters ?? new Set<string>();
