@@ -19,6 +19,7 @@ import { QuestionForm } from "./question-form";
 interface Props {
   id: string;
   title: string;
+  subject: string;
   candidate: string;
   questions: PublicPaperQuestion[];
   outOf: number;
@@ -42,7 +43,7 @@ function Clock({ deadline, serverNow, onExpire }: { deadline: string; serverNow:
 }
 
 /** A written paper on screen. The working is done on real paper; only the answers are typed. */
-export function PaperExam({ id, title, candidate, questions, outOf, calculator, notice, help, clock, initialAnswers, initialFlagged }: Props) {
+export function PaperExam({ id, title, subject, candidate, questions, outOf, calculator, notice, help, clock, initialAnswers, initialFlagged }: Props) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState(initialAnswers);
@@ -105,7 +106,7 @@ export function PaperExam({ id, title, candidate, questions, outOf, calculator, 
           <div>
             <b>{title}</b>
             <span>
-              {candidate || "Candidate"} · {outOf} marks · {calculator ? "calculator allowed" : "no calculator"}
+              {candidate || "Candidate"} · {subject}, {outOf} marks, {calculator ? "calculator allowed" : "no calculator"}
             </span>
           </div>
         </div>
@@ -123,7 +124,7 @@ export function PaperExam({ id, title, candidate, questions, outOf, calculator, 
           <div className="exam__question" key={question.id}>
             {index === 0 && (
               <p className="ig-exam__advice">
-                {notice} {clock ? "Work on real paper, as you will in the exam, and type only your answers here. Keep your working: you need it to claim the method marks." : "Type in the answers from your paper. There is no clock."}
+                {calculator ? "" : "This paper is without a calculator."} {notice} {clock ? "Work on real paper, as you will in the exam, and type only your answers here. Keep your working: you need it to claim the method marks." : "Type in the answers from your paper. There is no clock."}
               </p>
             )}
             <QuestionForm question={question} number={index + 1} answers={answers} onChange={type} />

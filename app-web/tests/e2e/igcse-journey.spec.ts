@@ -70,7 +70,7 @@ test("a student practises, sits a paper, marks it and prints one", async ({ page
   const count = await cells.count();
   let unread = false;
   let worked = 0;
-  for (let i = 0; i < count && worked < 8; i++) {
+  for (let i = 0; i < count && (worked < 8 || !unread); i++) {
     await cells.nth(i).click();
     const q = await questionOnScreen(page, bank);
     if (!q) continue;
@@ -116,7 +116,10 @@ test("a student practises, sits a paper, marks it and prints one", async ({ page
   await page.locator(".ig-retype input").first().fill("98765");
   await page.getByRole("button", { name: "Mark this answer" }).click();
   await expect(page.locator(".ig-retype")).toHaveCount(0, SLOW);
-  await page.locator('.ig-result input[type="checkbox"]').first().check();
+  // Not every question has a line that can be claimed without the right answer.
+  const line = page.locator('.ig-result input[type="checkbox"]').first();
+  for (let i = 0; i < count && (await line.count()) === 0; i++) await numbers.nth(i).click();
+  await line.check();
   await expect.poll(score, SLOW).toBeGreaterThan(before);
   await page.getByRole("button", { name: "I've finished marking" }).click();
   await expect(page.getByText("You have finished marking this paper.")).toBeVisible(SLOW);

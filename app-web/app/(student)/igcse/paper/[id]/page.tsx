@@ -19,7 +19,8 @@ export default async function IgcsePaperPage({ params }: { params: Promise<{ id:
   return (
     <PaperExam
       id={id}
-      title={`${course.subject.displayName}, ${paper.name}`}
+      title={paper.name}
+      subject={course.subject.displayName}
       candidate={profile.preferredName}
       questions={questions}
       outOf={session.outOf}
