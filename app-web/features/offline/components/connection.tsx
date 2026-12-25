@@ -7,8 +7,9 @@ import { useOffline } from "../device";
 /** What there is to say about the connection, if anything: gone, or back with work still to send. */
 function useNews(): { word: string; more: string; Icon: typeof WifiHigh; /** Where the saved page can't open, a link would only lose their place. */ opens: boolean } | null {
   const { supported, online, waiting, saved } = useOffline();
-  const opens = supported === true;
-  if (!online) return { word: "Offline", more: opens && saved.length > 0 ? "Open what you saved" : "Your place is kept", Icon: WifiSlash, opens };
+  // The offline page is on this device only while something is saved.
+  const opens = supported === true && (online || saved.length > 0);
+  if (!online) return { word: "Offline", more: opens ? "Open what you saved" : "Your place is kept", Icon: WifiSlash, opens };
   if (waiting > 0) return { word: `${waiting} to send`, more: "See what is waiting", Icon: CloudArrowUp, opens };
   return null;
 }
