@@ -3,8 +3,8 @@
 import type { EvidenceEvent } from "@/lib/domain/evidence/types";
 import { buildPaper, minutesFor } from "@/lib/domain/igcse/build-paper";
 import { partKey } from "@/lib/domain/igcse/boxes";
-import { cleanAnswers, cleanTicks, markPart, markQuestion, tallyOf } from "@/lib/domain/igcse/score";
-import type { Tally } from "@/lib/domain/igcse/types";
+import { cleanAnswers, cleanTicks, markPart, markQuestion, sectionTallies, tallyOf } from "@/lib/domain/igcse/score";
+import type { SectionTally, Tally } from "@/lib/domain/igcse/types";
 import { logEvidence } from "@/lib/server/evidence/store";
 import { igcseAccess } from "@/lib/server/igcse/access";
 import { igcseCourse, paperOf, poolOf, questionsById } from "@/lib/server/igcse/bank";
@@ -112,7 +112,7 @@ export async function submitIgcsePaper(id: string, answers: Record<string, strin
   return { ok: true };
 }
 
-type Marked = { ok: true; tally: Tally; finished: boolean };
+type Marked = { ok: true; tally: Tally; sections: SectionTally[]; finished: boolean };
 
 /** One change to a paper already handed in, while its marking is still open. */
 async function changeMarking(id: string, change: (session: IgcsePaperSession) => string | null): Promise<(Marked & { session: IgcsePaperSession }) | Failed> {
@@ -128,10 +128,12 @@ async function changeMarking(id: string, change: (session: IgcsePaperSession) =>
   if (!("session" in result)) return result;
   const { session, decided } = result;
   await writeBack(access.profileId, session, decided, false);
-  return { ok: true, session, tally: tallyOf(questionsById(session.questionIds), session.marks!, session.ticks ?? {}), finished: session.finished ?? false };
+  const { marks = {}, ticks = {} } = session;
+  const questions = questionsById(session.questionIds);
+  return { ok: true, session, tally: tallyOf(questions, marks, ticks), sections: sectionTallies(questions, marks, ticks, igcseCourse(session.subjectId)?.codes ?? new Map()), finished: session.finished ?? false };
 }
 
-const strip = (result: Awaited<ReturnType<typeof changeMarking>>): Marked | Failed => (result.ok ? { ok: true, tally: result.tally, finished: result.finished } : result);
+const strip = (result: Awaited<ReturnType<typeof changeMarking>>): Marked | Failed => (result.ok ? { ok: true, tally: result.tally, sections: result.sections, finished: result.finished } : result);
 
 /** The lines of one question's working the student has on their own page. Lines that can't be ticked are left out here. */
 export async function tickIgcseWorking(id: string, questionId: string, ticks: Record<string, number[]>): Promise<Marked | Failed> {
@@ -154,14 +156,14 @@ export async function retypeIgcseAnswer(id: string, questionId: string, label: s
     if (!question || !part || session.marks![key]?.verdict !== "unreadable") return "That answer has already been marked.";
     const typed = cleanAnswers([{ id: questionId, parts: [part] }], answers);
     const mark = markPart(questionId, part, typed);
-    if (mark.verdict === "unreadable") return mark.note ?? "We still can't read that.";
+    if (mark.verdict === "unreadable") return "We still can't read that. The note under the box shows how to write it.";
     session.answers = { ...Object.fromEntries(Object.entries(session.answers).filter(([box]) => !box.startsWith(`${key}/`))), ...typed };
     session.marks = { ...session.marks, [key]: mark };
     return null;
   });
   if (!result.ok) return result;
   const part = questionsById([questionId]).flatMap((q) => markedParts(q, result.session.marks!)).find((p) => p.label === label);
-  return part ? { ok: true, tally: result.tally, finished: result.finished, part } : NOT_FOUND;
+  return part ? { ok: true, tally: result.tally, sections: result.sections, finished: result.finished, part } : NOT_FOUND;
 }
 
 /** "I've finished marking": the marks stand, and every question not yet counted as practice is counted now. */
