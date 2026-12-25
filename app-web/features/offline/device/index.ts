@@ -1,35 +1,28 @@
 "use client";
 
-import type { OfflinePack, SyncResult } from "@/lib/domain/offline/types";
-import type { NewOfflineEvent, OfflineState } from "./types";
+import { useEffect, useSyncExternalStore } from "react";
+import { getState, INITIAL, setState, subscribe } from "./state";
+import type { OfflineState } from "./types";
+import { wake } from "./wake";
 
+/**
+ * Studying offline, from the browser's side: the only door for screens (docs/offline-design.md §2).
+ *
+ * A whole-topic practice opens the next topic when it has at least CHECKPOINT_ANSWERS different questions, or every one
+ * there is in the lessons it covers (lib/domain/offline/checkpoint.ts). Send its answers with one `session`, then
+ * `finished`. Screens must not load any part of /offline lazily: only what the page itself names is kept on the device.
+ */
 export type { NewOfflineEvent, OfflineState, SavedTopic } from "./types";
-
-// First version: the shapes only, so screens can be built against them. The working engine replaces these bodies.
-const EMPTY: OfflineState = { supported: null, online: true, saved: [], waiting: 0, busy: [], lastSent: null, problem: null };
+export { removeTopics, saveTopics } from "./save";
+export { findTopic, isOpen, practised, readTopic, record } from "./queue";
+export { sendNow } from "./send";
+export { forgetDevice } from "./forget";
 
 export function useOffline(): OfflineState {
-  return EMPTY;
+  useEffect(() => void wake(), []);
+  return useSyncExternalStore(subscribe, getState, () => INITIAL);
 }
-export async function saveTopics(_subjectSlug: string, _topicIds: string[]): Promise<void> {}
-export async function removeTopics(_topicIds: string[]): Promise<void> {}
-export async function readTopic(_topicId: string): Promise<OfflinePack | null> {
-  return null;
-}
-export async function findTopic(_subjectSlug: string, _topicSlug: string): Promise<OfflinePack | null> {
-  return null;
-}
-export async function isOpen(pack: OfflinePack): Promise<boolean> {
-  return pack.lockedBy === null;
-}
-export async function record(_event: NewOfflineEvent): Promise<void> {}
-export async function practised(_topicId: string): Promise<string[]> {
-  return [];
-}
-export async function sendNow(): Promise<SyncResult | null> {
-  return null;
-}
-export function dismissSent(): void {}
-export async function forgetDevice(): Promise<{ unsent: number }> {
-  return { unsent: 0 };
+
+export function dismissSent(): void {
+  setState({ lastSent: null });
 }
