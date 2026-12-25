@@ -4,6 +4,7 @@ import { attention, type Attention } from "@/lib/domain/schools/attention";
 import { todayIn } from "@/lib/domain/schools/calendar";
 import type { LogEntry, SchoolStudent, Staff, Teaching } from "@/lib/domain/schools/types";
 import type { FreeWork } from "@/lib/domain/schools/work";
+import { resultsAttention } from "@/lib/server/school-results/view";
 import type { SchoolPass } from "./access";
 import { namedClasses, subjectNamesOf, type NamedClass } from "./view";
 
@@ -40,12 +41,13 @@ export interface SchoolHome {
   recent: LogEntry[];
 }
 
-export async function schoolHome({ school, repo }: SchoolPass, now = Date.now()): Promise<SchoolHome> {
+export async function schoolHome(pass: SchoolPass, now = Date.now()): Promise<SchoolHome> {
+  const { school, repo } = pass;
   const country = getCountry(school.country);
-  const [classes, staff, teaching, students, invites, recent] = await Promise.all([namedClasses(school, repo), repo.staff(), repo.teaching(), repo.students(), repo.openInvites(), repo.log(8)]);
+  const [classes, staff, teaching, students, invites, recent, results] = await Promise.all([namedClasses(school, repo), repo.staff(), repo.teaching(), repo.students(), repo.openInvites(), repo.log(8), resultsAttention(pass, now)]);
   return {
     counts: { classes: classes.length, staff: staff.length, students: students.length },
-    attention: attention({
+    attention: [...attention({
       waiting: school.status === "waiting",
       classes,
       teaching,
@@ -56,7 +58,7 @@ export async function schoolHome({ school, repo }: SchoolPass, now = Date.now())
       termName: school.calendar ? (country.terms[school.calendar.term] ?? "The term") : "",
       today: todayIn(country.timeZone, now),
       now,
-    }),
+    }), ...results],
     recent,
   };
 }
