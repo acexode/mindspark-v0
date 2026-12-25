@@ -12,6 +12,7 @@ import { testSubject } from "../lib/server/classes/bank";
 import { classRepo } from "../lib/server/classes/store";
 import { closeDb } from "../lib/server/db/client";
 import { storeMode } from "../lib/server/db/config";
+import { linkGuardian } from "../lib/server/adults/guardians";
 import { writeProfileById } from "../lib/server/profile/store";
 import { decideSchool, forSchool, insertSchool } from "../lib/server/schools/repo";
 import { syncSchool } from "../lib/server/schools/rooms";
@@ -66,6 +67,7 @@ async function fill(repo: ReturnType<typeof forSchool>, classId: string) {
     );
     const id = await student(row.name, "SS2", `s${i}.${row.name.split(" ")[1]!.toLowerCase()}`, { mastery, misconceptions });
     await repo.changeStudent(row.id, { profileId: id, madeBySchool: i !== 4, agreedAt: i < 17 ? consent.at : null });
+    if (i === 0) await linkGuardian({ adultId: await adult("Mrs Bello", "parent@unity.test"), childId: id, via: "school", shares: null, consent: { at: consent.at, noticeVersion: consent.noticeVersion } });
   }
 }
 
