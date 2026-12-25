@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { ArrowRight, Function as FunctionIcon, X } from "@phosphor-icons/react";
+import { useCurriculum } from "@/components/layout/curriculum-context";
 import { MathText } from "@/components/ui/math-text";
 import { MathInput, type MathInputHandle } from "@/features/maths-workspace/components/math-input";
 import { MAX_TYPED_CHARS } from "@/lib/domain/homework/types";
@@ -14,6 +15,7 @@ import { StartError } from "./start-error";
  */
 export function TypedForm() {
   const id = useId();
+  const igcse = useCurriculum() === "igcse";
   const area = useRef<HTMLTextAreaElement>(null);
   const maths = useRef<MathInputHandle>(null);
   const [text, setText] = useState("");
@@ -57,7 +59,7 @@ export function TypedForm() {
         value={text}
         maxLength={MAX_TYPED_CHARS}
         onChange={(e) => setText(e.target.value)}
-        placeholder={"1. Solve the simultaneous equations 2x + y = 7 and x − y = −1.\n2. A trader sold a radio for ₦12,000 at a profit of 20%. Find the cost price."}
+        placeholder={`1. Solve the simultaneous equations 2x + y = 7 and x − y = −1.\n2. A trader sold a radio for ${igcse ? "$120" : "₦12,000"} at a profit of 20%. Find the cost price.`}
       />
       {hasMaths && (
         <div className="hw-form__preview" aria-label="How your maths reads">

@@ -31,7 +31,7 @@ export function saidOf(before: Marks | undefined, { subject, marks }: Correction
 }
 
 /** `order`: subject keys as the school lists them, for where an added subject goes. */
-export function correct(cards: ReadonlyMap<string, ReportCard>, scheme: Pick<ResultScheme, "positions" | "comparisons">, change: Correction, order: readonly string[], at: string, earlier?: readonly EarlierTerm[]): Corrected | string {
+export function correct(cards: ReadonlyMap<string, ReportCard>, scheme: Pick<ResultScheme, "positions" | "comparisons" | "overall">, change: Correction, order: readonly string[], at: string, earlier?: readonly EarlierTerm[]): Corrected | string {
   const own = cards.get(change.studentId);
   if (!own) return "This student has no report card for this term.";
   const { parts, bands } = own;
@@ -51,6 +51,14 @@ export function correct(cards: ReadonlyMap<string, ReportCard>, scheme: Pick<Res
   const again = workOut({ scheme: { parts, bands, ...scheme }, subjects, students, earlier });
   if (!again.has(change.studentId)) return "That would leave the card with no subjects at all.";
 
+  // A card published before class highs and lows were kept doesn't start showing them because of a correction.
+  if (own.classHighest === undefined) {
+    for (const result of again.values()) {
+      delete result.classHighest;
+      delete result.classLowest;
+    }
+  }
+
   const changed = new Map<string, ReportCard>();
   for (const [id, card] of cards) {
     const result = again.get(id)!;
@@ -68,7 +76,6 @@ export function correct(cards: ReadonlyMap<string, ReportCard>, scheme: Pick<Res
 }
 
 /** What someone else's correction may move. Never their own totals, grades or year. */
-function pick<T extends { position?: number; classAverage?: number; highest?: number; lowest?: number }>(r: T): Pick<T, "position" | "classAverage" | "highest" | "lowest"> {
-  const { position, classAverage, highest, lowest } = r;
-  return Object.fromEntries(Object.entries({ position, classAverage, highest, lowest }).filter(([, v]) => v !== undefined)) as Pick<T, "position" | "classAverage" | "highest" | "lowest">;
-}
+const COMPARED = ["position", "classAverage", "classHighest", "classLowest", "highest", "lowest"] as const;
+type Compared = Partial<Record<(typeof COMPARED)[number], number>>;
+const pick = (r: Compared): Compared => Object.fromEntries(COMPARED.flatMap((k) => (r[k] === undefined ? [] : [[k, r[k]]])));

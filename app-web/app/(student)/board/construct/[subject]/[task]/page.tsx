@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { ConstructionRoom } from "@/features/board/components/construction-room";
 import { toPublicConstruction, type Construction } from "@/lib/content/construction-schema";
 import { constructionFor, constructionHref, getConstructionsForSubject, resolveConstruction, subtopicForClass } from "@/lib/content/constructions";
-import { getQuestionById, getSubtopic, idSlug } from "@/lib/content/loader";
+import { subjectSuits } from "@/lib/content/curriculum-fit";
+import { getQuestionById, getSubject, getSubtopic, idSlug } from "@/lib/content/loader";
 import { readConstructions, roomFor, stepObjects, withTrueStart } from "@/lib/domain/board/constructions";
 import { structureProblem } from "@/lib/domain/board/geometry/build";
 import { emptyDoc, type BoardLink } from "@/lib/domain/board/types";
@@ -28,7 +29,8 @@ export default async function ConstructionPage({ params, searchParams }: { param
   if (!access.ok) redirect("/onboarding");
   const slugs = await params;
   const task = resolveConstruction(slugs.subject, slugs.task);
-  if (!task) notFound();
+  const subject = task && getSubject(task.subjectId);
+  if (!task || !subject || !subjectSuits(subject, access.profile)) notFound();
 
   const answering = isAnswering(task, (await searchParams).answer);
 

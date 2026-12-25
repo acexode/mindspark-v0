@@ -34,7 +34,7 @@ export function SheetMarks({ card, termNames }: { card: ReportCard; termNames: r
               {termNames[t] ?? `Term ${t + 1}`} total
             </th>
           ))}
-          {cols.year && <th scope="col">Year average</th>}
+          {cols.year && <th scope="col">{card.yearSoFar ? "Average so far" : "Year average"}</th>}
           {cols.remark && (
             <th scope="col" data-words>
               Remark

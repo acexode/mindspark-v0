@@ -51,7 +51,10 @@ export const schemesSchema = z
       bands: z.array(z.object({ grade: text, min: z.number(), remark: text })).max(12),
       positions: z.boolean(),
       comparisons: z.boolean(),
-      ratings: z.array(keyed).max(10),
+      ratings: z.array(keyed.extend({ group: z.string().max(60).optional() })).max(24),
+      ratingGroups: z.array(keyed).max(4).optional(),
+      earlierTerms: z.boolean().optional(),
+      overall: z.boolean().optional(),
     }),
   )
   .min(1)

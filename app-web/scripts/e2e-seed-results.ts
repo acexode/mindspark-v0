@@ -59,8 +59,11 @@ async function main() {
   await decideSchool(school.id, "approved", "seed");
   const repo = forSchool(school.id);
   let n = 0;
-  const schemes = usualSchemes(country.results, country.classes.map((c) => c.id), () => `s${(n += 1)}`);
-  await repo.changeSchool({ subjects: SUBJECTS, setup: { calendar: "done", classes: "done", subjects: "done", staff: "done", students: "done" }, calendar: { year, term: 0, startsOn: day(-80), endsOn: day(9) }, ...(FULL ? { schemes } : {}) });
+  const usual = usualSchemes(country.results, country.classes.map((c) => c.id), () => `s${(n += 1)}`);
+  // One of the ways has everything a school can add to its report sheets.
+  const skills = ["Handwriting", "Sports and games", "Handling of tools", "Music"].map((name, i) => ({ key: `k${i}`, name, group: "g2" }));
+  const schemes = usual.map((s, i) => (i === usual.length - 1 ? { ...s, positions: true, earlierTerms: true, overall: true, ratingGroups: [{ key: "g1", name: "Behaviour" }, { key: "g2", name: "Skills" }], ratings: [...s.ratings.map((r) => ({ ...r, group: "g1" })), ...skills] } : s));
+  await repo.changeSchool({ subjects: SUBJECTS, setup: { calendar: "done", classes: "done", subjects: "done", staff: "done", students: "done" }, calendar: { year, term: 0, startsOn: day(-80), endsOn: day(9) }, ...(FULL ? { schemes, letterhead: { motto: "Light and truth", address: "12 Ring Road, Challenge", phone: "08035556677", email: "office@harmony.example" } } : {}) });
   const staff = async (name: string, email: string, admin = false) => (await repo.addStaff({ profileId: await adult(name, email), name, admin })).id;
   const head = await staff("Folake Adebayo", "folake@harmony.test", true);
   const own = await staff("Tunji Bakare", "tunji@harmony.test");

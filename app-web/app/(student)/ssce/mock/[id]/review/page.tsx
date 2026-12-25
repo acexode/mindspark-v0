@@ -18,7 +18,7 @@ import { aiMarkingAvailable as onlineModelAvailable } from "@/lib/server/ai/theo
 import { isCurrentSummary } from "@/lib/server/exams/coach-summary";
 import { SSCE_TREND_NOUN, ssceCoachOptions, ssceCoachTrend } from "@/lib/server/ssce/coach";
 import { buildCoachView } from "@/lib/server/exams/coach";
-import { getSsceMock } from "@/lib/server/ssce/mock-store";
+import { getSsceMock, GRACE_MS } from "@/lib/server/ssce/mock-store";
 import { ssceStateOf } from "@/lib/server/ssce/record";
 import { gradeBands, ssceSubjectMeta } from "@/lib/server/ssce/service";
 
@@ -34,6 +34,8 @@ export default async function SsceReviewPage({ params, searchParams }: { params:
   if (!access.ok) redirect("/ssce");
   const session = await getSsceMock(access.profileId, id);
   if (!session) notFound();
+  // Still running: back to the paper. Handing in from here would save it with no answers.
+  if (!session.submittedAt && Date.now() <= Date.parse(session.deadline) + GRACE_MS) redirect(`/ssce/mock/${id}`);
   if (!session.submittedAt || !session.marks) return <AutoSubmit id={id} submit={submitSsceMock} />;
 
   const section = session.sections[0];

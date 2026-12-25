@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Timer } from "@phosphor-icons/react";
+import { subjectGlyph } from "@/lib/domain/student/subject-glyph";
 
 export interface PracticeOption {
   slug: string;
@@ -49,7 +50,7 @@ export function PracticePicker({ options, panels, undergraduate }: PracticePicke
       onClick={() => setSlug(o.slug)}
     >
       <span className="subject-glyph" aria-hidden>
-        {o.label.slice(0, 3).toUpperCase()}
+        {subjectGlyph(o.label)}
       </span>
       <span className="subject-option__text">
         <strong>{undergraduate ? o.name : o.label}</strong>

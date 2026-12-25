@@ -65,7 +65,7 @@ export function previewOf(payload: ExportPayload, manifest: Pick<ExportManifest,
     answers: answerCount(payload),
     lessons: lessonCount(payload),
     materials: payload.materials.length,
-    exams: payload.sessions["utme-mocks"].filter((s) => s.submittedAt).length + payload.sessions["ssce-mocks"].filter((s) => s.submittedAt).length,
+    exams: payload.sessions["utme-mocks"].filter((s) => s.submittedAt).length + payload.sessions["ssce-mocks"].filter((s) => s.submittedAt).length + payload.sessions["igcse-papers"].filter((s) => s.submittedAt).length,
     firstDay: days[0] ?? null,
     lastDay: days.at(-1) ?? null,
     exportedAt: manifest.createdAt,
@@ -94,7 +94,7 @@ export function hasProgress({ profile, learningEvents, materials, sessions }: Ac
     Object.keys(profile.mastery ?? {}).length > 0 ||
     Object.keys(profile.answeredQuestionIds ?? {}).length > 0 ||
     Object.keys(profile.visitedSubtopicIds ?? {}).length > 0 ||
-    Boolean(profile.utme || profile.ssce || profile.teachBack || profile.mistakes || profile.planner || profile.academics || profile.termResults || Object.keys(profile.misconceptions ?? {}).length > 0) ||
+    Boolean(profile.utme || profile.ssce || profile.igcse || profile.teachBack || profile.mistakes || profile.planner || profile.academics || profile.termResults || Object.keys(profile.misconceptions ?? {}).length > 0) ||
     (profile.imports?.length ?? 0) > 0
   );
 }
@@ -143,6 +143,7 @@ export function planRestore(payload: ExportPayload, manifest: Pick<ExportManifes
       "ssce-mocks": keptSessions(payload.sessions["ssce-mocks"], true),
       "teach-back": keptSessions(payload.sessions["teach-back"], false),
       homework: keptSessions(payload.sessions.homework, false),
+      "igcse-papers": keptSessions(payload.sessions["igcse-papers"], true),
     },
     // Version 4 (viva sessions): kept whatever their state; a session simply carries on here.
     viva: payload.viva ?? [],

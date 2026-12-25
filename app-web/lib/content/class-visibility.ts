@@ -18,8 +18,10 @@ export const usuallyTaken = (subject: Subject, studentClass: string): boolean =>
 
 const JSS: ClassLevel[] = ["JSS1", "JSS2", "JSS3"];
 const SS: ClassLevel[] = ["SS1", "SS2", "SS3"];
+/** The two years of a Cambridge IGCSE course. A band of its own: these students never meet JSS or SS lessons, nor the other way round. */
+export const IGCSE: ClassLevel[] = ["IGCSE1", "IGCSE2"];
 const YEAR: ClassLevel[] = ["Year1", "Year2", "Year3", "Year4", "Year5", "Year6"];
-const SECONDARY: ClassLevel[] = [...JSS, ...SS];
+const SECONDARY: ClassLevel[] = [...JSS, ...SS, ...IGCSE];
 const ALL_BANDED: ClassLevel[] = [...SECONDARY, ...YEAR];
 
 export function isSecondaryClass(value: string): value is ClassLevel {
@@ -30,9 +32,10 @@ function isBandedClass(value: string): value is ClassLevel {
   return ALL_BANDED.includes(value as ClassLevel);
 }
 
-function band(level: ClassLevel): "jss" | "ss" | "year" | "other" {
+function band(level: ClassLevel): "jss" | "ss" | "igcse" | "year" | "other" {
   if (JSS.includes(level)) return "jss";
   if (SS.includes(level)) return "ss";
+  if (IGCSE.includes(level)) return "igcse";
   if (YEAR.includes(level)) return "year";
   return "other";
 }
@@ -43,6 +46,8 @@ function bandList(level: ClassLevel): ClassLevel[] {
       return JSS;
     case "ss":
       return SS;
+    case "igcse":
+      return IGCSE;
     case "year":
       return YEAR;
     default:
@@ -56,7 +61,7 @@ function indexInBand(level: ClassLevel): number {
 
 /**
  * A student never sees content from a different band — JSS vs SS vs
- * undergraduate year. Within a band, a student sees their own class/year and
+ * IGCSE vs undergraduate year. Within a band, a student sees their own class/year and
  * earlier ones (so SS3 can revise SS1 and Year3 can revise Year1, but JSS1
  * cannot jump to JSS3 and Year1 cannot jump to Year3).
  */

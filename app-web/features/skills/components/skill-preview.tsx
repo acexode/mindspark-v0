@@ -1,3 +1,7 @@
+"use client";
+
+import { useCurriculum } from "@/components/layout/curriculum-context";
+
 /**
  * Tiny live previews of a renderer for the skills library, drawn in CSS with
  * the same tokens as the real thing, so they follow dark mode and contrast.
@@ -9,6 +13,8 @@ export function SkillPreview({ renderer, variant }: { renderer: string; variant?
   if (renderer === "dialogue") return <DialoguePreview variant={variant} />;
   return null;
 }
+
+const IGCSE_ANALOGY = { who: "tutor" as const, text: "Think of a current like traffic on one road…" };
 
 const DIALOGUE_PREVIEWS: Record<string, Array<{ who: "tutor" | "you"; text: string }>> = {
   socrates: [
@@ -31,7 +37,9 @@ const DIALOGUE_PREVIEWS: Record<string, Array<{ who: "tutor" | "you"; text: stri
 };
 
 function DialoguePreview({ variant }: { variant?: string }) {
-  const lines = DIALOGUE_PREVIEWS[variant ?? ""] ?? DIALOGUE_PREVIEWS.socrates;
+  const igcse = useCurriculum() === "igcse";
+  const usual = DIALOGUE_PREVIEWS[variant ?? ""] ?? DIALOGUE_PREVIEWS.socrates;
+  const lines = igcse && variant === "analogy" ? [IGCSE_ANALOGY, ...usual.slice(1)] : usual;
   return (
     <div className="skp skp--dialogue" aria-hidden>
       {lines.map((line, index) => (

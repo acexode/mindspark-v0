@@ -4,6 +4,7 @@ import { classLevelsForSubtopic, isClassVisible, isYearGated } from "@/lib/conte
 import { SKILL_CATEGORIES, skillsForLevel } from "@/lib/domain/skills/catalogue";
 import { skillLevelFor } from "@/lib/domain/skills/levels";
 import type { SkillDefinition } from "@/lib/domain/skills/types";
+import { isIgcse } from "@/lib/domain/student/curriculum";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { lessonHref, skillHref } from "./lesson-scope";
 
@@ -27,7 +28,8 @@ export interface SkillsLibrary {
 
 /** The /skills page, derived on read: what this student's level can use now, and what is coming. */
 export function buildSkillsLibrary(profile: StudentProfile): SkillsLibrary {
-  const skills = skillsForLevel(skillLevelFor(profile));
+  // "Naija examples" is for students in Nigeria's own curriculum.
+  const skills = skillsForLevel(skillLevelFor(profile)).filter((skill) => !(isIgcse(profile) && skill.variant === "naija"));
   const ready = readyLessonsBySkill(profile);
 
   const available = skills

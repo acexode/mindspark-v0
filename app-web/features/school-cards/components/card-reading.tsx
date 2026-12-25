@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { Route } from "next";
+import { ratingsOf } from "@/lib/domain/school-cards/layout";
 import type { BehindMark } from "@/lib/domain/school-cards/topics";
 import type { MyCard } from "@/lib/domain/school-cards/types";
-import { average, dayAt, dayOn, gradeKey, inShort, ordinal, sinceLast, termTitle, type Reader } from "@/lib/domain/school-cards/words";
+import { average, dayAt, dayOn, gradeKey, inShort, ordinal, sinceLast, termTitle, yearWords, type Reader } from "@/lib/domain/school-cards/words";
 import { plural } from "@/lib/domain/family/words";
 import { RATING_MAX, type ReportCard } from "@/lib/domain/school-results/types";
 import { SubjectMarks } from "./subject-marks";
@@ -27,9 +28,10 @@ export function CardReading({ mine: { card, broughtIn }, before, reader, behind,
   const since = sinceLast(card, before);
   const facts: Array<[string, string, (string | null)?]> = [
     ["Average", `${average(card.average)} out of 100`, since],
-    ...(card.yearAverage !== undefined ? [["Average for the year", `${average(card.yearAverage)} out of 100`] as [string, string]] : []),
+    ...(card.overall ? [["Overall grade", card.overall.grade, card.overall.remark] as [string, string, string]] : []),
+    ...(card.yearAverage !== undefined ? [[yearWords(card), `${average(card.yearAverage)} out of 100`] as [string, string]] : []),
     ...(card.position !== undefined && card.classSize > 1 ? [["Place in class", `${ordinal(card.position)} of ${card.classSize}`] as [string, string]] : []),
-    ...(card.classAverage !== undefined && card.classSize > 1 ? [["Class average", `${average(card.classAverage)} out of 100`] as [string, string]] : []),
+    ...(card.classAverage !== undefined && card.classSize > 1 ? [["Class average", `${average(card.classAverage)} out of 100`, card.classHighest !== undefined && card.classLowest !== undefined ? `From ${average(card.classLowest)} to ${average(card.classHighest)}` : null] as [string, string, string | null]] : []),
     ...(attendance && attendance.opened > 0 ? [["In school", `${attendance.present} of ${plural(attendance.opened, "day")}`, attendance.late > 0 ? `Late on ${plural(attendance.late, "day")}` : null] as [string, string, string | null]] : []),
     ...(card.nextTermStarts ? [["Next term starts", dayOn(card.nextTermStarts)] as [string, string]] : []),
   ];
@@ -107,18 +109,22 @@ function Said({ card }: { card: ReportCard }) {
           <figcaption>{c!.by ? `${c!.by}, ${who}` : `The ${who}`}</figcaption>
         </figure>
       ))}
-      {card.ratings.length > 0 && (
-        <dl className="rc-rated">
-          {card.ratings.map((r) => (
-            <div key={r.name}>
-              <dt>{r.name}</dt>
-              <dd>
-                {r.value} of {RATING_MAX}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {card.ratings.length > 0 &&
+        ratingsOf(card).sections.map(({ name, ratings }) => (
+          <div key={name ?? ""} className="rc-rated-under">
+            {name && <h3>{name}</h3>}
+            <dl className="rc-rated">
+              {ratings.map((r) => (
+                <div key={r.name}>
+                  <dt>{r.name}</dt>
+                  <dd>
+                    {r.value} of {RATING_MAX}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
     </section>
   );
 }

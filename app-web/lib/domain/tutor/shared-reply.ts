@@ -1,3 +1,4 @@
+import type { Curriculum } from "@/lib/domain/student/curriculum";
 import type { EducationLevel } from "@/lib/domain/student/types";
 import { chipsFor } from "./chips";
 
@@ -26,7 +27,7 @@ export interface SharedReplyRequest {
  * The caller must then build the prompt without the student's learning memory. The cache key is a hash of the whole
  * prompt, so the level, age band, lesson text and prompt version are all part of it.
  */
-export function isSharedReplyTurn(request: SharedReplyRequest, level: EducationLevel): boolean {
+export function isSharedReplyTurn(request: SharedReplyRequest, level: EducationLevel, curriculum?: Curriculum): boolean {
   if ((request.history?.length ?? 0) > 0 || request.skill || request.selection || request.alternateExplanation || request.misconceptionId) return false;
   const message = request.userMessage?.trim();
   if (!message) return false;
@@ -35,8 +36,8 @@ export function isSharedReplyTurn(request: SharedReplyRequest, level: EducationL
     const answer = request.studentAnswer ?? {};
     const chose = Boolean(answer.optionId) || (answer.optionIds?.length ?? 0) > 0;
     if (!chose || answer.value !== undefined) return false;
-    return chipsFor(level, "question").some((chip) => !chip.quiz && chip.prompt === message);
+    return chipsFor(level, "question", curriculum).some((chip) => !chip.quiz && chip.prompt === message);
   }
   if (!request.subtopicId) return false;
-  return chipsFor(level, "lesson").some((chip) => !chip.quiz && chip.prompt === message);
+  return chipsFor(level, "lesson", curriculum).some((chip) => !chip.quiz && chip.prompt === message);
 }

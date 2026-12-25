@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Subject } from "@/lib/content/schema";
 import { summaryFor } from "./library-subjects";
 
-const subject = { description: "Number, trigonometry, longitude and latitude for the Nigerian senior secondary curriculum, aligned to WAEC.", topics: [{ name: "Number Work" }, { name: "Measurement" }] } as unknown as Subject;
+const subject = { curricula: ["NERDC"], description: "Number, trigonometry, longitude and latitude for the Nigerian senior secondary curriculum, aligned to WAEC.", topics: [{ name: "Number Work" }, { name: "Measurement" }] } as unknown as Subject;
 
 describe("summaryFor", () => {
   it("tells a junior student what their own class covers, and a senior what the subject does", () => {

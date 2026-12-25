@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { defaultWizardData, stepError } from "./wizard-state";
+import { defaultWizardData, stepError, withCurriculum } from "./wizard-state";
 
 describe("defaultWizardData", () => {
   it("starts secondary students in SS2 and undergraduates in Year1", () => {
     expect(defaultWizardData("secondary", "Ada", "").classLevel).toBe("SS2");
     expect(defaultWizardData("undergraduate", "Ada", "mbbs")).toMatchObject({ classLevel: "Year1", programmeId: "mbbs" });
+  });
+});
+
+describe("withCurriculum", () => {
+  const data = { ...defaultWizardData("secondary", "Ada", ""), examTargets: ["JAMB" as const] };
+
+  it("moves to a class and an exam of the new curriculum", () => {
+    const igcse = { ...data, ...withCurriculum(data, "igcse") };
+    expect(igcse).toMatchObject({ name: "Ada", classLevel: "IGCSE1", examTargets: ["IGCSE"] });
+    expect({ ...igcse, ...withCurriculum(igcse, "nigerian") }).toMatchObject({ classLevel: "SS2", examTargets: [] });
+  });
+
+  it("leaves a draft alone when the curriculum is the one it already has", () => {
+    expect(withCurriculum({ ...data, classLevel: "JSS3" }, "nigerian")).toEqual({});
   });
 });
 

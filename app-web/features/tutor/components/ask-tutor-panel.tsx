@@ -15,6 +15,7 @@ import { LimitNotice } from "@/components/ui/limit-notice";
 import { TutorComposer } from "./tutor-composer";
 import { TutorMessages } from "./tutor-messages";
 import { TutorModeSwitch } from "./tutor-mode-switch";
+import { useCurriculum } from "@/components/layout/curriculum-context";
 import { chipsFor, composerPlaceholder, useTutorLevel, type TutorChip } from "./tutor-tone";
 import { useTutorChat } from "./use-tutor-chat";
 
@@ -64,6 +65,7 @@ const STUCK = "I'm stuck. Can you ask me an easier question?";
 export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoSend, renderEmpty, suggestions, skills, emptyText }: AskTutorPanelProps) {
   const router = useRouter();
   const level = useTutorLevel();
+  const curriculum = useCurriculum();
   const casual = level !== "undergraduate";
   const isPage = variant === "page";
   const isQuestion = Boolean(scope.question);
@@ -155,7 +157,7 @@ export function AskTutorPanel({ scope, variant = "compact", fullTutorHref, autoS
   const chips: TutorChip[] =
     dynamic && dynamic.length > 0
       ? dynamic.map((q) => ({ label: chipLabel(q), prompt: q, mode: "explain" as const }))
-      : chipsFor(level, isQuestion ? "question" : "lesson");
+      : chipsFor(level, isQuestion ? "question" : "lesson", curriculum);
   const writingFollowUps = followUps === "loading" && !pending;
   // A used-up allowance is said once, below the conversation, and is not an outage.
   const limited = messages.find((m) => m.limited)?.limited;

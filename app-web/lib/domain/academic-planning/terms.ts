@@ -1,20 +1,21 @@
+import { classLevelName } from "@/lib/domain/classes/labels";
+import { SECONDARY_CLASS_LEVELS } from "@/lib/domain/student/types";
 import type { SchoolTerm, TermScore } from "./types";
 
 /** School term results: averages, the trend from term to term, and each subject's change. */
 
-const CLASS_ORDER = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"];
 const TERM_NAMES = ["First", "Second", "Third"] as const;
 
 export function termLabel(t: Pick<SchoolTerm, "classLevel" | "term">): string {
-  return `${t.classLevel} ${TERM_NAMES[t.term - 1]} term`;
+  return `${classLevelName(t.classLevel)} ${TERM_NAMES[t.term - 1]} term`;
 }
 
 export function termShortLabel(t: Pick<SchoolTerm, "classLevel" | "term">): string {
-  return `${t.classLevel} T${t.term}`;
+  return `${classLevelName(t.classLevel)} T${t.term}`;
 }
 
 function classIndex(level: string): number {
-  const i = CLASS_ORDER.indexOf(level);
+  const i = (SECONDARY_CLASS_LEVELS as readonly string[]).indexOf(level);
   return i < 0 ? 99 : i;
 }
 

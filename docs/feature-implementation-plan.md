@@ -1309,7 +1309,8 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 
 ### From round 18: results, attendance and notices
 
-- [ ] **Match a real report sheet.** The sheet was designed without one. When a school gives us one or two (names covered), reproduce it exactly: that is this round's "done when" test.
+- [x] **Match a real report sheet** (round 19). Two real sheets were compared with ours. The user prefers our design, so we kept it and added what those schools print and ours could not: ratings under headings, the terms before from the second term, one overall grade with a count of each, the class's best and lowest average, the date the term ended, and a motto, address, phone and email under the name.
+- [ ] **Still only on those two sheets:** place in the whole year as well as the class (every arm has to be approved first, and a correction then moves cards in other classes); a third comment (guidance or house master); subjects the student doesn't take, listed empty; and sex, date of birth, height and weight, club and photo. The last group is children's personal data: it needs the user's decision and a change to the privacy notice before it is stored.
 - [ ] **Comments can't be corrected after publishing**, only marks.
 - [ ] **A student added after publishing can't get a card** for that term.
 - [ ] **A student who changes class in the middle of a term** leaves their marks in the old class.
@@ -1318,3 +1319,17 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **"Publish all" doesn't say when cards will carry no attendance** because the calendar has moved to another term; publishing one class does.
 - [ ] **Print on real paper**, in black and white, and from Firefox. Tested only as PDF from Edge.
 - [ ] **Row locks for marks and publishing** were tested on PGlite, which runs one transaction at a time. Try two teachers at once on real Postgres before hosting (hosting checklist).
+
+### From round 19: Cambridge IGCSE Mathematics
+
+- [ ] **A teacher should read the lessons.** Every question was solved again without its answer, but no person has read the course (`verified` is false).
+- [ ] **Time zones.** Every "day" in the app is the Lagos day: the streak, planner and allowances turn over at 03:00 in Dubai and 07:00 in Singapore. Needs a time zone on the profile. Do it before selling abroad.
+- [ ] **The country is not asked**, and the privacy notice and consent follow Nigerian law only. Each new country needs its own check.
+- [ ] **Core tier** (grades C to G), and **other IGCSE subjects**.
+- [ ] **IGCSE classes in Nigerian schools**: moving up a year goes from SS3, ages are guessed from class order, one results scheme for the whole school, and "Year 10" or "Grade 9" in a pasted list is not understood.
+- [ ] **A student who changes curriculum** keeps old mistakes and patterns from the other course.
+- [ ] **Patterns** are thin: four lessons have none (constructions and nets, chords and tangents, vector geometry, scatter diagrams).
+- [ ] **The progress report and the school's view of a student** say nothing about IGCSE papers.
+- [ ] **No challenges, practicals or squared paper in print** for IGCSE yet.
+- [x] **The day streak never moved from 1.** It is now worked out from the days studied. `free` had the same bug.
+- [x] **Opening a running mock's results address handed it in with blank answers** (UTME and WAEC/NECO). It now goes back to the paper.

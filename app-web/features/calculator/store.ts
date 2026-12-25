@@ -32,7 +32,7 @@ interface Desk {
   /** The amount is still the one a converter opens with: the first digit typed takes its place. */
   fresh: boolean;
   units: Partial<Record<ModeId, { from: string; to: string }>>;
-  money: { currency: string; rate: string; toNaira: boolean };
+  money: { /** What it is changed into, for a student outside the Nigerian curriculum: they choose both sides. */ base: string; currency: string; rate: string; toNaira: boolean };
 }
 
 const CLOSED: Desk = {
@@ -48,7 +48,7 @@ const CLOSED: Desk = {
   amount: "1",
   fresh: true,
   units: {},
-  money: { currency: "US dollar", rate: "", toNaira: true },
+  money: { base: "Euro", currency: "US dollar", rate: "", toNaira: true },
 };
 let desk = CLOSED;
 const watchers = new Set<() => void>();

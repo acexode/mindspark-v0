@@ -50,6 +50,21 @@ describe("migratePayload", () => {
     expect(v4.ok && planRestore(v4.payload, MANIFEST, new Date()).sessions.homework).toHaveLength(1);
   });
 
+  it("gives a version 9 file no IGCSE papers (version 10), and carries what a version 10 file has", () => {
+    const v9 = v1Payload();
+    const olderSessions: Partial<typeof v9.sessions> = { ...v9.sessions };
+    delete olderSessions["igcse-papers"];
+    const older = migratePayload(9, { ...v9, sessions: olderSessions });
+    expect(older.ok && older.payload.sessions["igcse-papers"]).toEqual([]);
+    const done = { id: "p1", deadline: "2026-12-25T11:00:00.000Z", submittedAt: "2026-12-25T10:50:00.000Z", questionIds: [] };
+    const igcse = { startedAt: "2026-12-25T09:00:00.000Z", papers: [{ id: "bad" }], questions: { "sec.x.y.z.w01": { on: "2026-12-25", from: "paper", times: 1, parts: { a: [1, 2] } } } };
+    const v10 = migratePayload(10, { ...v9, profile: { ...v9.profile, igcse }, sessions: { ...v9.sessions, "igcse-papers": [done, { id: "p2", deadline: "2026-12-25T13:00:00.000Z", questionIds: [] }] } });
+    const plan = v10.ok ? planRestore(v10.payload, MANIFEST, new Date()) : null;
+    // A paper still being sat stays behind, and an entry that does not parse is dropped.
+    expect(plan?.sessions["igcse-papers"].map((s) => s.id)).toEqual(["p1"]);
+    expect(plan?.profile.igcse).toEqual({ ...igcse, papers: [] });
+  });
+
   it("reads a version 5 file with no classes, and never restores version 6's record of them", () => {
     expect(migratePayload(5, v1Payload()).ok).toBe(true);
     const classes = [{ name: "SS2 Gold", teacher: "Mrs Adeyemi", joinedAs: "Ada Obi", tests: [{ title: "Quadratics", subject: "Mathematics", closedAt: "2026-12-20T08:00:00.000Z", right: 7, total: 10 }] }];

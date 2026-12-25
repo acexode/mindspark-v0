@@ -6,7 +6,6 @@ import type { EarlierTerm } from "@/lib/domain/school-results/work-out";
 import type { School } from "@/lib/domain/schools/types";
 import type { SchoolRepo } from "@/lib/server/schools/repo";
 
-/** The last term of the year also shows the terms before it: read from this school's own published cards. */
 export const isLastTerm = (school: Pick<School, "country">, term: number): boolean => term > 0 && term === getCountry(school.country).terms.length - 1;
 
 /**
@@ -26,9 +25,11 @@ export async function cardsIn(repo: SchoolRepo, when: Pick<ResultSheet, "year" |
   return found;
 }
 
-/** Undefined when this isn't the last term, or nothing was published before it: there is no year to average then. */
-export async function earlierTerms(repo: SchoolRepo, school: Pick<School, "country">, sheet: Pick<ResultSheet, "year" | "term" | "classId">, studentIds: readonly string[]): Promise<EarlierTerm[] | undefined> {
-  if (!isLastTerm(school, sheet.term)) return undefined;
+/** Whether a sheet's cards show the terms before it: always in the last term, and from the second if the school asks. */
+export const showsEarlier = (school: Pick<School, "country">, sheet: Pick<ResultSheet, "term" | "scheme">): boolean => isLastTerm(school, sheet.term) || (sheet.term > 0 && sheet.scheme.earlierTerms === true);
+
+/** The terms before this one, oldest first. Undefined when nothing was published in them: there is nothing to average then. */
+export async function earlierTerms(repo: SchoolRepo, sheet: Pick<ResultSheet, "year" | "term" | "classId">, studentIds: readonly string[]): Promise<EarlierTerm[] | undefined> {
   const terms: EarlierTerm[] = [];
   for (let term = 0; term < sheet.term; term += 1) {
     const cards = await cardsIn(repo, { year: sheet.year, term }, sheet.classId, studentIds);

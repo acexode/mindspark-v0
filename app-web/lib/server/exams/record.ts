@@ -19,9 +19,10 @@ export interface AnswerTrail {
    * "challenge": a finished real-world challenge, once per concept it uses (the "question" is the challenge).
    * "construction": a finished ruler-and-compasses task, once ever (the "question" is the task).
    * "arena": a duel or weekly-set answer (once per question).
+   * "igcse": a written IGCSE question, once it is marked (60% of its marks counts as right).
    * "class-test": an answer in a teacher's class test, counted once the test has closed.
    */
-  src: "utme" | "ssce" | "lab" | "challenge" | "arena" | "construction" | "class-test";
+  src: "utme" | "ssce" | "lab" | "challenge" | "arena" | "construction" | "class-test" | "igcse";
   /** The chosen option id; absent for a blank or a written (theory) answer. */
   opt?: string;
   /**
@@ -37,8 +38,8 @@ export interface AnswerTrail {
 /**
  * The course-side effect of one graded exam-prep answer (UTME or SSCE) or a finished lab: subtopic mastery and XP,
  * so the work shows in Progress, plus coverage, the activity log and exactly one evidence event. Returns a new
- * profile; the caller adds its own state and writes once. A lab is not a bank question, so it adds nothing to
- * question coverage or the mistakes notebook.
+ * profile; the caller adds its own state and writes once. A lab or a written paper question is not in the
+ * question bank, so it adds nothing to question coverage or the mistakes notebook.
  */
 export function applyCourseEvidence(
   profile: StudentProfile,
@@ -57,7 +58,7 @@ export function applyCourseEvidence(
     confidence: trail.conf,
   });
   trail.into.push(answerEvent({ questionId: question.id, subtopicId: question.subtopicId, correct, src: trail.src, optionId: trail.opt, conf: trail.conf, at: trail.at }));
-  const bankQuestion = trail.src !== "lab" && trail.src !== "challenge" && trail.src !== "construction";
+  const bankQuestion = !["lab", "challenge", "construction", "igcse"].includes(trail.src);
   return {
     ...profile,
     xp: profile.xp + mastery.xpAwarded,

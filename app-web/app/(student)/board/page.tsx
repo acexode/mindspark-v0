@@ -6,6 +6,7 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { BoardShelf, type ShelfBoard } from "@/features/board/components/board-shelf";
 import { newBoard } from "@/features/board/server/board-actions";
 import { getConstruction, getConstructionsForSubject } from "@/lib/content/constructions";
+import { subjectSuits } from "@/lib/content/curriculum-fit";
 import { getQuestionById, getSubjects, idSlug } from "@/lib/content/loader";
 import { readConstructions } from "@/lib/domain/board/constructions";
 import { miniature } from "@/lib/domain/board/miniature";
@@ -39,7 +40,7 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
   const homeworkText = new Map(homework.flatMap((s) => s.items.map((i) => [`${s.id}:${i.id}`, i.text] as const)));
   const isFull = mine.length >= MAX_BOARDS;
 
-  const taught = access.profile.educationLevel === "secondary" ? getSubjects().filter((s) => getConstructionsForSubject(s.id).length > 0) : [];
+  const taught = access.profile.educationLevel === "secondary" ? getSubjects().filter((s) => subjectSuits(s, access.profile) && getConstructionsForSubject(s.id).length > 0) : [];
   const records = readConstructions(access.profile.constructions);
   const finished = Object.entries(records).filter(([id, r]) => r.doneOn && getConstruction(id)).length;
 

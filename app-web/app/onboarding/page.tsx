@@ -1,6 +1,7 @@
 import { isAdultRole } from "@/lib/domain/auth/validation";
 import { landingFor } from "@/lib/server/adults/landing";
 import { redirect } from "next/navigation";
+import { igcseReadyWords } from "@/lib/content/igcse";
 import { getProgrammes, getSubjects } from "@/lib/content/loader";
 import { OnboardingWizard } from "@/features/onboarding/components/onboarding-wizard";
 import { toSelectableSubjects } from "@/features/onboarding/lib/selectable-subjects";
@@ -34,6 +35,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
       subjects={subjects}
       programmes={programmes}
       startAt={invite ? invitePath(invite) : "/home"}
+      igcseReady={igcseReadyWords()}
       initial={{
         name: profile?.preferredName ?? "",
         level: profile?.educationLevel ?? "secondary",

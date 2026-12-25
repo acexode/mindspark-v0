@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { challengeHref, challengeSubjectIds, getChallengesForLevel } from "@/lib/content/challenges";
+import { notFound } from "next/navigation";
+import { inCurriculum } from "@/lib/content/curriculum-fit";
 import { getSubject } from "@/lib/content/loader";
 import { bestByChallenge, challengeStateOf, currentStageIndex } from "@/lib/domain/challenges/state";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
@@ -16,7 +18,11 @@ export default async function ChallengesPage() {
   const best = bestByChallenge(state);
   const enrolled = new Set(profile.selectedSubjectIds);
 
-  const cards: ChallengeCardData[] = getChallengesForLevel(level).map((challenge) => {
+  // The school challenges are set in Nigeria, for the Nigerian classes. With none for this student there is no page.
+  const suited = inCurriculum(getChallengesForLevel(level), profile);
+  if (level === "sec" && suited.length === 0) notFound();
+
+  const cards: ChallengeCardData[] = suited.map((challenge) => {
     const subjects = challengeSubjectIds(challenge).flatMap((id) => {
       const subject = getSubject(id);
       return subject ? [{ id, name: subject.name, accent: subject.accentColor }] : [];

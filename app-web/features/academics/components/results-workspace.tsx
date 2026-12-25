@@ -5,6 +5,7 @@ import { Plus } from "@phosphor-icons/react";
 import { saveTermResults } from "@/features/academics/server/actions";
 import { sameTerm, withSchoolTerms } from "@/lib/domain/school-cards/kept";
 import { sortTerms, subjectLines, termAverage, termTrend } from "@/lib/domain/academic-planning/terms";
+import { classLadder, curriculumOfClass } from "@/lib/domain/student/curriculum";
 import type { SchoolTerm, TermResultsState, TermScore } from "@/lib/domain/academic-planning/types";
 import type { SsceTargetsView, StudentSubjectOption } from "@/lib/server/academics/results";
 import { SsceTargets } from "./ssce-targets";
@@ -12,8 +13,6 @@ import { SubjectTable } from "./subject-table";
 import { TermCard } from "./term-card";
 import { TrendChart } from "./trend-chart";
 import { newId, SaveIndicator, useAutosave } from "./use-autosave";
-
-const CLASSES = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"] as const;
 
 interface Props {
   initial: TermResultsState;
@@ -27,10 +26,12 @@ interface Props {
 
 function nextTerm(terms: readonly SchoolTerm[], classLevel: string): Pick<SchoolTerm, "classLevel" | "term"> {
   const last = sortTerms(terms).at(-1);
-  if (!last) return { classLevel: (CLASSES as readonly string[]).includes(classLevel) ? classLevel : "SS1", term: 1 };
+  // Nothing yet, or a student who has changed curriculum since: start at the class they are in now.
+  if (!last || curriculumOfClass(last.classLevel) !== curriculumOfClass(classLevel)) return { classLevel, term: 1 };
+  const ladder = classLadder(classLevel);
   if (last.term < 3) return { classLevel: last.classLevel, term: (last.term + 1) as 2 | 3 };
-  const i = CLASSES.indexOf(last.classLevel as (typeof CLASSES)[number]);
-  return { classLevel: CLASSES[Math.min(CLASSES.length - 1, i + 1)], term: 1 };
+  const i = ladder.indexOf(last.classLevel);
+  return { classLevel: ladder[Math.min(ladder.length - 1, i + 1)], term: 1 };
 }
 
 function changeWords(change: number | null): string {

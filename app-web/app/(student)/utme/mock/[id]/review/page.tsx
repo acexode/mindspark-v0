@@ -15,7 +15,7 @@ import { utmeAccess } from "@/lib/server/utme/access";
 import { aiMarkingAvailable as onlineModelAvailable } from "@/lib/server/ai/theory-marking";
 import { isCurrentSummary } from "@/lib/server/exams/coach-summary";
 import { UTME_TREND_NOUN, utmeCoachTrend, utmeCoachView } from "@/lib/server/utme/coach";
-import { getMock } from "@/lib/server/utme/mock-store";
+import { getMock, GRACE_MS } from "@/lib/server/utme/mock-store";
 import { subjectMeta } from "@/lib/server/utme/service";
 
 export const metadata = { title: "Mock results — Mindspark" };
@@ -26,6 +26,8 @@ export default async function MockReviewPage({ params, searchParams }: { params:
   if (!access.ok) redirect("/utme");
   const session = await getMock(access.profileId, id);
   if (!session) notFound();
+  // Still running: back to the paper. Handing in from here would save it with no answers.
+  if (!session.submittedAt && Date.now() <= Date.parse(session.deadline) + GRACE_MS) redirect(`/utme/mock/${id}`);
   if (!session.submittedAt || !session.marks) return <AutoSubmit id={id} />;
 
   const marks = session.marks;

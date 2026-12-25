@@ -1,3 +1,4 @@
+import type { Curriculum } from "@/lib/domain/student/curriculum";
 import type { TutorSkill } from "@/lib/domain/skills/dialogue";
 
 export type TutorSurface = "general" | "lesson" | "practice" | "quiz-review";
@@ -35,6 +36,8 @@ export interface TutorSelection {
 export interface TutorContext {
   ageBand: string;
   educationLevel: string;
+  /** "igcse" words the exam and the examples for a Cambridge student; absent means the Nigerian curriculum. */
+  curriculum?: Curriculum;
   subjectName: string;
   topicName?: string;
   subtopicName?: string;

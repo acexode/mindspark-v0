@@ -1,5 +1,6 @@
 import "server-only";
 import { calendarErrors, type CalendarErrors } from "@/lib/domain/schools/calendar";
+import { letterheadErrors, readLetterhead, type LetterheadErrors } from "@/lib/domain/schools/letterhead";
 import { readSchoolDetails, schoolDetailErrors, type SchoolDetailErrors, type SchoolDetails } from "@/lib/domain/schools/form";
 import type { SetupStep } from "@/lib/domain/schools/setup";
 import type { School, SchoolCalendar } from "@/lib/domain/schools/types";
@@ -36,8 +37,21 @@ export async function saveDetails(pass: SchoolPass, raw: Record<keyof SchoolDeta
   const changed = (Object.keys(labels) as Array<keyof SchoolDetails>).filter((k) => next[k] !== school[k]);
   if (changed.length === 0) return { ok: true };
   await allOrNothing(async () => {
-    await repo.changeSchool(next);
+    await repo.changeSchool({ ...next, ...(school.letterhead.phone ? { letterhead: { ...school.letterhead, phone: next.phone } } : {}) });
     for (const key of changed) await record({ action: "school-changed", said: `Changed the school's ${labels[key]} from ${school[key]} to ${next[key]}`, actor: actorOf(pass), schoolId: school.id });
+    return {};
+  });
+  return { ok: true };
+}
+
+/** What report sheets say under the school's name, from the next ones published. */
+export async function saveLetterhead(pass: SchoolPass, raw: { motto: unknown; address: unknown; email: unknown; showPhone: boolean }): Promise<{ ok: true } | { ok: false; errors: LetterheadErrors }> {
+  const letterhead = readLetterhead(raw, raw.showPhone ? pass.school.phone : null);
+  const errors = letterheadErrors(letterhead);
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  await allOrNothing(async () => {
+    await pass.repo.changeSchool({ letterhead });
+    await record({ action: "school-changed", said: "Changed what report sheets say at the top", actor: actorOf(pass), schoolId: pass.school.id });
     return {};
   });
   return { ok: true };

@@ -25,6 +25,7 @@ const { createMaterial } = await import("@/lib/server/materials/store");
 const { writeProfileById } = await import("@/lib/server/profile/store");
 const { setTutorKey } = await import("@/lib/server/profile/tutor-key-store");
 const { saveMock } = await import("@/lib/server/utme/mock-store");
+const { saveIgcsePaper } = await import("@/lib/server/igcse/paper-store");
 const { saveSsceMock } = await import("@/lib/server/ssce/mock-store");
 const { saveAttempt } = await import("@/lib/server/teach-back/attempts");
 const { usageRepo } = await import("@/lib/server/ai/usage/store");
@@ -66,6 +67,7 @@ async function seedStudent(withAccount: boolean) {
   await createMaterial(profileId, { title: "My notes", source: "paste", text: "Photosynthesis ".repeat(20), totalChars: 300, usedChars: 300, truncated: false });
   await saveMock(profileId, { id: "utme-1", ...MOCK } as Parameters<typeof saveMock>[1]);
   await saveSsceMock(profileId, { id: "ssce-1", ...MOCK, kind: "objective" } as unknown as Parameters<typeof saveSsceMock>[1]);
+  await saveIgcsePaper(profileId, { id: "igcse-1", ...MOCK, kind: "timed" } as unknown as Parameters<typeof saveIgcsePaper>[1]);
   await saveAttempt(profileId, { id: "sec.mathematics.algebra.linear-equations", answer: "Balance both sides", coverage: 50, savedAt: "2026-12-01T08:00:00.000Z", deadline: "2999-12-31T00:00:00.000Z" } as unknown as TeachBackAttempt);
   await createVivaSession(profileId, {
     kind: "scholarship",

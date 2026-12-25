@@ -1,4 +1,5 @@
 import { getSubject } from "@/lib/content/loader";
+import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import { buildCandidates } from "@/lib/content/navigation";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { placementGuide } from "@/lib/content/placement";
@@ -34,6 +35,8 @@ import { SchoolNews } from "@/features/school-lists/components/school-news";
 import { toAgree } from "@/lib/server/school-lists/join";
 import { noticesOf } from "@/lib/server/notices/read";
 import { newsFor } from "@/lib/server/school-lists/who";
+import { IgcsePrompt } from "@/features/home/components/igcse-prompt";
+import { igcseEligible } from "@/lib/server/exams/access";
 import { HomeworkPrompt } from "@/features/homework/components/homework-prompt";
 
 export const metadata = { title: "Today — Mindspark" };
@@ -48,6 +51,7 @@ export default async function HomePage() {
   if (classes.ok) await countClosedTests(classes.profileId);
   const classNotice = classes.ok ? noticeOf(await myClasses(classes.profileId), Date.now()) : null;
   const profile = await readProfileOrDefault();
+  const streak = studyStreak(profile.activity, localDate());
   const card = profile.onboarded ? await welcomeCardFor(profile) : null;
   // One card about something to fix, not two: the more urgent of the pattern work and the root cause (home-focus.ts).
   const agenda = agendaFor(profile);
@@ -125,7 +129,7 @@ export default async function HomePage() {
             <Fire size={22} weight="fill" aria-hidden />
             <dt>Streak</dt>
             <dd>
-              {profile.streak} {profile.streak === 1 ? "day" : "days"}
+              {streak} {streak === 1 ? "day" : "days"}
             </dd>
           </div>
           <div className="stat-chip is-xp">
@@ -171,6 +175,7 @@ export default async function HomePage() {
           </div>
           <TodayAside subjects={subjects} casual lead={
               <>
+                {igcseEligible(profile) && <IgcsePrompt />}
                 <TodayPlanCard plan={(await showWeekPlan(profile)).plan} />
                 <HomeworkPrompt level="secondary" />
               </>

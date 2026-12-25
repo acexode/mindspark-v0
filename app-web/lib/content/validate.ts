@@ -1,6 +1,7 @@
 import { buildContentIndex, type ContentIndex } from "./loader";
 import { isPlaceholderExplanation, namesOptionLetter } from "./explanations";
 import { ID_PATTERNS } from "./schema";
+import { validateIgcse } from "./igcse";
 import { validateSsce } from "./ssce";
 import { validateUtme } from "./utme";
 import { validateRevisionCards } from "./revision-validate";
@@ -36,6 +37,7 @@ export interface TierRequirement {
  */
 export const TIER_REQUIREMENTS: TierRequirement[] = [
   { subjectId: "sec.mathematics", tier: "A", minTopics: 8, minSubtopics: 24, lessonRule: "per-subtopic", minQuestionsPerSubtopic: 8 },
+  { subjectId: "sec.igcse-mathematics", tier: "A", minTopics: 10, minSubtopics: 64, lessonRule: "per-subtopic", minQuestionsPerSubtopic: 12 },
   { subjectId: "sec.english", tier: "A", minTopics: 8, minSubtopics: 24, lessonRule: "per-subtopic", minQuestionsPerSubtopic: 8 },
   { subjectId: "sec.physics", tier: "A", minTopics: 8, minSubtopics: 24, lessonRule: "per-subtopic", minQuestionsPerSubtopic: 8 },
   { subjectId: "sec.biology", tier: "A", minTopics: 8, minSubtopics: 24, lessonRule: "per-subtopic", minQuestionsPerSubtopic: 8 },
@@ -218,7 +220,7 @@ export function validateContent(options: { enforceTiers?: boolean } = {}): Valid
     }
   }
 
-  for (const issue of [...validateUtme(index), ...validateSsce(index), ...validateGradingScales()]) {
+  for (const issue of [...validateUtme(index), ...validateSsce(index), ...validateIgcse(index), ...validateGradingScales()]) {
     issues.push({ severity: "error", scope: issue.scope, message: issue.message });
   }
 

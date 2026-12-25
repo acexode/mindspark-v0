@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { CONTENT_ROOT, type ContentIndex } from "./loader";
+import { CONTENT_ROOT, DEV_CACHE_MS, type ContentIndex } from "./loader";
 import {
   utmeCombinationsSchema,
   utmeExamSchema,
@@ -85,7 +85,7 @@ export function buildUtmeContent(): UtmeContent {
 }
 
 export function getUtmeContent(): UtmeContent {
-  if (cached && (process.env.NODE_ENV !== "development" || Date.now() - cachedAt < 2_000)) return cached;
+  if (cached && (process.env.NODE_ENV !== "development" || Date.now() - cachedAt < DEV_CACHE_MS)) return cached;
   cached = buildUtmeContent();
   cachedAt = Date.now();
   return cached;

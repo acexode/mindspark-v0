@@ -7,8 +7,9 @@ import type { Mark, Marks, ReportCard, ResultSheet } from "@/lib/domain/school-r
 import { sameMark, tenthsOf } from "@/lib/domain/school-results/work-out";
 import { allOrNothing, Refused, type Outcome } from "@/lib/server/schools/outcome";
 import { getCountry } from "@/lib/content/countries";
+import { listWords } from "@/lib/domain/schools/staff-rules";
 import type { SheetPass } from "./access";
-import { cardsIn, earlierTerms, isLastTerm } from "./earlier";
+import { cardsIn, earlierTerms } from "./earlier";
 import { termWords } from "./facts";
 import { say } from "./marks";
 
@@ -29,13 +30,13 @@ export interface CorrectionPlan {
   after: Figures;
   /** Other students whose place or class figures move. */
   others: number;
-  /** The year's average on an already published last-term card moves too: that term's name. */
+  /** The average so far, or the year's, on cards already published for later terms moves too: those terms' names. */
   year: string | null;
 }
 
 interface Plan extends CorrectionPlan {
   corrected: Corrected;
-  later: { sheetId: string; card: ReportCard } | null;
+  later: Array<{ sheetId: string; card: ReportCard }>;
 }
 
 const figures = (card: ReportCard, key: string): Figures => {
@@ -60,24 +61,26 @@ async function plan(pass: SheetPass, sheet: ResultSheet, sent: SentCorrection, a
   }
   const subject = line ?? listed!;
   const change: Correction = { studentId: sent.studentId, subject: { key: subject.key, name: subject.name, ...(subject.subjectId ? { subjectId: subject.subjectId } : {}) }, marks };
-  const earlier = own.yearAverage === undefined ? undefined : await earlierTerms(repo, school, sheet, [...cards.keys()]);
+  const earlier = own.yearAverage === undefined ? undefined : await earlierTerms(repo, sheet, [...cards.keys()]);
   const corrected = correct(cards, sheet.scheme, change, school.subjects.map((s) => s.key), at, earlier);
   if (typeof corrected === "string") throw new Refused(corrected);
 
   const terms = getCountry(school.country).terms;
-  const last = terms.length - 1;
-  let later: Plan["later"] = null;
-  if (!isLastTerm(school, sheet.term)) {
-    const found = (await cardsIn(repo, { year: sheet.year, term: last }, sheet.classId, [sent.studentId])).get(sent.studentId);
-    const before = found && (await earlierTerms(repo, school, { year: sheet.year, term: last, classId: sheet.classId }, [sent.studentId]));
+  const later: Plan["later"] = [];
+  const moved: string[] = [];
+  for (let term = sheet.term + 1; term < terms.length; term += 1) {
+    const found = (await cardsIn(repo, { year: sheet.year, term }, sheet.classId, [sent.studentId])).get(sent.studentId);
+    const before = found && (await earlierTerms(repo, { year: sheet.year, term, classId: sheet.classId }, [sent.studentId]));
     if (found && before) {
       const tenths = tenthsOf(marks, own.parts);
       const takes = Object.values(marks).some((m) => m !== null);
       const theirs = { ...before[sheet.term]?.get(sent.studentId) };
       delete theirs[sent.subjectKey];
       const put = before.map((t, i) => (i === sheet.term ? new Map([[sent.studentId, takes ? { ...theirs, [sent.subjectKey]: tenths } : theirs]]) : t));
-      const card = withYear(found.card, sent.studentId, put, { at, said: `${subject.name}, ${terms[sheet.term]}: the total was corrected, so the year's average is worked out again` });
-      if (card) later = { sheetId: found.sheetId, card };
+      const card = withYear(found.card, sent.studentId, put, { at, said: `${subject.name}, ${terms[sheet.term]}: the total was corrected, so the ${found.card.yearSoFar ? "average so far" : "year's average"} is worked out again` });
+      if (!card) continue;
+      later.push({ sheetId: found.sheetId, card });
+      moved.push(terms[term]!);
     }
   }
   return {
@@ -85,7 +88,7 @@ async function plan(pass: SheetPass, sheet: ResultSheet, sent: SentCorrection, a
     before: figures(own, sent.subjectKey),
     after: figures(corrected.cards.get(sent.studentId)!, sent.subjectKey),
     others: corrected.cards.size - 1,
-    year: later ? (terms[last] ?? null) : null,
+    year: moved.length > 0 ? listWords(moved) : null,
     corrected,
     later,
   };
@@ -103,14 +106,13 @@ export function correctResult(pass: SheetPass, sent: SentCorrection, others: num
   return allOrNothing(async () => {
     const { repo, school } = pass;
     const sheet = (await repo.sheetById(pass.sheet.id, { lock: true }))!;
-    // The last term's sheet is held as well, published or not: publishing it reads this term's cards.
-    const last = getCountry(school.country).terms.length - 1;
-    if (sheet.term !== last) for (const s of await repo.sheets({ year: sheet.year, term: last })) if (s.classId === sheet.classId) await repo.sheetById(s.id, { lock: true });
+    // Later terms' sheets are held as well, published or not: publishing one reads this term's cards.
+    for (let term = sheet.term + 1; term < getCountry(school.country).terms.length; term += 1) for (const s of await repo.sheets({ year: sheet.year, term })) if (s.classId === sheet.classId) await repo.sheetById(s.id, { lock: true });
     const done = await plan(pass, sheet, sent, now.toISOString());
     if (done.others !== others) throw new Refused("Something else changed since you looked. Look at what this changes again.");
     await repo.putCards(sheet.id, [...done.corrected.cards].map(([studentId, card]) => ({ studentId, card })));
     await repo.putScores(sheet.id, sent.subjectKey, [{ studentId: sent.studentId, marks: sent.marks }]);
-    if (done.later) await repo.putCards(done.later.sheetId, [{ studentId: sent.studentId, card: done.later.card }]);
+    for (const { sheetId, card } of done.later) await repo.putCards(sheetId, [{ studentId: sent.studentId, card }]);
     const student = await repo.studentById(sent.studentId);
     for (const said of done.said) await say(pass, "result-corrected", `Corrected ${student?.name ?? "a student"}'s results, ${termWords(school, sheet)}. ${said}`, student?.profileId ?? undefined);
     return { said: done.said };

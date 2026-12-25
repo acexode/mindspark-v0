@@ -7,7 +7,7 @@ import { listWords } from "@/lib/domain/schools/staff-rules";
 import { attendanceFor } from "@/lib/server/school-days/totals";
 import { allOrNothing, Refused, type Outcome } from "@/lib/server/schools/outcome";
 import type { SheetPass } from "./access";
-import { earlierTerms } from "./earlier";
+import { earlierTerms, isLastTerm, showsEarlier } from "./earlier";
 import { sheetFacts, signs, standing, termName, termWords, type SheetFacts } from "./facts";
 import { say } from "./marks";
 
@@ -75,15 +75,17 @@ export function openAgain(pass: SheetPass): Promise<Outcome> {
 export async function makeCards(pass: SheetPass, sheet: ResultSheet, facts: SheetFacts, now: Date): Promise<Array<{ studentId: string; card: ReportCard }>> {
   const { school, repo } = pass;
   const ids = facts.students.map((s) => s.id);
-  const results = standing(facts, await earlierTerms(repo, school, sheet, ids));
+  const results = standing(facts, showsEarlier(school, sheet) ? await earlierTerms(repo, sheet, ids) : undefined);
   const dates = termDates(pass, sheet);
   const attendance = dates ? await attendanceFor(repo, { studentIds: ids, ...dates }) : null;
   const about = {
     sheet,
-    school: { name: school.name, town: school.town, region: school.region },
+    school: { name: school.name, town: school.town, region: school.region, ...school.letterhead },
     className: pass.className,
     level: pass.klass.level,
     termName: termName(school, sheet.term),
+    last: isLastTerm(school, sheet.term),
+    termEnded: dates?.to ?? null,
     teacher: signs(pass.klass, facts.staff),
     head: facts.staff.find((s) => s.id === sheet.approvedBy)?.name ?? pass.staff.name,
     now: now.toISOString(),

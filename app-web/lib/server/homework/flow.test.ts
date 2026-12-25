@@ -42,7 +42,7 @@ function scripted(helpReply: () => string, calls: string[] = []): TutorProvider 
 const PROFILE = {
   selectedSubjectIds: ["sec.mathematics"],
   educationLevel: "secondary" as const,
-  ageBand: "14-16" as const,
+  classLevel: "SS2", ageBand: "14-16" as const,
   mastery: {},
   answeredQuestionIds: {},
 };

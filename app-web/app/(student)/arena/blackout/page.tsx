@@ -1,3 +1,4 @@
+import { classLevelName } from "@/lib/domain/classes/labels";
 import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
@@ -44,7 +45,7 @@ export default async function BlackoutPage({ searchParams }: { searchParams: Pro
         <section className="bo-week" aria-labelledby="week-title">
           <h2 id="week-title">This week&rsquo;s tournament</h2>
           <p>
-            One set of twelve questions per subject, the same for every {player.profile.classLevel.replace("Year", "Year ")} student on any laptop. Print your card and
+            One set of twelve questions per subject, the same for every {classLevelName(player.profile.classLevel)} student on any laptop. Print your card and
             compare with your class.
           </p>
           <p className="bo-week__facts num">

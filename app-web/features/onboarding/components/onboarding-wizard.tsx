@@ -17,6 +17,7 @@ import {
   stepError,
   type WizardData,
 } from "@/features/onboarding/lib/wizard-state";
+import { isIgcse } from "@/lib/domain/student/curriculum";
 import type { Programme } from "@/lib/content/schema";
 import type { EducationLevel } from "@/lib/domain/student/types";
 import { CoursesStep } from "./courses-step";
@@ -31,6 +32,7 @@ interface OnboardingWizardProps {
   initial: { name: string; level: EducationLevel; isGuest: boolean; signedIn: boolean };
   /** Where the finished wizard leads: Home, or the joining link of the class or room they were invited to. */
   startAt: string;
+  igcseReady: string | null;
 }
 
 const STEP_BLURBS = [
@@ -43,7 +45,7 @@ const STEP_BLURBS = [
 ];
 
 /** One group of questions per step, with Back and Continue pinned to the edges and every answer kept as a local draft. */
-export function OnboardingWizard({ subjects, programmes, initial, startAt }: OnboardingWizardProps) {
+export function OnboardingWizard({ subjects, programmes, initial, startAt, igcseReady }: OnboardingWizardProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState(1);
@@ -128,6 +130,8 @@ export function OnboardingWizard({ subjects, programmes, initial, startAt }: Onb
   function next() {
     const problem = stepError(step, data, availableIds);
     if (problem) return setError(problem);
+    // One subject to choose from is no choice: it is ticked already, and can still be unticked.
+    if (step === 2 && isIgcse(data) && available.length === 1 && chosen.length === 0) patch({ selectedSubjects: [available[0].id] });
     // The profile is saved once the goal is chosen; the tutor key step after it needs a profile to attach the key to.
     if (step === SAVE_STEP) return save(() => go(step + 1));
     if (step === LAST_STEP) {
@@ -180,7 +184,7 @@ export function OnboardingWizard({ subjects, programmes, initial, startAt }: Onb
           <p className="wizard__blurb">{STEP_BLURBS[step - 1]}</p>
 
           {step === 1 && initial.signedIn && <ImportEntry onImported={clearDraft} startAt={startAt} />}
-          {step === 1 && <LevelStep data={data} patch={patch} askName={initial.isGuest || !initial.name} onLevel={changeLevel} />}
+          {step === 1 && <LevelStep data={data} patch={patch} askName={initial.isGuest || !initial.name} onLevel={changeLevel} igcseReady={igcseReady} />}
           {step === 2 && <StudiesStep data={data} patch={patch} programmes={programmes} />}
           {step === 3 && (
             <CoursesStep

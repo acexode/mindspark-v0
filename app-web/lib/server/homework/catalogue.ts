@@ -6,6 +6,8 @@ import type { Subject } from "@/lib/content/schema";
 import type { SubtopicEntry } from "@/lib/domain/homework/mapping";
 import { buildWordIndex, type WordIndex } from "@/lib/domain/homework/word-index";
 import type { OfflineTopic } from "@/lib/domain/homework/offline";
+import { curriculumOfSubject } from "@/lib/content/curriculum-fit";
+import { curriculumOfClass } from "@/lib/domain/student/curriculum";
 import type { StudentProfile } from "@/lib/domain/student/types";
 
 /**
@@ -38,25 +40,32 @@ export function ownEntries(profile: Pick<StudentProfile, "selectedSubjectIds" | 
     .flatMap(entriesFor);
 }
 
-export function levelEntries(profile: Pick<StudentProfile, "educationLevel">): SubtopicEntry[] {
-  return getSubjects(profile.educationLevel).flatMap(entriesFor);
+type Level = Pick<StudentProfile, "educationLevel"> & Partial<Pick<StudentProfile, "classLevel">>;
+
+/** Every subject at this level in the student's own curriculum: an IGCSE question is never placed in an SS lesson, nor the other way round. */
+export function levelEntries(profile: Level): SubtopicEntry[] {
+  const curriculum = curriculumOfClass(profile.classLevel ?? "");
+  return getSubjects(profile.educationLevel)
+    .filter((s) => s.level === "undergraduate" || curriculumOfSubject(s) === curriculum)
+    .flatMap(entriesFor);
 }
 
 const indexes = new WeakMap<object, Map<string, WordIndex>>();
 
-/** The words of every practice question at this level, by subtopic. Built the first time homework needs it, then kept. */
-export function wordIndex(profile: Pick<StudentProfile, "educationLevel">): WordIndex {
+/** The words of every practice question at this level and curriculum, by subtopic. Built the first time homework needs it, then kept. */
+export function wordIndex(profile: Level): WordIndex {
   const content = getContentIndex();
   const byLevel = indexes.get(content) ?? new Map<string, WordIndex>();
   indexes.set(content, byLevel);
-  const cached = byLevel.get(profile.educationLevel);
+  const key = `${profile.educationLevel}:${curriculumOfClass(profile.classLevel ?? "")}`;
+  const cached = byLevel.get(key);
   if (cached) return cached;
   const built = buildWordIndex(levelEntries(profile), (id) =>
     (content.questionsBySubtopicId.get(id) ?? [])
       .filter((q) => !q.passageId)
       .map((q) => `${q.stem} ${q.options?.find((o) => o.id === q.correctOptionId)?.text ?? ""}`),
   );
-  byLevel.set(profile.educationLevel, built);
+  byLevel.set(key, built);
   return built;
 }
 
@@ -90,6 +99,7 @@ export interface SubtopicView {
 function levelLabel(subject: Subject, classes: string[]): string {
   if (subject.level === "undergraduate") return subject.courseCode ?? subject.shortName;
   if (classes.length === 0) return subject.shortName;
+  if (classes.every((c) => curriculumOfClass(c) === "igcse")) return "Cambridge IGCSE";
   return classes.length === 1 ? classes[0]! : `${classes[0]} to ${classes[classes.length - 1]}`;
 }
 

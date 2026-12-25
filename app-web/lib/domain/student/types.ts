@@ -11,13 +11,14 @@ import type { MistakeNotebook } from "@/lib/domain/mistakes/notebook";
 import type { PlacementState } from "@/lib/domain/placement/types";
 import type { PlannerState } from "@/lib/domain/planner/types";
 import type { SchoolBranding } from "@/lib/domain/report/types";
+import type { IgcseState } from "@/lib/domain/igcse/types";
 import type { SsceState } from "@/lib/domain/ssce/types";
 import type { TeachBackState } from "@/lib/domain/teach-back/types";
 import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
 
 export type EducationLevel = "secondary" | "undergraduate";
-export type ExamTarget = "WAEC" | "NECO" | "JAMB" | "none";
+export type ExamTarget = "WAEC" | "NECO" | "JAMB" | "IGCSE" | "none";
 export type AgeBand = "12-13" | "14-16" | "17-20" | "21+";
 export type LearningGoal = "foundations" | "school" | "exam" | "research";
 
@@ -45,7 +46,7 @@ export interface StudentProfile {
   preferredName: string;
   ageBand: AgeBand;
   educationLevel: EducationLevel;
-  /** JSS1–SS3 for secondary, Year1–Year4 for undergraduate. */
+  /** JSS1–SS3 or IGCSE1–IGCSE2 for secondary, Year1–Year4 for undergraduate. */
   classLevel: string;
   institution?: string;
   programme?: string;
@@ -96,6 +97,8 @@ export interface StudentProfile {
   planner?: PlannerState;
   /** SS2/SS3 with an account only. Created the first time the student practises for WAEC/NECO. */
   ssce?: SsceState;
+  /** Cambridge IGCSE written papers and questions (/igcse). */
+  igcse?: IgcseState;
   /** Name and logo printed on the progress report. Set by the student or a parent; absent until then. */
   school?: SchoolBranding;
   /** Teach Me Back per subtopic: best coverage, badge date, last attempt. Absent until the first one. */
@@ -173,7 +176,7 @@ export const DEFAULT_STUDENT_PROFILE: StudentProfile = {
   accessibilityPreferences: DEFAULT_ACCESSIBILITY,
 };
 
-export const SECONDARY_CLASS_LEVELS = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"] as const;
+export const SECONDARY_CLASS_LEVELS = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3", "IGCSE1", "IGCSE2"] as const;
 export const UNDERGRADUATE_CLASS_LEVELS = ["Year1", "Year2", "Year3", "Year4", "Year5", "Year6"] as const;
 
 /** A level's classes, youngest first. */

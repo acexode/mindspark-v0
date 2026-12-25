@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getQuestionById } from "@/lib/content/loader";
 import { MAX_ASK } from "@/lib/domain/board/notes";
 import { BOARD_ID } from "@/lib/domain/board/schema";
+import { curriculumOf } from "@/lib/domain/student/curriculum";
 import { photoType } from "@/lib/server/homework/read";
 import { boardAccess } from "@/lib/server/board/access";
 import { notesOn } from "@/lib/server/board/notes";
@@ -33,6 +34,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
   };
   const question = board.link?.kind === "question" || board.link?.kind === "workspace" ? getQuestionById(board.link.ref)?.stem : undefined;
-  const result = await notesOn({ picture: { data, mimeType }, objects: words("objects", 4_000) ?? "", ask: words("ask", MAX_ASK), question });
+  const result = await notesOn({ picture: { data, mimeType }, objects: words("objects", 4_000) ?? "", ask: words("ask", MAX_ASK), question, curriculum: curriculumOf(access.profile) });
   return result.ok ? NextResponse.json({ notes: result.notes }) : fail(result.message, 503, result.limited);
 }

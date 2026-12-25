@@ -20,6 +20,7 @@ import { revisionCardSchema, type RevisionCard } from "./revision-schema";
 import { preparedSkillFileSchema, type PreparedSkill } from "./skills-schema";
 import { misconceptionFileSchema, type Misconception } from "./misconception-schema";
 import { workedExampleFileSchema, type WorkedExample } from "./examples-schema";
+import { paperQuestionFileSchema, type PaperQuestion } from "./paper-question-schema";
 import type { Lab } from "./lab-schema";
 import { loadLabs } from "./labs-load";
 import type { Construction } from "./construction-schema";
@@ -44,6 +45,9 @@ export interface ContentIndex {
   /** Worked examples (`<subtopic>.examples.json`), in file order per subtopic, and by example id. */
   examplesBySubtopicId: Map<string, WorkedExample[]>;
   workedExampleById: Map<string, WorkedExample>;
+  /** Written exam questions with parts and marks (`<subtopic>.papers.json`). */
+  paperQuestionsBySubtopicId: Map<string, PaperQuestion[]>;
+  paperQuestionById: Map<string, PaperQuestion>;
   /** Prepared skill outputs, keyed by `{subtopicId}.{skillId}`. */
   preparedSkillById: Map<string, PreparedSkill>;
   /** Misconception catalogue (`<subject>/misconceptions.json`), by id, subject id and subtopic id. */
@@ -69,8 +73,8 @@ export interface ContentError {
 
 let cached: ContentIndex | null = null;
 let cachedAt = 0;
-/** In development, reuse the index briefly so a page load does not re-parse every JSON file on each lookup. */
-const DEV_CACHE_MS = 2_000;
+/** In development the index is reused briefly: short, so an author sees a change at once. The browser journeys never edit content and set it to an hour: reading it all again fills the server's memory. */
+export const DEV_CACHE_MS = Number(process.env.CONTENT_DEV_CACHE_MS) || 2_000;
 
 function listDirs(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -106,6 +110,8 @@ export function buildContentIndex(): ContentIndex {
     revisionByTopicId: new Map(),
     examplesBySubtopicId: new Map(),
     workedExampleById: new Map(),
+    paperQuestionsBySubtopicId: new Map(),
+    paperQuestionById: new Map(),
     preparedSkillById: new Map(),
     misconceptionById: new Map(),
     misconceptionsBySubjectId: new Map(),
@@ -194,6 +200,7 @@ export function buildContentIndex(): ContentIndex {
       }
 
       for (const file of listFiles(tDir, ".examples.json")) loadWorkedExamples(index, file);
+      for (const file of listFiles(tDir, ".papers.json")) loadPaperQuestions(index, file);
 
       loadPreparedSkills(index, path.join(tDir, "skills"));
     }
@@ -257,6 +264,22 @@ function loadWorkedExamples(index: ContentIndex, file: string): void {
   }
   index.examplesBySubtopicId.set(parsed.data.subtopicId, parsed.data.examples);
   for (const example of parsed.data.examples) index.workedExampleById.set(example.id, example);
+}
+
+/** `<subtopic-slug>.papers.json`, beside the lesson. */
+function loadPaperQuestions(index: ContentIndex, file: string): void {
+  const parsed = paperQuestionFileSchema.safeParse(readJson(file, index));
+  if (!parsed.success) {
+    index.errors.push({ file: relative(file), message: formatZod(parsed.error) });
+    return;
+  }
+  const { subtopicId, questions } = parsed.data;
+  if (path.basename(file) !== `${idSlug(subtopicId)}.papers.json` || questions.some((q) => q.subtopicId !== subtopicId)) {
+    index.errors.push({ file: relative(file), message: `File name and every question must agree with ${subtopicId}` });
+    return;
+  }
+  index.paperQuestionsBySubtopicId.set(subtopicId, questions);
+  for (const question of questions) index.paperQuestionById.set(question.id, question);
 }
 
 /** `skills/<subtopic-slug>.<skill-id>.json`: the name must agree with the ids inside. */

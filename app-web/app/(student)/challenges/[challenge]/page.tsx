@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { challengeSubjectIds, resolveChallenge } from "@/lib/content/challenges";
+import { inCurriculum } from "@/lib/content/curriculum-fit";
 import { getSubject } from "@/lib/content/loader";
 import { toPublicChallenge } from "@/lib/domain/challenges/public";
 import { bestByChallenge, challengeStateOf } from "@/lib/domain/challenges/state";
@@ -26,6 +27,7 @@ export default async function ChallengePage({ params }: { params: Params }) {
   if (!challenge) notFound();
 
   const profile = await readProfileOrDefault();
+  if (inCurriculum([challenge], profile).length === 0) notFound();
   const state = challengeStateOf(profile);
   const best = bestByChallenge(state).get(challenge.id) ?? null;
   const subjects = challengeSubjectIds(challenge).flatMap((id) => getSubject(id) ?? []);

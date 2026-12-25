@@ -66,7 +66,7 @@ export async function SheetPage({ pass, asked, mode, at, back, className }: Prop
             <ClassTable subjects={view.subjects} rows={view.students} places={view.places} hrefOf={published && mode === "head" ? (id) => `${at}/correct?student=${id}` : undefined} />
           </>
         ))}
-      {tab === "comments" && (students.length === 0 ? <p className="sch-none">Nobody is on this class&apos;s list yet.</p> : <StudentNotes sheetId={view.sheetId} mode={mode} ratings={view.ratings} bands={view.bands} students={students} closed={pass.sheet.status === "open" ? null : "These results have been approved. An administrator can open them again."} />)}
+      {tab === "comments" && (students.length === 0 ? <p className="sch-none">Nobody is on this class&apos;s list yet.</p> : <StudentNotes sheetId={view.sheetId} mode={mode} ratings={view.ratings} ratingGroups={view.ratingGroups} bands={view.bands} students={students} closed={pass.sheet.status === "open" ? null : "These results have been approved. An administrator can open them again."} />)}
     </section>
   );
 }

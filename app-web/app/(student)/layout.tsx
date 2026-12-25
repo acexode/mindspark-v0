@@ -6,11 +6,13 @@ import type { AcademicSummary } from "@/components/layout/student-footer";
 import { getProgramme, getSubject } from "@/lib/content/loader";
 import { DRAFTING_COURSE_ID } from "@/lib/domain/drafting/prompt";
 import { navFor } from "@/lib/domain/student/navigation";
-import { localDate } from "@/lib/domain/student/activity";
+import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import { asksConfidence } from "@/lib/domain/student/types";
 import { readProfile } from "@/lib/server/profile/store";
 import { currentAccount } from "@/lib/server/auth";
 import { mustAgree } from "@/lib/server/family/consent";
+import { igcseEligible } from "@/lib/server/exams/access";
+import { curriculumOf } from "@/lib/domain/student/curriculum";
 import { ssceEligible } from "@/lib/server/ssce/access";
 import { utmeEligible } from "@/lib/server/utme/access";
 
@@ -41,6 +43,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
 
   // Guests in SS2 and SS3 see the exam pages too, and are asked to sign up there.
   const nav = navFor(profile.educationLevel, {
+    igcse: igcseEligible(profile),
     utme: utmeEligible(profile),
     ssce: ssceEligible(profile),
     drafting: profile.selectedSubjectIds.includes(DRAFTING_COURSE_ID),
@@ -49,9 +52,10 @@ export default async function StudentLayout({ children }: { children: React.Reac
   return (
     <StudentShell
       level={profile.educationLevel}
+      curriculum={curriculumOf(profile)}
       nav={nav}
       xp={profile.xp}
-      streak={profile.streak}
+      streak={studyStreak(profile.activity, localDate())}
       name={profile.preferredName}
       summary={academicSummaryFor(profile)}
       confidence={{ enabled: asksConfidence(profile), today: localDate() }}

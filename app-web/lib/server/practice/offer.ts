@@ -1,5 +1,6 @@
 import "server-only";
 import { challengeHref, getChallengesForLevel } from "@/lib/content/challenges";
+import { inCurriculum } from "@/lib/content/curriculum-fit";
 import { getSubject, idSlug } from "@/lib/content/loader";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { challengesUnder, challengeToOffer, withOffered } from "@/lib/domain/challenges/links";
@@ -25,7 +26,7 @@ export async function afterGoodPractice(profile: StudentProfile, topicId: string
   if (!subject || !topic) return null;
 
   if (topic.status === "cleared" || topic.masteryState === "mastered") {
-    const all = getChallengesForLevel(profile.educationLevel === "undergraduate" ? "ug" : "sec");
+    const all = inCurriculum(getChallengesForLevel(profile.educationLevel === "undergraduate" ? "ug" : "sec"), profile);
     const challenge = challengeToOffer(challengesUnder(all, topicId, profile.classLevel, classesFor(profile.educationLevel)), topicId, challengeStateOf(profile));
     if (challenge) {
       await updateProfile((p) => ({ ...p, challenges: withOffered(challengeStateOf(p), topicId) }));

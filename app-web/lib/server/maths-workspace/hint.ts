@@ -7,6 +7,7 @@ import type { WorkCheck } from "@/lib/domain/maths-workspace/check";
 import { quickHint, type WorkspaceHint } from "@/lib/domain/maths-workspace/hints";
 import type { KeyedProblem } from "@/lib/domain/maths-workspace/problems";
 import { buildHintMessage, cleanHint, hintGivesAway } from "@/lib/domain/maths-workspace/tutor-hint";
+import { curriculumOf } from "@/lib/domain/student/curriculum";
 import { buildSystemPrompt } from "@/lib/domain/tutor/prompt";
 import type { TutorContext } from "@/lib/domain/tutor/fallback";
 import { failureNote } from "@/lib/domain/tutor/provider-errors";
@@ -31,6 +32,7 @@ async function hintContext(problem: KeyedProblem): Promise<TutorContext> {
   return {
     ageBand: profile.ageBand,
     educationLevel: profile.educationLevel,
+    curriculum: curriculumOf(profile),
     subjectName: entry?.subject.name ?? "Mathematics",
     topicName: entry?.topic.name,
     subtopicName: entry?.subtopic.name,
@@ -86,6 +88,12 @@ export async function askTutorForHint(
   return { text: null, limited };
 }
 
+/** The checker names slips by the Mathematics catalogue; a subject with the same entry in a catalogue of its own uses that. */
+function inOwnSubject(problem: KeyedProblem, id: string) {
+  const subject = problem.subtopicId?.split(".").slice(0, 2).join(".");
+  return (subject && getMisconception(`${subject}.mc.${id.split(".mc.")[1]}`)) || getMisconception(id);
+}
+
 export async function workspaceHint(
   problem: KeyedProblem,
   lines: readonly string[],
@@ -93,7 +101,7 @@ export async function workspaceHint(
   options: { providers?: readonly TutorProvider[] } = {},
 ): Promise<WorkspaceHint> {
   const quick = quickHint(problem, lines, check);
-  const misconception = quick.misconceptionId ? getMisconception(quick.misconceptionId) : null;
+  const misconception = quick.misconceptionId ? inOwnSubject(problem, quick.misconceptionId) : null;
   const named = misconception ? { name: misconception.name, explanation: misconception.studentWording } : undefined;
 
   const tutor = await askTutorForHint(problem, lines, check, options);

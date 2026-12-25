@@ -1,6 +1,7 @@
 import { getQuestionsForSubject, getSubjects, idSlug } from "@/lib/content/loader";
 import { filterQuestionsByClass, filterSubjectsForClass } from "@/lib/content/class-visibility";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
+import { isIgcse } from "@/lib/domain/student/curriculum";
 import { EmptyState } from "@/components/ui/empty-state";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { PracticeSubject } from "@/features/practice/components/practice-subject";
@@ -12,6 +13,7 @@ export const metadata = { title: "Practice — Mindspark" };
 export default async function PracticePickerPage() {
   const profile = await readProfileOrDefault();
   const isUndergraduate = profile.educationLevel === "undergraduate";
+  const igcse = isIgcse(profile);
   /** Undergraduate courses are never year-filtered — see lib/content/courses.ts. */
   const scoped = isUndergraduate
     ? getSubjects("undergraduate")
@@ -58,7 +60,7 @@ export default async function PracticePickerPage() {
     })),
   ];
   const panels = Object.fromEntries(
-    overviews.map((overview, i) => [idSlug(mine[i].id), <PracticeSubject key={overview.id} subject={overview} openModules={isUndergraduate} />]),
+    overviews.map((overview, i) => [idSlug(mine[i].id), <PracticeSubject key={overview.id} subject={overview} openModules={isUndergraduate || igcse} noun={isUndergraduate ? "course" : "subject"} />]),
   );
 
   return (
@@ -70,7 +72,9 @@ export default async function PracticePickerPage() {
           <p>
             {isUndergraduate
               ? "Every module is open — practise in whatever order suits you."
-              : "Work on your current topic in each subject. Clear it to unlock the next."}
+              : igcse
+                ? "Every topic is open, so practise whichever you are doing at school."
+                : "Work on your current topic in each subject. Clear it to unlock the next."}
           </p>
         </div>
       </header>

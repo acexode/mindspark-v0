@@ -1,5 +1,6 @@
 import "server-only";
-import { cleanNotes, NOTES_SYSTEM, notesPrompt, notesSchema, type DrawingNote } from "@/lib/domain/board/notes";
+import { cleanNotes, notesPrompt, notesSchema, notesSystem, type DrawingNote } from "@/lib/domain/board/notes";
+import type { Curriculum } from "@/lib/domain/student/curriculum";
 import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import { tutorProviders, type TutorProvider } from "@/lib/server/ai/providers";
 import { runStructuredTask } from "@/lib/server/ai/structured";
@@ -27,6 +28,7 @@ export interface Drawing {
   ask?: string;
   /** The question the sketch belongs to (never its answer). */
   question?: string;
+  curriculum?: Curriculum;
 }
 
 export type NotesResult = { ok: true; notes: DrawingNote[] } | { ok: false; message: string; limited?: LimitKind };
@@ -35,7 +37,7 @@ export async function notesOn(drawing: Drawing, options: { providers?: readonly 
   const result = await runStructuredTask({
     task: "board-notes",
     schema: notesSchema,
-    system: NOTES_SYSTEM,
+    system: notesSystem(drawing.curriculum),
     prompt: notesPrompt(drawing),
     data: [
       ...(drawing.question ? [{ label: "question", text: drawing.question }] : []),

@@ -39,7 +39,7 @@ No database or auth setup is required for local development — the student prof
 | `npm run content:db:fix` | Make the corrections in `content/db-fixes/` in `data/content.db` |
 | `npm run content:index` | Write the generated content manifest |
 
-Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts` (add `E2E_CHANNEL=msedge` when Playwright's own Chromium is not installed; the e2e server runs with no model keys). When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
+Run a single Vitest file with `npx vitest run path/to/file.test.ts`; a single Playwright spec with `npx playwright test tests/e2e/student-journey.spec.ts` (add `E2E_CHANNEL=msedge` when Playwright's own Chromium is not installed; the e2e server runs with no model keys; after `npm run build`, `E2E_BUILT=1` runs the journeys on the build, which takes minutes and does not run out of memory as the dev server does). When `data/content.db` is missing, `tests/global-setup.ts` builds a stand-in from `scripts/lib/catalogue/` (the same builder as `npm run content:db:catalogue`) and points `CONTENT_DB_PATH` at it. Lint includes the type-aware `@typescript-eslint/no-floating-promises`: `await` a promise, or mark it `void` on purpose.
 
 ## Architecture
 
@@ -225,6 +225,15 @@ The subject map, Why am I stuck? and root-cause suggestions (plan section 4.1).
 - **State** is `StudentProfile.ssce`, written through `lib/server/ssce/record.ts`, which applies course mastery through the same `applyCourseEvidence()` UTME uses. A theory answer counts as correct at 60%. Objective paper sessions live in `.dev-data/ssce-mocks/` (shared `createMockStore`).
 - **Styles** are in `src/ssce.css`, on top of the UTME layer.
 
+### Cambridge IGCSE Mathematics
+
+`sec.igcse-mathematics` (0580 Extended, exams to 2030), for the classes `IGCSE1` and `IGCSE2`. Design and decisions: [docs/igcse-design.md](docs/igcse-design.md).
+- **Curriculum, not country.** `lib/domain/student/curriculum.ts` works it out from the class. Subjects name theirs (`curricula`); `curriculum-fit.ts` decides what a student is offered. IGCSE and Nigerian content never mix: not in lists, homework matching, tutor words or exam pages. An IGCSE student never sees UTME, WAEC/NECO or naira wording (`tests/guards/igcse-words.test.ts`).
+- **The course tree and syllabus map** are written by `scripts/igcse/course.py`: change them there. `scripts/igcse/check.ts` checks the course; `blind.py` prepares questions to be solved without their answers.
+- **Papers** are at `/igcse` (`igcseAccess()`: IGCSE class and an account). Questions with parts and marks are content, `<subtopic>.papers.json` (`lib/content/paper-question-schema.ts`). Marking is pure, in `lib/domain/igcse/`: an answer we can't read is never a zero, and marks for working are ticked by the student and always shown apart from the computer's. State is `StudentProfile.igcse`; sittings are the session store `igcse-papers`.
+- **Our own questions only**: never copy or adapt a Cambridge question, never suggest Cambridge approves of us, never predict a grade.
+- **Money in questions** is any currency but never the `$` sign.
+
 ### Progress report
 
 `/report` is a one-page, printable summary for every level (JSS, SSS, university), reached from Progress. The student and parent views share the same data and differ only in wording (`?for=parent`).
@@ -395,6 +404,7 @@ Design: [docs/schools-design.md](docs/schools-design.md) §6. Tables are in `lib
 - **Results** (`lib/domain/school-results/`, `lib/server/school-results/`, `/school/[id]/results`, `/teach/results`). One `ResultSheet` per class and term holds a copy of the school's `ResultScheme` (parts adding up to 100, grade bands, ratings), so changing the school's marking never reaches a class that has marks. The usual schemes come from the country file. Order: marks, hand in, comments, approve, publish. Reach a sheet only through `sheetAccess(id, need, subjectKey)`.
 - **Marks** are saved cell by cell with what was seen before (`was`), so two people never overwrite each other silently; a save after handing in is refused. Unsent marks stay on that computer (`features/school-results`). `null` is not entered, `"absent"` counts as 0.
 - **A published card is a finished copy** (`ReportCard`, `v: 1`): later changes to names, marking or marks never touch it. Only `correctResult` does, and it writes the old and new mark on the card.
+- **What a school may add** (each optional, off until asked): headings for ratings (`ratingGroups`, `ratingSections`), the terms before from the second term (`earlierTerms`; the last always has them; `yearSoFar` on the card says the year isn't over), one overall grade with a count of each (`overall`), and a letterhead (`School.letterhead`, `lib/domain/schools/letterhead.ts`). New fields on a card are optional, so older cards read and print as they did, and a correction never adds one. A correction reaches every later term's card (`corrections.ts`). `layout.ts` estimates the height of each new part: measure with the print journey after changing one.
 - **Reading and printing** (`school-cards`): families load published cards only (`mine.ts`), the school prints only published ones (`print.ts`). One A4 page a student (`src/school-cards.css`). When a student leaves, copies go into `StudentProfile.termResults.fromSchool` (export version 9); a card from an imported file is "brought in", never vouched for and never counted. Topics behind a low score are for the family only, never stored or shown to the school.
 - **Register** (`school-days`): `/teach/school/[classId]?tab=register` and `/school/[id]/registers`. A register stores only who was absent or late. `attendanceFor` gives a term's totals and counts a day once. Term dates are needed. The head's page (`head.ts`) shows no figure from fewer than 3 students who agreed.
 - **Notices** (`notices`): one way, text only, school to staff, students or parents; the list says how many opened one, never who.

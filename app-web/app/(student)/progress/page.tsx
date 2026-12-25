@@ -8,7 +8,7 @@ import { getRecord } from "@/lib/domain/mastery/mastery";
 import { EmptyState } from "@/components/ui/empty-state";
 import { WeekChart } from "@/components/ui/week-chart";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
-import { localDate, previousWeekAnswered, weekDays, weekTotals } from "@/lib/domain/student/activity";
+import { bestStreak, localDate, previousWeekAnswered, studyStreak, weekDays, weekTotals } from "@/lib/domain/student/activity";
 import { experienceFor } from "@/lib/domain/student/experience";
 import { levelProgress } from "@/lib/domain/student/level";
 import { milestones, nextMilestoneHint } from "@/lib/domain/student/milestones";
@@ -69,7 +69,7 @@ export default async function ProgressPage() {
   const week = weekTotals(days);
   const delta = week.answered - previousWeekAnswered(profile.activity, today);
   const masteredUnits = practised.filter((u) => u.record.state === "mastered").length;
-  const goalInput = { answered: totals.answered, streak: profile.streak, masteredUnits };
+  const goalInput = { answered: totals.answered, streak: studyStreak(profile.activity, today), bestStreak: bestStreak(profile.activity), masteredUnits };
   const goals = milestones(goalInput);
   const hint = nextMilestoneHint(goals, goalInput);
   const level = levelProgress(profile.xp);

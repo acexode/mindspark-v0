@@ -28,6 +28,9 @@ export function gradeKey(bands: readonly GradeBand[]): Array<{ grade: string; fr
   return sorted.map(({ grade, min, remark }, i) => ({ grade, from: min, to: i === 0 ? 100 : sorted[i - 1]!.min - 1, remark }));
 }
 
+/** What the average over the terms is called: the year may not be over. */
+export const yearWords = (card: Pick<ReportCard, "yearSoFar">): string => (card.yearSoFar ? "Average so far" : "Average for the year");
+
 export function joinWords(words: readonly string[]): string {
   return words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 }

@@ -12,6 +12,8 @@ import { WhoLinkCard } from "@/features/school-lists/components/who-link-card";
 import { factCount } from "@/lib/domain/learning-memory/facts";
 import { readLearningMemory } from "@/lib/server/learning-memory/service";
 import { guardiansOf } from "@/lib/server/adults/guardians";
+import { classLevelName } from "@/lib/domain/classes/labels";
+import { examLabel } from "@/lib/domain/student/curriculum";
 import { currentAccount } from "@/lib/server/auth";
 import { currentSessionId, readProfile } from "@/lib/server/profile/store";
 import { schoolsAvailable } from "@/lib/server/schools/available";
@@ -33,12 +35,12 @@ function studyFacts(profile: StudentProfile, courseCount: number, unitCount: num
   const facts: StudyFact[] = [{ label: "Level", value: undergraduate ? "University" : "Secondary school" }];
   if (undergraduate) {
     facts.push({ label: "Programme", value: [profile.programme, profile.institution].filter(Boolean).join(" · ") || "Not set" });
-    facts.push({ label: "Year · semester", value: `${profile.classLevel.replace("Year", "Year ")} · Semester ${profile.currentSemester ?? 1}` });
+    facts.push({ label: "Year · semester", value: `${classLevelName(profile.classLevel)} · Semester ${profile.currentSemester ?? 1}` });
     facts.push({ label: "Courses", value: `${courseCount} course${courseCount === 1 ? "" : "s"} · ${unitCount} unit${unitCount === 1 ? "" : "s"}` });
   } else {
     const exams = profile.examTargets.filter((t) => t !== "none");
-    facts.push({ label: "Class", value: profile.classLevel });
-    facts.push({ label: "Exams", value: exams.length > 0 ? exams.join(", ") : "None selected" });
+    facts.push({ label: "Class", value: classLevelName(profile.classLevel) });
+    facts.push({ label: "Exams", value: exams.length > 0 ? exams.map(examLabel).join(", ") : "None selected" });
     facts.push({ label: "Subjects", value: `${courseCount} subject${courseCount === 1 ? "" : "s"}` });
   }
   facts.push({ label: "Goal", value: GOAL_LABEL[profile.goal] });

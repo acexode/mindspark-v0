@@ -1,3 +1,4 @@
+import { classLevelName } from "@/lib/domain/classes/labels";
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -71,7 +72,7 @@ export default async function WeeklyCardPage({ params, searchParams }: { params:
           <div className="arena-scorecard__title">
             <h1>{subject.name}</h1>
             <p>
-              {entry.classLevel.replace("Year", "Year ")} · {weekLabel(week)}
+              {classLevelName(entry.classLevel)} · {weekLabel(week)}
             </p>
           </div>
           <div className="arena-scorecard__score">

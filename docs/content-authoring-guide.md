@@ -704,3 +704,13 @@ Questions: N
 content:validate: PASS/FAIL
 Known gaps: <explicit list, or "none" only if genuinely none>
 ```
+
+## Written exam questions (`<subtopic>.papers.json`)
+
+Questions with parts and marks, for exams that have no multiple choice. Used by IGCSE Mathematics; schema `lib/content/paper-question-schema.ts`. Copy one from `content/subjects/igcse-mathematics/topics/`.
+
+- A question has shared text, a figure or a table, and one or more parts. Each part has a prompt, its marks and an answer.
+- The marks in `working` add up to the part's marks: `M` for a method, `A` for accuracy that depends on it, `B` for a mark on its own.
+- Answers are typed maths a program can mark, or a drawing or reason the student ticks against the working. Say in the prompt how accurate or in what form an answer must be. `content:validate` fails when a stored answer would not mark itself right.
+- Say whether the question needs a calculator, is without one, or suits either.
+- Write our own questions. Never copy or closely adapt a past paper.
