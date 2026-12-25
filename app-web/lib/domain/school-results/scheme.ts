@@ -3,7 +3,7 @@ import { listWords } from "@/lib/domain/schools/staff-rules";
 import { RATING_MAX, type GradeBand, type ResultPart, type ResultScheme } from "./types";
 
 /** How a school marks: starting from what is usual in its country, checking what it typed, and finding the one for a class. */
-export const LIMITS = { schemes: 6, parts: 6, bands: 12, ratings: 10, name: 30, partName: 24, grade: 4, remark: 24, rating: 32 } as const;
+export const LIMITS = { schemes: 6, parts: 6, bands: 12, ratings: 24, groups: 4, name: 30, partName: 24, grade: 4, remark: 24, rating: 32, group: 24 } as const;
 
 /** What a browser sends: everything but the ids and keys it can't be trusted to make. An unknown one is given a new one. */
 export type SchemeDraft = ResultScheme;
@@ -66,6 +66,11 @@ export function schemeErrors(s: ResultScheme, levels: readonly string[]): Scheme
   });
   const rating = twice(s.ratings.map((r) => r.name).filter(Boolean));
   if (rating) errors.ratings = `${rating} is there twice.`;
+  s.ratingGroups?.forEach((g, i) => {
+    if (!g.name || g.name.length > LIMITS.group) errors[`ratingGroups.${i}`] = `Give this heading a name, ${LIMITS.group} characters at most.`;
+  });
+  const heading = twice((s.ratingGroups ?? []).map((g) => g.name).filter(Boolean));
+  if (heading) errors.ratings ??= `Two headings are called ${heading}.`;
   return errors;
 }
 
@@ -87,6 +92,9 @@ export function readSchemes(sent: readonly SchemeDraft[], before: readonly Resul
   return sent.map((s) => {
     const old = before.find((b) => b.id === s.id);
     const keyIn = (list: ReadonlyArray<{ key: string }> | undefined, key: string) => (list?.some((x) => x.key === key) ? key : newId());
+    // A heading with nothing under it is dropped.
+    const groups = new Map((s.ratingGroups ?? []).filter((g) => s.ratings.some((r) => r.group === g.key)).map((g) => [g.key, { key: keyIn(old?.ratingGroups, g.key), name: tidy(g.name) }]));
+    const rated = (r: SchemeDraft["ratings"][number]) => ({ key: keyIn(old?.ratings, r.key), name: tidy(r.name) });
     return {
       id: old?.id ?? newId(),
       name: tidy(s.name),
@@ -95,13 +103,25 @@ export function readSchemes(sent: readonly SchemeDraft[], before: readonly Resul
       bands: s.bands.map((b) => ({ grade: tidy(b.grade), min: b.min, remark: tidy(b.remark) })),
       positions: s.positions,
       comparisons: s.comparisons,
-      ratings: s.ratings.map((r) => ({ key: keyIn(old?.ratings, r.key), name: tidy(r.name) })),
+      // Under headings, a rating without one has nowhere to be printed, so it goes under the first.
+      ratings: groups.size > 0 ? s.ratings.map((r) => ({ ...rated(r), group: (groups.get(r.group ?? "") ?? [...groups.values()][0]!).key })) : s.ratings.map(rated),
+      ...(groups.size > 0 ? { ratingGroups: [...groups.values()] } : {}),
+      ...(s.earlierTerms ? { earlierTerms: true } : {}),
+      ...(s.overall ? { overall: true } : {}),
     };
   });
 }
 
 /** Without ids: whether two would mark a class the same way. */
-export const sameScheme = (a: ResultScheme, b: ResultScheme): boolean => JSON.stringify({ ...a, id: "", name: "", levels: [] }) === JSON.stringify({ ...b, id: "", name: "", levels: [] });
+export const sameScheme = (a: ResultScheme, b: ResultScheme): boolean => inOrder({ ...a, id: "", name: "", levels: [] }) === inOrder({ ...b, id: "", name: "", levels: [] });
+/** As text with the fields always in the same order: the database hands them back in its own. */
+const inOrder = (value: unknown) => JSON.stringify(value, (_, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1))) : v));
+
+/** The ratings under their headings, in order. One group without a heading when the school uses none. */
+export function ratingSections<T extends { group?: string }>(ratings: readonly T[], groups: ReadonlyArray<{ key: string; name: string }> | undefined): Array<{ key: string; name: string | null; ratings: T[] }> {
+  if (!groups?.length) return ratings.length > 0 ? [{ key: "", name: null, ratings: [...ratings] }] : [];
+  return groups.map((g) => ({ ...g, ratings: ratings.filter((r) => r.group === g.key) }));
+}
 
 /** "1st test 20, 2nd test 20, Exam 60". */
 export const partsWords = (parts: readonly ResultPart[]): string => parts.map((p) => `${p.name} ${p.max}`).join(", ");

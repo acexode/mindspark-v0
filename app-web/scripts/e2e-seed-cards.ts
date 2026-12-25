@@ -78,7 +78,7 @@ async function main() {
   // The fullest sheet there is: 60 students, 15 subjects, five parts, the year's terms, places, comparisons, long names and long words.
   const names = manyNames(59);
   const big = await newClass(repo, "SS3", "Emerald", ["Oluwaseunfunmi-Adebayo Chukwuemeka Nnamdi-Okonkwo", ...names]);
-  const full = await results(repo, big, { parts: FIVE_PARTS, positions: true, comparisons: true, term: 2, change: (card) => ({ ...card, teacherComment: { text: LONG, by: "Oluwaseunfunmi Adebayo-Okonkwo" }, corrections: [{ at: "2027-07-28T10:00:00.000Z", said: "Christian Religious Studies, 2nd test: 5 changed to 8" }] }) }, "published");
+  const full = await results(repo, big, { everything: true, parts: FIVE_PARTS, positions: true, comparisons: true, term: 2, change: (card) => ({ ...card, teacherComment: { text: LONG, by: "Oluwaseunfunmi Adebayo-Okonkwo" }, corrections: [{ at: "2027-07-28T10:00:00.000Z", said: "Christian Religious Studies, 2nd test: 5 changed to 8" }] }) }, "published");
   // For the journey: an unpublished sheet has an address nobody is told, and the journey tries it.
   writeFileSync(path.join(process.env.MINDSPARK_DATA_DIR ?? ".", "e2e-cards.json"), JSON.stringify({ school: school.id, first, second, full, child: adaId }));
   console.log("Seeded a school with report cards.");

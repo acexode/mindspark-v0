@@ -1,0 +1,1 @@
+ALTER TABLE "schools" ADD COLUMN "letterhead" jsonb DEFAULT '{}'::jsonb NOT NULL;

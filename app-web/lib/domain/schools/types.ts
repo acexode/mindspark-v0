@@ -1,4 +1,4 @@
-import type { ResultScheme } from "@/lib/domain/school-results/types";
+import type { ResultScheme, SchoolLetterhead } from "@/lib/domain/school-results/types";
 
 /** Schools and parents, as the rest of the app sees them. Rows and their links are described in lib/server/db/school-schema.ts. */
 export type SchoolStatus = "waiting" | "approved" | "refused" | "closed";
@@ -34,6 +34,8 @@ export interface School {
   /** How results are marked. Empty until the school has set it (lib/domain/school-results). */
   schemes: ResultScheme[];
   logo: string | null;
+  /** What else its report sheets say at the top. */
+  letterhead: SchoolLetterhead;
   /** Set-up step -> "done" or "skipped". */
   setup: Record<string, "done" | "skipped">;
   decidedAt: string | null;

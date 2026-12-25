@@ -1,10 +1,14 @@
-import { CORRECTIONS_SHOWN } from "@/lib/domain/school-cards/layout";
+import { CORRECTIONS_SHOWN, ratingsOf } from "@/lib/domain/school-cards/layout";
 import { dayAt, dayOn, gradeKey } from "@/lib/domain/school-cards/words";
-import { RATING_MAX, type ReportCard } from "@/lib/domain/school-results/types";
+import { RATING_MAX, RATING_WORDS, type ReportCard } from "@/lib/domain/school-results/types";
+
+/** "1 poor, 2 fair, 3 good, 4 very good, 5 excellent". */
+const RATING_KEY = RATING_WORDS.map((word, i) => `${i + 1} ${word.toLowerCase()}`).join(", ");
 
 /** Under the marks: attendance, ratings, what was written, room to sign, and how to read the grades. */
 export function SheetFoot({ card, timeZone }: { card: ReportCard; timeZone: string }) {
   const { attendance, corrections } = card;
+  const { sections, across } = ratingsOf(card);
   const shown = corrections.slice(-CORRECTIONS_SHOWN);
   const absent = card.subjects.some((s) => Object.values(s.marks).includes("absent"));
   const days: Array<[string, number]> = attendance
@@ -13,7 +17,7 @@ export function SheetFoot({ card, timeZone }: { card: ReportCard; timeZone: stri
   return (
     <>
       {(attendance || card.ratings.length > 0) && (
-        <div className="rc-conduct">
+        <div className="rc-conduct" data-across={across || undefined}>
           {attendance && (
             <section>
               <h3>Attendance</h3>
@@ -27,28 +31,30 @@ export function SheetFoot({ card, timeZone }: { card: ReportCard; timeZone: stri
               </dl>
             </section>
           )}
-          {card.ratings.length > 0 && (
-            <section>
+          {sections.map(({ name, ratings }, i) => (
+            <section key={name ?? ""}>
               <h3>
-                Conduct <span>{RATING_MAX} is best</span>
+                {name ?? "Conduct"} {i === 0 && <span>{RATING_KEY}</span>}
               </h3>
               <dl className="rc-ratings">
-                {card.ratings.map((r) => (
+                {ratings.map((r) => (
                   <div key={r.name}>
                     <dt>{r.name}</dt>
                     <dd>
-                      <span className="rc-pips" aria-hidden>
-                        {Array.from({ length: RATING_MAX }, (_, i) => (
-                          <i key={i} data-on={i < r.value || undefined} />
-                        ))}
-                      </span>
+                      {!across && (
+                        <span className="rc-pips" aria-hidden>
+                          {Array.from({ length: RATING_MAX }, (_, n) => (
+                            <i key={n} data-on={n < r.value || undefined} />
+                          ))}
+                        </span>
+                      )}
                       {r.value}
                     </dd>
                   </div>
                 ))}
               </dl>
             </section>
-          )}
+          ))}
         </div>
       )}
 
@@ -56,9 +62,18 @@ export function SheetFoot({ card, timeZone }: { card: ReportCard; timeZone: stri
         <Comment title="Class teacher's comment" said={card.teacherComment} />
         <Comment title="Head's comment" said={card.headComment} />
       </div>
-      {card.nextTermStarts && (
+      {(card.nextTermStarts || card.termEnded) && (
         <p className="rc-next">
-          Next term starts on <b>{dayOn(card.nextTermStarts)}</b>
+          {card.termEnded && (
+            <span>
+              This term ended on <b>{dayOn(card.termEnded)}</b>
+            </span>
+          )}
+          {card.nextTermStarts && (
+            <span>
+              Next term starts on <b>{dayOn(card.nextTermStarts)}</b>
+            </span>
+          )}
         </p>
       )}
 

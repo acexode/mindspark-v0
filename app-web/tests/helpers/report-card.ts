@@ -14,6 +14,9 @@ export const SUBJECT_LIST: Array<Pick<CardSubject, "key" | "name" | "subjectId">
   ...["Further Mathematics", "Geography", "Civic Education", "Christian Religious Studies", "Agricultural Science", "Yoruba", "Computer Studies", "Technical Drawing", "Physical and Health Education"].map((name) => ({ key: name.toLowerCase().replace(/\W+/g, "-"), name })),
 ];
 const RATINGS = ["Punctuality", "Neatness", "Politeness", "Honesty", "Attentiveness", "Relationship with others"];
+const SKILLS = ["Handwriting", "Reading", "Verbal fluency", "Sports and games", "Drawing and painting", "Handling of tools", "Music"];
+const BEHAVIOUR = [...RATINGS, "Attendance at class", "Self-control", "Sense of responsibility", "Obedience", "Initiative", "Perseverance", "Organisational ability"];
+const LETTERHEAD = { motto: "Knowledge, character and service", address: "14 Emir's Palace Road, Sabon Gari", phone: "0803 123 4567", email: "office@unitycollege.example" };
 const TEACHER = "Works steadily and asks good questions. More practice with Mathematics every evening would lift the whole result.";
 const HEAD = "A pleasing term. Keep it up.";
 
@@ -24,6 +27,8 @@ export interface ClassOptions {
   comparisons?: boolean;
   /** 0, 1 or 2. The last has the terms before it. */
   term?: number;
+  /** Everything a school can add: a fuller letterhead, twenty ratings under two headings, earlier terms, one grade for it all. */
+  everything?: boolean;
   school?: ReportCard["school"];
   className?: string;
   level?: string;
@@ -38,6 +43,7 @@ const one = (n: number) => Math.round(n * 10) / 10;
 const noise = (...n: number[]) => (Math.abs(Math.sin(n.reduce((a, b, i) => a + (b + 1) * [12.9898, 78.233, 37.719][i]!, 0)) * 43758.5453) % 1 + 1) % 1;
 
 export function classCards(names: readonly string[], options: ClassOptions = {}): ReportCard[] {
+  const { everything = false } = options;
   const { parts = THREE_PARTS, positions = false, comparisons = false, term = 0, marks: fixed = {} } = options;
   const subjects = SUBJECT_LIST.slice(0, options.subjects ?? SUBJECT_LIST.length);
   const table = names.map((name, i) =>
@@ -55,17 +61,17 @@ export function classCards(names: readonly string[], options: ClassOptions = {})
       const totals = table.map((r) => r[j]!.total);
       const { marks, total } = row[j]!;
       const band = BANDS.find((b) => total >= b.min)!;
-      const terms = term === 2 ? [Math.max(20, total - 6), Math.min(98, total + 3), total] : undefined;
+      const terms = term === 2 ? [Math.max(20, total - 6), Math.min(98, total + 3), total] : term === 1 && everything ? [Math.max(20, total - 6), total] : undefined;
       return {
         ...s, marks, total, grade: band.grade, remark: band.remark,
         ...(positions ? { position: rank(totals, total) } : {}),
         ...(comparisons ? { classAverage: one(totals.reduce((a, b) => a + b, 0) / totals.length), highest: Math.max(...totals), lowest: Math.min(...totals) } : {}),
-        ...(terms ? { terms, yearAverage: one(terms.reduce((a, b) => a + b, 0) / 3) } : {}),
+        ...(terms ? { terms, yearAverage: one(terms.reduce((a, b) => a + b, 0) / terms.length) } : {}),
       };
     });
     const card: ReportCard = {
       v: 1,
-      school: options.school ?? { name: "Unity College, Kano", town: "Kano", region: "Kano" },
+      school: { ...(options.school ?? { name: "Unity College, Kano", town: "Kano", region: "Kano" }), ...(everything ? LETTERHEAD : {}) },
       student: { name, admissionNo: `UC/24/${101 + i}` },
       className: options.className ?? "SS2 Gold",
       level: options.level ?? "SS2",
@@ -81,8 +87,11 @@ export function classCards(names: readonly string[], options: ClassOptions = {})
       classSize: names.length,
       ...(positions ? { position: rank(averages, averages[i]!) } : {}),
       ...(comparisons ? { classAverage: one(averages.reduce((a, b) => a + b, 0) / averages.length) } : {}),
-      ...(term === 2 ? { yearAverage: one(list.reduce((n, s) => n + s.yearAverage!, 0) / list.length) } : {}),
-      ratings: RATINGS.map((r, k) => ({ name: r, value: 3 + Math.floor(noise(i, k) * 3) })),
+      ...(comparisons && everything ? { classHighest: Math.max(...averages), classLowest: Math.min(...averages) } : {}),
+      ...(term === 2 || (term === 1 && everything) ? { yearAverage: one(list.reduce((n, s) => n + s.yearAverage!, 0) / list.length) } : {}),
+      ...(term === 1 && everything ? { yearSoFar: true as const } : {}),
+      ...(everything ? { overall: (({ grade, remark }) => ({ grade, remark }))(BANDS.find((b) => averages[i]! >= b.min)!), termEnded: "2026-12-18" } : {}),
+      ratings: (everything ? [...BEHAVIOUR.map((name) => ({ name, group: "Behaviour" })), ...SKILLS.map((name) => ({ name, group: "Skills" }))] : RATINGS.map((name) => ({ name }))).map((r, k) => ({ ...r, value: 3 + Math.floor(noise(i, k) * 3) })),
       attendance: { opened: 62, present: 62 - (i % 7), late: i % 4, absent: i % 7 },
       teacherComment: { text: TEACHER, by: "Ruth Eze" },
       headComment: { text: HEAD, by: "Grace Adeyemi" },

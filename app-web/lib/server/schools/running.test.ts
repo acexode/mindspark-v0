@@ -16,7 +16,7 @@ const { schoolAccess } = await import("./access");
 const classes = await import("./classes");
 const people = await import("./staff");
 const { acceptStaffInvite, lookAtStaffInvite } = await import("./staff-invite");
-const { foundSchool, saveCalendar, saveDetails, saveLogo } = await import("./found");
+const { foundSchool, saveCalendar, saveDetails, saveLetterhead, saveLogo } = await import("./found");
 const { answerSchool, ownersList } = await import("./owner");
 const { forSchool, workplacesOf } = await import("./repo");
 const { signUpAnd } = await import("@/lib/server/adults/sign-up-and");
@@ -183,6 +183,12 @@ describe("running a school", () => {
     expect(await saveDetails(pass, { name: "Unity College", region: "Kano", town: "Dala", phone: "08031234567" })).toEqual({ ok: true });
     expect((await said())[0]).toBe("Changed the school's town from Kano to Dala");
     expect((await saveCalendar(pass, { year: "2026/2027", term: 1, startsOn: "2027-01-11", endsOn: "2027-04-09" })).ok).toBe(true);
+    const top = { motto: " Light and  truth ", address: "14 Palace Road", email: "office@unity.example", showPhone: true };
+    expect(await saveLetterhead(pass, { ...top, email: "office at unity" })).toEqual({ ok: false, errors: { email: expect.any(String) } });
+    expect(await saveLetterhead(await asHead(), top)).toEqual({ ok: true });
+    // The number follows the school's own when that changes.
+    await saveDetails(await asHead(), { name: "Unity College", region: "Kano", town: "Dala", phone: "08039999999" });
+    expect((await unity.repo.school())!.letterhead).toEqual({ motto: "Light and truth", address: "14 Palace Road", email: "office@unity.example", phone: "08039999999" });
     expect((await saveLogo(pass, "<svg onload=alert(1)>")).ok).toBe(false);
     expect((await unity.repo.school())!.logo).toBeNull();
   });

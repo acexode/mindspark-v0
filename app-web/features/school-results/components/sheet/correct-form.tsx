@@ -159,7 +159,7 @@ export function CorrectForm({ sheetId, studentId, name, parts, subjects }: Props
           </dl>
           <p>
             {look.plan.others === 0 ? "Nobody else's card changes." : `${plural(look.plan.others, "other card changes", "other cards change")} too: only what is worked out from the whole class, such as its average. Nobody else's marks move.`}
-            {look.plan.year && ` The year's average on ${name}'s ${look.plan.year} card is worked out again.`}
+            {look.plan.year && ` The average over the terms on ${name}'s report for ${look.plan.year} is worked out again.`}
           </p>
           <p>{name}&apos;s card will show the old mark, the new one and today&apos;s date. Printed copies stay as they are, so print a new one.</p>
           <div className="tch-form__actions">

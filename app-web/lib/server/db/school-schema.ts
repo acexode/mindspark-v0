@@ -30,6 +30,8 @@ export const schools = pgTable(
     schemes: jsonb("schemes").notNull().default([]),
     /** A small PNG data URL, as on the progress report. */
     logo: text("logo"),
+    /** What else its report sheets say at the top: SchoolLetterhead. */
+    letterhead: jsonb("letterhead").notNull().default({}),
     /** Which set-up steps were finished or skipped. */
     setup: jsonb("setup").notNull().default({}),
     decidedAt: at("decided_at"),

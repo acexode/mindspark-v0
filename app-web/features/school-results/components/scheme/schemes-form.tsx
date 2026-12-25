@@ -68,6 +68,9 @@ export function SchemesForm({ schoolId, schemes, suggested, levels, uncovered, s
         positions: last?.positions ?? false,
         comparisons: last?.comparisons ?? true,
         ratings: (last?.ratings ?? []).map((r) => ({ ...r, key: newKey() })),
+        ...(last?.ratingGroups ? { ratingGroups: last.ratingGroups } : {}),
+        ...(last?.earlierTerms ? { earlierTerms: true } : {}),
+        ...(last?.overall ? { overall: true } : {}),
       },
     ]);
   };

@@ -31,10 +31,18 @@ export interface ResultScheme {
   positions: boolean;
   /** Class average, highest and lowest beside each subject. */
   comparisons: boolean;
-  /** What the class teacher rates: "Punctuality". Out of 5. */
-  ratings: Array<{ key: string; name: string }>;
+  /** What the class teacher rates: "Punctuality". Out of 5. `group` is a key in `ratingGroups`. */
+  ratings: Array<{ key: string; name: string; group?: string }>;
+  /** Headings the ratings are printed under: "Behaviour", "Skills". None: they are all under "Conduct". */
+  ratingGroups?: Array<{ key: string; name: string }>;
+  /** Earlier terms and the average so far from the second term on. Without it only the last term shows them. */
+  earlierTerms?: boolean;
+  /** One grade for the whole result, and how many of each grade were earned. */
+  overall?: boolean;
 }
 export const RATING_MAX = 5;
+/** What each number means, from 1. */
+export const RATING_WORDS = ["Poor", "Fair", "Good", "Very good", "Excellent"] as const;
 
 /** A mark, "absent" (counts as 0 and is shown as Abs), or null: not entered yet. */
 export type Mark = number | "absent" | null;
@@ -103,7 +111,7 @@ export interface CardSubject {
   classAverage?: number;
   highest?: number;
   lowest?: number;
-  /** In the last term: each term's total in order (null where there was none) and their average. */
+  /** In the last term, or from the second if the school asks: each term's total in order (null where there was none) and their average. */
   terms?: Array<number | null>;
   yearAverage?: number;
 }
@@ -111,7 +119,7 @@ export interface CardSubject {
 /** A finished report card: everything on it, in the words and names of that day. Never worked out again. */
 export interface ReportCard {
   v: 1;
-  school: { name: string; town: string; region: string };
+  school: { name: string; town: string; region: string } & SchoolLetterhead;
   /** The student's name on the class list then. */
   student: { name: string; admissionNo: string | null };
   className: string;
@@ -130,15 +138,31 @@ export interface ReportCard {
   classSize: number;
   position?: number;
   classAverage?: number;
+  /** The best and the lowest average in the class. */
+  classHighest?: number;
+  classLowest?: number;
   yearAverage?: number;
-  ratings: Array<{ name: string; value: number }>;
+  /** The year isn't over: `yearAverage` is over the terms so far. */
+  yearSoFar?: true;
+  overall?: { grade: string; remark: string };
+  ratings: Array<{ name: string; value: number; group?: string }>;
   attendance: AttendanceTotals | null;
   teacherComment: { text: string; by: string } | null;
   headComment: { text: string; by: string } | null;
   nextTermStarts: string | null;
+  /** ISO date this term ended, when the school's calendar was still on it. */
+  termEnded?: string;
   publishedAt: string;
   /** Every change after it was published, oldest first: "Physics, 2nd test: 12 changed to 21". */
   corrections: Array<{ at: string; said: string }>;
+}
+
+/** What a school adds under its name on report sheets, each only if it wants it. */
+export interface SchoolLetterhead {
+  motto?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
 }
 
 export interface AttendanceTotals {

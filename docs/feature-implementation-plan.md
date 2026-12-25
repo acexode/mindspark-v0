@@ -1309,7 +1309,8 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 
 ### From round 18: results, attendance and notices
 
-- [ ] **Match a real report sheet.** The sheet was designed without one. When a school gives us one or two (names covered), reproduce it exactly: that is this round's "done when" test.
+- [x] **Match a real report sheet** (round 19). Two real sheets were compared with ours. The user prefers our design, so we kept it and added what those schools print and ours could not: ratings under headings, the terms before from the second term, one overall grade with a count of each, the class's best and lowest average, the date the term ended, and a motto, address, phone and email under the name.
+- [ ] **Still only on those two sheets:** place in the whole year as well as the class (every arm has to be approved first, and a correction then moves cards in other classes); a third comment (guidance or house master); subjects the student doesn't take, listed empty; and sex, date of birth, height and weight, club and photo. The last group is children's personal data: it needs the user's decision and a change to the privacy notice before it is stored.
 - [ ] **Comments can't be corrected after publishing**, only marks.
 - [ ] **A student added after publishing can't get a card** for that term.
 - [ ] **A student who changes class in the middle of a term** leaves their marks in the old class.
