@@ -1,7 +1,10 @@
 /** Small, explainable goals derived from what a student has already done. Nothing here is stored: it is recomputed on read. */
 export interface MilestoneInput {
   answered: number;
+  /** Days in a row, now. */
   streak: number;
+  /** The longest run so far, so a goal once reached stays reached. */
+  bestStreak?: number;
   /** Subtopics whose mastery state is "mastered". */
   masteredUnits: number;
 }
@@ -14,17 +17,18 @@ export interface Milestone {
   progress: string;
 }
 
-function counted(id: string, label: string, have: number, need: number): Milestone {
-  return { id, label, earned: have >= need, progress: have >= need ? "Done" : `${have} / ${need}` };
+function counted(id: string, label: string, have: number, need: number, best = have): Milestone {
+  const earned = Math.max(have, best) >= need;
+  return { id, label, earned, progress: earned ? "Done" : `${have} / ${need}` };
 }
 
-export function milestones({ answered, streak, masteredUnits }: MilestoneInput): Milestone[] {
+export function milestones({ answered, streak, bestStreak, masteredUnits }: MilestoneInput): Milestone[] {
   return [
     counted("answers-10", "10 questions answered", answered, 10),
     counted("answers-50", "50 questions answered", answered, 50),
     counted("answers-100", "100 questions answered", answered, 100),
-    counted("streak-3", "3-day streak", streak, 3),
-    counted("streak-7", "7-day streak", streak, 7),
+    counted("streak-3", "3-day streak", streak, 3, bestStreak),
+    counted("streak-7", "7-day streak", streak, 7, bestStreak),
     counted("mastered-1", "First unit mastered", masteredUnits, 1),
   ];
 }

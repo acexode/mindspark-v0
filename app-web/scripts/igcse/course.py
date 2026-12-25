@@ -124,7 +124,7 @@ for t in topics:
         for p in x["prerequisites"]: assert p in ids, (x["id"], p)
 assert set(uses) == set(E), set(E) ^ set(uses)
 
-subject = {"id": SUB, "level": "secondary", "name": "IGCSE Mathematics", "shortName": "Maths", "description": "Everything in the Extended course for Cambridge IGCSE Mathematics (0580), in nine parts from number to statistics, for exams up to 2030. Our own lessons and questions.", "curricula": ["Cambridge"], "classLevels": CLASSES, "accentColor": "#0c4dcc", "icon": "MathOperations", "topics": topics, "provenance": {"sources": SOURCES, "reviewStatus": "published", "verified": False, "note": "Original content written to the published syllabus. Not from Cambridge papers and not endorsed by Cambridge. Not yet read by a teacher."}}
+subject = {"id": SUB, "level": "secondary", "name": "IGCSE Mathematics", "shortName": "Maths", "description": "Everything in the Extended course for Cambridge IGCSE Mathematics (0580), in ten topics from number to statistics, for exams up to 2030. Our own lessons and questions.", "curricula": ["Cambridge"], "classLevels": CLASSES, "accentColor": "#0c4dcc", "icon": "MathOperations", "topics": topics, "provenance": {"sources": SOURCES, "reviewStatus": "published", "verified": False, "note": "Original content written to the published syllabus. Not from Cambridge papers and not endorsed by Cambridge. Not yet read by a teacher."}}
 os.makedirs("content/subjects/igcse-mathematics/topics", exist_ok=True)
 for t in topics: os.makedirs(f"content/subjects/igcse-mathematics/topics/{t['id'].split('.')[-1]}", exist_ok=True)
 os.makedirs("content/exams/igcse/syllabus", exist_ok=True)

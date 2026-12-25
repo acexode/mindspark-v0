@@ -15,7 +15,7 @@ import { PLACEMENT_CLASSES, readPlacement } from "@/lib/domain/placement/state";
 import type { StartingPoint } from "@/lib/domain/report/starting-points";
 import { tracksFor } from "@/lib/server/placement/service";
 import type { Subject } from "@/lib/content/schema";
-import { localDate } from "@/lib/domain/student/activity";
+import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import type { Calibration } from "@/lib/domain/confidence/calibration";
 import { hubView } from "@/lib/server/ssce/service";
@@ -114,7 +114,7 @@ export function buildReport(profile: StudentProfile, today = localDate(), calibr
     overall: overallMastery(overviews.map((o) => o.mastery.score)),
     startedCount: overviews.filter((o) => o.answeredCount > 0).length,
     answeredTotal: overviews.reduce((n, o) => n + o.answeredCount, 0),
-    streak: profile.streak,
+    streak: studyStreak(profile.activity, today),
     studyHours: undergraduate && studyMinutes > 0 ? Math.round((studyMinutes / 60) * 10) / 10 : null,
     activity: activitySummary(profile.activity, today),
     focus: pickFocusTopics(candidates),

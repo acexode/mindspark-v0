@@ -6,7 +6,7 @@ import type { AcademicSummary } from "@/components/layout/student-footer";
 import { getProgramme, getSubject } from "@/lib/content/loader";
 import { DRAFTING_COURSE_ID } from "@/lib/domain/drafting/prompt";
 import { navFor } from "@/lib/domain/student/navigation";
-import { localDate } from "@/lib/domain/student/activity";
+import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import { asksConfidence } from "@/lib/domain/student/types";
 import { readProfile } from "@/lib/server/profile/store";
 import { currentAccount } from "@/lib/server/auth";
@@ -55,7 +55,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       curriculum={curriculumOf(profile)}
       nav={nav}
       xp={profile.xp}
-      streak={profile.streak}
+      streak={studyStreak(profile.activity, localDate())}
       name={profile.preferredName}
       summary={academicSummaryFor(profile)}
       confidence={{ enabled: asksConfidence(profile), today: localDate() }}

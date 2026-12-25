@@ -1,4 +1,5 @@
 import { getSubject } from "@/lib/content/loader";
+import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import { buildCandidates } from "@/lib/content/navigation";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { placementGuide } from "@/lib/content/placement";
@@ -50,6 +51,7 @@ export default async function HomePage() {
   if (classes.ok) await countClosedTests(classes.profileId);
   const classNotice = classes.ok ? noticeOf(await myClasses(classes.profileId), Date.now()) : null;
   const profile = await readProfileOrDefault();
+  const streak = studyStreak(profile.activity, localDate());
   const card = profile.onboarded ? await welcomeCardFor(profile) : null;
   // One card about something to fix, not two: the more urgent of the pattern work and the root cause (home-focus.ts).
   const agenda = agendaFor(profile);
@@ -127,7 +129,7 @@ export default async function HomePage() {
             <Fire size={22} weight="fill" aria-hidden />
             <dt>Streak</dt>
             <dd>
-              {profile.streak} {profile.streak === 1 ? "day" : "days"}
+              {streak} {streak === 1 ? "day" : "days"}
             </dd>
           </div>
           <div className="stat-chip is-xp">
