@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { offlineAccess, refused } from "@/lib/server/offline/access";
 import { buildPack } from "@/lib/server/offline/pack";
+import { compactReply } from "@/lib/server/offline/reply";
 
 /**
  * One topic to keep on the device, answers included (docs/offline-design.md §2). `x-offline-owner` says whose it is, so a
@@ -16,5 +17,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // A proxy that compresses the reply marks its tag as weak; it is the same version all the same.
   const known = (request.headers.get("if-none-match") ?? "").split(",").map((tag) => tag.trim().replace(/^W\//, ""));
   if (known.includes(etag)) return new Response(null, { status: 304, headers });
-  return Response.json(pack, { headers });
+  return compactReply(request, pack, headers);
 }

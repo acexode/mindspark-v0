@@ -11,7 +11,7 @@ const SOURCE = readFileSync(path.join(process.cwd(), "public/offline-worker.js")
 const ORIGIN = "https://mindspark.test";
 const HTML = `<link href="/_next/static/css/a1.css"><script src="/_next/static/chunks/main-1.js"></script>
 <script>self.__next_f.push([1,"5:I[1,[\\"812\\",\\"static/chunks/812-ab.js\\"],\\"OfflineApp\\"]"])</script>`;
-const CSS = `@font-face{src:url(/_next/static/media/lex.woff2) format("woff2"),url(/_next/static/media/lex.woff) format("woff")}@font-face{src:url(../media/kat.woff2)}`;
+const CSS = `@font-face{src:url(/_next/static/media/lex.woff2) format("woff2"),url(/_next/static/media/lex.woff) format("woff")}@font-face{src:url(../media/kat.woff2)}@font-face{src:url(../media/opendyslexic.woff2)}`;
 
 type Handler = (event: Record<string, unknown>) => void;
 interface FakeRequest {
@@ -22,9 +22,11 @@ interface FakeRequest {
   headers: Headers;
 }
 
+const pathOf = (key: string | { url: string }) => (typeof key === "string" ? key : new URL(key.url).pathname);
 class FakeCache {
   readonly kept = new Map<string, Response>();
-  match = async (key: string) => this.kept.get(key)?.clone();
+  match = async (key: string | { url: string }) => this.kept.get(pathOf(key))?.clone();
+  keys = async () => [...this.kept.keys()].map((where) => ({ url: ORIGIN + where }));
   put = async (key: string, reply: Response) => void this.kept.set(key, reply);
 }
 
@@ -56,6 +58,13 @@ function browser(build: string, stores: Map<string, FakeCache>, network: (path: 
     handlers.get(name)!({ waitUntil: (promise: Promise<unknown>) => (work = promise) });
     await work;
   };
+  const say = async (data: unknown) => {
+    const said: unknown[] = [];
+    let work: Promise<unknown> = Promise.resolve();
+    handlers.get("message")!({ data, ports: [{ postMessage: (answer: unknown) => said.push(answer) }], waitUntil: (promise: Promise<unknown>) => (work = promise) });
+    await work;
+    return said;
+  };
   /** The worker's answer, or undefined when it left the request alone. */
   const open = (where: string, extra: Partial<FakeRequest> = {}): Promise<Response> | undefined => {
     let answer: Promise<Response> | undefined;
@@ -63,7 +72,7 @@ function browser(build: string, stores: Map<string, FakeCache>, network: (path: 
     handlers.get("fetch")!({ request, respondWith: (reply: Promise<Response>) => (answer = Promise.resolve(reply)) });
     return answer;
   };
-  return { fire, open, fetched, self };
+  return { fire, open, say, fetched, self };
 }
 
 const site = async (where: string): Promise<Response> => new Response(where === "/offline" ? HTML : where.endsWith(".css") ? CSS : `file ${where}`);
@@ -73,7 +82,7 @@ const down = async (): Promise<Response> => {
 const text = async (reply: Promise<Response> | undefined) => (await reply)?.text();
 
 describe("keeping the offline page", () => {
-  it("keeps the page, without cookies, and every file it names: in tags, in its data and in style sheets", async () => {
+  it("keeps the page, without cookies, and every file it names: in tags and in its data", async () => {
     const stores = new Map<string, FakeCache>();
     const worker = browser("one", stores, site);
     await worker.fire("install");
@@ -81,12 +90,24 @@ describe("keeping the offline page", () => {
       "/_next/static/chunks/812-ab.js",
       "/_next/static/chunks/main-1.js",
       "/_next/static/css/a1.css",
-      "/_next/static/media/kat.woff2",
-      "/_next/static/media/lex.woff2",
       "/offline",
     ]);
     for (const [, init] of worker.fetched.mock.calls) expect(init?.credentials).toBe("omit");
     expect(worker.self.skipWaiting).toHaveBeenCalled();
+  });
+
+  it("brings the fonts with the first saved topic, and with every build after that", async () => {
+    const stores = new Map<string, FakeCache>();
+    const fonts = (name: string) => [...stores.get(name)!.kept.keys()].filter((where) => where.endsWith(".woff2")).sort();
+    const worker = browser("one", stores, site);
+    await worker.fire("install");
+    expect(await worker.say({ type: "fonts", dyslexic: false })).toEqual([true]);
+    expect(fonts("ms-shell-one")).toEqual(["/_next/static/media/kat.woff2", "/_next/static/media/lex.woff2"]);
+    expect(await worker.say({ type: "fonts", dyslexic: true })).toEqual([true]);
+    expect(fonts("ms-shell-one")).toHaveLength(3);
+    await browser("two", stores, site).fire("install");
+    expect(fonts("ms-shell-two")).toHaveLength(3);
+    expect(await browser("two", new Map([["ms-shell-two", stores.get("ms-shell-one")!]]), down).say({ type: "fonts" })).toEqual([true]);
   });
 
   it("changes nothing when the new build cannot be fetched whole", async () => {

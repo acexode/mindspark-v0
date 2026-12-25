@@ -19,11 +19,20 @@ export async function installWorker(): Promise<void> {
   await installing;
 }
 
-/** Waits until the offline page is in place, so "saved" means it opens. Gives up after a while on a poor connection. */
-export async function workerReady(waitMs = 30_000): Promise<boolean> {
+const giveUp = (ms: number): Promise<null> => new Promise((resolve) => setTimeout(() => resolve(null), ms));
+
+/** Waits until the offline page and its fonts are in place, so "saved" means it opens. Gives up on a very poor connection. */
+export async function workerReady(waitMs = 60_000): Promise<boolean> {
   if (!inUse) return true;
   await installWorker();
-  return Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), waitMs))]);
+  const registration = await Promise.race([navigator.serviceWorker.ready, giveUp(waitMs)]);
+  if (!registration?.active) return false;
+  const channel = new MessageChannel();
+  const kept = new Promise<boolean>((resolve) => {
+    channel.port1.onmessage = (event) => resolve(event.data === true);
+  });
+  registration.active.postMessage({ type: "fonts", dyslexic: document.documentElement.dataset.dyslexia !== undefined }, [channel.port2]);
+  return (await Promise.race([kept, giveUp(waitMs)])) === true;
 }
 
 export async function removeWorker(): Promise<void> {
