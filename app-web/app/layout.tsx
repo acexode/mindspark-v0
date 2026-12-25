@@ -79,6 +79,8 @@ import "@/src/school-lists.css";
 import "@/src/slips.css";
 import "@/src/my-school.css";
 import "@/src/family.css";
+import "@/src/school-days.css";
+import "@/src/notices.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { FormulaScroll } from "@/components/ui/formula-scroll";

@@ -21,15 +21,15 @@ import { masteryOf, patternsOf } from "./facts";
  * What staff see of how a class is learning. Every function asks `maySee` for each part and names each field it passes on.
  * Only students who agreed are counted; the rest are a number, never a name beside a figure.
  */
-const sharing = (students: readonly SchoolStudent[]) => students.filter((s): s is SchoolStudent & { profileId: string } => Boolean(s.profileId && s.agreedAt && !s.leftAt));
+export const sharing = (students: readonly SchoolStudent[]) => students.filter((s): s is SchoolStudent & { profileId: string } => Boolean(s.profileId && s.agreedAt && !s.leftAt));
 
-function topicsFor(subjectId: string, level: string): TopicOf[] {
+export function topicsFor(subjectId: string, level: string): TopicOf[] {
   const subject = getSubject(subjectId);
   if (!subject) return [];
   return [...filterSubjectForClass(subject, level).topics].sort((a, b) => a.order - b.order).map((t) => ({ id: t.id, name: t.name, subtopicIds: t.subtopics.map((s) => s.id) }));
 }
 
-const learnersOf = async (students: ReadonlyArray<SchoolStudent & { profileId: string }>): Promise<Learner[]> => {
+export const learnersOf = async (students: ReadonlyArray<SchoolStudent & { profileId: string }>): Promise<Learner[]> => {
   const mastery = await masteryOf(students.map((s) => s.profileId));
   return students.map((s) => ({ id: s.id, name: s.name, mastery: mastery.get(s.profileId) ?? {} }));
 };
@@ -129,7 +129,7 @@ export interface Readiness {
 }
 
 /** The exam classes only, and only students who have started. Read one by one: the same sums as the student's own pages. */
-async function readinessOf(klass: SchoolClass, students: ReadonlyArray<SchoolStudent & { profileId: string }>): Promise<Readiness[] | null> {
+export async function readinessOf(klass: SchoolClass, students: ReadonlyArray<SchoolStudent & { profileId: string }>): Promise<Readiness[] | null> {
   if (!examPrepEligible({ educationLevel: "secondary", classLevel: klass.level })) return null;
   return Promise.all(
     students.map(async (s): Promise<Readiness> => {
@@ -178,7 +178,22 @@ export interface ClassTotals {
   onList: number;
   sharing: number;
   subjects: SubjectFigures[];
-  readiness: { entrance: { students: number; average: number; outOf: number } | null; final: { students: number; fiveCredits: number } | null } | null;
+  readiness: ReadyTotals | null;
+}
+
+export interface ReadyTotals {
+  entrance: { students: number; average: number; outOf: number } | null;
+  final: { students: number; fiveCredits: number } | null;
+}
+/** A class's readiness as numbers, each from at least MIN_STUDENTS students. */
+export function readinessTotals(ready: readonly Readiness[]): ReadyTotals {
+  const entrance = ready.flatMap((r) => r.entrance ?? []);
+  const final = ready.flatMap((r) => r.final ?? []);
+  const enough = (list: readonly unknown[]) => list.length >= MIN_STUDENTS;
+  return {
+    entrance: enough(entrance) ? { students: entrance.length, average: Math.round(entrance.reduce((n, e) => n + (e.low + e.high) / 2, 0) / entrance.length), outOf: Math.max(...entrance.map((e) => e.outOf)) } : null,
+    final: enough(final) ? { students: final.length, fiveCredits: final.filter((f) => f.credits >= 5).length } : null,
+  };
 }
 
 /** For an administrator: one class as totals. No name, and no figure from fewer than MIN_STUDENTS students. */
@@ -189,17 +204,11 @@ export async function classTotals(pass: ListPass, klass: SchoolClass): Promise<C
   const { subjects, marks } = await figuresFor(pass, klass, await learnersOf(agreed));
   const sat = (key: string) => [...marks.values()].filter((m) => m.has(key)).length;
   const ready = await readinessOf(klass, agreed);
-  const entrance = (ready ?? []).flatMap((r) => r.entrance ?? []);
-  const final = (ready ?? []).flatMap((r) => r.final ?? []);
-  const enough = (list: readonly unknown[]) => list.length >= MIN_STUDENTS;
   return {
     className: nameOfClass(getCountry(pass.school.country), klass),
     onList: onList.length,
     sharing: agreed.length,
     subjects: subjects.map((s) => ({ ...s, tests: { given: s.tests.given, average: sat(s.key) >= MIN_STUDENTS ? s.tests.average : null } })),
-    readiness: ready && {
-      entrance: enough(entrance) ? { students: entrance.length, average: Math.round(entrance.reduce((n, e) => n + (e.low + e.high) / 2, 0) / entrance.length), outOf: Math.max(...entrance.map((e) => e.outOf)) } : null,
-      final: enough(final) ? { students: final.length, fiveCredits: final.filter((f) => f.credits >= 5).length } : null,
-    },
+    readiness: ready && readinessTotals(ready),
   };
 }

@@ -2,22 +2,25 @@ import Link from "next/link";
 import { ReadinessTable, TestMarks } from "@/features/school-lists/components/class-parts";
 import { Directory } from "@/features/school-lists/components/directory";
 import { HOW_COUNTED, Sharing, SpreadKey, SubjectList } from "@/features/school-lists/components/figures";
+import { RegisterView } from "@/features/school-days/components/register-view";
+import { examPrepEligible } from "@/lib/server/exams/access";
 import { requireOwnClass } from "@/lib/server/school-lists/access";
 import { classTeacherView } from "@/lib/server/school-lists/learning";
 import { choicesOf, listOf } from "@/lib/server/school-lists/list";
 
 export const metadata = { title: "My class — Mindspark" };
 
-const TABS = { list: "Class list", subjects: "Subjects", tests: "Test results", exams: "Exam readiness" } as const;
+const TABS = { list: "Class list", register: "Register", subjects: "Subjects", tests: "Test results", exams: "Exam readiness" } as const;
 type Tab = keyof typeof TABS;
 
 /** The class teacher's own class: the list and log-in help, and how it is doing in every subject. */
-export default async function OwnClassPage({ params, searchParams }: { params: Promise<{ classId: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function OwnClassPage({ params, searchParams }: { params: Promise<{ classId: string }>; searchParams: Promise<{ tab?: string; day?: string; show?: string }> }) {
   const pass = await requireOwnClass((await params).classId);
-  const [view, students] = await Promise.all([classTeacherView(pass, pass.klass), listOf(pass, { classId: pass.klass.id })]);
-  const asked = (await searchParams).tab ?? "list";
-  const tabs = (Object.keys(TABS) as Tab[]).filter((t) => t !== "exams" || view?.readiness);
-  const tab = tabs.find((t) => t === asked) ?? "list";
+  const asked = await searchParams;
+  const tabs = (Object.keys(TABS) as Tab[]).filter((t) => t !== "exams" || examPrepEligible({ educationLevel: "secondary", classLevel: pass.klass.level }));
+  const tab = tabs.find((t) => t === asked.tab) ?? "list";
+  // The register is opened every morning on a phone, and needs none of the figures the other tabs are made of.
+  const [view, students] = await Promise.all([tab === "subjects" || tab === "tests" || tab === "exams" ? classTeacherView(pass, pass.klass) : null, listOf(pass, { classId: pass.klass.id })]);
   const at = `/teach/school/${pass.klass.id}`;
   const without = students.filter((s) => s.state === "none").length;
   const waiting = students.filter((s) => s.state === "waiting").length;
@@ -30,7 +33,7 @@ export default async function OwnClassPage({ params, searchParams }: { params: P
             You&apos;re the class teacher at {pass.school.name}. {students.length} on the list{waiting > 0 && `, ${waiting} haven't logged in yet`}.
           </p>
         </div>
-        {(without > 0 || waiting > 0) && (
+        {tab !== "register" && (without > 0 || waiting > 0) && (
           <Link className={tab === "list" && without > 0 ? "btn btn--primary" : "btn btn--secondary"} href={`${at}/slips`}>
             {without > 0 ? `Make ${without} log-in${without === 1 ? "" : "s"}` : "Print lost slips"}
           </Link>
@@ -43,6 +46,7 @@ export default async function OwnClassPage({ params, searchParams }: { params: P
           </Link>
         ))}
       </nav>
+      {tab === "register" && <RegisterView pass={pass} at={`${at}?tab=register&`} asked={asked} />}
       {tab === "list" &&
         (students.length === 0 ? (
           <div className="tch-empty">
@@ -52,7 +56,7 @@ export default async function OwnClassPage({ params, searchParams }: { params: P
         ) : (
           <Directory students={students} classes={choicesOf(pass)} base={`${at}/students`} single />
         ))}
-      {view && tab !== "list" && <Sharing sharing={view.sharing} onList={view.onList} />}
+      {view && <Sharing sharing={view.sharing} onList={view.onList} />}
       {view && tab === "subjects" && (
         <section className="tch-section" aria-labelledby="own-subjects">
           <div className="tch-section__head">
