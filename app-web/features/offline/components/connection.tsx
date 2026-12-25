@@ -5,10 +5,11 @@ import { CloudArrowUp, WifiHigh, WifiSlash } from "@phosphor-icons/react";
 import { useOffline } from "../device";
 
 /** What there is to say about the connection, if anything: gone, or back with work still to send. */
-function useNews(): { word: string; more: string; Icon: typeof WifiHigh } | null {
-  const { online, waiting, saved } = useOffline();
-  if (!online) return { word: "Offline", more: saved.length > 0 ? "Open what you saved" : "Your place is kept", Icon: WifiSlash };
-  if (waiting > 0) return { word: `${waiting} to send`, more: "See what is waiting", Icon: CloudArrowUp };
+function useNews(): { word: string; more: string; Icon: typeof WifiHigh; /** Where the saved page can't open, a link would only lose their place. */ opens: boolean } | null {
+  const { supported, online, waiting, saved } = useOffline();
+  const opens = supported === true;
+  if (!online) return { word: "Offline", more: opens && saved.length > 0 ? "Open what you saved" : "Your place is kept", Icon: WifiSlash, opens };
+  if (waiting > 0) return { word: `${waiting} to send`, more: "See what is waiting", Icon: CloudArrowUp, opens };
   return null;
 }
 
@@ -24,12 +25,12 @@ export function ConnectionWord() {
   );
   return (
     <span role="status" className="network-status__box">
-      {news ? (
-        <Link className="network-status" data-news href="/saved">
+      {news?.opens ? (
+        <Link className="network-status" data-news="" href="/saved">
           {inside}
         </Link>
       ) : (
-        <span className="network-status">
+        <span className="network-status" data-news={news ? "" : undefined}>
           {inside}
         </span>
       )}
@@ -41,16 +42,27 @@ export function ConnectionWord() {
 export function SidebarConnection() {
   const news = useNews();
   if (!news) return <span role="status" className="sr-only" />;
-  const { word, more, Icon } = news;
+  const { word, more, Icon, opens } = news;
+  const inside = (
+    <>
+      <Icon size={20} aria-hidden />
+      <span className="ofl-side__text">
+        <strong>{word}</strong>
+        <small>{more}</small>
+      </span>
+    </>
+  );
   return (
     <span role="status">
-      <Link href="/saved" className="ofl-side" title={`${word}. ${more}`}>
-        <Icon size={20} aria-hidden />
-        <span className="ofl-side__text">
-          <strong>{word}</strong>
-          <small>{more}</small>
+      {opens ? (
+        <Link href="/saved" className="ofl-side" title={`${word}. ${more}`}>
+          {inside}
+        </Link>
+      ) : (
+        <span className="ofl-side" title={`${word}. ${more}`}>
+          {inside}
         </span>
-      </Link>
+      )}
     </span>
   );
 }

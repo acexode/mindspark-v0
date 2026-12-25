@@ -55,7 +55,7 @@ label.ofl-choice:hover { background: var(--surface-2); }
 .ofl-dialog__foot strong { font-weight: 600; color: var(--text); }
 .ofl-dialog__foot a { color: var(--brand); font-weight: 500; }
 .ofl-dialog__foot .btn { min-width: 96px; }
-@media (max-width: 759px) { .ofl-save { margin-top: -2px; } }
+@media (max-width: 759px) { .ofl-save { margin-top: -2px; } .ofl-save__bar { flex: 1 1 80px; } }
 @media (max-width: 480px) {
   .ofl-dialog__head { padding: var(--sp-5) var(--sp-3) var(--sp-4) var(--sp-4); }
   .ofl-choice, .ofl-dialog__foot { padding-inline: var(--sp-4); }
@@ -78,7 +78,8 @@ label.ofl-choice:hover { background: var(--surface-2); }
 .ofl-row__main:focus-visible { box-shadow: inset 0 0 0 3px var(--focus); border-radius: var(--r-md); }
 .ofl-row__go { grid-column: 2; grid-row: 1 / span 2; color: var(--text-muted); transition: transform var(--dur-1) var(--ease-out); }
 .ofl-row__main:hover .ofl-row__go { transform: translateX(2px); }
-.ofl-row__lock { display: inline-flex; align-items: center; gap: 5px; }
+.ofl-row__lock { display: flex; align-items: baseline; gap: 5px; }
+.ofl-row__lock svg { flex: none; transform: translateY(2px); }
 .ofl-row__size { flex: none; font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 .ofl-waiting, .ofl-sure { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-5); flex-wrap: wrap; margin-bottom: var(--sp-6); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
@@ -105,6 +106,9 @@ label.ofl-choice:hover { background: var(--surface-2); }
 .ofl-saved .ofl-sure { margin: var(--sp-6) 0 0; }
 
 @media (max-width: 599px) {
+  .ofl-lesson-row { row-gap: var(--sp-3); }
+  .ofl-lesson-row .lesson-row-actions { grid-column: 1 / -1; flex-flow: row wrap; }
+  .ofl-lesson-row .lesson-row-actions > * { flex: 1 1 0; }
   .ofl-works { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
   .ofl-row__main { padding-left: var(--sp-4); }
   .ofl-steps { padding: var(--sp-5) var(--sp-4); }
@@ -114,10 +118,12 @@ label.ofl-choice:hover { background: var(--surface-2); }
 /* ------------------------------------------------------------------ the connection, in the student's own shell */
 
 .network-status__box { display: inline-flex; }
-a.network-status { min-height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); color: var(--text); text-decoration: none; white-space: nowrap; }
-a.network-status .network-status__label { display: inline; }
+.network-status[data-news] { min-height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); color: var(--text); text-decoration: none; white-space: nowrap; }
+.network-status[data-news] .network-status__label { display: inline; }
+/* On a narrow phone the news matters more than our name: the mark beside it stays. */
+@media (max-width: 479px) { .topbar:has(.network-status[data-news]) .logo__wordmark { display: none; } }
 .ofl-side { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); min-height: 44px; padding: 6px 10px; border: 1px solid var(--sb-divider); border-radius: var(--r-md); color: var(--sb-text); text-decoration: none; }
-.ofl-side:hover { background: var(--sb-hover); color: var(--sb-active-text); }
+a.ofl-side:hover { background: var(--sb-hover); color: var(--sb-active-text); }
 .ofl-side svg { flex: none; }
 .ofl-side__text { display: none; flex: 1; min-width: 0; gap: 2px; white-space: nowrap; }
 .ofl-side__text strong { font: 600 var(--fs-sm)/1.2 var(--font-ui); color: var(--sb-active-text); }
@@ -150,7 +156,10 @@ a.network-status .network-status__label { display: inline; }
 .ofl-skip { position: absolute; left: var(--sp-3); top: -60px; z-index: var(--z-tooltip); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface); color: var(--text); }
 .ofl-skip:focus { top: var(--sp-2); }
 .ofl-top { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--topbar-h); padding: 0 32px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.ofl-top__state { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: auto; font: 500 var(--fs-sm)/1.2 var(--font-ui); color: var(--text-2); white-space: nowrap; }
+/* With very large text the name gives way to the news: it drops to a second line that is not shown. */
+.ofl-top .logo { flex: 0 999 auto; flex-wrap: wrap; min-width: 40px; height: 40px; overflow: hidden; align-content: flex-start; }
+.ofl-top .logo__wordmark { line-height: 40px; }
+.ofl-top__state { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: auto; font: 500 var(--fs-sm)/1.2 var(--font-ui); color: var(--text-2); }
 .ofl-top__state[data-online] { color: var(--success); }
 .ofl-back { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-5); flex-wrap: wrap; padding: var(--sp-3) 32px; border-bottom: 1px solid var(--line); background: var(--brand-tint); }
 .ofl-back p { flex: 1 1 260px; font-size: var(--fs-sm); line-height: 1.5; color: var(--text); }
