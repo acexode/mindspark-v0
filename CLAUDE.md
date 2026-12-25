@@ -389,6 +389,17 @@ Design and decisions: [docs/schools-design.md](docs/schools-design.md). Students
 - **Countries** are content: `content/countries/<name>.json` (classes, terms, regions, phone). Never write a class name, term or state in code for these pages (guard test).
 - **Tests**: `npm run test:e2e:schools` (own database, `scripts/e2e-seed-*.ts`), `tests/integration/whole-school.test.ts` (`FULL_SCHOOL=1` for 300 students and 20 teachers). Styles: `src/school*.css`, `slips.css`, `my-school.css`, `family.css`.
 
+### Term results, attendance and notices (schools, database mode only)
+
+Design: [docs/schools-design.md](docs/schools-design.md) §6. Tables are in `lib/server/db/school-records-schema.ts`, reached through `forSchool(id)` (`repo-records.ts`). What anyone may see still rests on `sight.ts` (`marks`, `results`, `register`) and `parentSight(...).school`.
+- **Results** (`lib/domain/school-results/`, `lib/server/school-results/`, `/school/[id]/results`, `/teach/results`). One `ResultSheet` per class and term holds a copy of the school's `ResultScheme` (parts adding up to 100, grade bands, ratings), so changing the school's marking never reaches a class that has marks. The usual schemes come from the country file. Order: marks, hand in, comments, approve, publish. Reach a sheet only through `sheetAccess(id, need, subjectKey)`.
+- **Marks** are saved cell by cell with what was seen before (`was`), so two people never overwrite each other silently; a save after handing in is refused. Unsent marks stay on that computer (`features/school-results`). `null` is not entered, `"absent"` counts as 0.
+- **A published card is a finished copy** (`ReportCard`, `v: 1`): later changes to names, marking or marks never touch it. Only `correctResult` does, and it writes the old and new mark on the card.
+- **Reading and printing** (`school-cards`): families load published cards only (`mine.ts`), the school prints only published ones (`print.ts`). One A4 page a student (`src/school-cards.css`). When a student leaves, copies go into `StudentProfile.termResults.fromSchool` (export version 9); a card from an imported file is "brought in", never vouched for and never counted. Topics behind a low score are for the family only, never stored or shown to the school.
+- **Register** (`school-days`): `/teach/school/[classId]?tab=register` and `/school/[id]/registers`. A register stores only who was absent or late. `attendanceFor` gives a term's totals and counts a day once. Term dates are needed. The head's page (`head.ts`) shows no figure from fewer than 3 students who agreed.
+- **Notices** (`notices`): one way, text only, school to staff, students or parents; the list says how many opened one, never who.
+- **Tests**: `tests/integration/term-results.test.ts` follows one mark from teacher to parent. `E2E_SEED_FULL=1 npm run test:e2e:schools -- looks` opens every school, teacher and parent page in light and dark and measures contrast and phone width; run it after changing one of these pages.
+
 ### Viva and interviews
 
 `/viva` (sidebar "Viva" for university, "Interviews" for secondary) is a practice panel, plan section 5.2. University: project defence, proposal, SIWES, seminar, oral exam on a course module, technical interview. Secondary: scholarship and admission interviews (from a few lines the student writes), project presentation, WAEC oral English (speak on a topic); gentler tone, shorter sessions.

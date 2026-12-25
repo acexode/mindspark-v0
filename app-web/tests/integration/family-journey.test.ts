@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { getPrivacyNotice } from "@/lib/content/legal";
 import { describe, expect, it, vi } from "vitest";
 import { busyWeek, lessonsFor, plantPrivateThings, PRIVATE } from "@/tests/helpers/family";
 import { adult, makeSchool, PASSWORD, student, type Person } from "@/tests/helpers/school";
@@ -66,7 +67,7 @@ async function went(run: Promise<unknown>): Promise<string> {
 }
 const params = (childId: string) => ({ params: Promise.resolve({ childId }) });
 const accept = (code: string, agree = true) => went(parent.acceptCode({}, form({ code, ...(agree ? { agree: "on" } : {}) })));
-const agreed = () => ({ at: new Date().toISOString(), noticeVersion: "2026-12-24" });
+const agreed = () => ({ at: new Date().toISOString(), noticeVersion: getPrivacyNotice().version });
 const link = (a: Person, c: Person) => linkGuardian({ adultId: a.id, childId: c.id, via: "child", shares: null, consent: agreed() });
 async function codeFrom(who: Person): Promise<string> {
   await who.enter();
@@ -96,7 +97,7 @@ describe("parents", () => {
     expect(await accept(code, false)).toContain("tick the box");
     expect(await guardiansOf(ada.id)).toEqual([]);
     expect(await accept(code)).toBe(`/family/${ada.id}`);
-    expect(await guardiansOf(ada.id)).toMatchObject([{ adultId: mum.id, via: "child", shares: null, consent: { noticeVersion: "2026-12-24" } }]);
+    expect(await guardiansOf(ada.id)).toMatchObject([{ adultId: mum.id, via: "child", shares: null, consent: { noticeVersion: getPrivacyNotice().version } }]);
     expect(await unseenAbout(ada.id)).toMatchObject([{ action: "guardian-linked", actorName: "Mrs Obi" }]);
     await adult("Someone Else");
     expect(await accept(code)).toContain("That code doesn't work");
@@ -159,7 +160,7 @@ describe("parents", () => {
     expect((await parent.addChild({}, form(fields))).errors).toEqual({ username: expect.stringContaining("taken") });
     expect(await readProfileById(made!.childId)).toMatchObject({ onboarded: true, educationLevel: "secondary", classLevel: "SS2", selectedSubjectIds: ["sec.mathematics"] });
     expect((await readProfileById(made!.childId))?.consent).toBeUndefined();
-    expect(await guardiansOf(made!.childId)).toMatchObject([{ adultId: mum.id, via: "made", consent: { noticeVersion: "2026-12-24" } }]);
+    expect(await guardiansOf(made!.childId)).toMatchObject([{ adultId: mum.id, via: "made", consent: { noticeVersion: getPrivacyNotice().version } }]);
 
     const second = await parent.addChild({}, form({ ...fields, username: `${name}.b`, way: "one-time", password: "" }));
     expect(second.made?.oneTime).toMatch(/^[a-z]+-[a-z]+-[a-z]+-\d{3}$/);

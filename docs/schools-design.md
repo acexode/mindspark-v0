@@ -1,6 +1,6 @@
 # Schools and parents: the plan
 
-Agreed by the owner on 24 December 2026: all nine recommendations in section 1. Nothing here is built yet.
+Agreed by the owner on 24 December 2026: all nine recommendations in section 1. Round 17 (schools, teachers, students, parents) and round 18 (results, attendance, notices) were built on 25 December 2026.
 
 **The idea in one paragraph.** A school signs up, adds its classes, invites its teachers and gives its students their log-ins. Teachers teach and test as they do today, but inside the school. Parents get their own account, link their children (at any school, or none), and see how each one is doing. Later the school enters its term results in Mindspark and parents read the report sheet on their phone.
 
