@@ -3,6 +3,8 @@
  * because entering, approving and publishing marks have a journey of their own. Runs before the app starts
  * (scripts/e2e-schools.ts). Obi Ada has a log-in, a parent, and some learning; the big class is there to be printed.
  */
+import { writeFileSync } from "node:fs";
+import path from "node:path";
 import { eq } from "drizzle-orm";
 import { getPrivacyNotice } from "../lib/content/legal";
 import type { ReportCard, ResultScheme } from "../lib/domain/school-results/types";
@@ -77,7 +79,9 @@ async function main() {
   const names = manyNames(59);
   const big = await newClass(repo, "SS3", "Emerald", ["Oluwaseunfunmi-Adebayo Chukwuemeka Nnamdi-Okonkwo", ...names]);
   const full = await results(repo, big, { parts: FIVE_PARTS, positions: true, comparisons: true, term: 2, change: (card) => ({ ...card, teacherComment: { text: LONG, by: "Oluwaseunfunmi Adebayo-Okonkwo" }, corrections: [{ at: "2027-07-28T10:00:00.000Z", said: "Christian Religious Studies, 2nd test: 5 changed to 8" }] }) }, "published");
-  console.log(`Seeded report cards: ${JSON.stringify({ school: school.id, first, second, full, ada: adaId })}`);
+  // For the journey: an unpublished sheet has an address nobody is told, and the journey tries it.
+  writeFileSync(path.join(process.env.MINDSPARK_DATA_DIR ?? ".", "e2e-cards.json"), JSON.stringify({ school: school.id, first, second, full, child: adaId }));
+  console.log("Seeded a school with report cards.");
 }
 
 main()

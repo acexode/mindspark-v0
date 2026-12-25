@@ -28,7 +28,7 @@ export default async function PrintSheetsPage({ params, searchParams }: { params
         <div>
           <h1>Report sheets</h1>
           <p>
-            {className}, {termName} {sheet.year}. Each student has one A4 page, and it prints exactly as you see it here.
+            {className}, {termName} {sheet.year}.{cards.length > 0 && " Each student has one A4 page, and it prints exactly as you see it here."}
           </p>
         </div>
         {shown.length > 0 && <PrintNow>{shown.length === 1 ? "Print this sheet" : `Print ${shown.length} sheets`}</PrintNow>}

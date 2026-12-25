@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { test, type Browser, type Page } from "@playwright/test";
 import { getDocumentProxy } from "unpdf";
 import { expect, logIn, PASSWORD } from "./helpers";
@@ -38,8 +40,7 @@ const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentEl
 test.describe.configure({ mode: "serial" });
 test.setTimeout(900_000);
 
-let child = "";
-let sheet = "";
+const seeded = (): Record<"school" | "first" | "second" | "full" | "child", string> => JSON.parse(readFileSync(path.join(process.env.E2E_DATA_DIR ?? "", "e2e-cards.json"), "utf8"));
 
 test("a parent reads the report sheet on a phone", async ({ browser }) => {
   const page = await signedIn(browser, "obi@harmattan.test", PHONE);
@@ -50,7 +51,7 @@ test("a parent reads the report sheet on a phone", async ({ browser }) => {
   await page.getByRole("link", { name: /First term, 2026\/2027/ }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: "First term, 2026/2027" })).toBeVisible();
-  [, child, sheet] = /family\/([^/]+)\/results\/([^/]+)/.exec(page.url())!.slice(0) as [string, string, string];
+  const { child, second } = seeded();
   await expect(page.getByText(/Ada's highest mark was in Physics \(82\)/)).toBeVisible();
   await expect(page.getByText("Physics, 2nd test: 12 changed to 16")).toBeVisible();
   // The topics by name, and none of the student's own lesson pages, which a parent can't open.
@@ -74,8 +75,11 @@ test("a parent reads the report sheet on a phone", async ({ browser }) => {
   await page.goto(`/family/${child}/results`);
   await expect(page.locator(".rc-list li")).toHaveCount(1);
   await snap(page, "parent-list-phone");
-  await page.goto(`/family/${child}/results/not-a-sheet`);
-  await expect(page.getByRole("heading", { name: "First term, 2026/2027" })).toHaveCount(0);
+  for (const address of [second, `${second}/print`]) {
+    await page.goto(`/family/${child}/results/${address}`);
+    await expect(page.getByRole("heading", { name: /couldn.t find that page/ })).toBeVisible();
+    await expect(page.getByText("Second term")).toHaveCount(0);
+  }
 });
 
 test("the student reads it, opens a lesson, and prints one page", async ({ browser }) => {
@@ -100,17 +104,19 @@ test("the student reads it, opens a lesson, and prints one page", async ({ brows
 
   await page.goto(lesson!);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const { child, first, second } = seeded();
+  await page.goto(`/results/${second}`);
+  await expect(page.getByRole("heading", { name: /couldn.t find that page/ })).toBeVisible();
   // The parent's address is not the student's to open.
-  await page.goto(`/family/${child}/results/${sheet}`);
+  await page.goto(`/family/${child}/results/${first}`);
+  await page.waitForLoadState("networkidle");
   await expect(page.getByText("Topics to help with")).toHaveCount(0);
 });
 
 test("the school prints a class, one student and the broadsheet", async ({ browser }) => {
   const page = await signedIn(browser, "halima@harmattan.test", LAPTOP);
-  await page.goto("/school");
-  await page.waitForURL(/\/school\/[^/]+/);
-  const school = /school\/([^/?]+)/.exec(page.url())![1]!;
-  const at = `/school/${school}/results/${sheet}`;
+  const { school, first, second, full } = seeded();
+  const at = `/school/${school}/results/${first}`;
 
   await page.goto(`${at}/print`);
   await page.getByRole("button", { name: "Print 22 sheets" }).waitFor({ timeout: 240_000 });
@@ -123,6 +129,18 @@ test("the school prints a class, one student and the broadsheet", async ({ brows
   await page.getByLabel("Print for").selectOption({ label: "Obi Ada" });
   await expect(page.getByRole("button", { name: "Print this sheet" })).toBeVisible();
   expect(await printed(page)).toHaveLength(1);
+
+  // The fullest class there is: 60 students, five parts, the year's terms, long comments. Still one page each.
+  await page.goto(`/school/${school}/results/${full}/print`);
+  await page.getByRole("button", { name: "Print 60 sheets" }).waitFor({ timeout: 240_000 });
+  const sixty = await printed(page);
+  expect(sixty).toHaveLength(60);
+  for (const p of sixty) for (const words of ["Third term report", "Physical and Health", "reading glasses come to school each day.", "Prepared with Mindspark"]) expect(p.text).toContain(words);
+
+  await page.goto(`/school/${school}/results/${second}/print`);
+  await expect(page.getByRole("heading", { name: "These results aren't published yet" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await snap(page, "school-not-published", false);
 
   await page.goto(`${at}/broadsheet`);
   await page.getByRole("button", { name: "Print the broadsheet" }).waitFor({ timeout: 240_000 });

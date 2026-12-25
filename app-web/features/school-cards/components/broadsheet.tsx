@@ -18,7 +18,7 @@ const LONG_NAME = 26;
 /** The whole class on A4 landscape, over as many pages as it takes. Names and headings are on every page. */
 export function BroadsheetPages({ sheet, ...head }: Props) {
   return (
-    <div className="rc-paper rc-paper--wide">
+    <div className="rc-paper rc-paper--wide" tabIndex={0} role="group" aria-label="Broadsheet">
       {sheet.pages.map((page, i) => (
         <article key={i} className="bs-page" aria-label={`Page ${i + 1} of ${sheet.pages.length}`}>
           <header className="bs-head">
