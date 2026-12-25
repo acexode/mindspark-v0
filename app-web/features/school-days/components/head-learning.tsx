@@ -14,13 +14,13 @@ export async function HeadLearning({ pass, at }: { pass: SchoolPass; at: string 
           <p className="hd-quiet">None stand out yet. A topic shows here when at least three students in a year have practised it and half of them or more find it hard.</p>
         ) : (
           <ul className="hd-hard">
-            {hard.map((h) => (
+            {hard.map((h, i) => (
               <li key={`${h.levelId}${h.subject}${h.topic}`}>
-                <span>{h.level}</span>
+                <span className={h.level === hard[i - 1]?.level ? "sr-only" : undefined}>{h.level}</span>
                 <div>
                   <b>{h.topic}</b>
                   <p>
-                    {h.subject}. {h.behind} of the {h.counted} who practised it find it hard.
+                    {h.subject}. {h.behind === h.counted ? `All ${h.counted}` : `${h.behind} of the ${h.counted}`} who practised it find it hard.
                   </p>
                 </div>
               </li>
@@ -28,7 +28,13 @@ export async function HeadLearning({ pass, at }: { pass: SchoolPass; at: string 
           </ul>
         )}
       </section>
-      {exams.length > 0 && (
+      {exams.length > 0 && !exams.some((e) => e.entrance || e.final) && (
+        <section className="tch-section" aria-labelledby="head-exams">
+          <h2 id="head-exams">Ready for the final exams?</h2>
+          <p className="hd-quiet">Too early to say. A class shows here once three of its students who agreed to share have done enough exam practice.</p>
+        </section>
+      )}
+      {exams.some((e) => e.entrance || e.final) && (
         <section className="tch-section" aria-labelledby="head-exams">
           <h2 id="head-exams">Ready for the final exams?</h2>
           <table className="reg-table hd-exams">

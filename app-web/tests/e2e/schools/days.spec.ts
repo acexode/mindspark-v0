@@ -48,7 +48,7 @@ test("the register, the parent, a notice and the head's page", async ({ browser 
   const mum = await as(browser, "pam@hillcrest.test", 390);
   await mum.goto("/family");
   await expect(mum.getByRole("heading", { name: "From school" })).toHaveCount(0);
-  await mum.getByRole("link", { name: /Lydia/ }).first().click();
+  await mum.getByRole("link", { name: /See how Lydia/ }).first().click();
   await mum.waitForURL(/\/family\/[^/]+$/, LONG);
   await expect(mum.getByRole("heading", { name: "Days in school" })).toBeVisible();
   await expect(mum.locator(".att-days")).toContainText("Late");
@@ -62,7 +62,7 @@ test("the register, the parent, a notice and the head's page", async ({ browser 
   await head.waitForLoadState("networkidle");
   await head.getByLabel("Title").fill("Closing day");
   await head.getByLabel("Message").fill("School closes on Friday at noon.\nSee https://example.com for more.");
-  await head.getByText("Only some").click();
+  await head.getByRole("radio", { name: "Only some" }).check({ force: true });
   await head.getByRole("button", { name: "See it as they will" }).click();
   await expect(head.getByText("Choose at least one class.")).toBeVisible();
   await head.getByRole("checkbox", { name: "JSS1" }).check({ force: true });
@@ -108,6 +108,6 @@ test("the register, the parent, a notice and the head's page", async ({ browser 
   await head.getByRole("dialog").getByRole("button", { name: "Take it back" }).click();
   await expect(head.getByText(/^Taken back/)).toBeVisible();
   await mum.goto("/family");
-  await expect(mum.getByRole("link", { name: /Lydia/ }).first()).toBeVisible();
+  await expect(mum.getByRole("link", { name: /See how Lydia/ }).first()).toBeVisible();
   await expect(mum.getByText("Closing day")).toHaveCount(0);
 });

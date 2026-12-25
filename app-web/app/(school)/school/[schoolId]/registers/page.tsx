@@ -52,7 +52,7 @@ export default async function RegistersPage({ params, searchParams }: Props) {
         </p>
       ) : (
         <div className="sch-tablewrap">
-          <table className="sch-table sch-table--links sch-table--stack">
+          <table className="sch-table sch-table--links sch-table--stack reg-all">
             <thead>
               <tr>
                 <th scope="col">Class</th>

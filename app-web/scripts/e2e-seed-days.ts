@@ -69,7 +69,8 @@ async function main() {
   await decideSchool(school.id, "approved", "seed");
   const repo = forSchool(school.id);
   const year = Number(shift(-30).slice(0, 4));
-  await repo.changeSchool({ subjects: SUBJECTS, calendar: { year: `${year}/${year + 1}`, term: 0, startsOn: shift(-40), endsOn: shift(40) } });
+  const setup = { calendar: "done", classes: "done", subjects: "done", staff: "done", students: "done" } as const;
+  await repo.changeSchool({ setup, subjects: SUBJECTS, calendar: { year: `${year}/${year + 1}`, term: 0, startsOn: shift(-40), endsOn: shift(40) } });
   const head = await repo.addStaff({ profileId: await account("Comfort Danjuma", "comfort@hillcrest.test", "adult"), name: "Comfort Danjuma", admin: true });
   const peter = await repo.addStaff({ profileId: await account("Peter Gyang", "peter@hillcrest.test", "adult"), name: "Peter Gyang", admin: false });
 
@@ -100,7 +101,7 @@ async function main() {
         const day = shift(-back);
         if ([0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay()) || (back === 0 && c > 2)) continue;
         const marks = Object.fromEntries(all.filter((s) => s.classId === classId).map((s, i): [string, DayMark] => [s.id, (i * 13 + back * 7 + c) % 23 === 0 ? "absent" : (i * 5 + back * 11) % 29 === 0 ? "late" : "here"]));
-        await repo.putRegister({ classId, day, marks, takenBy: classId === classes.get("SS2") ? "Peter Gyang" : "Comfort Danjuma" });
+        await repo.putRegister({ classId, day, marks, takenBy: classId === classes.get("SS2") ? peter.id : head.id });
       }
   }
   await syncSchool(repo);

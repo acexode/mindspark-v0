@@ -16,7 +16,7 @@ export function AttendanceSection({ attendance, className }: { attendance: Atten
           <Days days={a.days.slice(SHOWN)} />
         </details>
       )}
-      <p className="att-from">From {a.school}&apos;s register, {a.term.toLowerCase()}. If a day looks wrong, ask the class teacher.</p>
+      <p className="att-from">From the register at {a.school}, {a.term.toLowerCase()}. If a day looks wrong, ask the class teacher.</p>
     </section>
   ));
 }
