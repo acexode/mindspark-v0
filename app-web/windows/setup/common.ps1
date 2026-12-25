@@ -1,6 +1,9 @@
 # Shared by the set-up, the launcher, the uninstaller and the Start menu tools. Windows PowerShell 5.1, nothing to install.
 $ErrorActionPreference = 'Stop'
 
+# By their full address: a computer's PATH can be broken, and this must still work.
+$System32 = Join-Path $env:SystemRoot 'System32'
+
 $TaskName = 'Mindspark school server'
 $FirewallName = 'Mindspark school server'
 
@@ -19,7 +22,7 @@ function Read-Setup([string]$Root) {
 function Get-Answer([int]$Port) {
   try {
     $reply = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/api/health" -TimeoutSec 5
-    if ($reply.service -like 'mindspark*') { return $reply }
+    if ($reply.status -eq 'ok' -and $reply.version -and $reply.store) { return $reply }
     return 'other'
   } catch {
     if ($_.Exception.Response) { return 'other' }
@@ -64,7 +67,7 @@ function Stop-Mindspark([string]$Program) {
 function Copy-Folder([string]$From, [string]$To, [string[]]$Leave = @()) {
   $options = @($From, $To, '/E', '/COPY:DAT', '/DCOPY:T', '/R:3', '/W:2', '/XJ', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
   if ($Leave.Count) { $options += '/XD'; $options += $Leave }
-  & robocopy @options | Out-Null
+  & "$System32\robocopy.exe" @options | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "Could not copy $From to $To." }
   $global:LASTEXITCODE = 0
 }
@@ -72,7 +75,7 @@ function Copy-Folder([string]$From, [string]$To, [string[]]$Leave = @()) {
 function Remove-Folder([string]$Path) {
   if (-not (Test-Path -LiteralPath $Path)) { return }
   $full = [IO.Path]::GetFullPath($Path)
-  & cmd.exe /d /c "rd /s /q `"\\?\$full`"" 2>&1 | Out-Null
+  & "$System32\cmd.exe" /d /c "rd /s /q `"\\?\$full`"" 2>&1 | Out-Null
   if (Test-Path -LiteralPath $full) { throw "Could not delete $full. Restart the computer and try again." }
 }
 
@@ -102,4 +105,4 @@ function New-Shortcut([string]$File, [string]$Target, [string]$Arguments, [strin
   $link.Save()
 }
 
-$PowerShellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$PowerShellExe = Join-Path $System32 'WindowsPowerShell\v1.0\powershell.exe'

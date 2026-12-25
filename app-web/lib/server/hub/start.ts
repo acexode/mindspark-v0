@@ -1,3 +1,4 @@
+import { getContentIndex } from "@/lib/content/loader";
 import { dbTarget, storeMode } from "@/lib/server/db/config";
 import { closeDb, getDb } from "@/lib/server/db/client";
 import { watchReach } from "@/lib/server/ai/reach";
@@ -32,7 +33,8 @@ export async function startHere(): Promise<void> {
     console.error("[server] Mindspark is already running on this computer, or a copy is being put back. Only one can use the school's work at a time.");
     process.exit(3);
   }
-  // Opened before anybody asks, so the first student of the day doesn't wait for it.
+  // Opened and read before anybody asks, so the first class of the day doesn't wait for it.
   await getDb();
+  getContentIndex();
   startNightlyCopies();
 }

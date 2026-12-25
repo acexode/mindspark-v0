@@ -2,7 +2,7 @@ import { getContentIndex } from "../../lib/content/loader";
 import { getPrivacyNotice } from "../../lib/content/legal";
 import { DEFAULT_STUDENT_PROFILE } from "../../lib/domain/student/types";
 import { createAccountFor } from "../../lib/server/auth";
-import { testSubject } from "../../lib/server/classes/bank";
+import { subjectChoices, testSubject } from "../../lib/server/classes/bank";
 import { joinClass } from "../../lib/server/classes/membership";
 import { classRepo } from "../../lib/server/classes/store";
 import { createClass, createTest, setTest } from "../../lib/server/classes/teacher";
@@ -35,10 +35,14 @@ export async function makePeople(count: number): Promise<Plan> {
   await classRepo().putTeacher({ id: teacher, name: "Mr Bello", school: "Load Test College", country: "NG", consent, createdAt: consent.at });
 
   const index = getContentIndex();
-  const subject = [...index.subjectById.values()].find((s) => testSubject(s.id, LEVEL) && s.id.endsWith("mathematics"))!;
-  const topics = testSubject(subject.id, LEVEL)!.subject.topics;
-  const lesson = topics.flatMap((t) => t.subtopics.map((s) => ({ topic: t, subtopic: s }))).find(({ subtopic }) => index.lessonBySubtopicId.has(subtopic.id) && (index.questionsBySubtopicId.get(subtopic.id) ?? []).filter((q) => q.type === "mcq").length >= 10)!;
-  const questions = index.questionsBySubtopicId.get(lesson.subtopic.id)!.filter((q) => q.type === "mcq").slice(0, 10).map((q) => q.id);
+  const choosing = (subtopicId: string) => (index.questionsBySubtopicId.get(subtopicId) ?? []).filter((q) => "correctOptionId" in q && !q.passageId);
+  const [found] = subjectChoices("secondary", LEVEL).flatMap(({ id }) => {
+    const { subject, subject: { topics } } = testSubject(id, LEVEL)!;
+    return topics.flatMap((topic) => topic.subtopics.map((subtopic) => ({ subject, topic, subtopic }))).filter(({ subtopic }) => index.lessonBySubtopicId.has(subtopic.id) && choosing(subtopic.id).length >= 10);
+  });
+  if (!found) throw new Error(`No ${LEVEL} lesson has ten questions.`);
+  const { subject, topic, subtopic } = found;
+  const questions = choosing(subtopic.id).slice(0, 10).map((q) => q.id);
   const slug = (id: string) => id.split(".").at(-1)!;
 
   const { id: classId } = ok(await createClass(teacher, { name: `${LEVEL} Gold`, level: "secondary", classLevel: LEVEL, subjectIds: [subject.id] }));
@@ -50,8 +54,8 @@ export async function makePeople(count: number): Promise<Plan> {
     await createAccountFor({ kind: "username", identifier: name, name, password: PASSWORD, profileId: id, temporary: false });
     ok(await joinClass(id, code, name, true));
   }
-  const { id: test } = ok(await createTest(teacher, classId, { title: "Load test", subjectId: subject.id, subtopicIds: topics.flatMap((t) => t.subtopics.map((s) => s.id)).slice(0, 6), count: 10 }));
+  const { id: test } = ok(await createTest(teacher, classId, { title: "Load test", subjectId: subject.id, subtopicIds: subject.topics.flatMap((t) => t.subtopics.map((s) => s.id)).slice(0, 6), count: 10 }));
   ok(await setTest(teacher, test, { minutes: 20, opensAt: null, closesAt: Date.now() + 3_600_000 }));
-  const at = `${slug(subject.id)}/${slug(lesson.topic.id)}`;
-  return { names, lesson: `/learn/${at}/${slug(lesson.subtopic.id)}`, practice: `/practice/${at}`, questions, test };
+  const at = `${slug(subject.id)}/${slug(topic.id)}`;
+  return { names, lesson: `/learn/${at}/${slug(subtopic.id)}`, practice: `/practice/${at}`, questions, test };
 }

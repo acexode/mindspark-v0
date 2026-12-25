@@ -173,9 +173,9 @@ try {
     # By number, because the names are translated in other languages: Administrators, SYSTEM, LOCAL SERVICE, Users.
     if ($server) {
       Invoke-SystemStep "Letting only administrators and the server itself open $Root" {
-        & icacls $Root /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-19:(OI)(CI)RX' | Out-Null
+        & "$System32\icacls.exe" $Root /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-19:(OI)(CI)RX' | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Windows did not allow the change of permissions.' }
-        foreach ($folder in @($data, $copies, $logs)) { & icacls $folder /grant '*S-1-5-19:(OI)(CI)M' | Out-Null }
+        foreach ($folder in @($data, $copies, $logs)) { & "$System32\icacls.exe" $folder /grant '*S-1-5-19:(OI)(CI)M' | Out-Null }
       }
       Invoke-SystemStep "Starting Mindspark with Windows, before anybody logs in (scheduled task `"$TaskName`", as LOCAL SERVICE)" {
         $action = New-ScheduledTaskAction -Execute (Join-Path $program 'node\node.exe') -Argument ('"' + (Join-Path $program 'tools\run.cjs') + '"') -WorkingDirectory $program
@@ -189,15 +189,15 @@ try {
         [void](New-NetFirewallRule -DisplayName $FirewallName -Direction Inbound -Action Allow -Protocol TCP -LocalPort $Port -Program (Join-Path $program 'node\node.exe') -Profile Private)
       }
       Invoke-SystemStep 'Keeping this computer awake while it is plugged in (powercfg)' {
-        & powercfg /change standby-timeout-ac 0
-        & powercfg /change hibernate-timeout-ac 0
+        & "$System32\powercfg.exe" /change standby-timeout-ac 0
+        & "$System32\powercfg.exe" /change hibernate-timeout-ac 0
       }
     } else {
       Invoke-SystemStep "Letting students use Mindspark but not change its files ($Root)" {
-        & icacls $Root /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
+        & "$System32\icacls.exe" $Root /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Windows did not allow the change of permissions.' }
-        foreach ($folder in @($data, $logs)) { & icacls $folder /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null }
-        & attrib +h +s $Root
+        foreach ($folder in @($data, $logs)) { & "$System32\icacls.exe" $folder /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null }
+        & "$System32\attrib.exe" +h +s $Root
       }
     }
   }
@@ -255,7 +255,7 @@ Add-Shortcut $DesktopFolder 'Mindspark' 'open.ps1' 'Open Mindspark'
 Add-Shortcut $StartMenuFolder 'Mindspark' 'open.ps1' 'Open Mindspark'
 if ($server) {
   Add-Shortcut $StartMenuFolder 'Put back a safety copy' 'school.ps1' 'Go back to how the school''s work was on another day' ' -Job restore'
-  Add-Shortcut $StartMenuFolder 'New password for an administrator' 'school.ps1' 'For a school administrator who forgot theirs' ' -Job password'
+  Add-Shortcut $StartMenuFolder 'New password for a member of staff' 'school.ps1' 'For a teacher or an administrator who forgot theirs' ' -Job password'
   Add-Shortcut $StartMenuFolder 'Stop or start Mindspark' 'school.ps1' 'Stop the server, or start it again' ' -Job switch'
 } else {
   Add-Shortcut $StartMenuFolder 'Stop Mindspark' 'stop.ps1' 'Stop Mindspark until you next open it'

@@ -1,11 +1,11 @@
 /**
  * What a school's own server needs done outside the app, with the app stopped: one program at a time may use the school's
- * work. In the Windows package this is behind the Start menu's "Put back a safety copy" and "New password for an
- * administrator".
+ * work. In the Windows package this is behind the Start menu's "Put back a safety copy" and "New password for a
+ * member of staff".
  *
  *   npm run hub -- copy                      makes a safety copy now (the set-up does this before an update)
  *   npm run hub -- restore [file] [--yes]    puts a copy back; asks which when none is named
- *   npm run hub -- password                  a one-time password for a school administrator who forgot theirs
+ *   npm run hub -- password                  a one-time password for a teacher or administrator who forgot theirs
  */
 import { randomInt } from "node:crypto";
 import path from "node:path";
@@ -91,9 +91,10 @@ async function restore(): Promise<string> {
 async function password(): Promise<string> {
   const [school] = await schoolsByStatus();
   if (!school) throw new Said("This server has no school yet.");
-  const admins = (await forSchool(school.id).staff()).flatMap(({ admin, name, profileId }) => (admin && profileId ? [{ name, profileId }] : []));
-  const accounts = await accountsForProfiles(admins.map((a) => a.profileId));
-  const one = await choose(`Who needs a new password at ${school.name}?`, admins, (a) => `${a.name}   ${accounts.get(a.profileId)?.signInName ?? ""}`);
+  const staff = (await forSchool(school.id).staff()).flatMap(({ admin, name, profileId }) => (profileId ? [{ name, profileId, admin }] : []));
+  if (staff.length === 0) throw new Said("Nobody on the staff has an account yet.");
+  const accounts = await accountsForProfiles(staff.map((s) => s.profileId));
+  const one = await choose(`Who needs a new password at ${school.name}?`, staff, (s) => `${s.name}, ${accounts.get(s.profileId)?.signInName ?? ""}${s.admin ? " (administrator)" : ""}`);
   const fresh = newOneTimePassword(randomInt);
   await inTransaction(async () => {
     if (!(await resetPassword(one.profileId, fresh))) throw new Said("The password could not be changed.");

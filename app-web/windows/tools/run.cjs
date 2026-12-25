@@ -58,8 +58,11 @@ function settingsOf() {
     PORT: String(port),
     // A laptop answers itself only. A server answers the school.
     HOSTNAME: server ? "0.0.0.0" : "127.0.0.1",
-    // Checking a password takes a whole core for a fifth of a second; with a thread for each, a class logs in side by side.
-    UV_THREADPOOL_SIZE: String(Math.min(16, Math.max(4, os.availableParallelism()))),
+    // Checking a password takes a whole core for a moment. With threads for all but one, a class logs in side by side and
+    // pages are still served (lib/server/auth/password.ts leaves two for files).
+    UV_THREADPOOL_SIZE: String(Math.min(17, Math.max(4, os.availableParallelism() + 1))),
+    // Phones keep their connection between pages instead of making a new one each time.
+    KEEP_ALIVE_TIMEOUT: "65000",
   };
   return { kind, port, env };
 }

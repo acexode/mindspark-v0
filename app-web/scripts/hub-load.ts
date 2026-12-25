@@ -83,7 +83,7 @@ function gate(count: number) {
 
 async function main() {
   const dir = mkdtempSync(path.join(tmpdir(), "mindspark-load-"));
-  const env = { ...process.env, MINDSPARK_MODE: "hub", MINDSPARK_STORE: "db", MINDSPARK_DATA_DIR: dir, MINDSPARK_DB_DIR: path.join(dir, "db"), DATABASE_URL: "", OPENAI_API_KEY: "", CLOUD_AI_API_KEY: "", UV_THREADPOOL_SIZE: String(Math.max(4, availableParallelism())), NODE_ENV: "production" as const, PORT: String(PORT), HOSTNAME: "0.0.0.0" };
+  const env = { ...process.env, MINDSPARK_MODE: "hub", MINDSPARK_STORE: "db", MINDSPARK_DATA_DIR: dir, MINDSPARK_DB_DIR: path.join(dir, "db"), DATABASE_URL: "", OPENAI_API_KEY: "", CLOUD_AI_API_KEY: "", UV_THREADPOOL_SIZE: String(Math.min(17, Math.max(4, availableParallelism() + 1))), KEEP_ALIVE_TIMEOUT: "65000", NODE_ENV: "production" as const, PORT: String(PORT), HOSTNAME: "0.0.0.0" };
   Object.assign(process.env, env);
   console.log(`Making ${STUDENTS} students…`);
   const plan = await makePeople(STUDENTS);
@@ -91,8 +91,8 @@ async function main() {
 
   const packaged = path.resolve(process.cwd()) !== APP;
   const server = packaged
-    ? spawn(path.join(APP, "..", "node", "node.exe"), ["server.js"], { cwd: APP, env, stdio: ["ignore", "inherit", "inherit"] })
-    : spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT), "-H", "0.0.0.0"], { cwd: APP, env, stdio: ["ignore", "ignore", "inherit"] });
+    ? spawn(path.join(APP, "..", "node", "node.exe"), ["server.js"], { cwd: APP, env, stdio: ["ignore", "ignore", "inherit", "ipc"] })
+    : spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT), "-H", "0.0.0.0"], { cwd: APP, env, stdio: ["ignore", "ignore", "inherit", "ipc"] });
   let peak = 0;
   const watch = setInterval(() => (peak = Math.max(peak, memoryOf(server.pid!))), 3000);
   try {
@@ -118,7 +118,7 @@ async function main() {
           await student(new Phone(base, actions, clock), name, plan, () => ((reached = true), testStart.pass()));
         } catch (error) {
           gaveUp += 1;
-          console.error(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+          console.error(`${name}: ${error instanceof Error ? `${error.message} ${(error.cause as { code?: string } | undefined)?.code ?? ""}` : String(error)}`);
           if (!reached) testStart.arrive();
         }
       }),
@@ -130,8 +130,10 @@ async function main() {
   } finally {
     clearInterval(watch);
     const gone = new Promise((done) => server.once("exit", done));
+    // The way the launcher stops it, so the database closes properly.
+    if (server.connected) server.send("mindspark:stop");
+    await Promise.race([gone, wait(15_000)]);
     server.kill();
-    await Promise.race([gone, wait(10_000)]);
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
   }
 }
