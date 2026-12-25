@@ -31,30 +31,50 @@ export function columnsOf(card: Pick<ReportCard, "parts" | "subjects" | "term">)
   return { parts: card.parts, earlier, year, remark, position, comparisons, count: 1 + narrow + Number(remark) };
 }
 
-/** 0 is roomy. Each step makes rows and words smaller. */
+/** 0 is roomy. Each step makes rows, words and the spaces between smaller (`data-fit` in src/school-cards.css). */
 export type Fit = 0 | 1 | 2 | 3;
-/** What a page holds beside the marks, the ratings and the words people wrote. */
-const FIXED = 118;
-const ROW = [7.2, 6.4, 5.6, 4.9] as const;
-/** Letters on one line of a comment, and the height of that line. */
-const LINE = [92, 98, 106, 118] as const;
-const LEAD = [5.2, 4.8, 4.4, 3.9] as const;
-const PAGE = 297;
-/** A name this long takes two lines in the marks table. */
-const LONG_NAME = 26;
+/** Everything that is on every sheet: letterhead, name, headings, figures, attendance, signatures and the grade key. */
+const ALWAYS = [180, 172, 157, 143] as const;
+const ROW = [7.2, 6.4, 5.6, 4.8] as const;
+/** The height of a line of a comment, and the letters on it: the two comments stand side by side. */
+const LEAD = [5.2, 4.8, 4.4, 3.8] as const;
+const LETTERS = [44, 46, 48, 53] as const;
+/** The page, with a little to spare for a printer that disagrees. */
+const PAGE = 288;
+/** What a wide table's headings add, and how long a name can be before it takes two lines. */
+const WIDE = 5;
+const NAME_LETTERS = { wide: 18, usual: 32 } as const;
+const STUDENT_LETTERS = 28;
+const KEY_LETTERS = 120;
+const RATINGS_BESIDE = 6;
 export const CORRECTIONS_SHOWN = 6;
 
-const lines = (text: string | undefined, fit: Fit) => Math.max(1, (text ?? "").split("\n").reduce((n, part) => n + Math.max(1, Math.ceil(part.length / LINE[fit])), 0));
+const linesOf = (text: string | undefined, letters: number) => (text ?? "").split("\n").reduce((n, part) => n + Math.max(1, Math.ceil(part.length / letters)), 0);
 
 export function heightOf(card: ReportCard, fit: Fit): number {
-  const long = card.subjects.filter((s) => s.name.length > LONG_NAME).length;
-  const rows = card.subjects.length * ROW[fit] + long * (ROW[fit] * 0.55);
-  const words = (lines(card.teacherComment?.text, fit) + lines(card.headComment?.text, fit)) * LEAD[fit];
-  const ratings = Math.ceil(card.ratings.length / 2) * LEAD[fit] * 1.15;
-  const corrected = Math.min(card.corrections.length, CORRECTIONS_SHOWN) * LEAD[fit];
-  return FIXED + rows + words + ratings + corrected;
+  const wide = !columnsOf(card).remark;
+  const names = card.subjects.filter((s) => s.name.length > NAME_LETTERS[wide ? "wide" : "usual"]).length;
+  const words = Math.max(linesOf(card.teacherComment?.text, LETTERS[fit]), linesOf(card.headComment?.text, LETTERS[fit]));
+  const ratings = Math.max(0, Math.ceil((card.ratings.length - RATINGS_BESIDE) / 2));
+  const corrected = card.corrections.slice(-CORRECTIONS_SHOWN).reduce((n, c) => n + c.said.length + 24, 0);
+  return (
+    ALWAYS[fit] +
+    (wide ? WIDE : 0) +
+    (card.student.name.length > STUDENT_LETTERS ? 6 : 0) +
+    card.subjects.length * ROW[fit] +
+    names * ROW[fit] * 0.4 +
+    words * LEAD[fit] +
+    ratings * LEAD[fit] * 1.15 +
+    Math.ceil(corrected / KEY_LETTERS) * 4
+  );
 }
 
 export function fitOf(card: ReportCard): Fit {
   return ([0, 1, 2] as const).find((fit) => heightOf(card, fit) <= PAGE) ?? 3;
+}
+
+/** For a sheet too full even for the smallest fit (eighteen subjects and an essay for a comment): everything on it a little smaller, so it is still one page. */
+export function shrinkOf(card: ReportCard): number {
+  const height = heightOf(card, 3);
+  return height <= PAGE ? 1 : Math.max(0.6, Math.floor((PAGE / height) * 100) / 100);
 }

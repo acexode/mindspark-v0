@@ -1,5 +1,5 @@
 import type { Broadsheet, BroadsheetPage } from "@/lib/domain/school-cards/broadsheet";
-import { figure, ordinal } from "@/lib/domain/school-cards/words";
+import { average, figure, ordinal } from "@/lib/domain/school-cards/words";
 
 interface Props {
   sheet: Broadsheet;
@@ -10,6 +10,9 @@ interface Props {
   term: string;
   logo: string | null;
 }
+
+/** A name longer than this goes on two smaller lines: a name is never cut. */
+const LONG_NAME = 26;
 
 /** The whole class on A4 landscape, over as many pages as it takes. Names and headings are on every page. */
 export function BroadsheetPages({ sheet, ...head }: Props) {
@@ -27,7 +30,7 @@ export function BroadsheetPages({ sheet, ...head }: Props) {
               </p>
             </div>
             <p>
-              {sheet.students} students{sheet.average !== null && <>, class average {figure(sheet.average)}</>}
+              {sheet.students} students{sheet.average !== null && <>, class average {average(sheet.average)}</>}
               {sheet.pages.length > 1 && (
                 <span>
                   Page {i + 1} of {sheet.pages.length}
@@ -45,7 +48,7 @@ export function BroadsheetPages({ sheet, ...head }: Props) {
 function Page({ page: { rows, subjects, figures, totals }, positions }: { page: BroadsheetPage; positions: boolean }) {
   const after = totals ? 2 + Number(positions) : 0;
   const under: Array<[string, (s: BroadsheetPage["subjects"][number]) => string]> = [
-    ["Class average", (s) => figure(s.average)],
+    ["Class average", (s) => average(s.average)],
     ["Highest", (s) => figure(s.highest)],
     ["Lowest", (s) => figure(s.lowest)],
     ["Students taking it", (s) => String(s.taking)],
@@ -78,7 +81,7 @@ function Page({ page: { rows, subjects, figures, totals }, positions }: { page: 
         {rows.map((r) => (
           <tr key={r.id}>
             <td className="bs-no">{r.no}</td>
-            <th scope="row" className="bs-name">
+            <th scope="row" className="bs-name" data-long={r.name.length > LONG_NAME || undefined}>
               {r.name}
             </th>
             {subjects.map((s) => {
@@ -96,7 +99,7 @@ function Page({ page: { rows, subjects, figures, totals }, positions }: { page: 
             {totals && (
               <>
                 <td data-main>{figure(r.total)}</td>
-                <td data-main>{r.taken > 0 ? figure(r.average) : ""}</td>
+                <td data-main>{r.taken > 0 ? average(r.average) : ""}</td>
                 {positions && <td>{r.position === undefined ? "" : ordinal(r.position)}</td>}
               </>
             )}

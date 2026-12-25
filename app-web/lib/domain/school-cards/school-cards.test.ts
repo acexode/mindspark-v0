@@ -3,7 +3,7 @@ import { classCards, FIVE_PARTS, manyNames, NAMES, oneCard } from "@/tests/helpe
 import type { ReportCard } from "@/lib/domain/school-results/types";
 import { broadsheetOf, ROWS_A_PAGE, SUBJECTS_A_PAGE } from "./broadsheet";
 import { allCards, cardTerms, keepCopies, withSchoolTerms } from "./kept";
-import { columnsOf, fitOf, heightOf } from "./layout";
+import { columnsOf, fitOf, heightOf, shrinkOf } from "./layout";
 import { keptCardsSchema, reportCardSchema } from "./schema";
 import { behindMarks, type TopicLesson } from "./topics";
 import { gradeKey, inShort, isLow, markWords, ordinal, sinceLast } from "./words";
@@ -120,5 +120,15 @@ describe("cards that stay with the student", () => {
   it("passes its own check, and a forged one does not", () => {
     for (const card of classCards(NAMES, { term: 2, positions: true, comparisons: true })) expect(reportCardSchema.parse(card)).toEqual(card);
     expect(keptCardsSchema.safeParse([{ ...first, keptAt: "x", card: { ...first.card, average: 400 } }]).success).toBe(false);
+  });
+});
+
+describe("a sheet with too much on it", () => {
+  it("is made smaller as a whole, and an ordinary one never is", () => {
+    expect(shrinkOf(oneCard())).toBe(1);
+    const card = oneCard({ parts: FIVE_PARTS, comparisons: true, positions: true, term: 2 });
+    const full = { ...card, subjects: [...card.subjects, ...card.subjects.slice(0, 5)], teacherComment: { text: "word ".repeat(200), by: "A" } };
+    expect(shrinkOf(full)).toBeLessThan(1);
+    expect(shrinkOf(full)).toBeGreaterThanOrEqual(0.6);
   });
 });

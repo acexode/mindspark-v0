@@ -1,5 +1,5 @@
 import { columnsOf } from "@/lib/domain/school-cards/layout";
-import { figure, markWords, ordinal } from "@/lib/domain/school-cards/words";
+import { average, figure, markWords, ordinal } from "@/lib/domain/school-cards/words";
 import type { ReportCard } from "@/lib/domain/school-results/types";
 
 const or = (n: number | null | undefined) => (n === null || n === undefined ? "–" : figure(n));
@@ -54,7 +54,7 @@ export function SheetMarks({ card, termNames }: { card: ReportCard; termNames: r
             {cols.position && <td>{s.position === undefined ? "–" : ordinal(s.position)}</td>}
             {cols.comparisons && (
               <>
-                <td>{or(s.classAverage)}</td>
+                <td>{s.classAverage === undefined ? "–" : average(s.classAverage)}</td>
                 <td>{or(s.highest)}</td>
                 <td>{or(s.lowest)}</td>
               </>
@@ -62,7 +62,7 @@ export function SheetMarks({ card, termNames }: { card: ReportCard; termNames: r
             {cols.earlier.map((t) => (
               <td key={t}>{or(s.terms?.[t])}</td>
             ))}
-            {cols.year && <td data-strong>{or(s.yearAverage)}</td>}
+            {cols.year && <td data-strong>{s.yearAverage === undefined ? "–" : average(s.yearAverage)}</td>}
             {cols.remark && <td data-words>{s.remark}</td>}
           </tr>
         ))}

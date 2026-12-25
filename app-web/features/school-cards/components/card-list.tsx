@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 import type { MyCard } from "@/lib/domain/school-cards/types";
-import { figure, ordinal, termTitle } from "@/lib/domain/school-cards/words";
+import { average, ordinal, termTitle } from "@/lib/domain/school-cards/words";
 
 /** Published report sheets, newest first. `at` is where each one opens. */
 export function CardList({ cards, at }: { cards: MyCard[]; at: string }) {
@@ -19,7 +19,7 @@ export function CardList({ cards, at }: { cards: MyCard[]; at: string }) {
               </span>
             </span>
             <span className="rc-list__how">
-              <b>{figure(card.average)}</b>
+              <b>{average(card.average)}</b>
               <span>average{card.position !== undefined && `, ${ordinal(card.position)} of ${card.classSize}`}</span>
             </span>
             <CaretRight size={16} weight="bold" aria-hidden />

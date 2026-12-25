@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import type { BehindMark } from "@/lib/domain/school-cards/topics";
 import type { MyCard } from "@/lib/domain/school-cards/types";
-import { dayAt, dayOn, figure, gradeKey, inShort, ordinal, sinceLast, termTitle, type Reader } from "@/lib/domain/school-cards/words";
+import { average, dayAt, dayOn, gradeKey, inShort, ordinal, sinceLast, termTitle, type Reader } from "@/lib/domain/school-cards/words";
 import { plural } from "@/lib/domain/family/words";
 import { RATING_MAX, type ReportCard } from "@/lib/domain/school-results/types";
 import { SubjectMarks } from "./subject-marks";
@@ -26,10 +26,10 @@ export function CardReading({ mine: { card, broughtIn }, before, reader, behind,
   const { attendance } = card;
   const since = sinceLast(card, before);
   const facts: Array<[string, string, (string | null)?]> = [
-    ["Average", `${figure(card.average)} out of 100`, since],
-    ...(card.yearAverage !== undefined ? [["Average for the year", `${figure(card.yearAverage)} out of 100`] as [string, string]] : []),
+    ["Average", `${average(card.average)} out of 100`, since],
+    ...(card.yearAverage !== undefined ? [["Average for the year", `${average(card.yearAverage)} out of 100`] as [string, string]] : []),
     ...(card.position !== undefined ? [["Place in class", `${ordinal(card.position)} of ${card.classSize}`] as [string, string]] : []),
-    ...(card.classAverage !== undefined ? [["Class average", `${figure(card.classAverage)} out of 100`] as [string, string]] : []),
+    ...(card.classAverage !== undefined ? [["Class average", `${average(card.classAverage)} out of 100`] as [string, string]] : []),
     ...(attendance && attendance.opened > 0 ? [["In school", `${attendance.present} of ${plural(attendance.opened, "day")}`, attendance.late > 0 ? `Late on ${plural(attendance.late, "day")}` : null] as [string, string, string | null]] : []),
     ...(card.nextTermStarts ? [["Next term starts", dayOn(card.nextTermStarts)] as [string, string]] : []),
   ];

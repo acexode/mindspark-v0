@@ -11,6 +11,8 @@ export function ordinal(n: number): string {
 
 /** 62.5 as "62.5", 60 as "60", 812 as "812". */
 export const figure = (n: number): string => n.toLocaleString("en", { maximumFractionDigits: 1 });
+/** Averages always show one decimal place, so a column of them lines up. */
+export const average = (n: number): string => n.toFixed(1);
 export const markWords = (mark: Mark | undefined): string => (mark === "absent" ? "Abs" : mark === null || mark === undefined ? "–" : figure(mark));
 
 export const termTitle = (card: Pick<ReportCard, "termName" | "year">): string => `${card.termName}, ${card.year}`;
@@ -66,6 +68,6 @@ export function inShort(card: Pick<ReportCard, "subjects" | "bands">, reader: Re
 /** "Up from 58.1 the term before": only between two terms running at the same school. */
 export function sinceLast(card: ReportCard, before: ReportCard | undefined): string | null {
   if (!before || before.year !== card.year || before.term !== card.term - 1 || before.school.name !== card.school.name) return null;
-  if (before.average === card.average) return "The same as the term before";
-  return `${card.average > before.average ? "Up" : "Down"} from ${figure(before.average)} the term before`;
+  if (average(before.average) === average(card.average)) return "The same as the term before";
+  return `${card.average > before.average ? "Up" : "Down"} from ${average(before.average)} the term before`;
 }

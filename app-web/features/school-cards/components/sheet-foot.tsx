@@ -52,8 +52,10 @@ export function SheetFoot({ card, timeZone }: { card: ReportCard; timeZone: stri
         </div>
       )}
 
-      <Comment title="Class teacher's comment" said={card.teacherComment} />
-      <Comment title="Head's comment" said={card.headComment} />
+      <div className="rc-comments">
+        <Comment title="Class teacher's comment" said={card.teacherComment} />
+        <Comment title="Head's comment" said={card.headComment} />
+      </div>
       {card.nextTermStarts && (
         <p className="rc-next">
           Next term starts on <b>{dayOn(card.nextTermStarts)}</b>
@@ -62,7 +64,7 @@ export function SheetFoot({ card, timeZone }: { card: ReportCard; timeZone: stri
 
       <div className="rc-key">
         <p>
-          <b>Grades</b>{" "}
+          <b>Grades</b>
           {gradeKey(card.bands).map((g) => (
             <span key={g.grade}>
               <b>{g.grade}</b> {g.from}–{g.to} {g.remark}
@@ -76,7 +78,7 @@ export function SheetFoot({ card, timeZone }: { card: ReportCard; timeZone: stri
         </p>
         {shown.length > 0 && (
           <p>
-            <b>Corrected after publishing</b>{" "}
+            <b>Corrected after publishing</b>
             {corrections.length > shown.length && <span>{corrections.length - shown.length} earlier, in the school&apos;s record</span>}
             {shown.map((c, i) => (
               <span key={i}>
@@ -97,9 +99,9 @@ function Comment({ title, said }: { title: string; said: ReportCard["teacherComm
       <h3>{title}</h3>
       {said?.text ? <p>{said.text}</p> : <p className="rc-blank" />}
       <div className="rc-sign">
-        <span>{said?.by}</span>
         <span>Signature</span>
         <span>Date</span>
+        {said?.by && <b>{said.by}</b>}
       </div>
     </section>
   );

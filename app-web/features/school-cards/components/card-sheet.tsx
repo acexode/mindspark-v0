@@ -1,7 +1,7 @@
 import { placeWords } from "@/lib/domain/schools/names";
-import { fitOf } from "@/lib/domain/school-cards/layout";
+import { fitOf, shrinkOf } from "@/lib/domain/school-cards/layout";
 import type { CardFace } from "@/lib/domain/school-cards/types";
-import { dayAt, figure, ordinal } from "@/lib/domain/school-cards/words";
+import { average, dayAt, figure, ordinal } from "@/lib/domain/school-cards/words";
 import type { ReportCard } from "@/lib/domain/school-results/types";
 import { SheetFoot } from "./sheet-foot";
 import { SheetMarks } from "./sheet-marks";
@@ -18,13 +18,15 @@ export function CardSheet({ card, face }: { card: ReportCard; face: CardFace }) 
   ];
   const sums: Array<[string, string, string?]> = [
     ["Total marks", figure(card.total), `of ${figure(card.outOf)}`],
-    ["Average", figure(card.average)],
-    ...(card.yearAverage !== undefined ? [["Average for the year", figure(card.yearAverage)] as [string, string]] : []),
+    ["Average", average(card.average)],
+    ...(card.yearAverage !== undefined ? [["Average for the year", average(card.yearAverage)] as [string, string]] : []),
     ...(card.position !== undefined ? [["Place in class", ordinal(card.position), `of ${card.classSize}`] as [string, string, string]] : []),
-    ...(card.classAverage !== undefined ? [["Class average", figure(card.classAverage)] as [string, string]] : []),
+    ...(card.classAverage !== undefined ? [["Class average", average(card.classAverage)] as [string, string]] : []),
   ];
+  const place = placeWords(card.school);
+  const shrink = shrinkOf(card);
   return (
-    <article className="rc-sheet" data-fit={fitOf(card)} aria-label={`Report sheet for ${card.student.name}`}>
+    <article className="rc-sheet" data-fit={fitOf(card)} style={shrink < 1 ? ({ "--shrink": shrink } as React.CSSProperties) : undefined} aria-label={`Report sheet for ${card.student.name}`}>
       <header className="rc-head">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small data URL the school saved */}
         {face.logo && <img src={face.logo} alt="" className="rc-logo" />}
@@ -32,7 +34,7 @@ export function CardSheet({ card, face }: { card: ReportCard; face: CardFace }) 
           <p className="rc-school" data-long={card.school.name.length > LONG_SCHOOL || undefined}>
             {card.school.name}
           </p>
-          <p className="rc-place">{placeWords(card.school)}</p>
+          {!card.school.name.endsWith(place) && <p className="rc-place">{place}</p>}
         </div>
       </header>
 
