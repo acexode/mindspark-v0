@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import type { ResultScheme } from "@/lib/domain/school-results/types";
 import { adult, makeSchool, student, type Person } from "@/tests/helpers/school";
 import { useStoreMode } from "@/tests/helpers/store-modes";
 
@@ -16,6 +17,9 @@ const { linkGuardian, unlinkGuardian } = await import("@/lib/server/adults/guard
 const { createInvite } = await import("./invites");
 const { record } = await import("./log");
 
+const DAY = "2026-10-05";
+const SCHEME: ResultScheme = { id: "all", name: "All", levels: ["SS2"], parts: [{ key: "exam", name: "Exam", max: 100 }], bands: [{ grade: "P", min: 0, remark: "Pass" }], positions: false, comparisons: false, ratings: [] };
+
 /**
  * Two schools, and proof that neither can reach the other: every method of a school's repository is given the other
  * school's ids. A method added to `forSchool` without a line here fails the last test.
@@ -24,8 +28,9 @@ describe("two schools", () => {
   useStoreMode("db");
   type Made = Awaited<ReturnType<typeof makeSchool>>;
   let unity: Made, crescent: Made, unityHead: Person, crescentHead: Person;
-  let invite = "";
+  let invite = "", sheet = "", notice = "";
   const tried = new Set<string>();
+  const TERM = { from: "2026-09-01", to: "2026-12-31" };
 
   beforeAll(async () => {
     unityHead = await adult("Mrs Adeyemi");
@@ -35,12 +40,18 @@ describe("two schools", () => {
     invite = (await createInvite({ grant: { kind: "staff", name: "Miss Eze", admin: false }, createdBy: crescentHead.id, schoolId: crescent.school.id })).id;
     await createInvite({ grant: { kind: "student", studentId: crescent.listed.id }, createdBy: crescentHead.id, schoolId: crescent.school.id });
     await createInvite({ grant: { kind: "guardian", childName: "Ada Obi" }, createdBy: crescentHead.id, schoolId: crescent.school.id, childId: "a-child" });
+    sheet = (await crescent.repo.openSheet({ classId: crescent.klass.id, year: "2026/2027", term: 0, scheme: SCHEME })).id;
+    await crescent.repo.putScores(sheet, "maths", [{ studentId: crescent.listed.id, marks: { exam: 50 } }]);
+    await crescent.repo.putNotes(sheet, [{ studentId: crescent.listed.id, notes: { teacherComment: "Works hard" } }]);
+    await crescent.repo.putRegister({ classId: crescent.klass.id, day: DAY, marks: { [crescent.listed.id]: "here" }, takenBy: crescent.staff.id });
+    notice = (await crescent.repo.addNotice({ title: "Closing day", body: "School closes on Friday.", audience: { who: "parents", classIds: [] }, byName: "Mr Bello" })).id;
+    await crescent.repo.markRead(notice, "a-parent");
     await record({ action: "staff-invited", said: "Invited Miss Eze", actor: crescentHead, schoolId: crescent.school.id });
   });
 
   /** The whole of a school, to compare before and after. */
   const everything = async ({ repo }: Made) =>
-    JSON.stringify([await repo.school(), await repo.staff({ left: true }), await repo.classes(), await repo.teaching(), await repo.students({ left: true }), await repo.openInvites(), await repo.log()]);
+    JSON.stringify([await repo.school(), await repo.staff({ left: true }), await repo.classes(), await repo.teaching(), await repo.students({ left: true }), await repo.openInvites(), await repo.log(), await repo.sheets(), await repo.scores({ sheetIds: [sheet] }), await repo.cards(sheet), await repo.registers(TERM), await repo.notices({ withdrawn: true }), [...(await repo.noticeReads())]]);
 
   it("reads nothing of the other's", async () => {
     const mine = unity.repo;
@@ -56,6 +67,16 @@ describe("two schools", () => {
       studentById: async () => (await mine.studentById(crescent.listed.id)) === null,
       openInvites: async () => (await mine.openInvites()).length === 0,
       log: async () => (await mine.log()).length === 0,
+      hasRecords: async () => !(await mine.hasRecords({ classId: crescent.klass.id })) && !(await mine.hasRecords({ studentId: crescent.listed.id })),
+      sheets: async () => (await mine.sheets()).length + (await mine.sheets({ classId: crescent.klass.id })).length === 0,
+      sheetById: async () => (await mine.sheetById(sheet)) === null,
+      scores: async () => (await mine.scores({ sheetIds: [sheet] })).length === 0,
+      cards: async () => (await mine.cards(sheet)).length === 0,
+      registers: async () => (await mine.registers({ ...TERM, classId: crescent.klass.id })).length + (await mine.registers(TERM)).length === 0,
+      registersOf: async () => (await mine.registersOf(crescent.listed.id, TERM)).length === 0,
+      notices: async () => (await mine.notices({ withdrawn: true })).length === 0,
+      noticeReads: async () => (await mine.noticeReads()).size === 0,
+      readBy: async () => (await mine.readBy("a-parent")).size === 0,
     };
     for (const [name, safe] of Object.entries(reads)) {
       tried.add(name);
@@ -85,6 +106,15 @@ describe("two schools", () => {
       repointParentCodes: () => mine.repointParentCodes("a-child", "another"),
       removeStudents: () => mine.removeStudents([crescent.listed.id]),
       dropInvite: () => mine.dropInvite(invite),
+      openSheet: () => mine.openSheet({ classId: crescent.klass.id, year: "2026/2027", term: 0, scheme: SCHEME }),
+      changeSheet: async () => expect(await mine.changeSheet(sheet, { status: "published" })).toBe(false),
+      putScores: () => mine.putScores(sheet, "maths", [{ studentId: crescent.listed.id, marks: { exam: 1 } }]),
+      putNotes: () => mine.putNotes(sheet, [{ studentId: crescent.listed.id, notes: { teacherComment: "Changed" } }]),
+      putCards: () => mine.putCards(sheet, [{ studentId: crescent.listed.id, card: {} as never }]),
+      putRegister: () => mine.putRegister({ classId: crescent.klass.id, day: DAY, marks: {}, takenBy: unity.staff.id }),
+      addNotice: () => mine.addNotice({ title: "Ours", body: "Ours", audience: { who: "staff", classIds: [] }, byName: "Mrs Adeyemi" }),
+      withdrawNotice: async () => expect(await mine.withdrawNotice(notice)).toBe(false),
+      markRead: () => mine.markRead(notice, "somebody"),
     };
     for (const [name, write] of Object.entries(writes)) {
       tried.add(name);
@@ -97,6 +127,21 @@ describe("two schools", () => {
     await expect(unity.repo.setTeaching({ classId: unity.klass.id, subjectKey: "maths", staffId: crescent.staff.id })).rejects.toThrow();
     await expect(unity.repo.changeClass(unity.klass.id, { classTeacherId: crescent.staff.id })).rejects.toThrow();
     await expect(unity.repo.changeStudent(unity.listed.id, { classId: crescent.klass.id })).rejects.toThrow();
+  });
+
+  it("keeps two columns typed at once, and won't delete a class or name with records", async () => {
+    const { repo, klass, listed } = crescent;
+    await repo.putScores(sheet, "maths", [{ studentId: listed.id, marks: { test: 12 } }]);
+    expect((await repo.scores({ sheetIds: [sheet], subjectKey: "maths" }))[0]!.marks).toEqual({ exam: 50, test: 12 });
+    await repo.putNotes(sheet, [{ studentId: listed.id, notes: { headComment: "Well done" } }]);
+    expect((await repo.cards(sheet))[0]!.notes).toEqual({ teacherComment: "Works hard", headComment: "Well done" });
+    expect(await repo.hasRecords({ classId: klass.id })).toBe(true);
+    expect(await repo.hasRecords({ studentId: listed.id })).toBe(true);
+    await expect(repo.removeStudents([listed.id])).rejects.toThrow();
+    const empty = await repo.addClass({ level: "SS1", arm: "" });
+    if (empty === "taken") throw new Error("taken");
+    await repo.openSheet({ classId: empty.id, year: "2026/2027", term: 0, scheme: SCHEME });
+    expect(await repo.removeClass(empty.id)).toBe(true); // a sheet nobody wrote in goes with it
   });
 
   it("tried every method there is", () => {

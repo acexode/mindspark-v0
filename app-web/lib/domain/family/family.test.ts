@@ -11,14 +11,14 @@ const NONE = { studyDays: false, results: false, report: false };
 
 describe("what a parent may see", () => {
   it("a child at school, whatever their shares say", () => {
-    expect(parentSight("secondary", null)).toEqual({ studyDays: true, results: true, report: true, classTests: true, care: true });
+    expect(parentSight("secondary", null)).toEqual({ studyDays: true, results: true, report: true, classTests: true, school: true, care: true });
     expect(parentSight("secondary", NONE)).toMatchObject({ report: true, care: true });
   });
   it("a university student: each thing alone, never class tests or care", () => {
     expect(seesNothing(parentSight("undergraduate", null))).toBe(true);
     for (const studyDays of [true, false])
       for (const results of [true, false])
-        for (const report of [true, false]) expect(parentSight("undergraduate", { studyDays, results, report })).toEqual({ studyDays, results, report, classTests: false, care: false });
+        for (const report of [true, false]) expect(parentSight("undergraduate", { studyDays, results, report })).toEqual({ studyDays, results, report, classTests: false, school: false, care: false });
   });
   it("reads a choice from a browser strictly", () => {
     expect(readShares({ studyDays: "true", results: 1, report: true, care: true })).toEqual({ studyDays: false, results: false, report: true });

@@ -96,8 +96,8 @@ test("a finished lesson offers Why am I stuck?, and a long formula says there is
   expect(await formulas.evaluateAll((all) => all.filter((f) => f.querySelectorAll(".spoken, .sr-only").length !== 1 || !f.querySelector('.katex-html[aria-hidden="true"]')).length)).toBe(0);
   // One that is wider than the phone can be reached with the keyboard and slid along; one that fits is left alone.
   const blocks = body.locator(".math-block");
-  const state = await blocks.evaluateAll((all) => all.map((b) => ({ over: b.scrollWidth - b.clientWidth > 1, tab: b.getAttribute("tabindex") })));
-  for (const b of state) expect(b.tab).toBe(b.over ? "0" : null);
+  const wrong = () => blocks.evaluateAll((all) => all.filter((b) => (b.scrollWidth - b.clientWidth > 1) !== (b.getAttribute("tabindex") === "0")).length);
+  await expect.poll(wrong).toBe(0); // measured again once the maths letters have arrived
   // The page itself never slides sideways.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 

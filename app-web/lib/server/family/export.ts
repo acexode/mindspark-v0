@@ -10,6 +10,7 @@ import { encodeExport } from "@/lib/server/portable/codec";
 import { APP_VERSION } from "@/lib/server/portable/service";
 import { listSsceMocks } from "@/lib/server/ssce/mock-store";
 import { listMocks } from "@/lib/server/utme/mock-store";
+import { withCopies } from "@/lib/server/school-cards/keep";
 import type { Child } from "./facts";
 
 /**
@@ -69,7 +70,7 @@ export function profileForParent(p: StudentProfile): Partial<StudentProfile> {
 export async function collectForParent({ id, profile, account }: Child): Promise<Record<keyof ExportPayload, unknown>> {
   const [evidence, utme, ssce, classes] = await Promise.all([readEvidence(id), listMocks(id), listSsceMocks(id), myClasses(id)]);
   return {
-    profile: profileForParent(profile),
+    profile: profileForParent(await withCopies(id, profile)),
     evidence: evidenceForParent(evidence),
     materials: [],
     sessions: { "utme-mocks": utme, "ssce-mocks": ssce, "teach-back": [], homework: [] },

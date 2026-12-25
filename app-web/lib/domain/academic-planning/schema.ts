@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { keptCardsSchema } from "@/lib/domain/school-cards/schema";
 import type { AcademicsState, GradingScale, TermResultsState } from "./types";
 
 /**
@@ -89,6 +90,7 @@ export const schoolTermSchema = z.object({
 
 export const termResultsSchema = z.object({
   terms: z.array(schoolTermSchema).max(24),
+  fromSchool: keptCardsSchema.optional(),
   ssceTargets: z.record(z.string().max(200), gradeName).refine((r) => Object.keys(r).length <= 30, "too many targets").optional(),
   updatedAt: z.string().max(40),
 });

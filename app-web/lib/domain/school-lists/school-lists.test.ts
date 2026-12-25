@@ -166,7 +166,7 @@ describe("how a class is doing", () => {
 });
 
 it("what a student is told staff can see is exactly what sight.ts allows", () => {
-  const all: SchoolSight[] = ["tests", "topics", "patterns", "exams", "list", "whole-school"];
+  const all: SchoolSight[] = ["tests", "topics", "patterns", "exams", "list", "marks", "results", "register", "whole-school"];
   const target = { classId: "k", subjectKey: "m" };
   const as: Record<StaffJob, Parameters<typeof maySee>[0]> = {
     teacher: { staff: { id: "x", admin: false, leftAt: null }, teaching: [{ classId: "k", subjectKey: "m", staffId: "x" }], classes: [] },

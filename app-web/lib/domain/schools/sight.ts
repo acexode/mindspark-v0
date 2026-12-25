@@ -11,6 +11,9 @@ export type SchoolSight =
   | "patterns" // mistake patterns: counts for the class, never names
   | "exams" // exam readiness
   | "list" // the class list and log-in help
+  | "marks" // entering and reading the school's own marks in one subject
+  | "results" // a class's whole result sheet: every subject, comments, the finished cards
+  | "register" // taking and reading the class register
   | "whole-school"; // totals by class, never one student's learning
 
 export interface Viewer {
@@ -37,6 +40,11 @@ export function maySee(viewer: Viewer, what: SchoolSight, { classId, subjectKey 
     case "tests":
     case "topics":
       return teaches || classTeacher;
+    case "marks":
+      return teaches || classTeacher || staff.admin;
+    case "results":
+    case "register":
+      return classTeacher || staff.admin;
     case "patterns":
       return teaches;
     case "exams":

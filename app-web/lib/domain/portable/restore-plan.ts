@@ -127,6 +127,10 @@ export function planRestore(payload: ExportPayload, manifest: Pick<ExportManifes
   const profile: StudentProfile = {
     ...imported,
     school: school ?? undefined,
+    // A file can be changed by hand, so a school's card in one is shown to the student only, and marked.
+    termResults: imported.termResults?.fromSchool
+      ? { ...imported.termResults, fromSchool: imported.termResults.fromSchool.map((kept) => ({ ...kept, broughtIn: true as const })) }
+      : imported.termResults,
     imports: [...(imported.imports ?? []), { at, exportedAt: manifest.createdAt, appVersion: manifest.appVersion, answers }],
   };
   const events: EvidenceEvent[] = [...payload.evidence, { k: "import", at, from: manifest.createdAt, events: payload.evidence.length, answers }];

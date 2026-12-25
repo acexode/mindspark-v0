@@ -2,6 +2,10 @@ import Link from "next/link";
 import { ClassesGate } from "@/features/classes/components/student/classes-gate";
 import { CodeForm } from "@/features/classes/components/student/code-form";
 import { TestRows } from "@/features/classes/components/student/test-rows";
+import { NoticeBoard } from "@/features/notices/components/notice-board";
+import { AttendanceSection } from "@/features/school-days/components/attendance";
+import { noticesOf } from "@/lib/server/notices/read";
+import { attendanceOf } from "@/lib/server/school-days/mine";
 import { classStudentAccess } from "@/lib/server/classes/access";
 import { countClosedTests } from "@/lib/server/classes/settle";
 import { schoolsAvailable } from "@/lib/server/schools/available";
@@ -16,7 +20,7 @@ export default async function ClassesPage() {
   if (!access.ok) return <ClassesGate />;
   const now = Date.now();
   await countClosedTests(access.profileId, now);
-  const classes = await myClasses(access.profileId, now);
+  const [classes, notices, attendance] = await Promise.all([myClasses(access.profileId, now), noticesOf(access.profileId, "student", now), attendanceOf(access.profileId)]);
 
   return (
     <section className="page cls">
@@ -26,6 +30,7 @@ export default async function ClassesPage() {
       </header>
 
       {classes.length === 0 && <CodeForm />}
+      <NoticeBoard notices={notices} />
 
       {classes.map(({ face, tests }) => (
         <section key={face.id} className="cls-class" aria-labelledby={`class-${face.id}`}>
@@ -51,6 +56,8 @@ export default async function ClassesPage() {
           )}
         </section>
       ))}
+
+      <AttendanceSection attendance={attendance} className="att" />
 
       {classes.length > 0 && (
         <details className="cls-another">

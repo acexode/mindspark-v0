@@ -3,7 +3,8 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { School, SchoolClass, SchoolStatus, SchoolStudent, Staff, Teaching } from "@/lib/domain/schools/types";
 import { getDb } from "@/lib/server/db/client";
 import { isUniqueViolation } from "@/lib/server/db/errors";
-import { accessLog, inviteCodes, schoolClasses, schools, schoolStaff, schoolStudents, schoolTeaching } from "@/lib/server/db/schema";
+import { accessLog, inviteCodes, schoolClasses, schoolRegisters, schoolReportCards, schoolResultSheets, schools, schoolScores, schoolStaff, schoolStudents, schoolTeaching } from "@/lib/server/db/schema";
+import { recordsOf } from "./repo-records";
 import { toClass, toInvite, toLog, toSchool, toStaff, toStudent, toTeaching } from "./rows";
 
 /**
@@ -29,7 +30,7 @@ async function orTaken<T>(work: Promise<T>): Promise<T | Taken> {
 export function forSchool(schoolId: string) {
   const mine = (table: PgTable & { schoolId: PgColumn }, ...rest: Array<SQL | undefined>) => and(eq(table.schoolId, schoolId), ...rest);
 
-  return {
+  const repo = {
     schoolId,
 
     /* ---- the school */
@@ -37,7 +38,7 @@ export function forSchool(schoolId: string) {
       const [row] = await (await getDb()).select().from(schools).where(eq(schools.id, schoolId));
       return row ? toSchool(row) : null;
     },
-    changeSchool: async (patch: Partial<Pick<School, "name" | "region" | "town" | "phone" | "subjects" | "calendar" | "logo" | "setup">>): Promise<void> => {
+    changeSchool: async (patch: Partial<Pick<School, "name" | "region" | "town" | "phone" | "subjects" | "calendar" | "schemes" | "logo" | "setup">>): Promise<void> => {
       await (await getDb()).update(schools).set(patch).where(eq(schools.id, schoolId));
     },
 
@@ -85,11 +86,23 @@ export function forSchool(schoolId: string) {
       const done = await orTaken((await getDb()).update(schoolClasses).set(patch).where(mine(schoolClasses, eq(schoolClasses.id, id))).returning({ id: schoolClasses.id }));
       return done === "taken" ? done : done.length > 0;
     },
-    /** False while it still has students. Its tests must be dealt with first (rooms.ts). */
+    /** Whether a class or student has marks, a comment, a finished card or a register to their name. The database won't delete one that does. */
+    hasRecords: async ({ classId, studentId }: { classId: string; studentId?: undefined } | { studentId: string; classId?: undefined }): Promise<boolean> => {
+      const db = await getDb();
+      const sheets = db.select({ id: schoolResultSheets.id }).from(schoolResultSheets).where(mine(schoolResultSheets, classId ? eq(schoolResultSheets.classId, classId) : undefined));
+      const found = await Promise.all([
+        db.select({ x: schoolScores.sheetId }).from(schoolScores).where(mine(schoolScores, studentId ? eq(schoolScores.studentId, studentId) : inArray(schoolScores.sheetId, sheets))).limit(1),
+        db.select({ x: schoolReportCards.sheetId }).from(schoolReportCards).where(mine(schoolReportCards, studentId ? eq(schoolReportCards.studentId, studentId) : inArray(schoolReportCards.sheetId, sheets))).limit(1),
+        db.select({ x: schoolRegisters.day }).from(schoolRegisters).where(mine(schoolRegisters, studentId ? sql`jsonb_exists(${schoolRegisters.marks}, ${studentId})` : eq(schoolRegisters.classId, classId!))).limit(1),
+      ]);
+      return found.some((rows) => rows.length > 0);
+    },
+    /** False while it still has students or records (hasRecords). Its tests must be dealt with first (rooms.ts). */
     removeClass: async (id: string): Promise<boolean> => {
       const db = await getDb();
       const [row] = await db.select({ n: count() }).from(schoolStudents).where(mine(schoolStudents, eq(schoolStudents.classId, id)));
-      if ((row?.n ?? 0) > 0) return false;
+      if ((row?.n ?? 0) > 0 || (await repo.hasRecords({ classId: id }))) return false;
+      await db.delete(schoolResultSheets).where(mine(schoolResultSheets, eq(schoolResultSheets.classId, id))); // opened, but nothing in them
       return (await db.delete(schoolClasses).where(mine(schoolClasses, eq(schoolClasses.id, id))).returning({ id: schoolClasses.id })).length > 0;
     },
 
@@ -178,8 +191,10 @@ export function forSchool(schoolId: string) {
     repointParentCodes: async (from: string, to: string): Promise<void> => {
       await (await getDb()).update(inviteCodes).set({ childId: to }).where(mine(inviteCodes, isNull(inviteCodes.usedAt), eq(inviteCodes.kind, "guardian"), eq(inviteCodes.childId, from)));
     },
+    ...recordsOf(schoolId),
     log: async (limit = 200) => (await (await getDb()).select().from(accessLog).where(mine(accessLog)).orderBy(desc(accessLog.at)).limit(limit)).map(toLog),
   };
+  return repo;
 }
 export type SchoolRepo = ReturnType<typeof forSchool>;
 

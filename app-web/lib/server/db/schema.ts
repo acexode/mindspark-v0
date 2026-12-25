@@ -1,9 +1,11 @@
 import { bigint, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { authAccounts, authLockouts, authRateLimits, authSessions, authUsers, authVerifications } from "./auth-schema";
 import { accessLog, guardians, inviteCodes, schoolClasses, schools, schoolStaff, schoolStudents, schoolTeaching } from "./school-schema";
+import { schoolNoticeReads, schoolNotices, schoolRegisters, schoolReportCards, schoolResultSheets, schoolScores } from "./school-records-schema";
 
 export * from "./auth-schema";
 export * from "./school-schema";
+export * from "./school-records-schema";
 
 /**
  * One Postgres schema for every run mode: Neon when hosted, PGlite (Postgres in WebAssembly, one folder) on a
@@ -256,6 +258,12 @@ export const schema = {
   inviteCodes,
   guardians,
   accessLog,
+  schoolResultSheets,
+  schoolScores,
+  schoolReportCards,
+  schoolRegisters,
+  schoolNotices,
+  schoolNoticeReads,
   tutorKeys,
   evidenceEvents,
   aiUsage,

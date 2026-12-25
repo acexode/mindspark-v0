@@ -89,6 +89,7 @@ export function removeClass(pass: SchoolPass, classId: string, testsSeen: number
     const name = classNameIn(school, now);
     const students = (await repo.students({ classId })).length;
     if (students > 0) throw new Refused(`${plural(students, "student")} ${students === 1 ? "is" : "are"} still in ${name}. Move them to another class first.`);
+    if (await repo.hasRecords({ classId })) throw new Refused(`${name} has results or registers, so it can't be deleted. Rename it, or leave it empty.`);
     const rooms = await roomsOfClass(repo, classId);
     const tests = await classRepo().testsOf(rooms.map((r) => r.id));
     if (tests.length > testsSeen) throw new Refused(`${name} has ${plural(tests.length, "test")} now. Reload the page before you delete it.`);

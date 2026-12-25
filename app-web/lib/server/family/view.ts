@@ -15,6 +15,7 @@ import { scaleOf } from "@/lib/server/academics/service";
 import { childrenOf } from "@/lib/server/adults/guardians";
 import { myClasses } from "@/lib/server/classes/sitting";
 import { readCalibration } from "@/lib/server/confidence/calibration";
+import { cardsForParent, publishedTerms } from "@/lib/server/school-cards/mine";
 import { buildReport } from "@/lib/server/report/view";
 import { classLabel, lessonsOf, schoolOf, studyDays, subjectsOf, weekFacts, type Child } from "./facts";
 
@@ -154,6 +155,7 @@ function wordsFor(subject: ReturnType<typeof subjectsOf>[number], { profile }: C
 export async function childReport(child: Child, link: Pick<Guardian, "shares">, today = localDate()): Promise<{ data: ReportData; school: SchoolBranding | null } | null> {
   const sight = parentSight(child.profile.educationLevel, link.shares);
   if (!sight.report) return null;
-  const data = reportForParent(buildReport(child.profile, today, await readCalibration(child.id)), sight);
+  const [calibration, cards] = await Promise.all([readCalibration(child.id), cardsForParent(child, link)]);
+  const data = reportForParent(buildReport(child.profile, today, calibration, publishedTerms(cards ?? [])), sight);
   return data && { data, school: child.profile.school ?? null };
 }

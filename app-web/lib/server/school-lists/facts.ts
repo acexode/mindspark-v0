@@ -2,6 +2,7 @@ import "server-only";
 import { inArray, sql } from "drizzle-orm";
 import type { MasteryMap } from "@/lib/domain/mastery/mastery";
 import type { AccountFacts } from "@/lib/domain/school-lists/status";
+import type { ActivityLog } from "@/lib/domain/student/activity";
 import { accountsForProfiles } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db/client";
 import { profiles } from "@/lib/server/db/schema";
@@ -33,6 +34,13 @@ export async function masteryOf(profileIds: readonly string[]): Promise<Map<stri
   if (profileIds.length === 0) return new Map();
   const rows = await (await getDb()).select({ id: profiles.id, mastery: sql<MasteryMap | null>`${profiles.data}->'mastery'` }).from(profiles).where(inArray(profiles.id, [...profileIds]));
   return new Map(rows.map((r) => [r.id, r.mastery ?? {}]));
+}
+
+/** Which days each studied, and how much: numbers a day, never what. */
+export async function activityOf(profileIds: readonly string[]): Promise<Map<string, ActivityLog>> {
+  if (profileIds.length === 0) return new Map();
+  const rows = await (await getDb()).select({ id: profiles.id, activity: sql<ActivityLog | null>`${profiles.data}->'activity'` }).from(profiles).where(inArray(profiles.id, [...profileIds]));
+  return new Map(rows.map((r) => [r.id, r.activity ?? {}]));
 }
 
 export async function patternsOf(profileIds: readonly string[]): Promise<Map<string, unknown>> {

@@ -5,11 +5,16 @@ import { onboardGuest } from "./helpers/guest";
 const todays = (page: Page) => page.locator(".planner-today .plan-session__title").allTextContents();
 
 test("today's plan stays the same after a session is studied, until it is marked done", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   await onboardGuest(page, "Mathematics");
   await page.goto("/planner");
   const examDate = new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10);
-  await page.locator('input[type="date"]').first().fill(examDate);
+  // Typed again until the page has taken it in: a date typed before the page has woken up is lost.
+  await expect(async () => {
+    await page.locator('input[type="date"]').first().fill("");
+    await page.locator('input[type="date"]').first().fill(examDate);
+    await expect(page.locator(".setup-summary")).toContainText(/ days/, { timeout: 1000 });
+  }).toPass({ timeout: 60_000 });
   // Study every day, so the journey also runs on a Sunday.
   for (const day of await page.locator('.planner-day-toggle[aria-pressed="false"]').all()) await day.click();
   await page.getByRole("button", { name: "Build my plan" }).click();

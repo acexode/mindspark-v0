@@ -10,6 +10,8 @@ function navOf(at: string): NavEntry[] {
     { href: at, label: "Home", icon: "House", exact: true },
     { href: `${at}/classes`, label: "Classes", icon: "ChalkboardTeacher" },
     { href: `${at}/students`, label: "Students", icon: "GraduationCap" },
+    { href: `${at}/results`, label: "Results", icon: "Exam" },
+    { href: `${at}/notices`, label: "Notices", icon: "Megaphone" },
     { href: `${at}/staff`, label: "Staff", icon: "UsersThree" },
     { href: `${at}/settings`, label: "School", icon: "Buildings" },
     { href: "/account", label: "Account", icon: "User" },

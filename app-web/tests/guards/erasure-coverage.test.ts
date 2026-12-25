@@ -25,6 +25,11 @@ const NO_STUDENT_TABLES: Record<string, string> = {
   schools: "the school itself: its name, place, phone number and subjects",
   school_classes: "a school's classes; who is in one is in school_students",
   school_teaching: "which member of staff teaches what; the person is in school_staff",
+  school_result_sheets: "a class's results for a term: dates, who handed in, how it is marked",
+  school_scores: "the school's own marks, kept as its record; they point at the name on its class list, never at an account, and that link goes with the account",
+  school_report_cards: "the school's own report cards, kept as its record in the same way",
+  school_registers: "the school's own registers, kept as its record in the same way",
+  school_notices: "what the school wrote to everyone; who opened one is in school_notice_reads",
   ai_reply_cache: "replies the same for everyone; no profile id, and the prompt holds no student's words, memory or history",
 };
 
@@ -63,6 +68,7 @@ const COVERED: Record<string, string> = {
   "lib/server/classes/file-repo.ts": "class-member",
   "lib/server/classes/db-repo.ts": "class-member",
   "lib/server/schools/repo.ts": "school-links",
+  "lib/server/schools/repo-records.ts": "school-links",
   "lib/server/schools/log.ts": "school-links",
   "lib/server/schools/invites.ts": "school-links",
   "lib/server/adults/guardians.ts": "school-links",

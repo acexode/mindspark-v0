@@ -6,6 +6,8 @@
  * Secondary: `StudentProfile.termResults`, school term scores out of 100 per subject, and WAEC/NECO grade targets.
  */
 
+import type { KeptCard } from "@/lib/domain/school-cards/types";
+
 /** One grade on a scale, highest first in the list. `min` is the lowest score (out of 100) that earns it. */
 export interface ScaleGrade {
   grade: string;
@@ -99,6 +101,8 @@ export interface SchoolTerm {
 
 export interface TermResultsState {
   terms: SchoolTerm[];
+  /** Report cards from schools the student has left (lib/server/school-cards/keep.ts). Never taken from what a browser sends. */
+  fromSchool?: KeptCard[];
   /** WAEC/NECO grade the student is aiming for, keyed by subject id. */
   ssceTargets?: Record<string, string>;
   updatedAt: string;

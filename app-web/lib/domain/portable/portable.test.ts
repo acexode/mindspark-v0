@@ -3,6 +3,7 @@ import { DEFAULT_STUDENT_PROFILE, type StudentProfile } from "@/lib/domain/stude
 import { CURRENT_EXPORT_VERSION, fileNameFor } from "./format";
 import { migratePayload } from "./migrate";
 import { SUB, v1Payload } from "@/tests/helpers/portable-fixture";
+import { oneCard } from "@/tests/helpers/report-card";
 import { hasProgress, planRestore, previewOf } from "./restore-plan";
 
 const MANIFEST = { createdAt: "2026-12-20T08:00:00.000Z", appVersion: "0.3.0" };
@@ -18,6 +19,16 @@ describe("migratePayload", () => {
     expect(migratePayload(1, { ...v1Payload(), evidence: [{ k: "answer", at: "nope" }] })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, { ...v1Payload(), profile: { ...v1Payload().profile, xp: -5 } })).toEqual({ ok: false, problem: "invalid" });
     expect(migratePayload(1, "a string")).toEqual({ ok: false, problem: "invalid" });
+  });
+
+  it("carries a school's report cards (version 9), refuses a forged shape, and marks what is restored as unchecked", () => {
+    const card = { schoolId: "s1", sheetId: "sheet-1", card: oneCard(), keptAt: "2026-12-20T08:00:00.000Z" };
+    const withCards = (fromSchool: unknown) => ({ ...v1Payload(), profile: { ...v1Payload().profile, termResults: { terms: [], updatedAt: "", fromSchool } } });
+    const result = migratePayload(CURRENT_EXPORT_VERSION, withCards([card]));
+    if (!result.ok) throw new Error(result.problem);
+    expect(planRestore(result.payload, MANIFEST, new Date()).profile.termResults?.fromSchool).toEqual([{ ...card, broughtIn: true }]);
+    expect(migratePayload(8, v1Payload()).ok).toBe(true);
+    expect(migratePayload(CURRENT_EXPORT_VERSION, withCards([{ ...card, sheetId: "../other" }]))).toEqual({ ok: false, problem: "invalid" });
   });
 
   it("runs older versions through each step in turn", () => {

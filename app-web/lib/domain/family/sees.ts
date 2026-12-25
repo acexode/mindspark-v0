@@ -1,5 +1,5 @@
 /** What a parent can and can't see, in the same words wherever either side is told. */
-export const PARENT_SEES = ["Study days, and the lessons worked on", "How each subject is going, and what needs more practice", "Exam readiness, and marks in class tests once they close", "The progress report"] as const;
+export const PARENT_SEES = ["Study days, and the lessons worked on", "How each subject is going, and what needs more practice", "Exam readiness, and marks in class tests once they close", "The progress report", "The school's report sheets once they are published, and the days they were in school"] as const;
 
 export const PARENT_NEVER_SEES = "Chats with the tutor, homework, study notes, boards and interview practice stay private. No parent can open them.";
 

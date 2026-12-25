@@ -17,7 +17,7 @@ import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import type { Calibration } from "@/lib/domain/confidence/calibration";
 import { hubView } from "@/lib/server/ssce/service";
-import { schoolResultsLine } from "@/lib/domain/academic-planning/summary";
+import { schoolResultsLine, type PublishedTerms } from "@/lib/domain/academic-planning/summary";
 import { scaleOf } from "@/lib/server/academics/service";
 import { overview as utmeOverview } from "@/lib/server/utme/service";
 
@@ -74,9 +74,10 @@ function startingPoints(profile: StudentProfile, subjects: readonly Subject[]): 
 /**
  * Everything on the report, derived from the profile on read, never stored. Pure given the content on disk:
  * the parent view will call this once per linked child. The confidence calibration comes from the evidence log,
- * which the caller reads (`readCalibration`), so this stays free of I/O.
+ * which the caller reads (`readCalibration`), and `published` from the school's cards (`publishedTerms`), so this stays
+ * free of I/O.
  */
-export function buildReport(profile: StudentProfile, today = localDate(), calibration: Calibration | null = null): ReportData {
+export function buildReport(profile: StudentProfile, today = localDate(), calibration: Calibration | null = null, published: PublishedTerms | null = null): ReportData {
   const undergraduate = profile.educationLevel === "undergraduate";
   const chosen =
     profile.selectedSubjectIds.length > 0
@@ -123,6 +124,7 @@ export function buildReport(profile: StudentProfile, today = localDate(), calibr
     schoolResults: schoolResultsLine({
       academics: undergraduate ? profile.academics : undefined,
       termResults: undergraduate ? undefined : profile.termResults,
+      published: undergraduate ? null : published,
       scale: undergraduate && profile.academics ? scaleOf(profile.academics, profile) : null,
     }),
     teachBack: teachBackSummary(profile.teachBack, (id) => getSubtopic(id)?.subtopic.name ?? null),

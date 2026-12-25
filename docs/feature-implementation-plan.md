@@ -1306,3 +1306,15 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **Two places make one-time passwords** (`lib/domain/family/one-time-password.ts`, `lib/domain/school-lists/password.ts`). Make them one.
 - [ ] **JSS1 to JSS3 have lessons in Mathematics and English only.** Other junior subjects start unticked for a new child and for a school's junior classes.
 - [x] **"All answers saved" could show too early** in an exam, for a second or so, when an answer was given while the last save was on its way. *Fixed in round 17. The `free` branch has the same fault.*
+
+### From round 18: results, attendance and notices
+
+- [ ] **Match a real report sheet.** The sheet was designed without one. When a school gives us one or two (names covered), reproduce it exactly: that is this round's "done when" test.
+- [ ] **Comments can't be corrected after publishing**, only marks.
+- [ ] **A student added after publishing can't get a card** for that term.
+- [ ] **A student who changes class in the middle of a term** leaves their marks in the old class.
+- [ ] **The weekend is Saturday and Sunday everywhere.** Some countries need another; put it in the country file.
+- [ ] **Unsent comments are lost if the page is closed** (the browser warns first). Marks are kept.
+- [ ] **"Publish all" doesn't say when cards will carry no attendance** because the calendar has moved to another term; publishing one class does.
+- [ ] **Print on real paper**, in black and white, and from Firefox. Tested only as PDF from Edge.
+- [ ] **Row locks for marks and publishing** were tested on PGlite, which runs one transaction at a time. Try two teachers at once on real Postgres before hosting (hosting checklist).

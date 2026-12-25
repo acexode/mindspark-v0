@@ -34,6 +34,9 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  *
  * Version 8 added sketches kept with a homework question (a `boards` link of kind "homework"). An older app does not know
  * that kind and would call the whole file damaged; now it says the file is from a newer Mindspark.
+ *
+ * Version 9 added report cards published by the student's school (`termResults.fromSchool`). Optional: an older file has
+ * none. A new version so that an older app doesn't drop them without a word.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {
@@ -45,6 +48,7 @@ const STEPS: Record<number, Step> = {
   5: (v5) => v5,
   6: (v6) => v6,
   7: (v7) => v7,
+  8: (v8) => v8,
 };
 
 /** Version 3 to 4: an empty homework list (homework did not exist before). */

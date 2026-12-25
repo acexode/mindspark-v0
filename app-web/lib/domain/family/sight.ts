@@ -15,14 +15,16 @@ export interface ParentSight {
   report: boolean;
   /** Marks in a teacher's class tests, once they have closed. */
   classTests: boolean;
+  /** What the school itself publishes: report sheets, the register, notices to parents. */
+  school: boolean;
   /** Consent, download, delete, a new password. A university student does all of this alone. */
   care: boolean;
 }
 
 /** A child at school is seen by their parent. A university student is an adult: each thing is shown only once they tick it. */
 export function parentSight(level: EducationLevel, shares: Shares | null): ParentSight {
-  if (level === "secondary") return { studyDays: true, results: true, report: true, classTests: true, care: true };
-  return { studyDays: shares?.studyDays === true, results: shares?.results === true, report: shares?.report === true, classTests: false, care: false };
+  if (level === "secondary") return { studyDays: true, results: true, report: true, classTests: true, school: true, care: true };
+  return { studyDays: shares?.studyDays === true, results: shares?.results === true, report: shares?.report === true, classTests: false, school: false, care: false };
 }
 
 export const seesNothing = (sight: ParentSight): boolean => !sight.studyDays && !sight.results && !sight.report && !sight.classTests;

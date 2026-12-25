@@ -69,9 +69,10 @@ test("two students in a live room: join by code, choose teams, race, and leave",
   await expect(screen.locator(".lv-options, .lv-question, .lv-cheers")).toHaveCount(0);
   await expect(screen.locator("body")).not.toContainText("Ada");
   // Within reach even when a long explanation has grown the question panel over the scene.
+  // Watched from before it is said: the big screen shows a message for seven seconds only.
+  const heard = Promise.all([expect(page.locator(".lv-feed")).toContainText("Well played"), expect(screen.locator(".ls-news")).toContainText("Well played")]);
   await friend.getByRole("button", { name: "Well played" }).click({ timeout: 15_000 });
-  await expect(page.locator(".lv-feed")).toContainText("Well played");
-  await expect(screen.locator(".ls-news")).toContainText("Well played");
+  await heard;
 
   // A reload in the middle takes the same seat again.
   await friend.reload();
