@@ -83,8 +83,9 @@ async function main() {
   const maths = await staff("Samuel Sani", "samuel@unity.test");
   const tutor = await staff("Ruth Eze", "ruth@unity.test");
   for (const [level, arm] of [["JSS1", "Blue"], ["JSS2", "Blue"], ["SS1", "Gold"], ["SS2", "Gold"], ["SS2", "Silver"], ["SS3", "Gold"]] as const) {
-    const klass = await repo.addClass({ level, arm, ...(level === "SS2" && arm === "Gold" ? { classTeacherId: tutor } : {}) });
+    const klass = await repo.addClass({ level, arm });
     if (klass === "taken") throw new Error("taken");
+    if (level === "SS2" && arm === "Gold") await repo.changeClass(klass.id, { classTeacherId: tutor });
     await repo.setTeaching({ classId: klass.id, subjectKey: "maths", staffId: maths });
     await repo.setTeaching({ classId: klass.id, subjectKey: "english", staffId: tutor });
     await repo.setTeaching({ classId: klass.id, subjectKey: "yoruba", staffId: head });
