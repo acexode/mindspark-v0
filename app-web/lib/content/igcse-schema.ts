@@ -48,6 +48,8 @@ export const igcseSyllabusSchema = z.object({
       z.object({
         id: slug,
         name: z.string().min(2),
+        /** About how many of a paper's 100 marks come from it when we build one. Our own choice: Cambridge publishes none. */
+        weight: z.number().positive(),
         lines: z.array(z.object({ id: z.string().regex(/^igcse\.[a-z0-9-]+\.e\d-\d{1,2}$/), code: z.string().regex(/^E\d\.\d{1,2}$/), title: z.string().min(2), subtopicIds: z.array(z.string().regex(ID_PATTERNS.subtopic)).min(1), pastPaperCount: z.number().int().min(0) })).min(1),
       }),
     )

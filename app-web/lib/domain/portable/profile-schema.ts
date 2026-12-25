@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { academicsSchema, termResultsSchema } from "@/lib/domain/academic-planning/schema";
+import { readIgcseState } from "@/lib/domain/igcse/state";
 import { readMisconceptionMap } from "@/lib/domain/misconceptions/summary";
 import { readPlacement } from "@/lib/domain/placement/state";
 import type { StudentProfile } from "@/lib/domain/student/types";
@@ -95,6 +96,8 @@ export const profileSchema = z.object({
   constructions: block.optional(),
   // Added in format version 7: the placement check. Checked by subject; an entry that does not parse is dropped.
   placement: block.optional().transform((value) => (value === undefined ? undefined : readPlacement(value))),
+  // Added in format version 10: IGCSE papers taken and written questions practised. Read through `readIgcseState`.
+  igcse: block.optional().transform((value) => (value === undefined ? undefined : readIgcseState(value))),
 });
 
 /**

@@ -127,7 +127,10 @@ export function tickable(part: Pick<PaperPart, "working">, verdict: Verdict): nu
 /** Whether the key, typed as it is written, would be marked right: a check on our own content. */
 export function keyIsMarkedRight(answer: PaperAnswer): boolean {
   if (answer.kind === "written") return true;
-  const typed = answer.kind === "choice" ? [String(answer.correct)] : answer.kind === "numbers" ? answer.values : [answer.value];
-  return markAnswer(answer.kind === "number" && answer.accuracy !== "exact" ? { ...answer, form: undefined, accuracy: "3sf" } : answer, typed).verdict === "right";
+  if (answer.kind === "choice") return markAnswer(answer, [String(answer.correct)]).verdict === "right";
+  const typed = answer.kind === "numbers" ? answer.values : [answer.value];
+  // The key holds the full value, not the rounded one, so a rounded answer is checked for its value only.
+  const rounded = (answer.kind === "number" || answer.kind === "numbers") && answer.accuracy !== "exact";
+  const checked = rounded ? { ...answer, accuracy: "exact" as const, form: undefined } : answer;
+  return markAnswer(checked, typed).verdict === "right";
 }
-

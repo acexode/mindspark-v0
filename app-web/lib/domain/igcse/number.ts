@@ -16,7 +16,7 @@ export function roundTo(n: number, unit: number): number {
 const power = (n: number) => (n === 0 ? 0 : Math.floor(Math.log10(Math.abs(n)) + 1e-12));
 
 /** The size of the last figure asked for: 0.1 for 12.4659 to 3 significant figures. */
-function unitOf(value: number, accuracy: Exclude<PaperAccuracy, "exact">): number {
+export function unitOf(value: number, accuracy: Exclude<PaperAccuracy, "exact">): number {
   if (accuracy === "1dp") return 0.1;
   if (typeof accuracy === "object" && "dp" in accuracy) return 10 ** -accuracy.dp;
   const figures = accuracy === "3sf" ? 3 : accuracy.sf;

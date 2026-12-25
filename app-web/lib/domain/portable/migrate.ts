@@ -37,26 +37,30 @@ import { payloadV1Schema, type ExportPayload } from "./payload";
  *
  * Version 9 added report cards published by the student's school (`termResults.fromSchool`). Optional: an older file has
  * none. A new version so that an older app doesn't drop them without a word.
+ *
+ * Version 10 added IGCSE papers (`sessions["igcse-papers"]`) and the profile's `igcse` (papers taken, written questions
+ * practised). A version 9 file has none, so the step adds an empty list.
  */
 type Step = (previous: unknown) => unknown;
 const STEPS: Record<number, Step> = {
   1: (v1) => v1,
   2: (v2) => v2,
   // Version 4: challenges, arena, viva and homework sessions (round 8). Only homework needs a default.
-  3: (v3) => addHomework(v3),
+  3: (v3) => addSessions(v3, "homework"),
   4: (v4) => v4,
   5: (v5) => v5,
   6: (v6) => v6,
   7: (v7) => v7,
   8: (v8) => v8,
+  9: (v9) => addSessions(v9, "igcse-papers"),
 };
 
-/** Version 3 to 4: an empty homework list (homework did not exist before). */
-function addHomework(v3: unknown): unknown {
-  if (!v3 || typeof v3 !== "object") return v3;
-  const payload = v3 as { sessions?: Record<string, unknown> };
-  if (!payload.sessions || typeof payload.sessions !== "object") return v3;
-  return { ...payload, sessions: { ...payload.sessions, homework: payload.sessions.homework ?? [] } };
+/** An empty list for a session store that did not exist yet. */
+function addSessions(previous: unknown, store: "homework" | "igcse-papers"): unknown {
+  if (!previous || typeof previous !== "object") return previous;
+  const payload = previous as { sessions?: Record<string, unknown> };
+  if (!payload.sessions || typeof payload.sessions !== "object") return previous;
+  return { ...payload, sessions: { ...payload.sessions, [store]: payload.sessions[store] ?? [] } };
 }
 
 export type MigrateResult = { ok: true; payload: ExportPayload } | { ok: false; problem: "newer" | "invalid" };

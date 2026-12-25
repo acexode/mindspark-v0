@@ -53,7 +53,7 @@ const session = z
   .passthrough()
   .refine((value) => JSON.stringify(value).length <= 2_000_000, "session too large");
 
-export const SESSION_STORES = ["utme-mocks", "ssce-mocks", "teach-back", "homework"] as const;
+export const SESSION_STORES = ["utme-mocks", "ssce-mocks", "teach-back", "homework", "igcse-papers"] as const;
 
 /**
  * Version 4: viva and interview practice sessions (the document outline, questions, answers and feedback). The
@@ -86,6 +86,8 @@ export const payloadV1Schema = z.object({
     "teach-back": z.array(session).max(MAX_SESSIONS),
     // Version 4: homework sessions (the questions, help and working; never the private answers).
     homework: z.array(session).max(MAX_SESSIONS),
+    // Version 10: IGCSE papers with their answers, marks and ticks.
+    "igcse-papers": z.array(session).max(MAX_SESSIONS),
   }),
   account: z.object({ kind: z.enum(["username", "email"]), signInName: z.string().max(320), createdAt: iso }).nullable(),
   // Version 4 (viva sessions).

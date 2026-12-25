@@ -57,6 +57,7 @@ const COVERED: Record<string, string> = {
   "lib/server/profile/tutor-key-repo.ts": "tutor-key",
   "lib/server/profile/tutor-key-store.ts": "tutor-key",
   "lib/server/ssce/mock-store.ts": "sessions",
+  "lib/server/igcse/paper-store.ts": "sessions",
   "lib/server/teach-back/attempts.ts": "sessions",
   "lib/server/utme/mock-store.ts": "sessions",
   "lib/server/arena/store.ts": "sessions",
