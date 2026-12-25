@@ -29,7 +29,7 @@ const subject = z.object({
 
 export const reportCardSchema = z.object({
   v: z.literal(1),
-  school: z.object({ name: words(160), town: words(120), region: words(120) }),
+  school: z.object({ name: words(160), town: words(120), region: words(120), motto: words(200).optional(), address: words(300).optional(), phone: words(60).optional(), email: words(200).optional() }),
   student: z.object({ name: words(160), admissionNo: words(60).nullable() }),
   className: words(80),
   level: words(40),
@@ -45,12 +45,17 @@ export const reportCardSchema = z.object({
   classSize: z.number().int().min(0).max(2000),
   position: place.optional(),
   classAverage: percent.optional(),
+  classHighest: percent.optional(),
+  classLowest: percent.optional(),
   yearAverage: percent.optional(),
-  ratings: list(z.object({ name: words(80), value: z.number().min(0).max(10) }), 30),
+  yearSoFar: z.literal(true).optional(),
+  overall: z.object({ grade: words(12), remark: words(60) }).optional(),
+  ratings: list(z.object({ name: words(80), value: z.number().min(0).max(10), group: words(80).optional() }), 30),
   attendance: z.object({ opened: z.number().min(0).max(400), present: z.number().min(0).max(400), late: z.number().min(0).max(400), absent: z.number().min(0).max(400) }).nullable(),
   teacherComment: comment,
   headComment: comment,
   nextTermStarts: words(10).nullable(),
+  termEnded: words(10).optional(),
   publishedAt: words(40),
   corrections: list(z.object({ at: words(40), said: words(400) }), 300),
 }) satisfies z.ZodType<ReportCard>;

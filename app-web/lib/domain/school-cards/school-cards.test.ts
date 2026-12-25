@@ -3,7 +3,7 @@ import { classCards, FIVE_PARTS, manyNames, NAMES, oneCard } from "@/tests/helpe
 import type { ReportCard } from "@/lib/domain/school-results/types";
 import { broadsheetOf, ROWS_A_PAGE, SUBJECTS_A_PAGE } from "./broadsheet";
 import { allCards, cardTerms, keepCopies, withSchoolTerms } from "./kept";
-import { columnsOf, fitOf, heightOf, shrinkOf } from "./layout";
+import { columnsOf, fitOf, headLines, heightOf, moreFigures, ratingsOf, shrinkOf } from "./layout";
 import { keptCardsSchema, reportCardSchema } from "./schema";
 import { behindMarks, type TopicLesson } from "./topics";
 import { gradeKey, inShort, isLow, markWords, ordinal, sinceLast } from "./words";
@@ -65,6 +65,25 @@ describe("fitting an A4 page", () => {
     expect(columnsOf(oneCard())).toMatchObject({ earlier: [], year: false, remark: true, position: false, comparisons: false, count: 7 });
     expect(columnsOf(oneCard({ term: 2, positions: true, comparisons: true, parts: FIVE_PARTS }))).toMatchObject({ earlier: [0, 1], year: true, remark: false, position: true, comparisons: true, count: 15 });
   });
+  it("puts the terms before in the second term too, without the remark once the table is full", () => {
+    expect(columnsOf(oneCard({ everything: true, term: 1, positions: true, comparisons: true }))).toMatchObject({ earlier: [0], year: true, remark: false });
+    expect(columnsOf(oneCard({ everything: true, term: 1 }))).toMatchObject({ earlier: [0], year: true, remark: true });
+  });
+  it("lists ratings under their headings across the page, and a short list as before", () => {
+    const { sections, across } = ratingsOf(oneCard({ everything: true }));
+    expect([across, sections.map((s) => [s.name, s.ratings.length])]).toEqual([true, [["Behaviour", 13], ["Skills", 7]]]);
+    expect(ratingsOf(oneCard())).toMatchObject({ across: false, sections: [{ name: null }] });
+  });
+  it("says under the school's name only what the school gave, and never the town twice", () => {
+    expect(headLines({ name: "Unity College, Kano", town: "Kano", region: "Kano" })).toEqual({});
+    expect(headLines({ name: "Unity College", town: "Kano", region: "Kano", address: "14 Palace Road", phone: "0803" })).toEqual({ place: "14 Palace Road, Kano", contact: "0803" });
+  });
+  it("counts the grades only for a school that gives one overall", () => {
+    const card = oneCard({ everything: true, comparisons: true });
+    expect(moreFigures(card).grades.reduce((n, g) => n + g.count, 0)).toBe(card.subjects.length);
+    expect(moreFigures(card).range).toEqual([card.classLowest, card.classHighest]);
+    expect(moreFigures(oneCard({ comparisons: true }))).toEqual({ grades: [], range: null });
+  });
   it("sets a full card tighter than a short one", () => {
     expect(fitOf(oneCard({ subjects: 8 }))).toBe(0);
     const full = oneCard({ change: (c) => ({ ...c, teacherComment: { text: "x".repeat(500), by: "" }, headComment: { text: "x".repeat(400), by: "" } }) });
@@ -118,7 +137,7 @@ describe("cards that stay with the student", () => {
     expect(terms[0]).toMatchObject({ classLevel: "SS2", term: 1 });
   });
   it("passes its own check, and a forged one does not", () => {
-    for (const card of classCards(NAMES, { term: 2, positions: true, comparisons: true })) expect(reportCardSchema.parse(card)).toEqual(card);
+    for (const card of [...classCards(NAMES, { term: 2, positions: true, comparisons: true }), ...classCards(NAMES, { term: 1, everything: true, comparisons: true })]) expect(reportCardSchema.parse(card)).toEqual(card);
     expect(keptCardsSchema.safeParse([{ ...first, keptAt: "x", card: { ...first.card, average: 400 } }]).success).toBe(false);
   });
 });

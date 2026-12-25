@@ -285,6 +285,44 @@ describe("a school's results, from the first mark to a correction", () => {
     expect(again.corrections).toHaveLength(1);
   });
 
+  it("shows the terms before from the second term for a school that asks, and a correction reaches each later card", async () => {
+    const { repo } = made;
+    const klass = await repo.addClass({ level: "SS2", arm: "Bronze" });
+    if (klass === "taken") throw new Error("taken");
+    await repo.addTeaching([{ classId: klass.id, subjectKey: "maths" }]);
+    const [one] = (await repo.addStudents([{ classId: klass.id, name: "Halima Sule", admissionNo: null }])) as Array<{ id: string }>;
+    const before = (await repo.school())!.schemes;
+    await repo.changeSchool({ schemes: before.map((s) => ({ ...s, earlierTerms: true, overall: true })), letterhead: { motto: "Light and truth" } });
+    const sheets: string[] = [];
+    const cardOf = async (term: number) => (await repo.cards(sheets[term]!)).find((c) => c.studentId === one!.id)!.card!;
+    for (const [term, marks] of [full(10, 10, 30), full(10, 10, 40), full(20, 10, 40)].entries()) {
+      await repo.changeSchool({ calendar: { ...calendar, term } });
+      await head.enter();
+      const [sheet] = await currentSheets(can(await schoolAccess(made.school.id, "admin")), [klass]);
+      sheets.push(sheet!.id);
+      const boss = can(await sheetAccess(sheet!.id, "decide"));
+      await saveMarks(boss, "maths", cells(one!.id, marks));
+      await handIn(boss, "maths", []);
+      await approve(boss, { nextTermStarts: null, leaveOff: [] });
+      expect((await publish(boss)).ok).toBe(true);
+    }
+    expect(await cardOf(0)).not.toHaveProperty("yearAverage");
+    expect(await cardOf(0)).toMatchObject({ school: { motto: "Light and truth" }, overall: { grade: "C6" }, termEnded: calendar.endsOn });
+    expect(await cardOf(1)).toMatchObject({ yearAverage: 55, yearSoFar: true, subjects: [{ terms: [50, 60] }] });
+    expect(await cardOf(2)).toMatchObject({ yearAverage: 60, subjects: [{ terms: [50, 60, 70] }] });
+    expect(await cardOf(2)).not.toHaveProperty("yearSoFar");
+
+    const boss = can(await sheetAccess(sheets[0]!, "decide"));
+    const sent = { studentId: one!.id, subjectKey: "maths", was: full(10, 10, 30), marks: full(10, 10, 60) };
+    const look = can(await lookAtCorrection(boss, sent));
+    expect(look.plan.year).toBe("Second term and Third term");
+    expect((await correctResult(boss, sent, look.plan.others)).ok).toBe(true);
+    expect(await cardOf(0)).toMatchObject({ overall: { grade: "A1" }, average: 80 });
+    expect(await cardOf(1)).toMatchObject({ yearAverage: 70, yearSoFar: true, average: 60, corrections: [{ said: expect.stringContaining("average so far") }] });
+    expect(await cardOf(2)).toMatchObject({ yearAverage: 70, corrections: [{ said: expect.stringContaining("year's average") }] });
+    await repo.changeSchool({ schemes: before, letterhead: {} });
+  });
+
   it("tells each person what is theirs to do", async () => {
     await made.repo.changeSchool({ calendar });
     await other.enter();
@@ -293,7 +331,7 @@ describe("a school's results, from the first mark to a correction", () => {
     expect((await teacherResults(tutor.id))[0]!.own).toMatchObject([{ className: "SS2 Gold", stage: "published" }]);
     await head.enter();
     const all = await schoolResults(can(await schoolAccess(made.school.id, "admin")));
-    expect(all.classes.map((c) => [c.className, c.stage])).toEqual([["SS2 Gold", "published"], ["SS2 Silver", "published"]]);
+    expect(all.classes.map((c) => [c.className, c.stage])).toEqual([["SS2 Bronze", "published"], ["SS2 Gold", "published"], ["SS2 Silver", "published"]]);
     expect(all.others.map((o) => o.words)).toEqual(["Third term, 2026/2027", "Second term, 2026/2027"]);
   });
 

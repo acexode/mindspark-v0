@@ -9,7 +9,7 @@ const PHYSICS = { key: "physics", name: "Physics" };
 const YORUBA = { key: "yoruba", name: "Yoruba" };
 const m = (ca: Marks[string], ex: Marks[string]): Marks => ({ ca, ex });
 function cardsFor(students: Array<{ id: string; marks: Record<string, Marks> }>): Map<string, ReportCard> {
-  const about = { sheet: { scheme, year: "2026/2027", term: 0, nextTermStarts: null }, school: { name: "Unity", town: "Kano", region: "Kano" }, className: "Gold", level: "x", termName: "One", teacher: null, head: "Mrs A", now: "2026-12-18T10:00:00.000Z" };
+  const about = { sheet: { scheme, year: "2026/2027", term: 0, nextTermStarts: null }, school: { name: "Unity", town: "Kano", region: "Kano" }, className: "Gold", level: "x", termName: "One", last: false, termEnded: null, teacher: null, head: "Mrs A", now: "2026-12-18T10:00:00.000Z" };
   return new Map([...workOut({ scheme, subjects: [PHYSICS, YORUBA], students })].map(([id, r]) => [id, cardFor(about, { name: id, admissionNo: null }, r, { ratings: { r: 4 }, teacherComment: "Good" }, { opened: 0, present: 0, late: 0, absent: 0 })]));
 }
 const AT = "2027-01-05T08:00:00.000Z";
@@ -23,6 +23,34 @@ const ok = (r: ReturnType<typeof run>) => {
 describe("a finished card", () => {
   it("shows only what was rated and written, and no attendance where no register was kept", () => {
     expect(three().get("a")).toMatchObject({ ratings: [{ name: "Neatness", value: 4 }], teacherComment: { text: "Good", by: "" }, headComment: null, attendance: null });
+  });
+});
+
+describe("one result as a whole", () => {
+  it("has the class's best and lowest average, and a grade only if the school wants one", () => {
+    expect(three().get("a")).toMatchObject({ average: 62, classHighest: 65, classLowest: 62 });
+    expect(three().get("a")).not.toHaveProperty("overall");
+    const all = workOut({ scheme: { ...scheme, overall: true }, subjects: [PHYSICS], students: [{ id: "a", marks: { physics: m(10, 59.6) } }, { id: "b", marks: { physics: m(10, 60) } }] });
+    // 69.6 is printed as an average, so it is below a grade that starts at 70.
+    expect([all.get("a")!.overall, all.get("b")!.overall]).toEqual([{ grade: "F", remark: "Fail" }, { grade: "A", remark: "Excellent" }]);
+  });
+  it("a card from before these were kept does not gain them from a correction", () => {
+    const old = new Map([...three()].map(([id, now]) => {
+      const card: ReportCard = { ...now };
+      delete card.classHighest;
+      delete card.classLowest;
+      return [id, card];
+    }));
+    const { cards } = ok(run(old, PHYSICS, m(21, 50)));
+    for (const card of cards.values()) expect(card).not.toHaveProperty("classHighest");
+  });
+  it("puts each rating under its heading", () => {
+    const grouped: ResultScheme = { ...scheme, ratingGroups: [{ key: "g", name: "Behaviour" }], ratings: scheme.ratings.map((r) => ({ ...r, group: "g" })) };
+    const result = workOut({ scheme: grouped, subjects: [PHYSICS], students: [{ id: "a", marks: { physics: m(10, 50) } }] }).get("a")!;
+    const about = { sheet: { scheme: grouped, year: "2026/2027", term: 1, nextTermStarts: null }, school: { name: "Unity", town: "Kano", region: "Kano" }, className: "Gold", level: "x", termName: "Two", last: false, termEnded: "2027-04-02", teacher: null, head: null, now: AT };
+    const card = cardFor(about, { name: "a", admissionNo: null }, { ...result, yearAverage: 55 }, { ratings: { r: 4 } }, null);
+    expect(card).toMatchObject({ ratings: [{ name: "Neatness", value: 4, group: "Behaviour" }], termEnded: "2027-04-02", yearSoFar: true });
+    expect(cardFor({ ...about, last: true }, { name: "a", admissionNo: null }, { ...result, yearAverage: 55 }, {}, null)).not.toHaveProperty("yearSoFar");
   });
 });
 

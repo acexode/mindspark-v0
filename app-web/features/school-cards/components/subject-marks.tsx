@@ -1,4 +1,4 @@
-import { average, figure, markWords, ordinal } from "@/lib/domain/school-cards/words";
+import { average, figure, markWords, ordinal, yearWords } from "@/lib/domain/school-cards/words";
 import type { CardSubject, ReportCard } from "@/lib/domain/school-results/types";
 
 /** Every subject as a line to read: the total and grade first, what made it up under it. */
@@ -39,6 +39,6 @@ function beside(s: CardSubject, card: ReportCard): string[] {
   const earlier = (s.terms ?? []).slice(0, card.term).map((t) => (t === null ? "none" : figure(t)));
   return [
     ...(inClass.length > 0 ? [`${inClass.join(", ").replace(/^./, (c) => c.toUpperCase())}.`] : []),
-    ...(s.yearAverage !== undefined ? [`Average for the year ${average(s.yearAverage)}${earlier.length > 0 ? ` (terms before: ${earlier.join(", ")})` : ""}.`] : []),
+    ...(s.yearAverage !== undefined ? [`${yearWords(card)} ${average(s.yearAverage)}${earlier.length > 0 ? ` (terms before: ${earlier.join(", ")})` : ""}.`] : []),
   ];
 }

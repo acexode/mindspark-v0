@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarForm } from "@/features/schools/components/calendar-form";
 import { DetailsForm } from "@/features/schools/components/details-form";
+import { LetterheadForm } from "@/features/schools/components/letterhead-form";
 import { LogoPicker } from "@/features/schools/components/logo-picker";
 import { RecordList } from "@/features/schools/components/record";
 import { SubjectsTable } from "@/features/schools/components/subjects-table";
@@ -107,6 +108,11 @@ async function Body({ tab, pass }: { tab: Tab; pass: SchoolPass }) {
         <h2 id="details-title">Name and place</h2>
         <div className="sch-panel">
           <DetailsForm schoolId={school.id} country={countryChoice(country)} values={{ school: school.name, country: school.country, region: school.region, town: school.town, phone: school.phone }} />
+        </div>
+        <h2 id="letterhead-title">On report sheets</h2>
+        <p className="sch-hint">Printed under the school&apos;s name on the next results you publish. Leave out anything you don&apos;t want there.</p>
+        <div className="sch-panel" role="group" aria-labelledby="letterhead-title">
+          <LetterheadForm schoolId={school.id} phone={school.phone} letterhead={school.letterhead} />
         </div>
       </section>
       <aside className="sch-side">
