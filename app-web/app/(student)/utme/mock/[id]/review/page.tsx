@@ -7,7 +7,7 @@ import { AutoSubmit } from "@/features/utme/components/auto-submit";
 import { ReviewQuestions, type ReviewItem } from "@/features/utme/components/review-questions";
 import { ResultHeader } from "@/features/utme/components/result-header";
 import { utmeAccess } from "@/lib/server/utme/access";
-import { getMock } from "@/lib/server/utme/mock-store";
+import { getMock, GRACE_MS } from "@/lib/server/utme/mock-store";
 import { subjectMeta } from "@/lib/server/utme/service";
 
 export const metadata = { title: "Mock results — Mindspark" };
@@ -18,6 +18,8 @@ export default async function MockReviewPage({ params, searchParams }: { params:
   if (!access.ok) redirect("/utme");
   const session = getMock(access.profileId, id);
   if (!session) notFound();
+  // Still running: back to the paper. Handing in from here would save it with no answers.
+  if (!session.submittedAt && Date.now() <= Date.parse(session.deadline) + GRACE_MS) redirect(`/utme/mock/${id}`);
   if (!session.submittedAt || !session.marks) return <AutoSubmit id={id} />;
 
   const marks = session.marks;
