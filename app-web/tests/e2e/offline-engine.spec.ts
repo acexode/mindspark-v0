@@ -106,7 +106,6 @@ test("a saved topic opens and is practised with no connection, and its answers c
     page,
     async ({ device, given }) => {
       const pack = (await device.findTopic(given.subject, given.topic))!;
-      await device.record({ k: "lesson", sub: given.lesson });
       return { id: pack.id, picture: pack.assets[0] ? (await caches.match(pack.assets[0]))?.ok : true };
     },
     { subject: first!.subject.slug, topic: first!.topic.slug, lesson: lesson.subtopicId },

@@ -1333,3 +1333,17 @@ A JSS1 student used to see 6 Mathematics and 6 English subtopics. They now see 1
 - [ ] **No challenges, practicals or squared paper in print** for IGCSE yet.
 - [x] **The day streak never moved from 1.** It is now worked out from the days studied. `free` had the same bug.
 - [x] **Opening a running mock's results address handed it in with blank answers** (UTME and WAEC/NECO). It now goes back to the paper.
+
+### From round 20: offline
+
+- [ ] **Try the Windows set-up for real** on a spare computer, with a phone: the start-up task, firewall rule, folder permissions and sleep settings were only printed. Also port 80, a restart, Windows 10, and double-clicking the set-up.
+- [ ] **Node's licence** must go in the package (`app-web/windows/node-licence.txt`, from the release that is packaged). The packager warns until it is there.
+- [ ] **Sync between a school server and the hosted app.** Needs the hosted app first (plan §11.5). Until then a school's records stay on its server.
+- [ ] **Real phones:** saved topics on Android Chrome and iPhone Safari, private mode, and a screen reader. Tested in Edge only.
+- [ ] **Whole-topic practice offline uses every saved lesson**; online it uses only lessons the student has reached.
+- [ ] **Offline reading leaves out** worked examples, study notes and Teach Me Back, though each could work without a model.
+- [ ] **A phone too full to keep an answer** is not tested (saving a topic on a full phone is).
+- [ ] **Clean up:** `windows/install.bat` and `windows/Mindspark.bat` can go once the package is trusted.
+- [ ] **Old installs' kept data** (`data.from-before`, `before-restore-...`) is never removed by itself. It holds students' work.
+- [ ] **A school server and time**: 60 at once was measured on one fast laptop with no Wi-Fi in between. Measure in a real school.
+- [ ] **Naira written as "#"** in about 150 places in 41 content files ("#74.00"), as old papers print it. Make them ₦, after checking none is a real "#".

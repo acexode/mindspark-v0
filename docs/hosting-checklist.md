@@ -10,6 +10,7 @@ Set these on every server instance. Values marked *secret* go in the host's secr
 | Variable | Required | What it is |
 |----------|----------|------------|
 | `MINDSPARK_STORE` | yes | `db`. The default, `file`, is for one laptop and is not a security boundary. |
+| `MINDSPARK_MODE` | no | `hosted` is the default and right here. Saved topics need https; `/sw.js` must reach students uncached by any proxy. |
 | `DATABASE_URL` | yes, *secret* | Neon's **pooled** connection string (`…-pooler…`, `sslmode=require`). With it set the app uses Neon; without it, PGlite. |
 | `BETTER_AUTH_SECRET` | yes, *secret* | Signs session cookies. 32+ random characters (`openssl rand -base64 32`), the same on every instance. Changing it signs everyone out. The app refuses to start sign-in on Neon without it. |
 | `MINDSPARK_SECRET_KEY` | yes, *secret* | Encrypts students' own tutor API keys at rest (AES-256-GCM). 32+ random characters, **different** from `BETTER_AUTH_SECRET`, the same on every instance. Keep a copy: if it is lost or changed, stored tutor keys can no longer be read and students must enter them again. Refused on Neon if unset. |
