@@ -9,7 +9,7 @@ import { TextField } from "./text-field";
 import { ConsentChecks } from "@/features/privacy/components/consent-checks";
 
 const LEVELS = [
-  { value: "secondary", title: "Secondary school student", hint: "JSS1 to SS3, WAEC, NECO and JAMB", Icon: Notebook },
+  { value: "secondary", title: "Secondary school student", hint: "JSS1 to SS3 with WAEC, NECO and JAMB, or Cambridge IGCSE", Icon: Notebook },
   { value: "undergraduate", title: "University student", hint: "Your programme and courses", Icon: GraduationCap },
 ] as const;
 

@@ -1,3 +1,4 @@
+import { schoolClassesOf } from "@/lib/domain/student/curriculum";
 import { redirect } from "next/navigation";
 import { NewClassForm } from "@/features/classes/components/teacher/new-class-form";
 import { SECONDARY_CLASS_LEVELS, UNDERGRADUATE_CLASS_LEVELS } from "@/lib/domain/student/types";
@@ -27,6 +28,7 @@ export default async function NewClassPage() {
         groups={[
           { name: "Junior", levels: secondary.filter((l) => l.startsWith("JSS")) },
           { name: "Senior", levels: secondary.filter((l) => l.startsWith("SS")) },
+          { name: "Cambridge IGCSE", levels: schoolClassesOf("igcse") },
           { name: "University", levels: university },
         ]}
         subjects={subjects}

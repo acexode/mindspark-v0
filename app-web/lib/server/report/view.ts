@@ -1,4 +1,6 @@
 import "server-only";
+import { classLevelName } from "@/lib/domain/classes/labels";
+import { isIgcse } from "@/lib/domain/student/curriculum";
 import { getSubject, getSubjects, getSubtopic } from "@/lib/content/loader";
 import { teachBackSummary } from "@/lib/domain/report/teach-back";
 import { patternsSummary } from "@/lib/domain/report/patterns";
@@ -25,6 +27,7 @@ import { overview as utmeOverview } from "@/lib/server/utme/service";
 const UTME_MIN_EVIDENCE = 20;
 
 export function utmeSection(profile: StudentProfile, today: string): UtmeReport | null {
+  if (isIgcse(profile)) return null;
   const view = utmeOverview(profile, today);
   if (!view) return null;
   const evidence = view.prediction.subjects.reduce((n, s) => n + s.evidence, 0);
@@ -45,7 +48,7 @@ export function utmeSection(profile: StudentProfile, today: string): UtmeReport 
 
 /** Only the subjects the student has actually started: a list of untouched subjects is not a result. */
 export function ssceSection(profile: StudentProfile): SsceReport | null {
-  if (!profile.ssce) return null;
+  if (!profile.ssce || isIgcse(profile)) return null;
   const subjects = hubView(profile)
     .filter((v) => v.estimate.answered > 0 || v.theory.attempted > 0)
     .map((v) => ({
@@ -93,7 +96,7 @@ export function buildReport(profile: StudentProfile, today = localDate(), calibr
 
   return {
     studentName: profile.preferredName,
-    classLabel: undergraduate ? profile.classLevel.replace("Year", "Year ") : profile.classLevel,
+    classLabel: classLevelName(profile.classLevel),
     levelLabel: undergraduate ? ["University", profile.programme, profile.institution].filter(Boolean).join(" · ") : "Secondary school",
     undergraduate,
     today,

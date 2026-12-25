@@ -1,5 +1,6 @@
+import type { Curriculum } from "@/lib/domain/student/curriculum";
 import type { EducationLevel } from "@/lib/domain/student/types";
-import type { VivaKind, VivaKindId } from "./types";
+import type { VivaKind, VivaKindId, VivaSession } from "./types";
 
 /**
  * The kinds of session, per level. University sessions run longer with a firmer panel; secondary ones are shorter
@@ -135,8 +136,15 @@ export function vivaKind(id: string): VivaKind | null {
   return BY_ID.get(id as VivaKindId) ?? null;
 }
 
-export function kindsFor(level: EducationLevel): VivaKind[] {
-  return VIVA_KINDS.filter((k) => k.level === level);
+/** The kinds a student can choose. The oral English talk follows the WAEC test, so it is not for IGCSE students. */
+export function kindsFor(level: EducationLevel, curriculum?: Curriculum): VivaKind[] {
+  return VIVA_KINDS.filter((k) => k.level === level && !(curriculum === "igcse" && k.id === "oral-english"));
+}
+
+/** A session's kind, with the curriculum its panel should speak to. */
+export function sessionKind(session: Pick<VivaSession, "kind" | "curriculum">): VivaKind | null {
+  const kind = vivaKind(session.kind);
+  return kind && session.curriculum ? { ...kind, curriculum: session.curriculum } : kind;
 }
 
 /** About how long a session takes, for the choice card: two minutes a question, follow-ups included. */

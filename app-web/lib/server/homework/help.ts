@@ -19,7 +19,7 @@ import { askHomeworkTutor, solveQuestion } from "./tutor";
  * gave the answer away, the offline help built from the lesson is used, and the turn says so.
  */
 type Options = { providers?: readonly TutorProvider[]; now?: Date };
-type HelpProfile = Pick<StudentProfile, "ageBand" | "educationLevel">;
+type HelpProfile = Pick<StudentProfile, "ageBand" | "educationLevel" | "classLevel">;
 
 export type HelpResult =
   | { ok: true; session: HomeworkSession; limited: LimitKind | null; guarded: boolean }

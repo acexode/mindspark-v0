@@ -4,6 +4,7 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { LimitNotice } from "@/components/ui/limit-notice";
+import { curriculumOf } from "@/lib/domain/student/curriculum";
 import { approxMinutes, kindsFor } from "@/lib/domain/viva/kinds";
 import { PERSONAS } from "@/lib/domain/viva/personas";
 import { vivaAccess } from "@/lib/server/viva/access";
@@ -20,7 +21,7 @@ export default async function VivaPage() {
   const access = await vivaAccess();
   if (!access.ok) redirect("/onboarding");
   const university = access.profile.educationLevel === "undergraduate";
-  const kinds = kindsFor(access.profile.educationLevel);
+  const kinds = kindsFor(access.profile.educationLevel, curriculumOf(access.profile));
   const [sessions, { engine, limited }] = await Promise.all([listVivaSessions(access.profileId), vivaEngineNow()]);
   const heroPanel = kinds[0].panel;
 
@@ -33,7 +34,7 @@ export default async function VivaPage() {
           <p>
             {university
               ? "Bring your project report, proposal or CV, or pick a course. A panel of examiners reads it and questions you on it, presses on your answers, then tells you what to fix."
-              : "Tell the panel about yourself, bring your project, or speak on a topic. The examiners ask kind questions, follow up on what you say, then show you how to do even better."}
+              : `Tell the panel about yourself${kinds.some((k) => k.source === "topic") ? ", bring your project, or speak on a topic" : " or bring your project"}. The examiners ask kind questions, follow up on what you say, then show you how to do even better.`}
           </p>
         </div>
         <div className="viva-hero__table" aria-hidden>

@@ -1,3 +1,4 @@
+import type { Curriculum } from "@/lib/domain/student/curriculum";
 import { getSkill } from "./catalogue";
 import { socraticFallbackTurn, socraticPlan } from "./socratic-plan";
 import type { DialogueSpec, SkillDefinition } from "./types";
@@ -20,8 +21,9 @@ export function dialogueSkill(id: string | undefined): (SkillDefinition & { dial
   return skill as SkillDefinition & { dialogue: DialogueSpec };
 }
 
-export function toTutorSkill(skill: SkillDefinition & { dialogue: DialogueSpec }): TutorSkill {
-  return { id: skill.id, promptVersion: skill.promptVersion ?? skill.id, rule: skill.dialogue.rule, opener: skill.dialogue.opener };
+export function toTutorSkill(skill: SkillDefinition & { dialogue: DialogueSpec }, curriculum?: Curriculum): TutorSkill {
+  const rule = curriculum === "igcse" ? (skill.dialogue.igcseRule ?? skill.dialogue.rule) : skill.dialogue.rule;
+  return { id: skill.id, promptVersion: skill.promptVersion ?? skill.id, rule, opener: skill.dialogue.opener };
 }
 
 /**

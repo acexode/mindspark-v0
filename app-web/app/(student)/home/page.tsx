@@ -34,6 +34,8 @@ import { SchoolNews } from "@/features/school-lists/components/school-news";
 import { toAgree } from "@/lib/server/school-lists/join";
 import { noticesOf } from "@/lib/server/notices/read";
 import { newsFor } from "@/lib/server/school-lists/who";
+import { IgcsePrompt } from "@/features/home/components/igcse-prompt";
+import { igcseEligible } from "@/lib/server/igcse/access";
 import { HomeworkPrompt } from "@/features/homework/components/homework-prompt";
 
 export const metadata = { title: "Today — Mindspark" };
@@ -171,6 +173,7 @@ export default async function HomePage() {
           </div>
           <TodayAside subjects={subjects} casual lead={
               <>
+                {igcseEligible(profile) && <IgcsePrompt />}
                 <TodayPlanCard plan={(await showWeekPlan(profile)).plan} />
                 <HomeworkPrompt level="secondary" />
               </>

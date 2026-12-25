@@ -37,6 +37,13 @@ export function getIgcseContent(): IgcseContent {
 
 export const igcseSubjects = (content = getIgcseContent()): IgcseSubject[] => (content.exam?.subjects ?? []).filter((s) => content.syllabi.has(s.subjectId));
 
+/** "Mathematics (Extended) is ready now." from what is published, so sign-up never promises more. Null when nothing is. */
+export function igcseReadyWords(content = getIgcseContent()): string | null {
+  const names = igcseSubjects(content).map((s) => `${s.displayName} (${s.tier})`);
+  if (names.length === 0) return null;
+  return `${new Intl.ListFormat("en", { type: "conjunction" }).format(names)} ${names.length === 1 ? "is" : "are"} ready now.`;
+}
+
 /** Checks that need more than one file: ids that exist, figures on disk and maths that renders. Called from validateContent. */
 export function validateIgcse(index: ContentIndex): Array<{ scope: string; message: string }> {
   const content = buildIgcseContent();

@@ -27,6 +27,8 @@ export type NavEntry = NavItem | NavGroup;
 export interface NavOptions {
   utme?: boolean;
   ssce?: boolean;
+  /** Cambridge IGCSE: its own exam pages, never the Nigerian ones, and no Challenges, which are all set in Nigeria. */
+  igcse?: boolean;
   /** The drafting studio belongs to the AutoCAD course, so only students enrolled in it see it. */
   drafting?: boolean;
 }
@@ -58,15 +60,16 @@ function secondaryNav(options: NavOptions): NavEntry[] {
       label: "Exams",
       icon: "Certificate",
       items: [
-        ...only(options.utme, { href: "/utme", label: "UTME", icon: "Target" }),
-        ...only(options.ssce, { href: "/ssce", label: "WAEC/NECO", icon: "Certificate" }),
+        ...only(options.igcse, { href: "/igcse", label: "IGCSE", icon: "Certificate" }),
+        ...only(options.utme && !options.igcse, { href: "/utme", label: "UTME", icon: "Target" }),
+        ...only(options.ssce && !options.igcse, { href: "/ssce", label: "WAEC/NECO", icon: "Certificate" }),
       ],
     },
     {
       id: "practise",
       label: "Practise",
       icon: "PencilSimpleLine",
-      items: [{ href: "/practice", label: "Practice", icon: "PencilSimpleLine" }, { href: "/quiz", label: "Quiz", icon: "Exam" }, CLASSES, MISTAKES, CHALLENGES],
+      items: [{ href: "/practice", label: "Practice", icon: "PencilSimpleLine" }, { href: "/quiz", label: "Quiz", icon: "Exam" }, CLASSES, MISTAKES, ...only(!options.igcse, CHALLENGES)],
     },
     ARENA,
     {

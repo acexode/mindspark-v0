@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { LimitNotice } from "@/components/ui/limit-notice";
-import { approxMinutes, vivaKind } from "@/lib/domain/viva/kinds";
+import { curriculumOf } from "@/lib/domain/student/curriculum";
+import { approxMinutes, kindsFor, vivaKind } from "@/lib/domain/viva/kinds";
 import { personaView } from "@/lib/domain/viva/view";
 import { textMayLeaveThisLaptop } from "@/lib/server/materials/access";
 import { vivaAccess } from "@/lib/server/viva/access";
@@ -19,7 +20,7 @@ export default async function NewVivaPage({ params }: { params: Promise<{ kind: 
   const access = await vivaAccess();
   if (!access.ok) redirect("/onboarding");
   const kind = vivaKind((await params).kind);
-  if (!kind || kind.level !== access.profile.educationLevel) notFound();
+  if (!kind || !kindsFor(access.profile.educationLevel, curriculumOf(access.profile)).includes(kind)) notFound();
   const [{ engine, limited }, online] = await Promise.all([vivaEngineNow(), textMayLeaveThisLaptop()]);
   const Icon = KIND_ICONS[kind.id];
 

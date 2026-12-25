@@ -2,6 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { Check, MagnifyingGlass } from "@phosphor-icons/react";
+import { classLevelName } from "@/lib/domain/classes/labels";
+import { subjectGlyph } from "@/lib/domain/student/subject-glyph";
 import type { SelectableSubject } from "@/features/onboarding/lib/selectable-subjects";
 
 interface CoursesStepProps {
@@ -56,24 +58,26 @@ export function CoursesStep({ available, selected, onChange, undergraduate, clas
 
   return (
     <div className="courses-step">
-      <div className="input-group">
-        <MagnifyingGlass size={18} className="icon" aria-hidden />
-        <label className="visually-hidden" htmlFor={searchId}>
-          Search {noun}s
-        </label>
-        <input
-          id={searchId}
-          type="search"
-          className="input"
-          placeholder={`Search ${noun}s by name or code`}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
+      {available.length > 1 && (
+        <div className="input-group">
+          <MagnifyingGlass size={18} className="icon" aria-hidden />
+          <label className="visually-hidden" htmlFor={searchId}>
+            Search {noun}s
+          </label>
+          <input
+            id={searchId}
+            type="search"
+            className="input"
+            placeholder={`Search ${noun}s by name or code`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+      )}
 
       {available.length === 0 && (
         <p className="field__hint">
-          {undergraduate ? "No courses are published for this programme yet." : `No subjects are published for ${classLevel} yet.`}
+          {undergraduate ? "No courses are published for this programme yet." : `No subjects are published for ${classLevelName(classLevel)} yet.`}
         </p>
       )}
       {available.length > 0 && visible.length === 0 && <p className="field__hint">Nothing matches “{query}”.</p>}
@@ -105,7 +109,7 @@ export function CoursesStep({ available, selected, onChange, undergraduate, clas
                     onClick={() => toggle(course.id)}
                   >
                     <span className="subject-glyph" aria-hidden>
-                      {(course.courseCode ?? course.name).slice(0, 3).toUpperCase()}
+                      {subjectGlyph(course.courseCode ?? course.name)}
                     </span>
                     <span className="course-option__text">
                       <strong>{course.name}</strong>

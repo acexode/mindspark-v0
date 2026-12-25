@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useMemo, useState } from "react";
 import { ArrowRight, Clipboard, GraduationCap, Timer } from "@phosphor-icons/react";
+import { useCurriculum } from "@/components/layout/curriculum-context";
+import { subjectGlyph } from "@/lib/domain/student/subject-glyph";
 import { DIFFICULTY_LABELS, QUIZ_DIFFICULTIES, quizMinutes, type QuizDifficulty } from "@/features/quiz/difficulty";
 
 export interface QuizMode {
@@ -30,6 +32,9 @@ const MODE_COPY: Record<QuizMode["mode"], string> = {
   exam: "A full-length paper, set like the real exam.",
 };
 
+/** The real IGCSE papers are written answers, so a long multiple choice quiz must not claim to be like one. */
+const IGCSE_EXAM_COPY = "A longer quiz across the whole course. For written papers, go to IGCSE.";
+
 const DIFFICULTY_COPY: Record<QuizDifficulty, string> = {
   easy: "The most thinking time per question.",
   medium: "A comfortable pace that still keeps you moving.",
@@ -41,6 +46,7 @@ const DIFFICULTY_COPY: Record<QuizDifficulty, string> = {
  * will happen (paper, number of questions, minutes), because students choose as much by time available as by subject.
  */
 export function QuizBuilder({ subjects, undergraduate }: { subjects: QuizSubject[]; undergraduate: boolean }) {
+  const igcse = useCurriculum() === "igcse";
   const noun = undergraduate ? "course" : "subject";
   const [slug, setSlug] = useState(subjects[0]?.slug ?? "");
   const [modeKey, setModeKey] = useState<QuizMode["mode"]>("subject");
@@ -65,7 +71,7 @@ export function QuizBuilder({ subjects, undergraduate }: { subjects: QuizSubject
       onClick={() => setSlug(s.slug)}
     >
       <span className="subject-glyph" aria-hidden>
-        {s.label.slice(0, 3).toUpperCase()}
+        {subjectGlyph(s.label)}
       </span>
       <span className="subject-option__text">
         <strong>{undergraduate ? s.name : s.label}</strong>
@@ -112,7 +118,7 @@ export function QuizBuilder({ subjects, undergraduate }: { subjects: QuizSubject
                 {m.mode === "exam" ? <GraduationCap size={22} /> : <Clipboard size={22} />}
               </span>
               <strong>{m.label}</strong>
-              <span className="text-sm text-muted">{MODE_COPY[m.mode]}</span>
+              <span className="text-sm text-muted">{igcse && m.mode === "exam" ? IGCSE_EXAM_COPY : MODE_COPY[m.mode]}</span>
               <span className="text-xs text-muted">{m.questionCount} questions</span>
             </button>
           ))}

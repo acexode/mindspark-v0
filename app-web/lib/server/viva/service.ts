@@ -1,7 +1,7 @@
 import "server-only";
 import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import { advance, currentTurn, endEarly, recordAnswer, startSession, type AnswerInput } from "@/lib/domain/viva/flow";
-import { vivaKind } from "@/lib/domain/viva/kinds";
+import { sessionKind } from "@/lib/domain/viva/kinds";
 import { openingQuestion } from "@/lib/domain/viva/panel-notes";
 import { toSessionView, type SessionView } from "@/lib/domain/viva/view";
 import type { VivaSession } from "@/lib/domain/viva/types";
@@ -23,7 +23,7 @@ type ModelsFor = () => Promise<VivaModels>;
 
 export async function beginVivaSession(profileId: string, id: string, models: ModelsFor = vivaModels, now = () => new Date()): Promise<StepOutcome> {
   const session = await getVivaSession(profileId, id);
-  const kind = session && vivaKind(session.kind);
+  const kind = session && sessionKind(session);
   if (!session || !kind) return { ok: false, message: GONE };
   if (session.status !== "ready") return { ok: true, view: toSessionView(session) };
 
@@ -60,7 +60,7 @@ export async function answerVivaTurn(
     // Already answered (a double click): show where the session is now.
     return { ok: true, view: toSessionView(session) };
   }
-  const kind = vivaKind(answeredSession.kind);
+  const kind = sessionKind(answeredSession);
   const turn = answeredSession.turns.at(-1);
   if (!kind || !turn) return { ok: false, message: GONE };
 
@@ -92,7 +92,7 @@ export async function endVivaEarly(profileId: string, id: string, now = () => ne
 /** Writes the report once a session is finished. Writing it again (a newer prompt) replaces it. */
 export async function reportVivaSession(profileId: string, id: string, models: ModelsFor = vivaModels, now = () => new Date()): Promise<StepOutcome> {
   const session: VivaSession | null = await getVivaSession(profileId, id);
-  const kind = session && vivaKind(session.kind);
+  const kind = session && sessionKind(session);
   if (!session || !kind) return { ok: false, message: GONE };
   if (session.status !== "finished") return { ok: false, message: "Finish the session first." };
   if (session.report) return { ok: true, view: toSessionView(session) };

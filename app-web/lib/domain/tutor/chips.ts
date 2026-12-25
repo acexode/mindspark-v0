@@ -1,3 +1,4 @@
+import type { Curriculum } from "@/lib/domain/student/curriculum";
 import type { EducationLevel } from "@/lib/domain/student/types";
 
 /** The fixed quick-question chips. The server reads them too: a first turn that is exactly one of them can share a cached reply. */
@@ -10,7 +11,9 @@ export interface TutorChip {
   quiz?: boolean;
 }
 
-export function chipsFor(level: EducationLevel, surface: "lesson" | "question"): TutorChip[] {
+const IGCSE_EXAM_TIPS = "How does this show up in Cambridge IGCSE papers, and what do I need to write to get every mark?";
+
+export function chipsFor(level: EducationLevel, surface: "lesson" | "question", curriculum: Curriculum = "nigerian"): TutorChip[] {
   const undergraduate = level === "undergraduate";
   if (surface === "question") {
     return undergraduate
@@ -34,6 +37,6 @@ export function chipsFor(level: EducationLevel, surface: "lesson" | "question"):
         { label: "Explain it simply 💡", prompt: "Explain this simply, like I'm new to it.", mode: "explain" },
         { label: "Give me an example", prompt: "Give me an example.", mode: "explain" },
         { label: "Quiz me 🎯", prompt: "Ask me one question to check I understand.", mode: "hint", quiz: true },
-        { label: "Exam tips", prompt: "How does this show up in WAEC/NECO/JAMB, and what should I watch out for?", mode: "explain" },
+        { label: "Exam tips", prompt: curriculum === "igcse" ? IGCSE_EXAM_TIPS : "How does this show up in WAEC/NECO/JAMB, and what should I watch out for?", mode: "explain" },
       ];
 }

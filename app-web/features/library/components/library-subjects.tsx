@@ -94,6 +94,8 @@ export function shortSummary(description: string): string {
  * What a subject covers, for this student. The written description is about senior secondary work, so a junior student
  * gets the names of the topics their own class sees instead ("Number Work; Measurement; Statistics and Chance").
  */
-export function summaryFor(subject: Pick<Subject, "description" | "topics">, junior: boolean): string {
+export function summaryFor(subject: Pick<Subject, "description" | "topics" | "curricula">, junior: boolean): string {
+  // The IGCSE description is written in whole sentences, and the first says what the course covers.
+  if (subject.curricula.includes("Cambridge")) return subject.description.split(/(?<=\.)\s/)[0];
   return junior && subject.topics.length > 0 ? shortSummary(subject.topics.map((t) => t.name).join("; ")) : shortSummary(subject.description);
 }

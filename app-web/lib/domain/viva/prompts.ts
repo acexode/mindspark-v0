@@ -1,3 +1,4 @@
+import type { Curriculum } from "@/lib/domain/student/curriculum";
 import { persona } from "./personas";
 import type { PersonaId, VivaEngine, VivaKind, VivaSection, VivaTurn } from "./types";
 
@@ -12,13 +13,14 @@ export const DIGEST_CHARS: Record<VivaEngine, number> = { online: 16_000, local:
 
 function tone(kind: VivaKind): string {
   return kind.level === "secondary"
-    ? "The student is a Nigerian secondary school pupil. Be warm and encouraging, like a kind teacher. Use short, simple words and one idea per question (25 words at most). Never trick or embarrass them. Calm, plain sentences: no exclamation marks, no emoji."
+    ? `The student is ${kind.curriculum === "igcse" ? "a Cambridge IGCSE student and may live in any country" : "a Nigerian secondary school pupil"}. Be warm and encouraging, like a kind teacher. Use short, simple words and one idea per question (25 words at most). Never trick or embarrass them. Calm, plain sentences: no exclamation marks, no emoji.`
     : "The student is a Nigerian university student. Be firm but fair, like a good examiner: polite, curious and specific, pressing for reasons and evidence. One idea per question (35 words at most). No exclamation marks, no emoji.";
 }
 
-export function panelLine(id: PersonaId): string {
+export function panelLine(id: PersonaId, curriculum?: Curriculum): string {
   const p = persona(id);
-  return `- "${id}": ${p.name}, ${p.role}. Focus: ${p.focus}`;
+  const focus = curriculum === "igcse" ? p.focus.replace(" in Nigeria", "") : p.focus;
+  return `- "${id}": ${p.name}, ${p.role}. Focus: ${focus}`;
 }
 
 /** The source as the model sees it: each askable section under its id and title, cut to fit the engine's budget. */
@@ -38,7 +40,7 @@ export function planSystem(kind: VivaKind): string {
   return [
     `You are the examiners on a ${kind.occasion} panel. Prepare the main questions the panel will ask.`,
     "The panel:",
-    ...kind.panel.map(panelLine),
+    ...kind.panel.map((id) => panelLine(id, kind.curriculum)),
     "Each examiner asks only about their own focus. Share the questions round the panel and cover different sections, the most important ones first.",
     QUESTION_RULES,
     tone(kind),
@@ -54,7 +56,7 @@ export function followUpSystem(kind: VivaKind): string {
   return [
     `You are the examiners on a ${kind.occasion} panel. The student has just answered a question. Decide whether one examiner should press with a follow-up.`,
     "The panel:",
-    ...kind.panel.map(panelLine),
+    ...kind.panel.map((id) => panelLine(id, kind.curriculum)),
     'First decide what the answer is, in "answerIs": "complete" (it answers what was asked and gives a reason, with a figure, a fact or a source behind it), "vague", "off the question", "unsupported" or "contradicts the source" (check every figure and which group it belongs to). ' +
       "An answer is complete even when you can think of something more to ask.",
     "Ask a follow-up when the answer is vague, does not answer what was asked, makes a claim without a reason or evidence, or does not match the source. " +

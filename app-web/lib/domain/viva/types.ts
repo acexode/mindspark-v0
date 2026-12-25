@@ -1,3 +1,4 @@
+import type { Curriculum } from "@/lib/domain/student/curriculum";
 import type { EducationLevel } from "@/lib/domain/student/types";
 
 /**
@@ -72,6 +73,8 @@ export interface VivaKind {
   followUps: Record<VivaEngine, number>;
   /** What the panel calls the occasion in its prompt, e.g. "final-year project defence". */
   occasion: string;
+  /** "igcse": the panel is told the student may live in any country. Set by `sessionKind`, never in the list. */
+  curriculum?: Curriculum;
 }
 
 /** "online": an online model runs the panel. "local": the model on this laptop runs a simpler one. */
@@ -197,5 +200,7 @@ export interface VivaSession {
   turns: VivaTurn[];
   /** Questions a model wrote that were dropped because their quote was not in the source. */
   dropped: number;
+  /** The student's curriculum when the session was made, if it is not the usual one. */
+  curriculum?: Curriculum;
   report?: VivaReport;
 }

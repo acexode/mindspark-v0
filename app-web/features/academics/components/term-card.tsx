@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { Plus, Trash, X } from "@phosphor-icons/react";
 import { termLabel } from "@/lib/domain/academic-planning/terms";
+import { classLevelName } from "@/lib/domain/classes/labels";
+import { classLadder } from "@/lib/domain/student/curriculum";
 import type { SchoolTerm, TermScore } from "@/lib/domain/academic-planning/types";
 import type { StudentSubjectOption } from "@/lib/server/academics/results";
-
-const CLASSES = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"] as const;
 
 interface Props {
   term: SchoolTerm;
@@ -38,8 +38,8 @@ export function TermCard({ term, subjects, average, published, onChange, onRemov
         <div className="acad-semester__when">
           <label className="sr-only" htmlFor={`${term.id}-class`}>Class</label>
           <select id={`${term.id}-class`} className="select select--quiet" value={term.classLevel} onChange={(e) => onChange((t) => ({ ...t, classLevel: e.target.value }))}>
-            {CLASSES.map((c) => (
-              <option key={c} value={c}>{c}</option>
+            {classLadder(term.classLevel).map((c) => (
+              <option key={c} value={c}>{classLevelName(c)}</option>
             ))}
           </select>
           <label className="sr-only" htmlFor={`${term.id}-term`}>Term</label>

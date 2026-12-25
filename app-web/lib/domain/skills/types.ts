@@ -28,6 +28,8 @@ export interface DialogueSpec {
   mode: DialogueMode;
   /** Rule block that replaces the mode's rule in the system prompt. Absent for plain shortcuts into a mode. */
   rule?: string;
+  /** The same rule for a Cambridge IGCSE student, where it names Nigerian life. */
+  igcseRule?: string;
   /** What the student is taken to have asked when they start the skill without typing anything. */
   opener: string;
   /** Composer placeholder while the skill is on. */

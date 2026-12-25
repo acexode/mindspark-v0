@@ -5,6 +5,7 @@ import { ChatsCircle } from "@phosphor-icons/react";
 import { AskTutorPanel, type AskTutorScope } from "./ask-tutor-panel";
 import { LESSON_TUTOR_EVENT, type LessonTutorRequest } from "./lesson-tutor-events";
 import { chipLabel } from "@/lib/domain/tutor/suggestions";
+import { useCurriculum } from "@/components/layout/curriculum-context";
 import { chipsFor, useTutorLevel, type TutorChip } from "./tutor-tone";
 
 const DRAWER_MIN = 360;
@@ -31,6 +32,7 @@ interface Launch extends LessonTutorRequest {
  */
 export function LessonTutor({ scope, heading, fullTutorHref, skills }: LessonTutorProps) {
   const level = useTutorLevel();
+  const curriculum = useCurriculum();
   const casual = level !== "undergraduate";
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [launch, setLaunch] = useState<Launch | null>(null);
@@ -75,7 +77,7 @@ export function LessonTutor({ scope, heading, fullTutorHref, skills }: LessonTut
   const chips: TutorChip[] =
     suggested && suggested.length > 0
       ? suggested.map((q) => ({ label: chipLabel(q), prompt: q, mode: "explain" as const }))
-      : chipsFor(level, "lesson").slice(0, 3);
+      : chipsFor(level, "lesson", curriculum).slice(0, 3);
   const loading = suggested === null;
 
   const [width, setWidth] = useState<number | null>(null);

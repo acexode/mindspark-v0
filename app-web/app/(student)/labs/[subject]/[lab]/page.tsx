@@ -6,6 +6,7 @@ import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { MathText } from "@/components/ui/math-text";
 import { isObservation, toPublicLab } from "@/lib/content/lab-schema";
 import { resolveLab } from "@/lib/content/labs";
+import { subjectSuits } from "@/lib/content/curriculum-fit";
 import { getQuestions, getSubject, getSubtopic, idSlug } from "@/lib/content/loader";
 import { asStarted, startedEarlier } from "@/lib/domain/labs/earlier";
 import { bestByLab, labStateOf } from "@/lib/domain/labs/state";
@@ -31,6 +32,7 @@ export default async function LabPage({ params }: { params: Params }) {
   if (!subject) notFound();
 
   const profile = await readProfileOrDefault();
+  if (!subjectSuits(subject, profile)) notFound();
   const labs = labStateOf(profile);
   const active = labs.active[today.id];
   // An attempt begun before the experiment gained columns keeps the table it was begun with.

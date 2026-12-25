@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurriculum } from "@/components/layout/curriculum-context";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type CSSProperties } from "react";
 import { clearPlanner, savePlannerSettings } from "@/features/planner/server/actions";
@@ -42,6 +43,7 @@ export function PlannerSetup({ level, courses, today, initial }: Props) {
   const dayMinutes = on.map((active, i) => (active ? (i < 5 ? weekday : weekend) : 0));
   const weekly = dayMinutes.reduce((n, m) => n + m, 0);
   const university = level === "undergraduate";
+  const first = useCurriculum() === "igcse" ? "The first of your IGCSE papers" : "The first paper of WAEC, NECO";
   const complete = Boolean(examDate) && examDate > today && weekly > 0;
   const countdown = examDate && examDate > today ? daysUntil(today, examDate) : null;
 
@@ -72,7 +74,7 @@ export function PlannerSetup({ level, courses, today, initial }: Props) {
           <p className="setup-step__hint">
             {university
               ? "Use the first day of the exam period. If your courses are examined on different days, add each one."
-              : "The first paper of WAEC, NECO or your school exams. The closer it gets, the more the plan turns to revision."}
+              : `${first} or your school exams. The closer it gets, the more the plan turns to revision.`}
           </p>
           <input className="input setup-date" type="date" min={today} value={examDate} onChange={(e) => setExamDate(e.target.value)} aria-label="Exam date" />
           {university && courses.length > 0 && (

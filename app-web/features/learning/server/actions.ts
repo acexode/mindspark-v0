@@ -5,6 +5,7 @@ import { getContentIndex, getSubject } from "@/lib/content/loader";
 import { requestGenerationIfNeeded } from "@/lib/content/generation-requests";
 import { filterSubjectForClass } from "@/lib/content/class-visibility";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
+import { targetsFor } from "@/lib/domain/student/curriculum";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { localDate, recordActivity } from "@/lib/domain/student/activity";
 import { logEvidence } from "@/lib/server/evidence/store";
@@ -67,9 +68,7 @@ function normalizeProfileInput(input: OnboardingInput) {
     currentSemester: isUndergraduate ? input.currentSemester : undefined,
     examTargets: isUndergraduate
       ? (["none"] as StudentProfile["examTargets"])
-      : input.examTargets.length > 0
-        ? input.examTargets
-        : (["none"] as StudentProfile["examTargets"]),
+      : targetsFor(input.classLevel, input.examTargets),
     selectedSubjectIds,
     goal: input.goal,
   };

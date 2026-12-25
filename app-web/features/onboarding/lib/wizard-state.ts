@@ -1,3 +1,4 @@
+import { CURRICULA, curriculumOfClass, targetsFor, type Curriculum } from "@/lib/domain/student/curriculum";
 import type { AgeBand, EducationLevel, ExamTarget, LearningGoal } from "@/lib/domain/student/types";
 
 /** Everything the onboarding wizard collects. It is one object so a draft can be saved and restored whole. */
@@ -32,6 +33,13 @@ export function defaultWizardData(level: EducationLevel, name: string, firstProg
     selectedSubjects: [],
     goal: "school",
   };
+}
+
+/** What a change of curriculum brings with it: a class on that ladder and only its exams. Nothing changes if it is the same one. */
+export function withCurriculum(data: WizardData, curriculum: Curriculum): Partial<WizardData> {
+  if (curriculumOfClass(data.classLevel) === curriculum) return {};
+  const classLevel = CURRICULA.find((c) => c.id === curriculum)?.startClass ?? data.classLevel;
+  return { classLevel, examTargets: curriculum === "igcse" ? ["IGCSE"] : targetsFor(classLevel, data.examTargets).filter((t) => t !== "none") };
 }
 
 /** The reason a step cannot be left yet, or null. Steps that are optional never return one. */

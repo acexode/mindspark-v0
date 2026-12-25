@@ -1,3 +1,4 @@
+import { classLevelName } from "@/lib/domain/classes/labels";
 import type { Programme } from "@/lib/content/schema";
 import type { SelectableSubject } from "@/features/onboarding/lib/selectable-subjects";
 import type { WizardData } from "@/features/onboarding/lib/wizard-state";
@@ -45,7 +46,7 @@ export function WizardDone({
         </div>
         <div>
           <dt>{undergraduate ? "Year" : "Class"}</dt>
-          <dd>{data.classLevel.replace("Year", "Year ")}</dd>
+          <dd>{classLevelName(data.classLevel)}</dd>
         </div>
         {undergraduate && programme && (
           <div>
