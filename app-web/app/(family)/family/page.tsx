@@ -30,9 +30,10 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         <AddWays title={`Welcome, ${adult.name}`} />
       ) : (
         <>
+          <h1 className="sr-only">Your family</h1>
           {notices.now.length > 0 && <NoticeBoard notices={notices} />}
           <header className="fam-head">
-            <h1>The last 7 days</h1>
+            <h2>The last 7 days</h2>
           </header>
           <div className="fam-children">
             {cards.map((card) => (

@@ -17,7 +17,7 @@ const SHOTS = process.env.E2E_SHOTS;
 
 /** The page's kind: ids and anything else that only says which one are taken out, so one student's page stands for all. */
 const kind = (url: URL) => {
-  const query = ["tab", "step", "view", "year"].filter((k) => url.searchParams.has(k)).map((k) => `${k}=${url.searchParams.get(k)}`);
+  const query = ["tab", "step", "view", "year", "student"].filter((k) => url.searchParams.has(k)).map((k) => `${k}=${url.searchParams.get(k)}`);
   return url.pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/g, "-id-") + (query.length > 0 ? `?${query.join("&")}` : "");
 };
 
@@ -61,6 +61,14 @@ const AS = [
   ["class-teacher", "ruth@unity.test", /^\/(teach|account)\b/],
   ["parent", "parent@unity.test", /^\/(family|account)\b/],
   ["student", "s0.amina", /^\/(my-school|classes|results|profile)\b/],
+  // Schools with a term behind them: marks coming in, results published, registers taken, notices sent.
+  ["head-marking", "folake@harmony.test", /^\/school\/[^/]+\/(results|settings)/],
+  ["teacher-marking", "tunji@harmony.test", /^\/teach\b/],
+  ["head-published", "halima@harmattan.test", /^\/school\/[^/]+\/results/],
+  ["parent-results", "obi@harmattan.test", /^\/family\b/],
+  ["student-results", "ada.harmattan", /^\/results\b/],
+  ["head-days", "comfort@hillcrest.test", /^\/school\/[^/]+(\/(registers|notices).*)?$/],
+  ["teacher-days", "peter@hillcrest.test", /^\/teach\b/],
 ] as const;
 
 for (const [who, name, within] of AS)
@@ -68,6 +76,7 @@ for (const [who, name, within] of AS)
     await logIn(page, name, PASSWORD);
     await page.waitForURL((url) => url.pathname !== "/login", { timeout: 240_000 });
     if (who === "student") await page.goto("/profile/who-can-see");
+    if (who === "student-results") await page.goto("/results");
     await look(page, who, within);
   });
 
