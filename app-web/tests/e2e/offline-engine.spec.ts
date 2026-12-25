@@ -24,7 +24,7 @@ test.beforeEach(async () => {
   road = new WeakConnection(SERVER, ROAD_PORT);
   await road.open();
 });
-test.afterEach(() => road.cut().catch(() => {}));
+test.afterEach(() => road.cut());
 
 const SUBJECT = "mathematics";
 const profileOf = (id: string) => (JSON.parse(readFileSync(path.join(process.env.E2E_DATA_DIR ?? "", "profiles.json"), "utf-8")) as Record<string, StudentProfile>)[id]!;
@@ -199,6 +199,49 @@ test("logging out sends what is waiting and leaves nothing of the student's behi
   await road.cut();
   await openOffline(page, `/learn/${topic!.subject.slug}/${topic!.topic.slug}/${topic!.lessons[0]!.slug}`);
   expect(await onDevice(page, async ({ device }) => [await device.session(), device.getState().saved.length], null)).toEqual([null, 0]);
+});
+
+test("a topic is saved whole or not at all, and deleting everything leaves nothing on the device", async ({ page }) => {
+  const id = await newGuest(page, "Ada");
+  await withDevice(page);
+  // The first topic with pictures. One will not come.
+  const pictured = await onDevice(
+    page,
+    async ({ given }) => {
+      const { packs } = await (await fetch(`/api/v1/offline/packs?subject=${given}`)).json();
+      for (const { id } of packs) if ((await (await fetch(`/api/v1/offline/packs/${id}`)).json()).assets.length > 1) return id as string;
+      return "";
+    },
+    SUBJECT,
+  );
+  const tryToSave = () =>
+    onDevice(
+      page,
+      async ({ device, given }) => {
+        await device.saveTopics(given.subject, [given.id]);
+        const { saved, busy, problem } = device.getState();
+        const pictures = (await caches.has("ms-pictures")) ? (await (await caches.open("ms-pictures")).keys()).length : 0;
+        return { saved: saved.length, busy: busy.length, problem, pictures, readable: (await device.readTopic(given.id)) !== null };
+      },
+      { subject: SUBJECT, id: pictured },
+    );
+  let pictures = 0;
+  road.change = (where) => (where.startsWith("/figures/") && ++pictures > 1 ? { status: 503, body: Buffer.from("") } : null);
+  expect(await tryToSave()).toEqual({ saved: 0, busy: 0, problem: "network", pictures: 0, readable: false });
+  road.change = () => null;
+  const whole = await tryToSave();
+  expect(whole).toMatchObject({ saved: 1, busy: 0, problem: null, readable: true });
+  expect(whole.pictures).toBeGreaterThan(1);
+
+  await page.goto("/profile/delete");
+  await page.getByRole("button", { name: /Skip/ }).click();
+  await page.locator('input[name="understand"]').check();
+  await page.getByRole("button", { name: "Delete my progress" }).click();
+  await page.waitForURL("**/account-deleted**");
+  expect(profileOf(id)).toBeUndefined();
+  await withDevice(page);
+  await expect.poll(() => onDevice(page, async ({ device }) => [await device.session(), device.getState().saved.length], null)).toEqual([null, 0]);
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open("ms-pictures")).keys()).length)).toBe(0);
 });
 
 test("a very slow connection shows the saved topic instead, and only that", async ({ page }) => {

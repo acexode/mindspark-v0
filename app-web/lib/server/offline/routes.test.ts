@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { clearTestCookies, testCookies } from "@/tests/helpers/cookie-jar";
@@ -56,6 +57,19 @@ describe.each(STORE_MODES)("the offline routes (%s)", (mode) => {
     const again = await pack(found[0]!.id, { "if-none-match": `W/${one.headers.get("etag")}` });
     expect(again.status).toBe(304);
     expect(await again.text()).toBe("");
+  });
+
+  it("compresses a topic for a browser that takes it", async () => {
+    await guest();
+    const { packs: found } = (await (await list()).json()) as PackListing;
+    const plain = await pack(found[0]!.id, { "accept-encoding": "br, gzip;q=0" });
+    expect(plain.headers.get("content-encoding")).toBeNull();
+    const small = await pack(found[0]!.id, { "accept-encoding": "gzip, deflate, br" });
+    expect(small.headers.get("content-encoding")).toBe("gzip");
+    const bytes = Buffer.from(await small.arrayBuffer());
+    const text = await plain.text();
+    expect(gunzipSync(bytes).toString("utf-8")).toBe(text);
+    expect(bytes.length).toBeLessThan(text.length / 2);
   });
 
   it("takes a device's answers and says when it will not", async () => {

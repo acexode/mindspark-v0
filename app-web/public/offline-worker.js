@@ -53,19 +53,11 @@
       var html = await page.clone().text();
       var files = filesIn(html);
       if (files.length === 0) throw new Error("the offline page names no files");
-      var more = new Set();
       await inTurn(files, async function (path) {
-        var reply = await get(path);
-        if (/\.css$/.test(path)) {
-          filesIn(await reply.clone().text().then(absolute)).forEach(function (file) {
-            if (files.indexOf(file) < 0) more.add(file);
-          });
-        }
-        await cache.put(path, reply);
-      });
-      await inTurn(Array.from(more), async function (path) {
         await cache.put(path, await get(path));
       });
+      var before = await fontsKept();
+      if (before.length > 0) await keepFonts(before.some(isDyslexic));
       await cache.put(PAGE, page);
     } catch (error) {
       await caches.delete(SHELL);
@@ -73,10 +65,60 @@
     }
   }
 
-  /** Style sheets name fonts from where they are: "../media/x.woff2". */
-  function absolute(css) {
-    return css.replace(/\.\.\/media\//g, "/_next/static/media/");
+  /* -------------------------------------------------------------------------------- fonts */
+
+  var FONT = /\.woff2$/;
+  function isDyslexic(path) {
+    return /dyslexic/i.test(path);
   }
+
+  /** Fonts any build has kept here: there are some only when a topic was saved. */
+  async function fontsKept() {
+    var paths = [];
+    for (var name of await caches.keys()) {
+      if (name.indexOf("ms-shell-") !== 0) continue;
+      for (var request of await (await caches.open(name)).keys()) paths.push(new URL(request.url).pathname);
+    }
+    return paths.filter(function (path) {
+      return FONT.test(path);
+    });
+  }
+
+  /**
+   * Fonts, and pictures, that the style sheets name. They are most of the download (KaTeX alone has twenty), so they
+   * come with the first saved topic and not with a visit: a student who saves nothing pays nothing for them. The
+   * dyslexia-friendly font is as big as all the others the page uses, so it is only for a student who has it on.
+   */
+  async function keepFonts(dyslexic) {
+    var cache = await caches.open(SHELL);
+    var wanted = new Set();
+    for (var request of await cache.keys()) {
+      if (!/\.css$/.test(new URL(request.url).pathname)) continue;
+      // Named from where the style sheet is: "../media/x.woff2".
+      var css = (await (await cache.match(request)).text()).replace(/\.\.\/media\//g, "/_next/static/media/");
+      filesIn(css).forEach(function (path) {
+        if (dyslexic || !isDyslexic(path)) wanted.add(path);
+      });
+    }
+    await inTurn(Array.from(wanted), async function (path) {
+      if (!(await cache.match(path))) await cache.put(path, await get(path));
+    });
+  }
+
+  /** The page asks for these as it saves a topic (features/offline/device/worker-setup.ts). */
+  self.addEventListener("message", function (event) {
+    if (!event.data || event.data.type !== "fonts") return;
+    event.waitUntil(
+      keepFonts(Boolean(event.data.dyslexic)).then(
+        function () {
+          event.ports[0].postMessage(true);
+        },
+        function () {
+          event.ports[0].postMessage(false);
+        },
+      ),
+    );
+  });
 
   self.addEventListener("install", function (event) {
     event.waitUntil(

@@ -36,10 +36,12 @@ export class WeakConnection {
 
   /** Nothing answers at this address any more, and what was on its way is lost. */
   async cut(): Promise<void> {
-    const closed = new Promise((resolve) => this.server?.close(resolve));
+    const { server } = this;
+    if (!server) return;
+    this.server = null;
+    const closed = new Promise((resolve) => server.close(resolve));
     for (const socket of this.sockets) socket.destroy();
     await closed;
-    this.server = null;
   }
 
   private pass(request: http.IncomingMessage, response: http.ServerResponse): void {
