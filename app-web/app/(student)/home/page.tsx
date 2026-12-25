@@ -29,8 +29,10 @@ import { countClosedTests } from "@/lib/server/classes/settle";
 import { myClasses } from "@/lib/server/classes/sitting";
 import { PlacementOffer } from "@/features/placement/components/placement-offer";
 import { placementOffers } from "@/lib/server/placement/service";
+import { NoticeBoard } from "@/features/notices/components/notice-board";
 import { SchoolNews } from "@/features/school-lists/components/school-news";
 import { toAgree } from "@/lib/server/school-lists/join";
+import { noticesOf } from "@/lib/server/notices/read";
 import { newsFor } from "@/lib/server/school-lists/who";
 import { HomeworkPrompt } from "@/features/homework/components/homework-prompt";
 
@@ -53,8 +55,13 @@ export default async function HomePage() {
   const focus = homeFocus(agenda[0]?.kind ?? null, cause !== null);
   const causeTarget = cause ? linksFor(cause.targetId) : null;
   // Pattern work (a check, a fix, a due follow-up) sits with the welcome card on both dashboards.
-  const [news, asked] = classes.ok ? await Promise.all([newsFor(classes.profileId), toAgree(classes.profileId)]) : [[], []];
-  const schoolNews = <SchoolNews news={news} toAgree={asked} />;
+  const [news, asked, notices] = classes.ok ? await Promise.all([newsFor(classes.profileId), toAgree(classes.profileId), noticesOf(classes.profileId, "student")]) : [[], [], null];
+  const schoolNews = (
+    <>
+      <SchoolNews news={news} toAgree={asked} />
+      {notices && <NoticeBoard notices={notices} withEarlier={false} />}
+    </>
+  );
   const classTest = classNotice && <ClassNotice notice={classNotice} now={Date.now()} />;
   const welcome = (
     <>

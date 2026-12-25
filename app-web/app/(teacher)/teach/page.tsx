@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
 import { FirstClass } from "@/features/classes/components/teacher/first-class";
 import { WaitingForClasses } from "@/features/classes/components/teacher/waiting-for-classes";
+import { NoticeBoard } from "@/features/notices/components/notice-board";
+import { RegistersDue } from "@/features/school-days/components/registers-due";
 import { Notices } from "@/features/classes/components/teacher/notices";
 import { ResultsLine } from "@/features/school-results/components/results-line";
 import { showClassCode } from "@/lib/domain/classes/code";
@@ -9,6 +11,8 @@ import { classLevelName, plural } from "@/lib/domain/classes/labels";
 import { greeting, localHour } from "@/lib/domain/student/activity";
 import { teacherHome } from "@/lib/server/classes/home";
 import { requireTeaching } from "@/lib/server/classes/require-teacher";
+import { noticesOf } from "@/lib/server/notices/read";
+import { registersDue } from "@/lib/server/school-days/mine";
 import { whoToAsk } from "@/lib/server/schools/staff";
 
 export const metadata = { title: "Your classes — Mindspark" };
@@ -16,7 +20,7 @@ export const metadata = { title: "Your classes — Mindspark" };
 export default async function TeacherHomePage() {
   const { teacher, ownClasses } = await requireTeaching();
   const now = Date.now();
-  const { classes, notices } = await teacherHome(teacher.id, now);
+  const [{ classes, notices }, due, fromSchool] = await Promise.all([teacherHome(teacher.id, now), registersDue(teacher.id), noticesOf(teacher.id, "staff", now)]);
 
   return (
     <section className="page tch">
@@ -34,7 +38,10 @@ export default async function TeacherHomePage() {
         )}
       </header>
 
+      <RegistersDue due={due} />
       <ResultsLine adultId={teacher.id} />
+      <NoticeBoard notices={fromSchool} />
+
       {classes.length === 0 && !ownClasses ? (
         <WaitingForClasses schools={await whoToAsk(teacher.id)} />
       ) : classes.length === 0 ? (

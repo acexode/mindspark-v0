@@ -1,5 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { CaretRight, Phone } from "@phosphor-icons/react/dist/ssr";
+import { HeadClasses } from "@/features/school-days/components/head-classes";
+import { HeadLearning } from "@/features/school-days/components/head-learning";
 import { RecordList } from "@/features/schools/components/record";
 import { SetupGuide } from "@/features/schools/components/setup-guide";
 import { getCountry } from "@/lib/content/countries";
@@ -7,6 +10,7 @@ import { plural } from "@/lib/domain/classes/labels";
 import { dateWords } from "@/lib/domain/schools/calendar";
 import { isSetupStep, setupView } from "@/lib/domain/schools/setup";
 import { requireSchool } from "@/lib/server/schools/access";
+import { headToday } from "@/lib/server/school-days/head";
 import { classLines, schoolHome } from "@/lib/server/schools/overview";
 import { subjectRows } from "@/lib/server/schools/subject-rows";
 
@@ -21,7 +25,8 @@ export default async function SchoolHomePage({ params, searchParams }: Props) {
   const pass = await requireSchool((await params).schoolId, "admin");
   const { school } = pass;
   const country = getCountry(school.country);
-  const home = await schoolHome(pass);
+  const [home, head] = await Promise.all([schoolHome(pass), headToday(pass)]);
+  const needs = [...head.needs, ...home.attention];
   const view = setupView(school, home.counts.students);
   const asked = (await searchParams).step;
   const open = view.steps.find((s) => s.id === asked && s.state !== "locked");
@@ -71,11 +76,11 @@ export default async function SchoolHomePage({ params, searchParams }: Props) {
         <>
           <section className="tch-section" aria-labelledby="attention-title">
             <h2 id="attention-title">Needs doing</h2>
-            {home.attention.length === 0 ? (
+            {needs.length === 0 ? (
               <p className="sch-none">{school.status === "waiting" ? "You've done everything you can for now. After our call, invite your staff, say who teaches what, and add students." : "Nothing just now. Every class has its teachers and every student can log in."}</p>
             ) : (
               <ul className="sch-todo">
-                {home.attention.map((a) => (
+                {needs.map((a) => (
                   <li key={a.id}>
                     <Link href={`${at}${a.to}`}>
                       <span>
@@ -103,6 +108,12 @@ export default async function SchoolHomePage({ params, searchParams }: Props) {
               </p>
             )}
           </section>
+          <HeadClasses at={at} classes={head.classes} />
+          {head.classes.some((c) => c.usage) && (
+            <Suspense fallback={<p className="hd-wait">Working out how each year is doing…</p>}>
+              <HeadLearning pass={pass} at={at} />
+            </Suspense>
+          )}
           <section className="tch-section" aria-labelledby="recent-title">
             <div className="tch-section__head">
               <h2 id="recent-title">Lately</h2>

@@ -1,0 +1,127 @@
+/* =====================================================================
+   THE REGISTER (/teach/school/[class]?tab=register, /school/[id]/registers),
+   a student's days in school, and the head's table of classes.
+   Made for one thumb on a phone: whole rows are the buttons and the count
+   never leaves the screen. Role tokens only.
+   ===================================================================== */
+
+.reg-day { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2) var(--sp-5); flex-wrap: wrap; }
+.reg-day h2 { font: 600 var(--fs-lg)/1.25 var(--font-ui); letter-spacing: -0.01em; margin: 0; }
+.reg-day p { display: flex; gap: var(--sp-5); }
+.reg-day a, .reg-switch { display: inline-flex; align-items: center; min-height: 44px; font: 500 var(--fs-sm)/1.2 var(--font-ui); color: var(--brand-strong); }
+.reg-switch { justify-self: start; }
+.reg-day a:focus-visible, .reg-switch:focus-visible, .reg-table a:focus-visible, .reg-more summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.reg-empty { padding: var(--sp-5); border: 1px dashed var(--line-strong); border-radius: var(--r-card); color: var(--text-2); max-width: 70ch; }
+.reg-note { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); max-width: 62ch; }
+
+.reg { display: grid; gap: var(--sp-4); }
+.reg-how { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.55; }
+.reg-how b, .reg-count [data-mark] b, .reg-names dt b { font-weight: 600; }
+.reg [data-mark="late"] b, .reg-how b[data-mark="late"], .att-days b[data-mark="late"] { color: var(--warning); }
+.reg [data-mark="absent"] b, .reg-how b[data-mark="absent"], .att-days b[data-mark="absent"] { color: var(--error); }
+
+.tch .reg-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+.reg-list li { break-inside: avoid; border-bottom: 1px solid var(--line); }
+.reg-list li:last-child { border-bottom: 0; }
+.reg-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 76px; align-items: center; gap: var(--sp-3); width: 100%; min-height: 60px; padding: 8px var(--sp-4); border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+.reg-row:hover { background: var(--surface-2); }
+.reg-row:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.reg-row__n { font: 500 var(--fs-sm)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.reg-row__name { font: 500 1.0625rem/1.3 var(--font-ui); overflow-wrap: anywhere; }
+.reg-row__name small { display: block; margin-top: 2px; font: 400 var(--fs-xs)/1.35 var(--font-ui); color: var(--text-muted); }
+.reg-row__mark { justify-self: end; padding: 7px 0; font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--text-muted); }
+.reg-row[data-mark="late"] { background: var(--warning-tint); }
+.reg-row[data-mark="absent"] { background: var(--error-tint); }
+.reg-row[data-mark="late"] .reg-row__mark, .reg-row[data-mark="absent"] .reg-row__mark { padding-inline: 11px; border-radius: var(--r-pill); background: var(--surface); font-weight: 600; }
+.reg-row[data-mark="late"] .reg-row__mark { color: var(--warning); box-shadow: inset 0 0 0 1px var(--warning); }
+.reg-row[data-mark="absent"] .reg-row__mark { color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
+
+.reg-bar { position: sticky; bottom: 0; z-index: var(--z-sticky); display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3) var(--sp-5); margin-inline: calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); background: var(--bg); border-top: 1px solid var(--line-strong); }
+.reg-bar__do { display: flex; gap: var(--sp-2); }
+.reg-bar .btn { min-height: 52px; }
+.reg-bar .btn--primary { min-width: 112px; }
+.reg-count { display: flex; gap: var(--sp-4); font: 400 var(--fs-sm)/1.2 var(--font-ui); color: var(--text-2); }
+.reg-count b { font: 600 var(--fs-xl)/1.1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text); }
+
+.reg-names { display: grid; margin: var(--sp-4) 0 0; }
+.reg-names > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.reg-names dt { font: 600 var(--fs-sm)/1.5 var(--font-ui); color: var(--text-2); }
+.reg-names [data-mark="absent"] dt { color: var(--error); }
+.reg-names [data-mark="late"] dt { color: var(--warning); }
+.reg-names dd { margin: 0; color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }
+.reg-check { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.reg-check .banner { margin-top: var(--sp-4); flex-wrap: wrap; }
+.reg-check .banner span { flex: 1 1 200px; }
+.reg-check .reg-check__ask { color: var(--warning); font-weight: 600; }
+.reg-check .reg-check__note { font-size: var(--fs-sm); }
+.reg-check .btn { min-height: 48px; }
+
+.reg-taken { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--sp-3); padding: var(--sp-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); max-width: 720px; }
+.reg-taken > svg { color: var(--success); }
+.reg-taken h2 { font: 600 var(--fs-lg)/1.3 var(--font-ui); margin: 0; }
+.reg-taken > div p { font-size: var(--fs-sm); color: var(--text-muted); }
+.reg-taken > dl, .reg-taken > p, .reg-taken > .btn { grid-column: 1 / -1; }
+.reg-taken > .reg-taken__all, .reg-taken > .reg-taken__added { margin-top: var(--sp-3); color: var(--text-2); }
+.reg-taken > .btn { justify-self: start; margin-top: var(--sp-4); }
+
+/* -------------------------------------------- the term, and one day */
+.reg-term { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-8); align-items: start; }
+.reg-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.reg-table th, .reg-table td { padding: 10px 14px 10px 0; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.reg-table th:last-child, .reg-table td:last-child { padding-right: 0; }
+.reg-table thead th { padding-block: 8px; font: 500 var(--fs-xs)/1.3 var(--font-ui); color: var(--text-muted); border-bottom-color: var(--line-strong); vertical-align: bottom; }
+.reg-table tbody th { font: 500 var(--fs-md)/1.35 var(--font-ui); overflow-wrap: anywhere; }
+.reg-table tbody th a { display: inline-block; padding: 2px 0; color: var(--text); text-decoration: none; }
+.reg-table tbody th a:hover { color: var(--brand); text-decoration: underline; }
+.reg-table tbody th span { display: block; font: 400 var(--fs-sm)/1.4 var(--font-ui); color: var(--text-muted); }
+.reg-table tbody tr:hover { background: var(--surface-2); }
+.reg-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.reg-table .reg-none { color: var(--text-muted); }
+.reg-table [data-none] { color: var(--text-muted); }
+.reg-more summary { cursor: pointer; width: max-content; min-height: 44px; display: flex; align-items: center; font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--brand-strong); }
+.reg-pages { display: flex; gap: var(--sp-5); }
+
+/* A line on the teacher's home: the first thing in the morning. */
+.reg-due { display: grid; gap: var(--sp-3); }
+.reg-due li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3) var(--sp-5); flex-wrap: wrap; padding: var(--sp-4) var(--sp-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+.reg-due b { font: 600 var(--fs-md)/1.35 var(--font-ui); }
+.reg-due span { color: var(--text-2); font-size: var(--fs-sm); }
+
+/* ---------------------------------------- a student's days in school */
+.att { display: grid; gap: var(--sp-3); }
+.att h2 { font: 600 var(--fs-lg)/1.25 var(--font-ui); letter-spacing: -0.01em; margin: 0; }
+.att > p { color: var(--text-2); max-width: 62ch; line-height: 1.55; }
+.att-days { list-style: none; margin: 0; padding: 0; max-width: 420px; }
+.att-days li { display: flex; justify-content: space-between; gap: var(--sp-4); padding: 9px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.att-days b { font-weight: 600; font-size: var(--fs-sm); }
+.att-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; width: max-content; font: 500 var(--fs-sm)/1 var(--font-ui); color: var(--brand-strong); }
+:is(.att, .fam-section) > .att-from { font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* ------------------------------------------------- the head's page */
+.hd-table tbody td { font-size: var(--fs-md); }
+.hd-table td small { color: var(--text-muted); font-size: var(--fs-sm); }
+.hd-use { display: inline-grid; vertical-align: top; line-height: 1.4; grid-template-columns: 64px auto; align-items: center; gap: 10px; }
+.hd-use i { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--brand) var(--part), var(--line) var(--part)); }
+.hd-two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--sp-8); align-items: start; }
+.hd-hard li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 2px var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.hd-hard li > span { font: 600 var(--fs-md)/1.4 var(--font-ui); color: var(--brand); }
+.hd-hard li > div { grid-column: 2; }
+.hd-hard b { display: block; font: 600 var(--fs-md)/1.4 var(--font-ui); }
+.hd-hard p { font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); }
+.hd-quiet { font-size: var(--fs-sm); line-height: 1.55; color: var(--text-muted); max-width: 76ch; }
+.hd-wait { color: var(--text-muted); font-size: var(--fs-sm); padding: var(--sp-4) 0; }
+
+@media (min-width: 1000px) {
+  .reg-list { columns: 2; column-gap: 0; column-rule: 1px solid var(--line); }
+  .reg-row { min-height: 52px; }
+}
+@media (max-width: 1023px) { .hd-two, .reg-term { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 759px) {
+  .reg-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  .reg-count { gap: 14px; }
+  .reg-count > span { display: grid; justify-items: start; }
+  .reg-check .exam-dialog__actions .btn { flex: 1 1 auto; }
+  .reg-table .reg-by { display: none; }
+}
+.reg-table [data-empty], .hd-table [data-empty] { color: var(--text-muted); }
+@media (max-width: 759px) { .reg-all td.sch-table__num:has([data-empty]) { display: none; } }
