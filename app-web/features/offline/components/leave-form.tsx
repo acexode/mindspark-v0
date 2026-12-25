@@ -44,7 +44,7 @@ function StudentLeaveForm({ action, owner, className, children }: LeaveFormProps
     <form action={leave} className={className} data-offline-owner={owner}>
       {children}
       {told && (
-        <p className="text-sm text-secondary" role="status">
+        <p className="ofl-leave" role="status">
           Some work you did offline hasn&apos;t been sent yet. It stays on this device, and is sent when you log in here again. You can log out now.
         </p>
       )}
