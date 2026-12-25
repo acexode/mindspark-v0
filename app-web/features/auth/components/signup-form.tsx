@@ -14,14 +14,15 @@ const LEVELS = [
 ] as const;
 
 const ADULTS = [
-  { href: "/signup/parent", title: "I'm a parent", Icon: UsersThree },
-  { href: "/signup/school", title: "I run a school", Icon: Buildings },
+  { href: "/signup/parent", title: "I'm a parent", needs: "parents", Icon: UsersThree },
+  { href: "/signup/school", title: "I run a school", needs: "schools", Icon: Buildings },
 ] as const;
 
 const INITIAL: AuthState = {};
 
-/** `adults`: schools and parents can sign up here (they need the database). */
-export function SignUpForm({ adults }: { adults: boolean }) {
+/** `parents`, `schools`: whether they can sign up here. Both need the database, and a school's own server has its school already. */
+export function SignUpForm({ parents, schools }: { parents: boolean; schools: boolean }) {
+  const adults = ADULTS.filter((a) => (a.needs === "schools" ? schools : parents));
   const [state, action, pending] = useActionState(signUp, INITIAL);
   const [level, setLevel] = useState<string>(state.values?.level ?? "");
   const errors = state.errors ?? {};
@@ -73,9 +74,9 @@ export function SignUpForm({ adults }: { adults: boolean }) {
       </fieldset>
 
       <div className="auth-adults">
-        {adults && (
+        {adults.length > 0 && (
           <ul aria-label="Not a student?">
-            {ADULTS.map(({ href, title, Icon }) => (
+            {adults.map(({ href, title, Icon }) => (
               <li key={href}>
                 <Link href={href}>
                   <Icon size={20} aria-hidden /> {title} <CaretRight size={14} weight="bold" aria-hidden />

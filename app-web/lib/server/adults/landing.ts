@@ -1,6 +1,6 @@
 import type { AccountSummary } from "@/lib/server/auth/types";
 import { classRepo } from "@/lib/server/classes/store";
-import { schoolsAvailable } from "@/lib/server/schools/available";
+import { schoolsAvailable, schoolsCanSignUp } from "@/lib/server/schools/available";
 import { workplacesOf } from "@/lib/server/schools/repo";
 import { childrenOf } from "./guardians";
 
@@ -21,7 +21,7 @@ export async function areasOf(account: Pick<AccountSummary, "profileId" | "role"
   const rooms = await classRepo().classesOf(id);
   const [places, children] = schoolsAvailable() ? await Promise.all([workplacesOf(id), childrenOf(id)]) : [[], []];
   const working = places.filter(({ school }) => school.status === "waiting" || school.status === "approved");
-  const owner = schoolsAvailable() && (await classRepo().getTeacher(id))?.owner === true;
+  const owner = schoolsCanSignUp() && (await classRepo().getTeacher(id))?.owner === true;
   const teaches = account.role === "teacher" || rooms.length > 0 || working.some(({ staff }) => !staff.admin);
   return [
     ...working.filter(({ staff }) => staff.admin).map(({ school }): Area => ({ id: school.id, kind: "school", href: `/school/${school.id}`, label: school.name })),

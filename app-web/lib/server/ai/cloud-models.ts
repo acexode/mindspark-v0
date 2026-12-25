@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { chooseCloudModel, STUDENT_CLOUD_BASE_URL } from "@/lib/domain/tutor/cloud-key";
+import { isDown } from "./reach";
 
 const TTL_MS = 10 * 60_000;
 const FAILURE_TTL_MS = 60_000;
@@ -12,6 +13,7 @@ const cache = new Map<string, { at: number; model: string | undefined }>();
  * for a minute so it never slows every question. Returns undefined to mean "use the configured default".
  */
 export async function resolveCloudModel(apiKey: string, env: Record<string, string | undefined> = process.env): Promise<string | undefined> {
+  if (isDown(env.CLOUD_AI_BASE_URL ?? STUDENT_CLOUD_BASE_URL)) return undefined;
   // Kept under a hash, so this process's memory never holds a student's key longer than the request does.
   const cacheKey = createHash("sha256").update(apiKey).digest("base64url");
   const hit = cache.get(cacheKey);
