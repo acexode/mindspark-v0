@@ -23,7 +23,7 @@ test("the register, the parent, a notice and the head's page", async ({ browser 
   const peter = await as(browser, "peter@hillcrest.test", 390);
   await peter.goto("/teach");
   const own = peter.locator('a[href^="/teach/school/"]').first();
-  await expect(own).toBeVisible();
+  await own.waitFor({ state: "attached", ...LONG }); // on a phone the menu is folded away
   await peter.goto(`${(await own.getAttribute("href"))!.split("?")[0]}?tab=register`);
   await peter.waitForLoadState("networkidle");
   const count = peter.locator(".reg-count");
