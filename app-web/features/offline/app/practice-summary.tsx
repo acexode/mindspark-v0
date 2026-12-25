@@ -56,7 +56,7 @@ export function PracticeSummary({ heading, pack, title, correct, marked, accurac
               ? `Score ${pack.passMark}% or more in the whole topic to clear it.`
               : opens
                 ? `${opens.topic.name} is open now.`
-                : `That is enough to clear ${pack.topic.name}. The next topic opens when you are back online.`}
+                : `That is enough to clear ${pack.topic.name}.`}
           </span>
         </p>
       )}
