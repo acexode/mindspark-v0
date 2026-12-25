@@ -18,11 +18,26 @@ function active(worker: ServiceWorker | null): Promise<ServiceWorker | null> {
   if (!worker || worker.state === "redundant") return Promise.resolve(null);
   if (worker.state === "activated") return Promise.resolve(worker);
   return new Promise((resolve) => {
+    // A new worker asks to take over by itself, but Edge loses that request now and then (about one time in five here)
+    // and it would wait until every page of ours is closed. Asked again, it goes at once.
+    const asking = setInterval(() => {
+      if (worker.state === "installed") worker.postMessage({ type: "take over" });
+    }, 1_000);
     worker.addEventListener("statechange", () => {
-      if (worker.state === "activated") resolve(worker);
-      if (worker.state === "redundant") resolve(null);
+      if (worker.state !== "activated" && worker.state !== "redundant") return;
+      clearInterval(asking);
+      resolve(worker.state === "activated" ? worker : null);
     });
   });
+}
+
+const watched = new WeakSet<ServiceWorkerRegistration>();
+/** Sees a new build's worker through, whenever the browser finds it. */
+function watch(registration: ServiceWorkerRegistration): void {
+  void active(registration.installing ?? registration.waiting);
+  if (watched.has(registration)) return;
+  watched.add(registration);
+  registration.addEventListener("updatefound", () => void active(registration.installing));
 }
 
 export type Kept = "kept" | "full" | "failed";
@@ -34,6 +49,7 @@ export async function keepOfflinePage(): Promise<Kept> {
   if (!inUse) return "kept";
   try {
     const registration = await register();
+    watch(registration);
     // An earlier build's worker, or one from before offline study, is replaced first if there is a newer one.
     if (registration.active) await registration.update().catch(() => {});
     const newest = registration.installing ?? registration.waiting;
@@ -62,7 +78,7 @@ export async function settleWorker(owner: string): Promise<void> {
       const needed = await transact(["topics", "events"], "readonly", async ({ topics, events }) => (await topics.count([owner])) + (await events.count([owner])) > 0);
       if (!needed) await removeWorker();
       else if (inUse && !(await caches.match("/offline"))) await keepOfflinePage(); // the browser cleared it away
-      else if (inUse) await register();
+      else if (inUse) watch(await register());
     });
   } catch (error) {
     console.warn("[offline]", error instanceof Error ? error.message : error);

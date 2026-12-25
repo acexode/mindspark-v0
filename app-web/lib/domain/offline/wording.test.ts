@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataCost, sizeText } from "./sizes";
+import { dataCost, firstDataCost, firstTopicCost, sizeText } from "./sizes";
 import { contentsLine, deviceWord, listNames, problemLine, sentLine, waitingLine } from "./wording";
 
 describe("sizes", () => {
@@ -17,6 +17,11 @@ describe("sizes", () => {
     expect(dataCost(3_100_000)).toBe("About 3.1 MB, about one photo");
     expect(dataCost(9_000_000)).toBe("About 9 MB, about 3 photos");
   });
+});
+
+it("is honest about what the first save brings with it", () => {
+  expect(firstTopicCost(64_000, "phone")).toBe("64 KB, and up to 1 MB once to set up this phone.");
+  expect(firstDataCost(500_000)).toBe("Up to 1.5 MB, less than one photo. 1 MB of that is needed only once.");
 });
 
 describe("what the student is holding", () => {

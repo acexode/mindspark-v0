@@ -75,6 +75,33 @@
     return /dyslexic/i.test(path);
   }
 
+  /**
+   * Fonts no saved topic is written in: Patrick Hand is for handwritten notes, which are not saved, and no lesson or
+   * question of ours uses these three of KaTeX's (tests/guards/offline-fonts.test.ts fails if one ever does).
+   */
+  var NOT_NEEDED = /patrick-hand|KaTeX_(?:Fraktur|Script|SansSerif)/;
+
+  /**
+   * A style sheet without the fonts a page in English never asks for: those whose `unicode-range` has no plain letter
+   * in it (Vietnamese, extended Latin). The naira sign is in Lexend's extended file only and in no reading font, so
+   * without a connection it is the phone's own, as it already is in the text of a lesson. KaTeX's fonts give no range.
+   */
+  function withoutSpareFonts(css) {
+    return css.replace(/@font-face\s*\{[^}]*\}/g, function (face) {
+      var range = /unicode-range:([^;}]*)/i.exec(face);
+      return NOT_NEEDED.test(face) || (range && !hasLetterA(range[1])) ? "" : face;
+    });
+  }
+
+  /** "U+0-FF", "U+0000-00FF" and, as the build shortens it, "U+??". */
+  function hasLetterA(ranges) {
+    return ranges.split(",").some(function (range) {
+      var ends = range.trim().replace(/^u\+/i, "").split("-");
+      var last = ends[1] || ends[0];
+      return parseInt(ends[0].replace(/\?/g, "0"), 16) <= 0x41 && parseInt(last.replace(/\?/g, "F"), 16) >= 0x41;
+    });
+  }
+
   /** Fonts any build has kept here. */
   async function fontsKept() {
     var paths = [];
@@ -98,7 +125,7 @@
       if (!/\.css$/.test(new URL(request.url).pathname)) continue;
       // Named from where the style sheet is: "../media/x.woff2".
       var css = (await (await cache.match(request)).text()).replace(/\.\.\/media\//g, "/_next/static/media/");
-      filesIn(css).forEach(function (path) {
+      filesIn(withoutSpareFonts(css)).forEach(function (path) {
         if (dyslexic || !isDyslexic(path)) wanted.add(path);
       });
     }
@@ -112,7 +139,10 @@
   var keeping = Promise.resolve();
   /** The page asks for this as it saves a topic, and is told whether all of it is here: "kept", "full" or "failed". */
   self.addEventListener("message", function (event) {
-    if (!event.data || event.data.type !== "keep") return;
+    if (!event.data) return;
+    // Edge sometimes loses the first request to take over, in "install" below, so the page repeats it.
+    if (event.data.type === "take over") return event.waitUntil(self.skipWaiting());
+    if (event.data.type !== "keep") return;
     keeping = keeping
       .then(async function () {
         if (!(await offlinePage())) await install();

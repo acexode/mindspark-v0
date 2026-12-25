@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckCircle, DownloadSimple } from "@phosphor-icons/react";
 import { sizeText } from "@/lib/domain/offline/sizes";
 import { useOffline } from "../device";
+import { isSettingUp } from "../setting-up";
 import { useDeviceWord } from "../use-device-word";
 import { SaveDialog } from "./save-dialog";
 
@@ -25,11 +26,13 @@ export function SaveSubject({ subjectSlug, subjectId, name, noun = "topic" }: { 
         {mine.length > 0 ? `Saved on this ${device}` : `Save to this ${device}`}
       </button>
       <span className="ofl-save__note">
-        {saving > 0
-          ? `Saving ${saving} more ${saving === 1 ? noun : `${noun}s`}\u2026`
-          : mine.length > 0
-            ? `${mine.length} ${mine.length === 1 ? noun : `${noun}s`}, ${sizeText(size)}`
-            : `Study ${name} without a connection.`}
+        {saving > 0 && isSettingUp({ saved, busy })
+          ? `Getting this ${device} ready\u2026`
+          : saving > 0
+            ? `Saving ${saving} more ${saving === 1 ? noun : `${noun}s`}\u2026`
+            : mine.length > 0
+              ? `${mine.length} ${mine.length === 1 ? noun : `${noun}s`}, ${sizeText(size)}`
+              : `Study ${name} without a connection.`}
       </span>
       <SaveDialog open={open} onClose={() => setOpen(false)} subjectSlug={subjectSlug} name={name} noun={noun} device={device} />
     </div>

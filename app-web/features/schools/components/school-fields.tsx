@@ -21,10 +21,12 @@ interface Props {
   values: Record<string, string | undefined>;
   /** Asked only when signing up. */
   role?: boolean;
+  /** Under the phone number; by default why we ask, when signing up. */
+  phoneHint?: string;
 }
 
 /** The school's own details: at sign-up, when adding another, and in its settings. */
-export function SchoolFields({ countries, errors, values, role }: Props) {
+export function SchoolFields({ countries, errors, values, role, phoneHint }: Props) {
   // Held here because React empties a list back to its first choice after a form is sent.
   const [code, setCode] = useState(values.country || countries[0]!.code);
   const [region, setRegion] = useState(values.region ?? "");
@@ -41,7 +43,7 @@ export function SchoolFields({ countries, errors, values, role }: Props) {
         <Choice id="sch-region" name="region" label={country.regionLabel} value={region} error={errors.region} empty="Choose" options={country.regions.map((r) => [r, r])} onChange={setRegion} />
         <TextField id="sch-town" name="town" label="Town" Icon={MapPin} autoComplete="address-level2" maxLength={MAX_TOWN} defaultValue={values.town} error={errors.town} />
       </div>
-      <TextField id="sch-phone" name="phone" type="tel" label="School's phone number" Icon={Phone} autoComplete="tel" maxLength={30} defaultValue={values.phone} error={errors.phone} hint={role ? `We call it to check the school is real. For example, ${country.phoneExample}` : undefined} />
+      <TextField id="sch-phone" name="phone" type="tel" label="School's phone number" Icon={Phone} autoComplete="tel" maxLength={30} defaultValue={values.phone} error={errors.phone} hint={phoneHint ?? (role ? `We call it to check the school is real. For example, ${country.phoneExample}` : undefined)} />
       {role && <TextField id="sch-role" name="role" label="Your job at the school" Icon={IdentificationBadge} autoComplete="organization-title" maxLength={MAX_ROLE} defaultValue={values.role} error={errors.role} hint="For example, Principal or Head of ICT." />}
     </>
   );

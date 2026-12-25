@@ -26,6 +26,14 @@ it("never offers a page that would not open", () => {
   expect(screen.queryByRole("link")).toBeNull();
 });
 
+it("adds nothing where topics can't be saved", () => {
+  device.state = { supported: false, online: false, saved: [], waiting: 0 };
+  const { container } = render(<SidebarConnection />);
+  expect(container.textContent).toBe("");
+  render(<ConnectionWord />);
+  expect(screen.getByText("Offline").closest("[data-news]")).toBeNull();
+});
+
 it("says what is waiting once back online", () => {
   device.state = { supported: true, online: true, saved: [], waiting: 4 };
   render(<ConnectionWord />);

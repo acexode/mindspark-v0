@@ -86,6 +86,7 @@ import "@/src/school-cards.css";
 import "@/src/school-days.css";
 import "@/src/notices.css";
 import "@/src/offline.css";
+import "@/src/server.css";
 import { accessibilityAttributes } from "@/lib/domain/student/accessibility";
 import { readProfile } from "@/lib/server/profile/store";
 import { FormulaScroll } from "@/components/ui/formula-scroll";

@@ -32,6 +32,10 @@
 .ofl-save__bar { flex: 0 1 220px; height: 4px; border-radius: var(--r-pill); background: var(--ring-track); overflow: hidden; }
 .ofl-save__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--brand-fill); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); }
 
+/* Nothing to count yet: a short piece goes along the line until there is. */
+.ofl-save__bar[data-waiting] > span { width: 35%; animation: ofl-along 1.6s var(--ease-out) infinite; }
+@keyframes ofl-along { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
 .ofl-mark { display: inline-flex; vertical-align: -3px; margin-left: 6px; color: var(--success); }
 
 .ofl-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
@@ -206,6 +210,6 @@ a.ofl-side:hover { background: var(--sb-hover); color: var(--sb-active-text); }
 
 [data-contrast="high"] :is(.ofl-pill, .ofl-group > ul, .ofl-waiting, .ofl-sure, .ofl-steps, .ofl-locked, .ofl-sent, .qc-failed, .pic-missing) { border-color: var(--line-strong); }
 [data-contrast="high"] .ofl-save__bar { outline: 1px solid var(--line-strong); }
-@media (prefers-reduced-motion: reduce) { .ofl-spin, .ofl-sent { animation: none; } }
-[data-motion="reduce"] :is(.ofl-spin, .ofl-sent) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ofl-spin, .ofl-sent, .ofl-save__bar[data-waiting] > span { animation: none; } }
+[data-motion="reduce"] :is(.ofl-spin, .ofl-sent, .ofl-save__bar[data-waiting] > span) { animation: none; }
 @media print { .ofl-top, .ofl-back, .ofl-save, .ofl-sent-place, .ofl-skip { display: none; } }

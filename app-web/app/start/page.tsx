@@ -4,7 +4,7 @@ import { logOut } from "@/features/auth/server/actions";
 import { PublicFrame } from "@/features/privacy/components/public-frame";
 import { requireAdult } from "@/lib/server/adults/access";
 import { areasOf } from "@/lib/server/adults/landing";
-import { schoolsAvailable } from "@/lib/server/schools/available";
+import { schoolsAvailable, schoolsCanSignUp } from "@/lib/server/schools/available";
 import { workplacesOf } from "@/lib/server/schools/repo";
 
 export const metadata = { title: "Mindspark" };
@@ -48,11 +48,13 @@ export default async function StartPage() {
                 <span>Link your child with the code from them or their school.</span>
                 <Link href="/family/add">Add a child</Link>
               </li>
-              <li>
-                <b>You run a school</b>
-                <span>Sign it up. We phone the school before it opens.</span>
-                <Link href="/start/school">Add a school</Link>
-              </li>
+              {schoolsCanSignUp() && (
+                <li>
+                  <b>You run a school</b>
+                  <span>Sign it up. We phone the school before it opens.</span>
+                  <Link href="/start/school">Add a school</Link>
+                </li>
+              )}
             </>
           )}
         </ul>

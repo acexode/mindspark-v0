@@ -140,6 +140,25 @@ describe("keeping the offline page", () => {
     expect(await browser("two", new Map([["ms-shell-two", stores.get("ms-shell-one")!]]), down).say(KEEP)).toEqual(["kept"]);
   });
 
+  it("leaves out the alphabets and maths styles nothing saved is written in", async () => {
+    const face = (file: string, range = "") => `@font-face{font-family:X;src:url(/_next/static/media/${file}.woff2) format("woff2"),url(/_next/static/media/${file}.woff) format("woff")${range && `;unicode-range:${range}`}}`;
+    const css = [
+      face("lexend-latin", "u+00??,u+0131,u+2000-206f"),
+      face("lexend-latin-short", "u+??"),
+      face("atkinson-latin", "U+0000-00FF,U+0131"),
+      face("lexend-latin-ext", "u+0100-02ba,u+1e00-1e9f,u+20a0-20ab"),
+      face("lexend-vietnamese", "u+0102-0103,u+1ea0-1ef9,u+20ab"),
+      face("patrick-hand-latin"),
+      face("KaTeX_Main-Regular"),
+      face("KaTeX_Fraktur-Bold"),
+      face("KaTeX_SansSerif-Italic"),
+    ].join("");
+    const stores = new Map<string, FakeCache>();
+    await browser("one", stores, async (where) => (where.endsWith(".css") ? new Response(css) : site(where))).say(KEEP);
+    const fonts = [...stores.get("ms-shell-one")!.kept.keys()].filter((where) => where.includes("/media/")).map((where) => where.split("/").pop());
+    expect(fonts.sort()).toEqual(["KaTeX_Main-Regular.woff2", "atkinson-latin.woff2", "lexend-latin-short.woff2", "lexend-latin.woff2"]);
+  });
+
   it("changes nothing when the new build cannot be fetched whole", async () => {
     const old = new FakeCache();
     await old.put("/offline", new Response(HTML));

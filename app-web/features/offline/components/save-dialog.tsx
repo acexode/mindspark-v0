@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle, X } from "@phosphor-icons/react";
-import { dataCost, sizeText } from "@/lib/domain/offline/sizes";
+import { dataCost, firstDataCost, sizeText } from "@/lib/domain/offline/sizes";
 import { contentsLine, problemLine, type DeviceWord } from "@/lib/domain/offline/wording";
 import { saveTopics, useOffline } from "../device";
 import { useListing, type ListedTopic } from "../listing";
+import { isSettingUp } from "../setting-up";
 
 interface Props {
   open: boolean;
@@ -43,6 +44,7 @@ export function SaveDialog({ open, onClose, subjectSlug, name, noun, device }: P
   const chosen = left.filter((topic) => !without.has(topic.id));
   const cost = chosen.reduce((sum, topic) => sum + topic.bytes, 0);
   const saving = (topics ?? []).filter((topic) => coming.has(topic.id)).length;
+  const settingUp = isSettingUp({ saved, busy });
   const plural = (n: number) => `${n} ${n === 1 ? noun : `${noun}s`}`;
 
   function toggle(id: string) {
@@ -99,8 +101,8 @@ export function SaveDialog({ open, onClose, subjectSlug, name, noun, device }: P
         <p role="status">
           {saving > 0 ? (
             <>
-              <strong>Saving {plural(saving)}</strong>
-              <span>You can close this. It carries on.</span>
+              <strong>{settingUp ? `Getting this ${device} ready` : `Saving ${plural(saving)}`}</strong>
+              <span>{settingUp ? "This part happens only once. You can close this." : "You can close this. It carries on."}</span>
             </>
           ) : problem === "full" || problem === "network" ? (
             <span className="is-problem">{problemLine(problem, device)}</span>
@@ -112,7 +114,7 @@ export function SaveDialog({ open, onClose, subjectSlug, name, noun, device }: P
           ) : topics && topics.length > 0 ? (
             <>
               <strong>{chosen.length === 0 ? "Nothing chosen" : plural(chosen.length)}</strong>
-              <span>{chosen.length === 0 ? `Tick a ${noun} to save it.` : dataCost(cost)}</span>
+              <span>{chosen.length === 0 ? `Tick a ${noun} to save it.` : saved.length === 0 ? firstDataCost(cost) : dataCost(cost)}</span>
             </>
           ) : null}
         </p>

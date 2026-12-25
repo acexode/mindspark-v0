@@ -27,7 +27,8 @@ export interface PassphraseSealed {
   data: string;
 }
 
-function deriveKey(password: string, salt: Buffer, { N, r, p }: PassphraseParams): Promise<Buffer> {
+/** The 256-bit key a password gives with this salt and cost. */
+export function deriveKey(password: string, salt: Buffer, { N, r, p }: PassphraseParams): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scryptCallback(password.normalize("NFC"), salt, 32, { N, r, p, maxmem: 128 * r * (N + 2) + 128 * r * p + 1024 * 1024 }, (error, key) =>
       error ? reject(error) : resolve(key),
