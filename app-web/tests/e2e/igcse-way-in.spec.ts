@@ -37,7 +37,9 @@ async function words(page: Page): Promise<string> {
 
 async function clean(page: Page, path?: string) {
   if (path) await page.goto(path, SLOW);
-  await expect(page.locator("main h1, main h2").first()).toBeVisible(SLOW);
+  // The tutor page has no heading, so wait for the page's own words rather than one.
+  await expect(page.locator("main.app-content")).toContainText(/\w{3}/, SLOW);
+  await page.waitForLoadState("networkidle");
   const text = await words(page);
   const at = FORBIDDEN.exec(text);
   expect(at && text.slice(Math.max(0, at.index - 60), at.index + 60), `${new URL(page.url()).pathname} says "${at?.[0]}"`).toBeNull();
@@ -81,14 +83,10 @@ test("an IGCSE student joins and never meets another curriculum", async ({ page 
   await expect(page.locator(".outline-row.is-locked")).toHaveCount(0);
   await clean(page, "/library/igcse-mathematics?view=map");
 
-  // A lesson, once one is published.
   await page.goto("/library/igcse-mathematics", SLOW);
-  const lesson = page.locator(".subtopic-chip", { hasText: /\bLesson ·/ }).first();
-  if ((await lesson.count()) > 0) {
-    await lesson.click();
-    await expect(page.locator(".lesson-body")).toBeVisible(SLOW);
-    await clean(page);
-  }
+  await page.locator(".subtopic-chip", { hasText: /Lesson ·/ }).first().click();
+  await expect(page.locator(".lesson-body")).toBeVisible(SLOW);
+  await clean(page);
 
   const pages = ["/practice", "/quiz", "/tutor", "/planner", "/results", "/homework", "/viva", "/board", "/skills", "/mistakes", "/progress", "/report", "/classes", "/arena/weekly", "/profile"];
   for (const path of pages) await clean(page, path);
