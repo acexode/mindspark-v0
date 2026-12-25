@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import type { SubjectOverview, TopicOverview } from "@/lib/content/study-overview";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
+import { SavedMark } from "@/features/offline/components/saved-mark";
 import { TopicTrail } from "@/features/study/components/topic-trail";
 
 /**
@@ -76,7 +77,9 @@ function CurrentTopic({ topic, nextTopic, mixedHref }: { topic: TopicOverview; n
     <div className="practice-current">
       <div className="practice-current-body">
         <p className="card-kicker">Current topic</p>
-        <h3>{topic.name}</h3>
+        <h3>
+          {topic.name} <SavedMark topicId={topic.id} />
+        </h3>
         <p className="practice-current-goal">
           {!studied && "Read a lesson in this topic first — practice covers what you have studied. "}
           {topic.practiceBest !== null
