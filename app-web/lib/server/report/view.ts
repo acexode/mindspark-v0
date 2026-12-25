@@ -4,7 +4,7 @@ import { scopeSubjectForStudent } from "@/lib/content/courses";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { activitySummary, overallMastery, pickFocusTopics, type FocusCandidate } from "@/lib/domain/report/summary";
 import type { ReportData, SsceReport, UtmeReport } from "@/lib/domain/report/types";
-import { localDate } from "@/lib/domain/student/activity";
+import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { hubView } from "@/lib/server/ssce/service";
 import { overview as utmeOverview } from "@/lib/server/utme/service";
@@ -85,7 +85,7 @@ export function buildReport(profile: StudentProfile, today = localDate()): Repor
     overall: overallMastery(overviews.map((o) => o.mastery.score)),
     startedCount: overviews.filter((o) => o.answeredCount > 0).length,
     answeredTotal: overviews.reduce((n, o) => n + o.answeredCount, 0),
-    streak: profile.streak,
+    streak: studyStreak(profile.activity, today),
     studyHours: undergraduate && studyMinutes > 0 ? Math.round((studyMinutes / 60) * 10) / 10 : null,
     activity: activitySummary(profile.activity, today),
     focus: pickFocusTopics(candidates),

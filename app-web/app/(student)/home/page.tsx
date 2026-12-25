@@ -1,4 +1,5 @@
 import { getSubject } from "@/lib/content/loader";
+import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import { buildCandidates } from "@/lib/content/navigation";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { recommendNext } from "@/lib/domain/recommendations/recommend";
@@ -22,6 +23,7 @@ const todayLabel = () =>
 
 export default async function HomePage() {
   const profile = await readProfileOrDefault();
+  const streak = studyStreak(profile.activity, localDate());
   if (profile.educationLevel === "undergraduate") {
     return <UndergradDashboard profile={profile} />;
   }
@@ -51,7 +53,7 @@ export default async function HomePage() {
             <Fire size={22} weight="fill" aria-hidden />
             <dt>Streak</dt>
             <dd>
-              {profile.streak} {profile.streak === 1 ? "day" : "days"}
+              {streak} {streak === 1 ? "day" : "days"}
             </dd>
           </div>
           <div className="stat-chip is-xp">

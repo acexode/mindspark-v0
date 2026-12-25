@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import { StudentShell } from "@/components/layout/student-shell";
 import type { AcademicSummary } from "@/components/layout/sidebar";
 import { getProgramme, getSubject } from "@/lib/content/loader";
@@ -46,7 +47,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       level={profile.educationLevel}
       nav={nav}
       xp={profile.xp}
-      streak={profile.streak}
+      streak={studyStreak(profile.activity, localDate())}
       name={profile.preferredName}
       summary={academicSummaryFor(profile)}
     >

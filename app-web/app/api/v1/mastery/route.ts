@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSubject, getSubjects, idSlug } from "@/lib/content/loader";
 import { aggregateMastery, getRecord } from "@/lib/domain/mastery/mastery";
+import { localDate, studyStreak } from "@/lib/domain/student/activity";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 
 export async function GET(request: Request) {
@@ -36,5 +37,5 @@ export async function GET(request: Request) {
     })),
   }));
 
-  return NextResponse.json({ xp: profile.xp, streak: profile.streak, subjects: tree });
+  return NextResponse.json({ xp: profile.xp, streak: studyStreak(profile.activity, localDate()), subjects: tree });
 }

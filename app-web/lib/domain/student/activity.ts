@@ -19,7 +19,7 @@ export interface ActivityEvent {
   lesson?: boolean;
 }
 
-const KEEP_DAYS = 120;
+const KEEP_DAYS = 400;
 const DAY_MS = 86_400_000;
 
 /** The calendar date in Nigeria, whatever the server's own clock says. */
@@ -40,6 +40,22 @@ export function recordActivity(log: ActivityLog | undefined, date: string, event
   const cutoff = fromUtc(toUtc(date) - KEEP_DAYS * DAY_MS);
   const kept = Object.fromEntries(Object.entries(log ?? {}).filter(([day]) => day >= cutoff));
   return { ...kept, [date]: next };
+}
+
+const studied = (day: DayActivity | undefined) => day !== undefined && day.answered + day.lessons > 0;
+
+/** Days in a row with a lesson opened or a question answered. A day not studied yet leaves yesterday's streak standing until midnight. */
+export function studyStreak(log: ActivityLog | undefined, today: string): number {
+  let at = toUtc(today);
+  if (!studied(log?.[today])) at -= DAY_MS;
+  let days = 0;
+  for (; studied(log?.[fromUtc(at)]); at -= DAY_MS) days += 1;
+  return days;
+}
+
+/** The longest run of days in the log: a streak once reached stays reached. */
+export function bestStreak(log: ActivityLog | undefined): number {
+  return Object.keys(log ?? {}).reduce((best, day) => Math.max(best, studyStreak(log, day)), 0);
 }
 
 export interface WeekDay extends DayActivity {
