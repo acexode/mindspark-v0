@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PublicQuestion } from "@/lib/content/schema";
 import { QuestionCardView, type CardAnswer, type CardResult } from "@/features/practice/components/question-card-view";
 import { WithPassage } from "@/features/practice/components/with-passage";
@@ -17,8 +17,9 @@ import { OfflineLink, useScreen } from "./navigation";
 import { PracticeSummary } from "./practice-summary";
 
 /** Practice from a saved topic. A new round starts fresh, with whatever has not been answered here yet. */
-export function PracticeScreen({ pack, lesson }: { pack: OfflinePack; lesson: string | null }) {
-  const [round, setRound] = useState(1);
+export function PracticeScreen({ pack: latest, lesson }: { pack: OfflinePack; lesson: string | null }) {
+  // The copy a round began with is kept to its end: a newer one can arrive while the student is on question 7.
+  const [{ pack, round }, setRound] = useState({ pack: latest, round: 1 });
   const [questions, setQuestions] = useState<PublicQuestion[] | null>(null);
 
   useEffect(() => {
@@ -32,12 +33,10 @@ export function PracticeScreen({ pack, lesson }: { pack: OfflinePack; lesson: st
     return () => {
       live = false;
     };
-    // The pack is the same while its version is.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pack.id, pack.version, lesson, round]);
+  }, [pack, lesson, round]);
 
   if (!questions) return <div className="page" aria-busy="true" />;
-  return <Round key={round} pack={pack} lesson={lesson} questions={questions} onAgain={() => setRound((n) => n + 1)} />;
+  return <Round key={round} pack={pack} lesson={lesson} questions={questions} onAgain={() => setRound({ pack: latest, round: round + 1 })} />;
 }
 
 function Round({ pack, lesson, questions, onAgain }: { pack: OfflinePack; lesson: string | null; questions: PublicQuestion[]; onAgain: () => void }) {
@@ -70,8 +69,6 @@ function Round({ pack, lesson, questions, onAgain }: { pack: OfflinePack; lesson
       .catch(() => {})
       .then(() => setPassed(pack.passMark === null || score === null ? null : score >= pack.passMark));
   }, [run.finished, run.marked, whole, pack, session]);
-
-  const passages = useMemo(() => pack.passages, [pack]);
 
   if (questions.length === 0)
     return (
@@ -114,7 +111,7 @@ function Round({ pack, lesson, questions, onAgain }: { pack: OfflinePack; lesson
               </div>
             </header>
 
-            <WithPassage question={run.current} passages={passages}>
+            <WithPassage question={run.current} passages={pack.passages}>
               <QuestionCardView key={run.current.id} question={run.current} submit={submit} onAnswered={run.answered} />
             </WithPassage>
 
