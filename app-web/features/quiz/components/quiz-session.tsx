@@ -13,6 +13,7 @@ import { submitQuiz, type QuizReviewItem } from "@/features/quiz/server/actions"
 import { QuestionTools } from "@/features/calculator/components/question-tools";
 import { QuestionFigure } from "@/components/ui/question-figure";
 import { WithPassage } from "@/features/practice/components/with-passage";
+import { failureLine, isRouterSignal } from "@/lib/utils/connection-error";
 import { QuizReview, type QuizAnswers } from "./quiz-review";
 
 interface QuizSessionProps {
@@ -61,6 +62,8 @@ export function QuizSession({
   const [remaining, setRemaining] = useState(durationSeconds);
   const [review, setReview] = useState<QuizReviewItem[] | null>(null);
   const [pending, startTransition] = useTransition();
+  /** Handing in did not go through: what to say. The paper stays as it is, to be handed in again. */
+  const [failed, setFailed] = useState<string | null>(null);
 
   const question = paper[index];
   const answeredCount = Object.keys(answers).length;
@@ -90,10 +93,15 @@ export function QuizSession({
 
   function handleSubmit() {
     startTransition(async () => {
+      setFailed(null);
       const result = await submitQuiz(
         paper.map((q) => ({ questionId: q.id, answer: answers[q.id] ?? {}, confidence: answers[q.id] ? ratings[q.id] : undefined })),
-      );
+      ).catch((error: unknown) => {
+        if (isRouterSignal(error)) throw error;
+        return { failure: error };
+      });
       if ("items" in result) setReview(result.items);
+      else setFailed(failureLine("failure" in result ? result.failure : null, "Your answers are still here."));
     });
   }
 
@@ -180,6 +188,15 @@ export function QuizSession({
           )}
         </div>
       </WithPassage>
+
+      {failed && (
+        <div className="qc-failed" role="alert">
+          <p>{failed}</p>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={handleSubmit} disabled={pending}>
+            Try again
+          </button>
+        </div>
+      )}
 
       <nav className="quiz-nav">
         <button type="button" className="secondary-action" disabled={index === 0} onClick={() => setIndex(index - 1)}>

@@ -1,4 +1,5 @@
 import type { InlineMedia } from "@/lib/content/schema";
+import { Picture } from "./picture";
 
 /**
  * The figure a question depends on (a graph, circuit, diagram). Figures are drawn in ink on a
@@ -8,8 +9,7 @@ import type { InlineMedia } from "@/lib/content/schema";
 export function QuestionFigure({ media }: { media: InlineMedia }) {
   return (
     <figure className="q-figure" data-tone={media.tone ?? "ink"}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, sized by its own viewBox */}
-      <img className="q-figure__img" src={media.src} alt={media.alt} loading="lazy" decoding="async" />
+      <Picture className="q-figure__img" src={media.src} alt={media.alt} decoding="async" />
       {media.caption && <figcaption>{media.caption}</figcaption>}
     </figure>
   );

@@ -1,8 +1,9 @@
 import Link from "next/link";
-import type { Route } from "next";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
-import { revisionPointCount, type RevisionCard } from "@/lib/content/revision-schema";
+import type { LinkLike } from "@/components/ui/link-like";
+import type { RevisionCard } from "@/lib/content/revision-schema";
 import { splitIntoColumns } from "@/lib/domain/revision/columns";
+import { revisionPointCount } from "@/lib/domain/revision/count";
 import { lastPageBreak } from "@/lib/domain/revision/pages";
 import { PrintButton } from "./print-button";
 import { RevisionSectionView } from "./revision-section";
@@ -17,10 +18,12 @@ interface RevisionSheetProps {
   subjectName: string;
   topicHref: string;
   sources: RevisionSource[];
+  /** What a link is drawn with; the offline app has its own. */
+  link?: LinkLike;
 }
 
 /** A topic on one screen: the sections flow into columns, and the same markup prints as an A4 sheet. */
-export function RevisionSheet({ card, subjectName, topicHref, sources }: RevisionSheetProps) {
+export function RevisionSheet({ card, subjectName, topicHref, sources, link: A = Link }: RevisionSheetProps) {
   const itemCount = revisionPointCount(card);
   const minutes = Math.max(3, Math.round(itemCount / 6));
   const numbered = card.sections.map((section, index) => ({ ...section, number: index + 1 }));
@@ -43,9 +46,9 @@ export function RevisionSheet({ card, subjectName, topicHref, sources }: Revisio
           </p>
         </div>
         <div className="rev-head__actions">
-          <Link className="btn btn--ghost" href={topicHref as Route}>
+          <A className="btn btn--ghost" href={topicHref}>
             <ArrowLeft size={18} aria-hidden /> Topic
-          </Link>
+          </A>
           <PrintButton />
         </div>
       </header>
@@ -66,7 +69,7 @@ export function RevisionSheet({ card, subjectName, topicHref, sources }: Revisio
           <ul className="rev-foot__sources">
             {sources.map((source) => (
               <li key={source.href}>
-                <Link href={source.href as Route}>{source.name}</Link>
+                <A href={source.href}>{source.name}</A>
               </li>
             ))}
           </ul>

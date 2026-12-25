@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogoMark } from "@/components/layout/sidebar";
+import { LogoMark } from "@/components/layout/logo-mark";
 
 interface Props {
   /** Where the logo goes: the student's app when they have one, otherwise the sign-up page. */

@@ -3,6 +3,8 @@ import { filterSubjectsForClass } from "@/lib/content/class-visibility";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { classLevelName } from "@/lib/domain/classes/labels";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SavedShortcut } from "@/features/offline/components/saved-links";
+import { savesForOffline } from "@/lib/server/mode";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { CourseCatalogue } from "@/features/undergrad/courses/course-catalogue";
 import { LibrarySubjectCard, OtherSubjectList, summaryFor } from "@/features/library/components/library-subjects";
@@ -43,6 +45,7 @@ export default async function LibraryPage() {
           <h1>{mine.length > 0 ? "Your subjects" : "Subjects"}</h1>
           <p>Every lesson and question bank for {classLevelName(profile.classLevel)}. Pick up where you are, or browse ahead.</p>
         </div>
+        {savesForOffline() && <SavedShortcut />}
       </header>
 
       <div className="library-grid">

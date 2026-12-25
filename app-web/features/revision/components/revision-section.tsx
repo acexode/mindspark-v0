@@ -1,3 +1,4 @@
+import { Picture } from "@/components/ui/picture";
 import { MathBlock, MathText } from "@/components/ui/math-text";
 import type { RevisionSection } from "@/lib/content/revision-schema";
 import { runsOver } from "@/lib/domain/revision/pages";
@@ -97,8 +98,7 @@ function SectionBody({ section }: { section: RevisionSection }) {
     case "diagram":
       return (
         <figure className="rev-diagram">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={section.src} alt={section.alt} loading="lazy" />
+          <Picture src={section.src} alt={section.alt} />
           {section.caption && (
             <figcaption>
               <MathText text={section.caption} />

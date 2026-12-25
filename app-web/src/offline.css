@@ -1,0 +1,215 @@
+/* Studying without a connection: saving topics, what is saved, and the app shown when the connection is gone
+   (features/offline, docs/offline-design.md). Role tokens only. */
+
+/* ------------------------------------------------------------------ small pieces */
+
+.ofl-ok { color: var(--success); flex: none; }
+.ofl-pill {
+  display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-4);
+  border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--text-2);
+  font: 500 var(--fs-sm)/1.2 var(--font-ui); text-decoration: none; cursor: pointer;
+  transition: border-color var(--dur-1), color var(--dur-1), background var(--dur-1);
+}
+.ofl-pill > svg { flex: none; }
+.ofl-pill > svg:not(.ofl-ok) { color: var(--brand); }
+.ofl-pill:hover { border-color: var(--line-strong); color: var(--text); background: var(--surface-2); }
+.ofl-pill[aria-disabled] { cursor: progress; }
+.ofl-text-button {
+  min-height: 44px; padding: 0 var(--sp-2); border: 0; background: none; cursor: pointer; border-radius: var(--r-sm);
+  font: 500 var(--fs-sm)/1.2 var(--font-ui); color: var(--text-muted); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px;
+}
+.ofl-text-button:hover { color: var(--text); text-decoration-color: currentColor; }
+.ofl-spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--brand); animation: ofl-spin 900ms linear infinite; }
+@keyframes ofl-spin { to { transform: rotate(1turn); } }
+.is-problem { color: var(--error); }
+
+/* ------------------------------------------------------------------ saving, on a topic or subject page */
+
+.ofl-save { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-height: 44px; margin-top: -12px; font-size: var(--fs-sm); color: var(--text-muted); }
+.ofl-save[data-hidden] { visibility: hidden; }
+.ofl-save__note { min-width: 0; line-height: 1.45; }
+.ofl-save__done { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; font-weight: 500; color: var(--text); }
+.ofl-save__bar { flex: 0 1 220px; height: 4px; border-radius: var(--r-pill); background: var(--ring-track); overflow: hidden; }
+.ofl-save__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--brand-fill); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); }
+
+/* Nothing to count yet: a short piece goes along the line until there is. */
+.ofl-save__bar[data-waiting] > span { width: 35%; animation: ofl-along 1.6s var(--ease-out) infinite; }
+@keyframes ofl-along { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
+.ofl-mark { display: inline-flex; vertical-align: -3px; margin-left: 6px; color: var(--success); }
+
+.ofl-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.ofl-dialog__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-6) var(--sp-4) var(--sp-4) var(--sp-6); border-bottom: 1px solid var(--line); }
+.ofl-dialog__head h2 { margin: 0 0 6px; text-wrap: balance; }
+.ofl-dialog__head p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); }
+.ofl-dialog__list { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; }
+.ofl-dialog__list ul { list-style: none; margin: 0; padding: 0; }
+.ofl-dialog__wait { margin: 0; padding: var(--sp-8) var(--sp-6); text-align: center; font-size: var(--fs-sm); color: var(--text-muted); }
+.ofl-choice { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; min-height: 56px; padding: 8px var(--sp-6); }
+.ofl-dialog__list li + li .ofl-choice { border-top: 1px solid var(--line); }
+label.ofl-choice { cursor: pointer; }
+label.ofl-choice:hover { background: var(--surface-2); }
+.ofl-choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
+.ofl-choice__name { display: grid; gap: 2px; font: 500 var(--fs-md)/1.3 var(--font-ui); color: var(--text); }
+.ofl-choice__name small { font-weight: 400; font-size: var(--fs-xs); color: var(--text-muted); }
+.ofl-choice__size { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ofl-choice--all { position: sticky; top: 0; z-index: 1; min-height: 48px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.ofl-dialog__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4) var(--sp-6); border-top: 1px solid var(--line); }
+.ofl-dialog__foot p { display: grid; gap: 2px; margin: 0; min-height: 42px; align-content: center; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-muted); }
+.ofl-dialog__foot strong { font-weight: 600; color: var(--text); }
+.ofl-dialog__foot a { color: var(--brand); font-weight: 500; }
+.ofl-dialog__foot .btn { min-width: 96px; }
+@media (max-width: 759px) { .ofl-save { margin-top: -2px; } .ofl-save__bar { flex: 1 1 80px; } }
+@media (max-width: 480px) {
+  .ofl-dialog__head { padding: var(--sp-5) var(--sp-3) var(--sp-4) var(--sp-4); }
+  .ofl-choice, .ofl-dialog__foot { padding-inline: var(--sp-4); }
+}
+
+/* ------------------------------------------------------------------ lists of what is saved */
+
+.ofl-group { margin-bottom: var(--sp-6); }
+.ofl-group > header { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); }
+.ofl-group > header h2 { font: 600 var(--fs-lg)/1.3 var(--font-ui); color: var(--text); }
+.ofl-group > header a { margin-left: auto; font-weight: 500; color: var(--brand); text-decoration: none; }
+.ofl-group > header a:hover { text-decoration: underline; }
+.ofl-group > ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.ofl-row { display: flex; align-items: center; gap: var(--sp-3); padding-right: var(--sp-3); }
+.ofl-row + .ofl-row { border-top: 1px solid var(--line); }
+.ofl-row__main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; min-height: 64px; padding: 10px 0 10px var(--sp-5); text-decoration: none; }
+.ofl-row__main strong { font: 600 var(--fs-md)/1.35 var(--font-ui); color: var(--text); }
+.ofl-row__main small { grid-row: 2; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-muted); }
+.ofl-row__main:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.ofl-row__main:focus-visible { box-shadow: inset 0 0 0 3px var(--focus); border-radius: var(--r-md); }
+.ofl-row__go { grid-column: 2; grid-row: 1 / span 2; color: var(--text-muted); transition: transform var(--dur-1) var(--ease-out); }
+.ofl-row__main:hover .ofl-row__go { transform: translateX(2px); }
+.ofl-row__lock { display: flex; align-items: baseline; gap: 5px; }
+.ofl-row__lock svg { flex: none; transform: translateY(2px); }
+.ofl-row__size { flex: none; font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.ofl-waiting, .ofl-sure { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-5); flex-wrap: wrap; margin-bottom: var(--sp-6); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.ofl-waiting p, .ofl-sure p { flex: 1 1 280px; display: grid; gap: 2px; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); }
+.ofl-waiting strong { font: 600 var(--fs-md)/1.4 var(--font-ui); color: var(--text); }
+.ofl-sure > div { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+.ofl-steps { margin-bottom: var(--sp-8); padding: var(--sp-6); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.ofl-steps h2 { font: 600 var(--fs-lg)/1.3 var(--font-ui); }
+.ofl-steps :is(ol, ul) { margin: var(--sp-3) 0 0; padding-left: 1.3em; display: grid; gap: var(--sp-2); max-width: 60ch; line-height: 1.55; color: var(--text-2); }
+.ofl-steps li::marker { font-weight: 600; color: var(--brand); }
+.ofl-steps .btn { margin-top: var(--sp-5); }
+
+.ofl-works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); margin-top: var(--sp-8); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
+.ofl-works h2 { font: 600 var(--fs-sm)/1.4 var(--font-ui); color: var(--text); }
+.ofl-works ul { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
+.ofl-works li { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-sm); line-height: 1.45; color: var(--text-2); }
+.ofl-works li svg { flex: none; margin-top: .15em; color: var(--text-muted); }
+.ofl-works li svg.ofl-ok { color: var(--success); }
+
+.ofl-saved, .ofl-page { max-width: 880px; }
+.ofl-saved__busy { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-5); font-size: var(--fs-sm); color: var(--text-2); }
+.ofl-saved__all { margin-top: var(--sp-6); padding-left: 0; }
+.ofl-saved .ofl-sure { margin: var(--sp-6) 0 0; }
+
+@media (max-width: 599px) {
+  .ofl-lesson-row { row-gap: var(--sp-3); }
+  .ofl-lesson-row .lesson-row-actions { grid-column: 1 / -1; flex-flow: row wrap; }
+  .ofl-lesson-row .lesson-row-actions > * { flex: 1 1 0; }
+  .ofl-works { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+  .ofl-row__main { padding-left: var(--sp-4); }
+  .ofl-steps { padding: var(--sp-5) var(--sp-4); }
+  .ofl-saved .ofl-row__size { display: none; }
+}
+
+/* ------------------------------------------------------------------ the connection, in the student's own shell */
+
+.network-status__box { display: inline-flex; }
+.network-status[data-news] { min-height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); color: var(--text); text-decoration: none; white-space: nowrap; }
+.network-status[data-news] .network-status__label { display: inline; }
+/* On a narrow phone the news matters more than our name: the mark beside it stays. */
+@media (max-width: 479px) { .topbar:has(.network-status[data-news]) .logo__wordmark { display: none; } }
+.ofl-side { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); min-height: 44px; padding: 6px 10px; border: 1px solid var(--sb-divider); border-radius: var(--r-md); color: var(--sb-text); text-decoration: none; }
+a.ofl-side:hover { background: var(--sb-hover); color: var(--sb-active-text); }
+.ofl-side svg { flex: none; }
+.ofl-side__text { display: none; flex: 1; min-width: 0; gap: 2px; white-space: nowrap; }
+.ofl-side__text strong { font: 600 var(--fs-sm)/1.2 var(--font-ui); color: var(--sb-active-text); }
+.ofl-side__text small { font-size: var(--fs-xs); color: var(--sb-muted); }
+@container sidebar (min-width: 200px) { .ofl-side__text { display: grid; } }
+
+/* What came of the work that was sent. */
+.ofl-sent-place { position: fixed; left: 0; right: 0; bottom: var(--sp-6); z-index: var(--z-toast); display: grid; justify-items: center; padding: 0 var(--sp-4); pointer-events: none; }
+.ofl-sent { display: flex; align-items: center; gap: var(--sp-3); max-width: 560px; padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-3); pointer-events: auto; animation: ofl-rise var(--dur-3) var(--ease-out); }
+.ofl-sent p { font: 500 var(--fs-sm)/1.45 var(--font-ui); color: var(--text); }
+.ofl-sent .btn { color: var(--text-muted); flex: none; }
+@keyframes ofl-rise { from { opacity: 0; transform: translateY(10px); } }
+@media (max-width: 759px) {
+  .ofl-sent-place { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--sp-3)); }
+  .ofl-shell .ofl-sent-place { bottom: calc(env(safe-area-inset-bottom) + var(--sp-4)); }
+}
+
+/* Logging out with work still here: said beside the button, once. */
+.ofl-leave { max-width: 44ch; margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--warning-line); border-radius: var(--r-md); background: var(--warning-tint); font: 400 var(--fs-sm)/1.5 var(--font-ui); text-align: left; color: var(--text); }
+
+/* An answer that did not go through: it is still on the page. */
+.qc-failed { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); flex-wrap: wrap; margin: var(--sp-4) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--warning-line); border-radius: var(--r-md); background: var(--warning-tint); }
+.qc-failed p { font: 500 var(--fs-sm)/1.5 var(--font-ui); color: var(--text); }
+
+/* A picture that is not on this device. */
+.pic-missing { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: var(--surface-2); text-align: left; color: var(--text-muted); }
+.pic-missing > svg { flex: none; margin-top: 1px; }
+.pic-missing > span { display: grid; gap: 2px; font: 400 var(--fs-sm)/1.5 var(--font-ui); color: var(--text-2); }
+.pic-missing strong { font-weight: 600; color: var(--text); }
+
+/* ------------------------------------------------------------------ the app without a connection */
+
+.ofl-skip { position: absolute; left: var(--sp-3); top: -60px; z-index: var(--z-tooltip); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface); color: var(--text); }
+.ofl-skip:focus { top: var(--sp-2); }
+.ofl-top { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--topbar-h); padding: 0 32px; background: var(--surface); border-bottom: 1px solid var(--line); }
+/* With very large text the name gives way to the news: it drops to a second line that is not shown. */
+.ofl-top .logo { flex: 0 999 auto; flex-wrap: wrap; min-width: 40px; height: 40px; overflow: hidden; align-content: flex-start; }
+.ofl-top .logo__wordmark { line-height: 40px; }
+.ofl-top__state { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: auto; font: 500 var(--fs-sm)/1.2 var(--font-ui); color: var(--text-2); }
+.ofl-top__state[data-online] { color: var(--success); }
+.ofl-back { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-5); flex-wrap: wrap; padding: var(--sp-3) 32px; border-bottom: 1px solid var(--line); background: var(--brand-tint); }
+.ofl-back p { flex: 1 1 260px; font-size: var(--fs-sm); line-height: 1.5; color: var(--text); }
+
+.ofl-head { margin-bottom: var(--sp-6); }
+.ofl-head h1 { font: 600 var(--h1-size)/1.2 var(--font-ui); letter-spacing: -.02em; margin: 4px 0 6px; text-wrap: balance; overflow-wrap: anywhere; }
+.ofl-head p { max-width: 62ch; text-wrap: pretty; line-height: 1.55; color: var(--text-2); }
+.ofl-head .header-actions { margin-top: var(--sp-5); }
+.ofl-lesson-row { align-items: center; }
+.ofl-lesson-row .lesson-row-body p { margin: 2px 0 0; }
+.ofl-lesson-row .lesson-row-actions { flex-wrap: wrap; }
+
+.ofl-locked { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-6); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.ofl-locked > svg { margin-top: 2px; color: var(--text-muted); }
+.ofl-locked h2 { font: 600 var(--fs-lg)/1.35 var(--font-ui); }
+.ofl-locked p { margin: 6px 0 var(--sp-4); max-width: 56ch; line-height: 1.55; color: var(--text-2); }
+.ofl-locked p:last-child { margin-bottom: 0; }
+
+.ofl-practice .practice-session, .ofl-practice .practice-summary { margin: 0 auto; }
+.ofl-practice .practice-counter a { color: var(--text-muted); font-size: var(--fs-sm); }
+.ofl-result { text-wrap: balance; display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); font: 600 var(--fs-lg)/1.45 var(--font-ui); color: var(--text); }
+.ofl-result svg { flex: none; color: var(--success); }
+.ofl-kept { max-width: 56ch; margin-bottom: var(--sp-6); line-height: 1.55; color: var(--text-2); }
+
+@media (max-width: 759px) {
+  .ofl-top { position: sticky; top: 0; z-index: var(--z-sidebar); height: var(--topbar-h); padding: 0 var(--sp-3) 0 var(--sp-4); }
+  .ofl-back { padding: var(--sp-3) var(--sp-4); }
+  .ofl-shell .app-content { padding-bottom: env(safe-area-inset-bottom); }
+  .ofl-locked { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-5) var(--sp-4); }
+}
+
+/* A topic's whole name is on these buttons, and some are long. */
+:is(.ofl-locked, .ofl-page, .ofl-practice, .ofl-lesson .lesson-footer, .ofl-lesson .lesson-unit-nav) :is(.primary-action, .secondary-action, .btn) { max-width: 100%; height: auto; min-height: 44px; padding-block: 8px; line-height: 1.3; text-align: center; justify-content: center; white-space: normal; text-wrap: balance; }
+@media (max-width: 599px) {
+  /* With the saved mark beside the name there is no room for the count: it goes under. */
+  .outline-locked:has(.ofl-mark) { flex-wrap: wrap; gap: 2px 12px; }
+  .outline-locked:has(.ofl-mark) > span { flex: 1 0 100%; }
+}
+
+/* ------------------------------------------------------------------ high contrast, less motion, paper */
+
+[data-contrast="high"] :is(.ofl-pill, .ofl-group > ul, .ofl-waiting, .ofl-sure, .ofl-steps, .ofl-locked, .ofl-sent, .qc-failed, .pic-missing) { border-color: var(--line-strong); }
+[data-contrast="high"] .ofl-save__bar { outline: 1px solid var(--line-strong); }
+@media (prefers-reduced-motion: reduce) { .ofl-spin, .ofl-sent, .ofl-save__bar[data-waiting] > span { animation: none; } }
+[data-motion="reduce"] :is(.ofl-spin, .ofl-sent, .ofl-save__bar[data-waiting] > span) { animation: none; }
+@media print { .ofl-top, .ofl-back, .ofl-save, .ofl-sent-place, .ofl-skip { display: none; } }

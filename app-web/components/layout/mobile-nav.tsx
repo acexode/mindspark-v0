@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { List, WifiHigh, WifiSlash, X } from "@phosphor-icons/react";
 import { activeGroupId, flatNav, isCurrentItem, type NavEntry, type NavItem } from "@/lib/domain/student/navigation";
-import { LogoMark } from "./sidebar";
+import { LogoMark } from "./logo-mark";
 import { navIcon } from "./nav-icons";
 import { NavList } from "./nav-list";
 import { ThemeToggle } from "./theme-toggle";
@@ -35,6 +35,16 @@ function useOnline(): boolean {
   return online;
 }
 
+function NetworkWord() {
+  const online = useOnline();
+  return (
+    <span className="network-status" role="status">
+      {online ? <WifiHigh size={16} aria-hidden /> : <WifiSlash size={16} aria-hidden />}
+      <span className="network-status__label">{online ? "Online" : "Offline"}</span>
+    </span>
+  );
+}
+
 interface Props {
   nav: NavEntry[];
   name: string;
@@ -42,13 +52,14 @@ interface Props {
   profileHref: string;
   /** The pages in the tab bar, by address. */
   tabs: readonly string[];
+  /** What the top bar says about the connection. The student shell has more to say than this bar knows. */
+  status?: ReactNode;
 }
 
 /** Phone layout (< 760px): sticky top bar, a menu sheet for the full nav, and a fixed bottom tab bar. */
-export function MobileNav({ nav, name, homeHref, profileHref, tabs: tabHrefs }: Props) {
+export function MobileNav({ nav, name, homeHref, profileHref, tabs: tabHrefs, status }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const online = useOnline();
 
   const activeGroup = activeGroupId(nav, pathname);
   const [openGroup, setOpenGroup] = useState<string | null>(activeGroup);
@@ -71,10 +82,7 @@ export function MobileNav({ nav, name, homeHref, profileHref, tabs: tabHrefs }: 
           </span>
           <span className="logo__wordmark">Mindspark</span>
         </Link>
-        <span className="network-status" role="status">
-          {online ? <WifiHigh size={16} aria-hidden /> : <WifiSlash size={16} aria-hidden />}
-          <span className="network-status__label">{online ? "Online" : "Offline"}</span>
-        </span>
+        {status ?? <NetworkWord />}
         <ThemeToggle className="btn btn--ghost btn--icon btn--sm" />
         <Link href={profileHref} className="avatar" aria-label="Your profile">
           {initials(name)}

@@ -28,6 +28,8 @@ import { PlacementLine } from "@/features/placement/components/placement-line";
 import { PlacementOffer } from "@/features/placement/components/placement-offer";
 import { placedPastIds } from "@/lib/domain/placement/state";
 import { placeableSubject, placementOffers } from "@/lib/server/placement/service";
+import { SaveSubject } from "@/features/offline/components/save-subject";
+import { savesForOffline } from "@/lib/server/mode";
 import { ConstructionsSection } from "@/features/board/components/constructions-section";
 
 export default async function SubjectPage({
@@ -111,6 +113,7 @@ export default async function SubjectPage({
             </Link>
           )}
         </div>
+        {savesForOffline() && <SaveSubject subjectSlug={subjectSlug} subjectId={raw.id} name={subject.name} noun={isUndergraduate ? "module" : "topic"} />}
       </header>
 
       {isUndergraduate && <CoursePreparing availability={courseAvailability(getContentIndex(), raw.id)} />}

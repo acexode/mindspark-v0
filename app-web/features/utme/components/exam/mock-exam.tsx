@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Calculator as CalcIcon, Flag } from "@phosphor-icons/react";
-import { LogoMark } from "@/components/layout/sidebar";
+import { LogoMark } from "@/components/layout/logo-mark";
 import { CalculatorButton } from "@/features/calculator/components/calculator-button";
 import { Calculator } from "./calculator";
 import { Palette } from "./palette";

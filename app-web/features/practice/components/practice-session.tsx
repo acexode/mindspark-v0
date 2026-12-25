@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Passage, PublicQuestion } from "@/lib/content/schema";
 import { recordTopicPracticeScore, type TopicPracticeRecordResult } from "@/features/learning/server/actions";
 import type { AnswerResult } from "@/features/learning/server/answer-actions";
-import { advanceSelection, initialSelectionState, selectNextQuestion } from "@/lib/domain/assessment/grading";
-import { stayOnPassage } from "@/lib/domain/assessment/passages";
-import { shuffle } from "@/lib/domain/assessment/shuffle";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
 import { signedDelta } from "@/lib/domain/mastery/describe";
+import { failureLine } from "@/lib/utils/connection-error";
 import { ScoreCelebration } from "@/components/ui/score-celebration";
+import { usePracticeRun } from "../use-practice-run";
 import { NextOffer } from "./next-offer";
 import { QuestionCard } from "./question-card";
 import { WithPassage } from "./with-passage";
@@ -64,58 +63,32 @@ export function PracticeSession({
   workspaceHrefs,
   passages,
 }: PracticeSessionProps) {
-  // Shuffled after mount: a different random order on the server and the client would break hydration.
-  const [pool, setPool] = useState<typeof questions | null>(null);
-  // Shuffled once per session. A server action can re-render the page (setting a cookie does) with a re-ordered list
-  // (unpractised first), and adopting it would swap the question the student just answered for another. The page
-  // keys this component by its scope, so a different topic starts a new session.
-  useEffect(() => setPool((prev) => prev ?? shuffle(questions)), [questions]);
-  // From the session's own questions: answering the last unseen one re-renders the page with the whole bank again,
-  // and a finished session would come back to life.
-  const total = Math.min(sessionLength, pool?.length ?? questions.length);
-  const [state, setState] = useState(() => initialSelectionState(1));
-  const [results, setResults] = useState<AnswerResult[]>([]);
-  /** Subtopics answered (and marked) this session: the summary offers Why am I stuck? for the ones left low. */
-  const [touched, setTouched] = useState<string[]>([]);
-  const [answeredCurrent, setAnsweredCurrent] = useState(false);
+  const run = usePracticeRun<PublicQuestion, AnswerResult>(questions, sessionLength);
+  const { current, total, results, touched, answeredCurrent, finished, accuracy } = run;
   const [checkpoint, setCheckpoint] = useState<TopicPracticeRecordResult | null>(null);
-
-  const current = useMemo(
-    () => (pool ? (selectNextQuestion(stayOnPassage(pool, state.answeredIds) as never, state) as PublicQuestion | null) : null),
-    [pool, state],
-  );
-
-  // Not while the last answer is still on screen: its explanation comes before the summary.
-  const finished = pool !== null && ((results.length >= total && !answeredCurrent) || current === null);
-  /** Manual-review questions carry no correctness signal, so accuracy and the topic checkpoint exclude them. */
-  const scoredResults = results.filter((r) => !r.pendingReview);
-  const correctCount = scoredResults.filter((r) => r.correct).length;
-  const accuracy = scoredResults.length > 0 ? Math.round((correctCount / scoredResults.length) * 100) : 0;
+  /** The score did not reach us: what to say. The session is over, so it can be sent again from the summary. */
+  const [unsent, setUnsent] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
-    if (!finished || !checkpointTopicId || scoredResults.length === 0) return;
+    if (!finished || !checkpointTopicId || run.marked === 0) return;
     let cancelled = false;
-    void recordTopicPracticeScore(checkpointTopicId, accuracy).then((result) => {
-      if (!cancelled) setCheckpoint(result);
-    });
+    recordTopicPracticeScore(checkpointTopicId, accuracy).then(
+      (result) => {
+        if (cancelled) return;
+        setCheckpoint(result);
+        setUnsent(null);
+      },
+      (error: unknown) => {
+        if (!cancelled) setUnsent(failureLine(error, "Your score is still here."));
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [finished, checkpointTopicId, scoredResults.length, accuracy]);
+  }, [finished, checkpointTopicId, run.marked, accuracy, tries]);
 
-  function handleAnswered(result: AnswerResult) {
-    setResults((prev) => [...prev, result]);
-    if (current && !result.pendingReview) setTouched((prev) => (prev.includes(current.subtopicId) ? prev : [...prev, current.subtopicId]));
-    setAnsweredCurrent(true);
-  }
-
-  function next() {
-    if (!current) return;
-    setState((prev) => advanceSelection(prev, current.id, results[results.length - 1]?.correct ?? false));
-    setAnsweredCurrent(false);
-  }
-
-  if (!pool) {
+  if (!run.ready) {
     return (
       <section className="practice-session" aria-busy="true">
         <p className="sr-only">Loading questions…</p>
@@ -137,7 +110,7 @@ export function PracticeSession({
           <div>
             <dt>Score</dt>
             <dd>
-              {correctCount}/{scoredResults.length}
+              {run.correct}/{run.marked}
             </dd>
           </div>
           <div>
@@ -160,7 +133,7 @@ export function PracticeSession({
           <p className="coverage-note">
             {revisiting
               ? `You have answered all ${coverage.total} questions here at least once. These are repeats for revision.`
-              : `${Math.min(coverage.answered + scoredResults.length, coverage.total)} of ${coverage.total} questions in this topic practised.`}
+              : `${Math.min(coverage.answered + run.marked, coverage.total)} of ${coverage.total} questions in this topic practised.`}
           </p>
         )}
 
@@ -174,10 +147,19 @@ export function PracticeSession({
           </p>
         )}
 
+        {unsent && (
+          <div className="qc-failed" role="alert">
+            <p>{unsent}</p>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setTries((n) => n + 1)}>
+              Try again
+            </button>
+          </div>
+        )}
+
         <PatternCheckCard />
         <StuckOffers subtopicIds={touched} />
         {/* The checkpoint is recorded first, so a topic it has just cleared counts as mastered. */}
-        {topicId && wentWell(scoredResults.length, accuracy) && (!checkpointTopicId || checkpoint) && <NextOffer topicId={topicId} />}
+        {topicId && wentWell(run.marked, accuracy) && (!checkpointTopicId || checkpoint) && <NextOffer topicId={topicId} />}
 
         <div className="summary-actions">
           <Link className="primary-action" href={backHref as Route}>
@@ -205,7 +187,7 @@ export function PracticeSession({
         </div>
         <div className="practice-counter">
           <span>
-            Question {results.length + (answeredCurrent ? 0 : 1)} of {total} · Difficulty {state.difficulty}
+            Question {run.number} of {total} · Difficulty {run.difficulty}
           </span>
           {coverage && coverage.total > 0 && (
             <small>
@@ -218,11 +200,11 @@ export function PracticeSession({
       </header>
 
       <WithPassage question={current} passages={passages}>
-        <QuestionCard key={current.id} question={current} onAnswered={handleAnswered} workspaceHref={workspaceHrefs?.[current.id]} />
+        <QuestionCard key={current.id} question={current} onAnswered={run.answered} workspaceHref={workspaceHrefs?.[current.id]} />
       </WithPassage>
 
       {answeredCurrent && (
-        <button type="button" className="primary-action" onClick={next}>
+        <button type="button" className="primary-action" onClick={run.next}>
           {results.length >= total ? "Finish session" : "Next question"}
         </button>
       )}

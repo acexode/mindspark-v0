@@ -8,6 +8,8 @@ import { TutorKeyCard } from "@/features/profile/components/tutor-key-card";
 import { YourDataCard } from "@/features/profile/components/your-data-card";
 import { ParentsLinkCard } from "@/features/family/components/parents-link-card";
 import { MemoryLinkCard } from "@/features/learning-memory/components/memory-link-card";
+import { SavedLinkCard } from "@/features/offline/components/saved-links";
+import { savesForOffline } from "@/lib/server/mode";
 import { WhoLinkCard } from "@/features/school-lists/components/who-link-card";
 import { factCount } from "@/lib/domain/learning-memory/facts";
 import { readLearningMemory } from "@/lib/server/learning-memory/service";
@@ -81,6 +83,7 @@ export default async function ProfilePage() {
             courseNoun={undergraduate ? "course" : "subject"}
           />
           <MemoryLinkCard count={factCount(memory)} />
+          {savesForOffline() && <SavedLinkCard />}
           <WhoLinkCard />
           {parents !== null && <ParentsLinkCard linked={parents} />}
           <LearningCard askConfidence={asksConfidence(profile)} />
