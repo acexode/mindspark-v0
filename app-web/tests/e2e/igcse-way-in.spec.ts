@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Nigerian class, exam or price. The second test is an SS2 student joining as before.
  */
 const SLOW = { timeout: 180_000 };
-const FORBIDDEN = /\b(WAEC|NECO|JAMB|UTME|SSCE|NERDC|JSS ?[1-3]?|SS ?[1-3])\b|₦|\bnaira\b|Nigerian/i;
+const FORBIDDEN = /\b(WAEC|NECO|JAMB|UTME|SSCE|NERDC|JSS ?[1-3]?|SS ?[1-3])\b|₦|\bnaira\b|\bokada\b|Nigerian/i;
 
 const next = (page: Page) => page.locator(".wizard__foot .btn--primary");
 const curriculum = (page: Page, name: RegExp) => page.getByRole("radiogroup", { name: "Curriculum" }).getByRole("radio", { name });

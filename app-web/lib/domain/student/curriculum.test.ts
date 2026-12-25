@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { experienceFor } from "./experience";
 import { classLadder, CURRICULA, curriculumOf, curriculumOfClass, examTargetsOf, isIgcse, schoolClassesOf, targetsFor } from "./curriculum";
+import { subjectGlyph } from "./subject-glyph";
 import { SECONDARY_CLASS_LEVELS, UNDERGRADUATE_CLASS_LEVELS } from "./types";
 
 describe("curriculum", () => {
@@ -25,6 +26,10 @@ describe("curriculum", () => {
     expect(targetsFor("IGCSE1", ["JAMB"])).toEqual(["none"]);
     expect(targetsFor("SS2", ["JAMB", "WAEC"])).toEqual(["JAMB", "WAEC"]);
     expect(targetsFor("JSS1", ["none"])).toEqual(["none"]);
+  });
+
+  it("gives an IGCSE subject its own letters in its badge", () => {
+    expect(["IGCSE Mathematics", "Mathematics", "MTH 101"].map(subjectGlyph)).toEqual(["MAT", "MAT", "MTH"]);
   });
 
   it("opens every lesson to an IGCSE student and changes nothing for the others", () => {
