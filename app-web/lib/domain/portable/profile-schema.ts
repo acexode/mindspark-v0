@@ -46,7 +46,7 @@ export const profileSchema = z.object({
   programme: shortText(200).optional(),
   programmeId: shortText(200).optional(),
   currentSemester: z.union([z.literal(1), z.literal(2)]).optional(),
-  examTargets: z.array(z.enum(["WAEC", "NECO", "JAMB", "none"])).max(4),
+  examTargets: z.array(z.enum(["WAEC", "NECO", "JAMB", "IGCSE", "none"])).max(5),
   selectedSubjectIds: z.array(id).max(200),
   goal: z.enum(["foundations", "school", "exam", "research"]),
   onboarded: z.boolean(),

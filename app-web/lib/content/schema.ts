@@ -35,7 +35,7 @@ const objectiveId = z.string().regex(ID_PATTERNS.objective, "Invalid objective i
 export const misconceptionIdSchema = z.string().regex(ID_PATTERNS.misconception, "Invalid misconception id");
 
 export const educationLevelSchema = z.enum(["secondary", "undergraduate"]);
-export const examBoardSchema = z.enum(["WAEC", "NECO", "JAMB", "NERDC", "internal"]);
+export const examBoardSchema = z.enum(["WAEC", "NECO", "JAMB", "NERDC", "Cambridge", "internal"]);
 export const classLevelSchema = z.enum([
   "JSS1",
   "JSS2",
@@ -43,6 +43,8 @@ export const classLevelSchema = z.enum([
   "SS1",
   "SS2",
   "SS3",
+  "IGCSE1",
+  "IGCSE2",
   "Year1",
   "Year2",
   "Year3",

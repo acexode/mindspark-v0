@@ -17,7 +17,7 @@ import type { UtmeState } from "@/lib/domain/utme/types";
 import type { ActivityLog } from "./activity";
 
 export type EducationLevel = "secondary" | "undergraduate";
-export type ExamTarget = "WAEC" | "NECO" | "JAMB" | "none";
+export type ExamTarget = "WAEC" | "NECO" | "JAMB" | "IGCSE" | "none";
 export type AgeBand = "12-13" | "14-16" | "17-20" | "21+";
 export type LearningGoal = "foundations" | "school" | "exam" | "research";
 
@@ -45,7 +45,7 @@ export interface StudentProfile {
   preferredName: string;
   ageBand: AgeBand;
   educationLevel: EducationLevel;
-  /** JSS1–SS3 for secondary, Year1–Year4 for undergraduate. */
+  /** JSS1–SS3 or IGCSE1–IGCSE2 for secondary, Year1–Year4 for undergraduate. */
   classLevel: string;
   institution?: string;
   programme?: string;
@@ -173,7 +173,7 @@ export const DEFAULT_STUDENT_PROFILE: StudentProfile = {
   accessibilityPreferences: DEFAULT_ACCESSIBILITY,
 };
 
-export const SECONDARY_CLASS_LEVELS = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"] as const;
+export const SECONDARY_CLASS_LEVELS = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3", "IGCSE1", "IGCSE2"] as const;
 export const UNDERGRADUATE_CLASS_LEVELS = ["Year1", "Year2", "Year3", "Year4", "Year5", "Year6"] as const;
 
 /** A level's classes, youngest first. */
