@@ -4,8 +4,10 @@ import { z } from "zod";
 import { getLesson, getPreparedSkill } from "@/lib/content/loader";
 import type { CardSet } from "@/lib/content/skills-schema";
 import { MAX_SELECTION_CHARS, resolveSelection } from "@/lib/domain/skills/selection";
-import { SELECTION_NOTES_SYSTEM, groundLiveNotes, liveNotesSchema, preparedNotesForSelection, selectionNotesPrompt } from "@/lib/domain/skills/selection-notes";
+import { groundLiveNotes, liveNotesSchema, preparedNotesForSelection, selectionNotesPrompt, selectionNotesSystem } from "@/lib/domain/skills/selection-notes";
 import { runStructuredTask } from "@/lib/server/ai/structured";
+import { curriculumOf } from "@/lib/domain/student/curriculum";
+import { readProfileOrDefault } from "@/lib/server/profile/store";
 import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 
 export type SelectionNotesResult =
@@ -45,7 +47,7 @@ export async function makeSelectionNotes(input: unknown): Promise<SelectionNotes
   const result = await runStructuredTask({
     task: "selection-notes",
     schema: liveNotesSchema,
-    system: SELECTION_NOTES_SYSTEM,
+    system: selectionNotesSystem(curriculumOf(await readProfileOrDefault())),
     prompt: selectionNotesPrompt(selection.passage),
     data: [{ label: "highlight", text: selection.quote }],
     maxTokens: 700,

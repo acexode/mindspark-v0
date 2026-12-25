@@ -9,6 +9,8 @@ import { progressionContextFor, subjectProgression } from "@/lib/content/topic-p
 import { buildSubjectOverview } from "@/lib/content/study-overview";
 import { TOPIC_PRACTICE_UNLOCK_PERCENT } from "@/lib/domain/mastery/progression";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
+import { classLevelName } from "@/lib/domain/classes/labels";
+import { isIgcse } from "@/lib/domain/student/curriculum";
 import { TopicTrail } from "@/features/study/components/topic-trail";
 import { subjectStateLabel } from "@/features/study/labels";
 import { summaryFor } from "@/features/library/components/library-subjects";
@@ -86,12 +88,12 @@ export default async function SubjectPage({
                 {subject.semester ? ` · Semester ${subject.semester}` : ""}
               </>
             ) : (
-              <>Showing {profile.classLevel} topics</>
+              <>{isIgcse(profile) ? "Every topic, for both years" : `Showing ${classLevelName(profile.classLevel)} topics`}</>
             )}
             {/* WAEC, NECO and JAMB are senior exams: a junior student is shown the curriculum only. */}
             {subject.curricula.filter((c) => !junior || c === "NERDC").map((c) => (
               <span key={c} className="tag">
-                {c}
+                {c === "Cambridge" ? "Cambridge IGCSE" : c}
               </span>
             ))}
           </p>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SECONDARY_CLASS_LEVELS } from "@/lib/domain/student/types";
 import { keptCardsSchema } from "@/lib/domain/school-cards/schema";
 import type { AcademicsState, GradingScale, TermResultsState } from "./types";
 
@@ -83,7 +84,7 @@ export const termScoreSchema = z.object({
 
 export const schoolTermSchema = z.object({
   id: localId,
-  classLevel: z.enum(["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"]),
+  classLevel: z.enum(SECONDARY_CLASS_LEVELS),
   term: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   results: z.array(termScoreSchema).max(30),
 });

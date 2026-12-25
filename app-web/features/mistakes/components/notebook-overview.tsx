@@ -8,7 +8,7 @@ import { formatDay } from "./format";
 /** About a minute each: answer, then read the explanation properly. */
 const minutesFor = (count: number) => Math.max(2, Math.round(Math.min(count, REVIEW_SESSION_SIZE) * 1.1));
 
-export function NotebookOverview({ view, tabs }: { view: NotebookView; tabs?: React.ReactNode }) {
+export function NotebookOverview({ view, tabs, places }: { view: NotebookView; tabs?: React.ReactNode; places: string }) {
   return (
     <section className="page mistakes">
       <header className="page-header">
@@ -23,7 +23,7 @@ export function NotebookOverview({ view, tabs }: { view: NotebookView; tabs?: Re
       </header>
       {tabs}
 
-      <NotebookHero view={view} />
+      <NotebookHero view={view} places={places} />
 
       {view.due.length > 0 && (
         <div className="mk-groups">
@@ -52,7 +52,7 @@ export function NotebookOverview({ view, tabs }: { view: NotebookView; tabs?: Re
   );
 }
 
-function NotebookHero({ view }: { view: NotebookView }) {
+function NotebookHero({ view, places }: { view: NotebookView; places: string }) {
   const stats = (
     <dl className="mk-hero__stats">
       <div>
@@ -116,7 +116,7 @@ function NotebookHero({ view }: { view: NotebookView }) {
         <p className="mk-hero__note">
           {view.cleared > 0
             ? "Every one of them came back and you got it right twice. Keep practising; new ones will wait here."
-            : "Mistakes are where the learning is. When you miss a question in practice, a quiz, a lesson or UTME prep, it waits here until you have it for good."}
+            : `Mistakes are where the learning is. When you miss a question in ${places}, it waits here until you have it for good.`}
         </p>
         <Link className="btn btn--primary mk-hero__cta" href="/practice">
           Start practising <ArrowRight size={18} weight="bold" aria-hidden />

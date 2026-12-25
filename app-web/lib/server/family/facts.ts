@@ -1,4 +1,5 @@
 import "server-only";
+import { classLevelName } from "@/lib/domain/classes/labels";
 import type { Child } from "@/lib/server/adults/child";
 import { scopeSubjectForStudent } from "@/lib/content/courses";
 import { getCountry } from "@/lib/content/countries";
@@ -50,7 +51,7 @@ export function lessonsOf(subject: Subject, profile: StudentProfile): { total: n
 
 /** "SS2", "Year 2": the country's own name for the class. */
 export function classLabel(profile: StudentProfile, country?: string): string {
-  return getCountry(country).classes.find((c) => c.id === profile.classLevel)?.name ?? profile.classLevel.replace("Year", "Year ");
+  return getCountry(country).classes.find((c) => c.id === profile.classLevel)?.name ?? classLevelName(profile.classLevel);
 }
 
 /** The approved school a child is on the list of now, if any. */

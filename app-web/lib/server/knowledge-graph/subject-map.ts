@@ -1,6 +1,7 @@
 import "server-only";
 import { getContentIndex, idSlug } from "@/lib/content/loader";
 import type { Subject } from "@/lib/content/schema";
+import { classLevelName } from "@/lib/domain/classes/labels";
 import { buildListView, type ListGroup } from "@/lib/domain/knowledge-graph/list-view";
 import { buildMapView, type MapNode, type MapView } from "@/lib/domain/knowledge-graph/map-view";
 import { placedPastIds } from "@/lib/domain/placement/state";
@@ -97,5 +98,5 @@ function programmeCourseIds(profile: StudentProfile): ReadonlySet<string> | unde
 
 function laterLabel(classLevels: string[]): string {
   const first = classLevels[0];
-  return first ? `Taught from ${first}` : "Taught later in school";
+  return first ? `Taught from ${classLevelName(first)}` : "Taught later in school";
 }

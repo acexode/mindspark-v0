@@ -1,4 +1,5 @@
 import type { EducationLevel, Subject } from "@/lib/content/schema";
+import { classLadder } from "@/lib/domain/student/curriculum";
 import { classLevelsForSubtopic } from "@/lib/content/class-visibility";
 
 /**
@@ -114,15 +115,17 @@ export const SCHOOL_ORDER = ["JSS1", "JSS2", "JSS3", "SS1", "SS2", "SS3"];
  * Whether the student has been taught this subtopic by now: some class it is taught in is the
  * student's own or earlier, counting JSS as earlier than SS (unlike the library, which keeps the
  * bands apart, a JSS prerequisite really has been taught to an SS student). An SS1 student is
- * never sent back to an SS2 subtopic.
+ * never sent back to an SS2 subtopic. Lessons of another curriculum (IGCSE for a JSS or SS student, and the other
+ * way round) were never taught to this one.
  */
 export function taughtByClass(node: Pick<GraphNode, "yearGated" | "topicClassLevels" | "classLevels">, studentClass: string | undefined): boolean {
   if (!node.yearGated || !studentClass) return true;
-  const student = SCHOOL_ORDER.indexOf(studentClass);
+  const ladder = classLadder(studentClass);
+  const student = ladder.indexOf(studentClass);
   if (student < 0) return true;
   const reached = (levels: string[]) => {
-    const known = levels.map((l) => SCHOOL_ORDER.indexOf(l)).filter((i) => i >= 0);
-    return known.length === 0 || Math.min(...known) <= student;
+    const known = levels.map((l) => ladder.indexOf(l)).filter((i) => i >= 0);
+    return levels.length === 0 || (known.length > 0 && Math.min(...known) <= student);
   };
   return reached(node.topicClassLevels) && reached(node.classLevels);
 }

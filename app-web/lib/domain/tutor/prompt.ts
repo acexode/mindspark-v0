@@ -1,5 +1,6 @@
 import type { TutorContext, TutorMode, TutorSurface } from "./fallback";
 import { GROUNDING_CHAR_BUDGET } from "./grounding";
+import { IGCSE_VOICE } from "./voice";
 
 /** Small local models follow short, concrete rules better than long policy text. */
 const MODE_RULES: Record<TutorMode, string> = {
@@ -66,7 +67,9 @@ export function buildSystemPrompt(context: TutorContext): string {
   const register =
     context.educationLevel === "undergraduate"
       ? "Use precise academic language and correct notation. An occasional emoji is fine when the student gets something right; keep it rare."
-      : context.ageBand === "12-13"
+      : context.curriculum === "igcse"
+        ? `Be friendly and upbeat like a clever older student. ${IGCSE_VOICE} Never let slang hide the meaning. ${EMOJI}`
+        : context.ageBand === "12-13"
         ? `Use short sentences, concrete examples and everyday analogies. Be warm and upbeat. ${EMOJI}`
         : `Be friendly and upbeat like a clever older student. Keep it clear and relatable for a senior secondary student preparing for WAEC, NECO or JAMB. Never let slang hide the meaning. ${EMOJI}`;
 

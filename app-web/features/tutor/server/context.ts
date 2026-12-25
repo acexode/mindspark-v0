@@ -12,6 +12,7 @@ import { resolveCloudModel } from "@/lib/server/ai/cloud-models";
 import { dialogueSkill, toTutorSkill } from "@/lib/domain/skills/dialogue";
 import { resolveSelection } from "@/lib/domain/skills/selection";
 import { isSharedReplyTurn } from "@/lib/domain/tutor/shared-reply";
+import { curriculumOf } from "@/lib/domain/student/curriculum";
 import { readMisconceptionMap } from "@/lib/domain/misconceptions/summary";
 import type { TutorRequest } from "./request";
 
@@ -30,7 +31,7 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
   const skill = dialogueSkill(request.skill);
   const selection = lesson && request.selection ? resolveSelection(lesson.blocks, request.selection) : null;
   // A fixed chip on a first turn gets one reply for everyone, so nothing about this student goes in its prompt.
-  const sharedReply = isSharedReplyTurn(request, profile.educationLevel);
+  const sharedReply = isSharedReplyTurn(request, profile.educationLevel, curriculumOf(profile));
   // Built by code from the student's own work, after removed facts are dropped; capped at about 120 words.
   const memory = sharedReply ? "" : memoryPrompt(await readLearningMemory(profile, await currentSessionId()));
 
@@ -42,6 +43,7 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
   return {
     ageBand: profile.ageBand,
     educationLevel: profile.educationLevel,
+    curriculum: curriculumOf(profile),
     subjectName: entry?.subject.name ?? topicEntry?.subject.name ?? request.subjectName ?? "your subject",
     topicName: entry?.topic.name ?? topicEntry?.topic.name,
     subtopicName: entry?.subtopic.name,
@@ -52,7 +54,7 @@ export async function buildTutorContext(request: TutorRequest): Promise<TutorCon
     surface: request.surface,
     // A dialogue skill runs on its own tutor mode, whatever the mode switch says.
     mode: skill?.dialogue.mode ?? request.mode,
-    skill: skill ? toTutorSkill(skill) : undefined,
+    skill: skill ? toTutorSkill(skill, curriculumOf(profile)) : undefined,
     skillTurn: skill ? request.skillTurn : undefined,
     selection: selection ? { quote: selection.quote, passage: selection.passage, grounded: selection.grounded } : undefined,
     history: request.history,

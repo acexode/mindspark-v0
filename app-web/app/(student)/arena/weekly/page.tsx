@@ -1,3 +1,4 @@
+import { classLevelName } from "@/lib/domain/classes/labels";
 import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
@@ -17,7 +18,7 @@ export default async function WeeklyPage() {
   const player = await arenaPlayer();
   if (!player) redirect("/onboarding");
   const view = hubView(player.profile);
-  const klass = player.profile.classLevel.replace("Year", "Year ");
+  const klass = classLevelName(player.profile.classLevel);
   const subjects = view.subjects.filter((s) => s.hasWeekly);
   const past = pastWeeks(readArena(player.profile.arena).weekly, view.week.id);
 

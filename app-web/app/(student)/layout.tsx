@@ -11,6 +11,8 @@ import { asksConfidence } from "@/lib/domain/student/types";
 import { readProfile } from "@/lib/server/profile/store";
 import { currentAccount } from "@/lib/server/auth";
 import { mustAgree } from "@/lib/server/family/consent";
+import { igcseEligible } from "@/lib/server/igcse/access";
+import { curriculumOf } from "@/lib/domain/student/curriculum";
 import { ssceEligible } from "@/lib/server/ssce/access";
 import { utmeEligible } from "@/lib/server/utme/access";
 
@@ -41,6 +43,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
 
   // Guests in SS2 and SS3 see the exam pages too, and are asked to sign up there.
   const nav = navFor(profile.educationLevel, {
+    igcse: igcseEligible(profile),
     utme: utmeEligible(profile),
     ssce: ssceEligible(profile),
     drafting: profile.selectedSubjectIds.includes(DRAFTING_COURSE_ID),
@@ -49,6 +52,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
   return (
     <StudentShell
       level={profile.educationLevel}
+      curriculum={curriculumOf(profile)}
       nav={nav}
       xp={profile.xp}
       streak={profile.streak}

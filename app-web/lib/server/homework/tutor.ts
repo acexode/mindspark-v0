@@ -5,6 +5,7 @@ import type { LimitKind } from "@/lib/domain/ai-usage/limits";
 import { cleanReply, helpMessages, helpSkill, opener } from "@/lib/domain/homework/help";
 import { REWRITE_MESSAGE, SOLVE_SYSTEM, answerLeak, answerValues, solutionSchema } from "@/lib/domain/homework/leak";
 import type { HelpMode, HelpTurn, HomeworkItem, PrivateAnswer } from "@/lib/domain/homework/types";
+import { curriculumOf } from "@/lib/domain/student/curriculum";
 import type { StudentProfile } from "@/lib/domain/student/types";
 import { lessonText } from "@/lib/domain/teach-back/spec";
 import { HELP_TUTOR_MODE } from "@/lib/domain/homework/types";
@@ -53,7 +54,7 @@ export interface TutorAsk {
   kind: HelpMode | "review";
   item: Pick<HomeworkItem, "text" | "mapping" | "turns">;
   solution: PrivateAnswer | null;
-  profile: Pick<StudentProfile, "ageBand" | "educationLevel">;
+  profile: Pick<StudentProfile, "ageBand" | "educationLevel" | "classLevel">;
   /** What the student typed now; the mode's own opener when they only pressed the button. */
   message?: string;
   /** Review: the written working. */
@@ -70,6 +71,7 @@ function contextFor(ask: TutorAsk) {
   return {
     ageBand: ask.profile.ageBand,
     educationLevel: ask.profile.educationLevel,
+    curriculum: curriculumOf(ask.profile),
     subjectName: found?.subject.name ?? "their homework",
     topicName: found?.topic.name,
     subtopicName: found?.subtopic.name,

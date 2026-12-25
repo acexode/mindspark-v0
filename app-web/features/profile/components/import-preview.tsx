@@ -1,4 +1,5 @@
 import { BookOpenText, CalendarBlank, CheckSquareOffset, Exam, Notebook } from "@phosphor-icons/react";
+import { classLevelName } from "@/lib/domain/classes/labels";
 import type { PreviewView } from "@/lib/domain/portable/restore-plan";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
@@ -19,7 +20,7 @@ function studied(preview: PreviewView): string {
 
 /** What will come in: who, at what level, and how much, so the student recognises their own record before saying yes. */
 export function ImportPreview({ preview }: { preview: PreviewView }) {
-  const level = preview.educationLevel === "undergraduate" ? `University · ${preview.classLevel.replace("Year", "Year ")}` : `Secondary school · ${preview.classLevel}`;
+  const level = preview.educationLevel === "undergraduate" ? `University · ${classLevelName(preview.classLevel)}` : `Secondary school · ${classLevelName(preview.classLevel)}`;
   const stats = [
     { icon: CheckSquareOffset, value: preview.answers, label: word(preview.answers, "answer", "answers") },
     { icon: BookOpenText, value: preview.lessons, label: word(preview.lessons, "lesson opened", "lessons opened") },

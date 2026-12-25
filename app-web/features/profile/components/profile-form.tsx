@@ -8,17 +8,15 @@ import {
   type SelectableSubject,
 } from "@/features/onboarding/lib/selectable-subjects";
 import {
-  SECONDARY_CLASS_LEVELS,
-  UNDERGRADUATE_CLASS_LEVELS,
   type AgeBand,
   type EducationLevel,
   type ExamTarget,
   type LearningGoal,
   type StudentProfile,
 } from "@/lib/domain/student/types";
+import { classLevelName } from "@/lib/domain/classes/labels";
+import { CURRICULA, classLadder, curriculumOfClass, examLabel, examTargetsOf, IGCSE_YEARS_HINT, targetsFor, type Curriculum } from "@/lib/domain/student/curriculum";
 import type { Programme } from "@/lib/content/schema";
-
-const EXAM_TARGETS: ExamTarget[] = ["WAEC", "NECO", "JAMB"];
 
 interface ProfileFormProps {
   /** Called after a successful save, so a parent can close the editor. */
@@ -48,7 +46,8 @@ export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileF
     (subject) => level !== "undergraduate" || !programmeId || subject.programmes.includes(programmeId),
   );
   const availableIds = new Set(available.map((subject) => subject.id));
-  const classLevels = level === "secondary" ? SECONDARY_CLASS_LEVELS : UNDERGRADUATE_CLASS_LEVELS;
+  const classLevels = classLadder(classLevel);
+  const curriculum = curriculumOfClass(classLevel);
   const totalUnits = selectedSubjects
     .map((id) => subjects.find((s) => s.id === id))
     .reduce((sum, s) => sum + (s?.creditUnits ?? 0), 0);
@@ -66,9 +65,8 @@ export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileF
   function handleLevelChange(nextLevel: EducationLevel) {
     setLevel(nextLevel);
     setSaved(false);
-    const nextClassLevels: readonly string[] =
-      nextLevel === "secondary" ? SECONDARY_CLASS_LEVELS : UNDERGRADUATE_CLASS_LEVELS;
-    const nextClass = nextClassLevels.includes(classLevel) ? classLevel : nextClassLevels[0];
+    if (nextLevel === level) return;
+    const nextClass = nextLevel === "secondary" ? "JSS1" : "Year1";
     setClassLevel(nextClass);
     setSelectedSubjects((current) => pruneSelection(nextLevel, nextClass, current));
     if (nextLevel === "undergraduate") {
@@ -77,6 +75,13 @@ export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileF
     } else if (goal === "research") {
       setGoal("school");
     }
+  }
+
+  function handleCurriculumChange(next: Curriculum) {
+    if (next === curriculum) return;
+    const nextClass = CURRICULA.find((c) => c.id === next)?.startClass ?? classLevel;
+    handleClassChange(nextClass);
+    setExamTargets(next === "igcse" ? ["IGCSE"] : targetsFor(nextClass, examTargets).filter((t) => t !== "none"));
   }
 
   function handleClassChange(nextClass: string) {
@@ -153,15 +158,29 @@ export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileF
           </select>
         </label>
 
+        {level === "secondary" && (
+          <label>
+            Curriculum
+            <select name="curriculum" value={curriculum} onChange={(event) => handleCurriculumChange(event.target.value as Curriculum)}>
+              {CURRICULA.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.id === "nigerian" ? "Nigerian curriculum (JSS and SS)" : c.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
         <label>
           {level === "secondary" ? "Class" : "Year"}
           <select name="classLevel" value={classLevel} onChange={(event) => handleClassChange(event.target.value)}>
             {classLevels.map((value) => (
               <option key={value} value={value}>
-                {value}
+                {classLevelName(value)}
               </option>
             ))}
           </select>
+          {curriculum === "igcse" && <span className="field-hint">{IGCSE_YEARS_HINT}</span>}
         </label>
 
         <label>
@@ -230,7 +249,7 @@ export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileF
         <fieldset className="field-group">
           <legend>Which exams are you preparing for?</legend>
           <div className="chip-row">
-            {EXAM_TARGETS.map((target) => (
+            {examTargetsOf(curriculum).map((target) => (
               <button
                 key={target}
                 type="button"
@@ -241,7 +260,7 @@ export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileF
                   setSaved(false);
                 }}
               >
-                {target}
+                {examLabel(target)}
               </button>
             ))}
           </div>
@@ -253,7 +272,7 @@ export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileF
         <legend>{level === "undergraduate" ? "Which courses are you enrolled in?" : "Which subjects do you study?"}</legend>
         {available.length === 0 ? (
           <p className="field-hint">
-            {level === "undergraduate" ? "No courses published for this programme yet." : `No subjects published for ${classLevel} yet.`}
+            {level === "undergraduate" ? "No courses published for this programme yet." : `No subjects published for ${classLevelName(classLevel)} yet.`}
           </p>
         ) : (
           <div className="subject-chip-grid">
@@ -281,7 +300,7 @@ export function ProfileForm({ profile, subjects, programmes, onSaved }: ProfileF
         <p className="field-hint">
           {level === "undergraduate"
             ? `${selectedSubjects.filter((id) => availableIds.has(id)).length} courses selected · ${totalUnits} units`
-            : `${selectedSubjects.filter((id) => availableIds.has(id)).length} selected for ${classLevel}`}
+            : `${selectedSubjects.filter((id) => availableIds.has(id)).length} selected for ${classLevelName(classLevel)}`}
         </p>
       </fieldset>
 

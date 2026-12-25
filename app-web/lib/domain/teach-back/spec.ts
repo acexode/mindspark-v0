@@ -1,10 +1,12 @@
 import type { Lesson, Subtopic } from "@/lib/content/schema";
 import type { StudentProfile } from "@/lib/domain/student/types";
+import { isIgcse } from "@/lib/domain/student/curriculum";
 import type { TeachBackSpec } from "./types";
 
 /** Who the student is asked to explain it to, by level: always someone a little behind them. */
 export function audienceFor(profile: Pick<StudentProfile, "educationLevel" | "classLevel">): string {
   if (profile.educationLevel === "undergraduate") return "a first-year student who missed the lecture";
+  if (isIgcse(profile)) return "a student in the year below you";
   if (/^JSS/i.test(profile.classLevel)) return "a younger cousin";
   return "a JSS1 student";
 }

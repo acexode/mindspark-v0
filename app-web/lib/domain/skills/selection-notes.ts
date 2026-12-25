@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { CARD_TAGS, MAX_CARD_WORDS, type CardSet } from "@/lib/content/skills-schema";
+import type { Curriculum } from "@/lib/domain/student/curriculum";
+import { byCurriculum } from "@/lib/domain/tutor/voice";
 import { isGrounded, wordCount } from "./grounding";
 
 /**
@@ -30,14 +32,18 @@ export const liveNotesSchema = z.object({
 });
 export type LiveNotes = z.infer<typeof liveNotesSchema>;
 
-export const SELECTION_NOTES_SYSTEM = [
-  "You write sticky notes for a secondary or university student in Nigeria, from one passage of their lesson.",
-  `Write ${MIN_SELECTION_NOTES} to ${MAX_SELECTION_NOTES} notes. Each note holds ONE idea in under ${MAX_CARD_WORDS} words: a definition, a formula, a key fact, a tip, or one thing to watch out for.`,
-  "Use only what the passage says. Do not add facts from outside it.",
-  'Every note must have "sourceRef": a short exact quote (6 to 120 characters) copied word for word from the passage, showing where the note comes from.',
-  "Write maths in LaTeX between $ signs.",
-  'Shape: {"title": string, "cards": [{"front": string, "tag": "definition"|"formula"|"fact"|"tip"|"warning", "sourceRef": string}]}',
-].join("\n");
+const notesSystem = (reader: string) =>
+  [
+    `You write sticky notes for ${reader}, from one passage of their lesson.`,
+    `Write ${MIN_SELECTION_NOTES} to ${MAX_SELECTION_NOTES} notes. Each note holds ONE idea in under ${MAX_CARD_WORDS} words: a definition, a formula, a key fact, a tip, or one thing to watch out for.`,
+    "Use only what the passage says. Do not add facts from outside it.",
+    'Every note must have "sourceRef": a short exact quote (6 to 120 characters) copied word for word from the passage, showing where the note comes from.',
+    "Write maths in LaTeX between $ signs.",
+    'Shape: {"title": string, "cards": [{"front": string, "tag": "definition"|"formula"|"fact"|"tip"|"warning", "sourceRef": string}]}',
+  ].join("\n");
+
+export const SELECTION_NOTES_SYSTEM = notesSystem("a secondary or university student in Nigeria");
+export const selectionNotesSystem = (curriculum?: Curriculum): string => byCurriculum(curriculum, SELECTION_NOTES_SYSTEM, notesSystem("a Cambridge IGCSE student, who may live in any country"));
 
 export function selectionNotesPrompt(passage: string): string {
   return `The lesson passage:\n"""\n${passage}\n"""\n\nThe student highlighted part of it (below). Write the notes about the highlighted part, using the passage for context.`;

@@ -25,6 +25,13 @@ describe("navigation", () => {
     expect(flatNav(navFor("undergraduate")).map((i) => i.href)).not.toContain("/drafting");
   });
 
+  it("gives an IGCSE student one exam page and never a Nigerian one", () => {
+    const hrefs = flatNav(navFor("secondary", { ...FULL, igcse: true })).map((i) => i.href);
+    expect(hrefs).toContain("/igcse");
+    for (const href of ["/utme", "/ssce", "/challenges"]) expect(hrefs).not.toContain(href);
+    expect(navFor("secondary", { ...FULL, igcse: true }).length).toBeLessThanOrEqual(9);
+  });
+
   it("finds the group of the page being viewed, deep links included", () => {
     const nav = navFor("secondary", FULL);
     expect(activeGroupId(nav, "/quiz/mathematics/timed")).toBe("practise");

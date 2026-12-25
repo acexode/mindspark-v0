@@ -1,4 +1,5 @@
 import type { ProgressionMode } from "@/lib/domain/mastery/progression";
+import { isIgcse } from "./curriculum";
 import type { EducationLevel, StudentProfile } from "./types";
 
 /**
@@ -38,6 +39,9 @@ const SECONDARY: ExperienceConfig = {
   copy: { home: "Today", catalogue: "Library", container: "subject", module: "topic", unit: "subtopic" },
 };
 
+/** Cambridge IGCSE is one course over two years, so every lesson is open from the first day. The rest is as at any school. */
+const IGCSE: ExperienceConfig = { ...SECONDARY, progressionMode: "open" };
+
 const UNDERGRADUATE: ExperienceConfig = {
   level: "undergraduate",
   progressionMode: "open",
@@ -46,8 +50,9 @@ const UNDERGRADUATE: ExperienceConfig = {
   copy: { home: "Dashboard", catalogue: "Courses", container: "course", module: "module", unit: "unit" },
 };
 
-export function experienceFor(profile: Pick<StudentProfile, "educationLevel">): ExperienceConfig {
-  return profile.educationLevel === "undergraduate" ? UNDERGRADUATE : SECONDARY;
+export function experienceFor(profile: Pick<StudentProfile, "educationLevel" | "classLevel">): ExperienceConfig {
+  if (profile.educationLevel === "undergraduate") return UNDERGRADUATE;
+  return isIgcse(profile) ? IGCSE : SECONDARY;
 }
 
 export function experienceForLevel(level: EducationLevel): ExperienceConfig {

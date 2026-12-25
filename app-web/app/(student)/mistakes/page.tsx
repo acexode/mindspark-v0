@@ -1,3 +1,4 @@
+import { isIgcse } from "@/lib/domain/student/curriculum";
 import { NotebookOverview } from "@/features/mistakes/components/notebook-overview";
 import { NotebookTabs } from "@/features/mistakes/components/patterns/notebook-tabs";
 import { withoutRunningTest } from "@/lib/server/classes/held-back";
@@ -9,5 +10,5 @@ export const metadata = { title: "Mistakes notebook — Mindspark" };
 
 export default async function MistakesPage() {
   const profile = await readProfileOrDefault();
-  return <NotebookOverview view={buildNotebookView(await withoutRunningTest(profile))} tabs={<NotebookTabs active="questions" patternsDue={patternsNeedingWork(profile)} />} />;
+  return <NotebookOverview places={isIgcse(profile) ? "practice, a quiz or a lesson" : "practice, a quiz, a lesson or UTME prep"} view={buildNotebookView(await withoutRunningTest(profile))} tabs={<NotebookTabs active="questions" patternsDue={patternsNeedingWork(profile)} />} />;
 }

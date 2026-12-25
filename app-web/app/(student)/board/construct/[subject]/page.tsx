@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { ConstructionsSection } from "@/features/board/components/constructions-section";
 import { getConstructionsForSubject } from "@/lib/content/constructions";
+import { subjectSuits } from "@/lib/content/curriculum-fit";
 import { getSubjects, idSlug } from "@/lib/content/loader";
 import { boardAccess } from "@/lib/server/board/access";
 
@@ -14,7 +15,7 @@ export default async function ConstructionsPage({ params }: { params: Promise<{ 
   const access = await boardAccess();
   if (!access.ok) redirect("/onboarding");
   const { subject: slug } = await params;
-  const subject = getSubjects().find((s) => idSlug(s.id) === slug && getConstructionsForSubject(s.id).length > 0);
+  const subject = getSubjects().find((s) => idSlug(s.id) === slug && subjectSuits(s, access.profile) && getConstructionsForSubject(s.id).length > 0);
   if (!subject) notFound();
   return (
     <section className="page bd-home">

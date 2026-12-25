@@ -1,6 +1,7 @@
 import { getSubjects, getSubjectStats, idSlug } from "@/lib/content/loader";
 import { filterSubjectsForClass } from "@/lib/content/class-visibility";
 import { buildSubjectOverview } from "@/lib/content/study-overview";
+import { classLevelName } from "@/lib/domain/classes/labels";
 import { EmptyState } from "@/components/ui/empty-state";
 import { readProfileOrDefault } from "@/lib/server/profile/store";
 import { CourseCatalogue } from "@/features/undergrad/courses/course-catalogue";
@@ -40,7 +41,7 @@ export default async function LibraryPage() {
         <div>
           <span className="eyebrow">Library</span>
           <h1>{mine.length > 0 ? "Your subjects" : "Subjects"}</h1>
-          <p>Every lesson and question bank for {profile.classLevel}. Pick up where you are, or browse ahead.</p>
+          <p>Every lesson and question bank for {classLevelName(profile.classLevel)}. Pick up where you are, or browse ahead.</p>
         </div>
       </header>
 

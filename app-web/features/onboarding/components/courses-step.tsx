@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { Check, MagnifyingGlass } from "@phosphor-icons/react";
+import { classLevelName } from "@/lib/domain/classes/labels";
 import type { SelectableSubject } from "@/features/onboarding/lib/selectable-subjects";
 
 interface CoursesStepProps {
@@ -73,7 +74,7 @@ export function CoursesStep({ available, selected, onChange, undergraduate, clas
 
       {available.length === 0 && (
         <p className="field__hint">
-          {undergraduate ? "No courses are published for this programme yet." : `No subjects are published for ${classLevel} yet.`}
+          {undergraduate ? "No courses are published for this programme yet." : `No subjects are published for ${classLevelName(classLevel)} yet.`}
         </p>
       )}
       {available.length > 0 && visible.length === 0 && <p className="field__hint">Nothing matches “{query}”.</p>}

@@ -8,7 +8,7 @@ import { TopicTrail } from "@/features/study/components/topic-trail";
  * A subject as the student meets it in practice: the topic to work on now, topics they can
  * revisit, and a single line for everything still locked (instead of a notice per topic).
  */
-export function PracticeSubject({ subject, openModules }: { subject: SubjectOverview; openModules: boolean }) {
+export function PracticeSubject({ subject, openModules, noun = "course" }: { subject: SubjectOverview; openModules: boolean; noun?: "course" | "subject" }) {
   const practisable = subject.topics.filter((t) => t.questionCount > 0);
   const cleared = practisable.filter((t) => t.status === "cleared");
   const locked = practisable.filter((t) => t.status === "locked");
@@ -61,7 +61,7 @@ export function PracticeSubject({ subject, openModules }: { subject: SubjectOver
 
       {(openModules || !current) && (
         <Link className="secondary-action practice-mixed" href={subject.practiceHref as Route}>
-          Mixed practice across the whole {openModules ? "course" : "subject"}
+          Mixed practice across the whole {openModules ? noun : "subject"}
         </Link>
       )}
     </article>

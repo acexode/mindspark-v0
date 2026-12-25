@@ -4,19 +4,18 @@ import { useActionState } from "react";
 import { Buildings, Compass, GraduationCap, Notebook, Target, Trophy } from "@phosphor-icons/react";
 import { saveTutorKey, type TutorKeyResult } from "@/features/profile/server/tutor-key-actions";
 import type { Programme } from "@/lib/content/schema";
+import { classLevelName } from "@/lib/domain/classes/labels";
+import { classLadder, curriculumOfClass, examLabel, examTargetsOf, IGCSE_YEARS_HINT } from "@/lib/domain/student/curriculum";
 import {
-  SECONDARY_CLASS_LEVELS,
-  UNDERGRADUATE_CLASS_LEVELS,
   type AgeBand,
   type EducationLevel,
-  type ExamTarget,
   type LearningGoal,
 } from "@/lib/domain/student/types";
-import type { WizardData } from "@/features/onboarding/lib/wizard-state";
+import { withCurriculum, type WizardData } from "@/features/onboarding/lib/wizard-state";
+import { CurriculumChoice } from "./curriculum-choice";
 
 type Patch = (change: Partial<WizardData>) => void;
 
-const EXAM_TARGETS: ExamTarget[] = ["WAEC", "NECO", "JAMB"];
 const AGE_BANDS: { value: AgeBand; label: string }[] = [
   { value: "12-13", label: "12–13" },
   { value: "14-16", label: "14–16" },
@@ -24,8 +23,18 @@ const AGE_BANDS: { value: AgeBand; label: string }[] = [
   { value: "21+", label: "21 or older" },
 ];
 
-export function LevelStep({ data, patch, askName, onLevel }: { data: WizardData; patch: Patch; askName: boolean; onLevel: (level: EducationLevel) => void }) {
-  const classes = data.level === "secondary" ? SECONDARY_CLASS_LEVELS : UNDERGRADUATE_CLASS_LEVELS;
+interface LevelStepProps {
+  data: WizardData;
+  patch: Patch;
+  askName: boolean;
+  onLevel: (level: EducationLevel) => void;
+  /** Which IGCSE subjects are ready, in words, from the exam content. */
+  igcseReady: string | null;
+}
+
+export function LevelStep({ data, patch, askName, onLevel, igcseReady }: LevelStepProps) {
+  const curriculum = curriculumOfClass(data.classLevel);
+  const igcse = curriculum === "igcse";
   return (
     <div className="wizard-fields">
       {askName && (
@@ -41,7 +50,7 @@ export function LevelStep({ data, patch, askName, onLevel }: { data: WizardData;
         <div className="wizard-cards two">
           {(
             [
-              ["secondary", "Secondary school", "JSS1 to SS3", Notebook],
+              ["secondary", "Secondary school", "JSS1 to SS3, or Cambridge IGCSE", Notebook],
               ["undergraduate", "University", "A programme and its courses", GraduationCap],
             ] as const
           ).map(([value, title, hint, Icon]) => (
@@ -55,18 +64,24 @@ export function LevelStep({ data, patch, askName, onLevel }: { data: WizardData;
           ))}
         </div>
       </fieldset>
+      {data.level === "secondary" && <CurriculumChoice value={curriculum} onChange={(next) => patch(withCurriculum(data, next))} igcseReady={igcseReady} />}
       <div className="wizard-row">
         <div className="field">
           <label className="field__label" htmlFor="wz-class">
             {data.level === "secondary" ? "Class" : "Year of study"}
           </label>
-          <select id="wz-class" className="select" value={data.classLevel} onChange={(e) => patch({ classLevel: e.target.value })}>
-            {classes.map((value) => (
+          <select id="wz-class" className="select" value={data.classLevel} aria-describedby={igcse ? "wz-class-hint" : undefined} onChange={(e) => patch({ classLevel: e.target.value })}>
+            {classLadder(data.classLevel).map((value) => (
               <option key={value} value={value}>
-                {value}
+                {classLevelName(value)}
               </option>
             ))}
           </select>
+          {igcse && (
+            <p id="wz-class-hint" className="field__hint">
+              {IGCSE_YEARS_HINT}
+            </p>
+          )}
         </div>
         <div className="field">
           <label className="field__label" htmlFor="wz-age">
@@ -91,7 +106,7 @@ export function StudiesStep({ data, patch, programmes }: { data: WizardData; pat
       <fieldset className="wizard-fieldset">
         <legend className="field__label">Which exams are you preparing for?</legend>
         <div className="wizard-chips">
-          {EXAM_TARGETS.map((target) => {
+          {examTargetsOf(curriculumOfClass(data.classLevel)).map((target) => {
             const on = data.examTargets.includes(target);
             return (
               <button
@@ -101,7 +116,7 @@ export function StudiesStep({ data, patch, programmes }: { data: WizardData; pat
                 className={on ? "chip is-selected" : "chip"}
                 onClick={() => patch({ examTargets: on ? data.examTargets.filter((t) => t !== target) : [...data.examTargets, target] })}
               >
-                {target}
+                {examLabel(target)}
               </button>
             );
           })}

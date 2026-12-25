@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { MAX_UPLOAD_BYTES } from "@/lib/domain/materials/sections";
-import { TIMER_CHOICES, vivaKind } from "@/lib/domain/viva/kinds";
+import { curriculumOf, isIgcse } from "@/lib/domain/student/curriculum";
+import { kindsFor, TIMER_CHOICES, vivaKind } from "@/lib/domain/viva/kinds";
 import type { SessionLength, VivaKind } from "@/lib/domain/viva/types";
 import { ExtractError, fromPastedText, fromUpload } from "@/lib/server/materials/extract";
 import { vivaAccess } from "@/lib/server/viva/access";
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
   }
 
   const kind = vivaKind(fields.kind ?? "");
-  if (!kind || kind.level !== access.profile.educationLevel) return fail("Choose a kind of session first.", 400);
+  if (!kind || !kindsFor(access.profile.educationLevel, curriculumOf(access.profile)).includes(kind)) return fail("Choose a kind of session first.", 400);
 
   let source: BuiltSource;
   try {
@@ -68,6 +69,7 @@ export async function POST(request: NextRequest) {
     source: source.info,
     sections: source.sections,
     settings: settingsFrom(fields),
+    ...(isIgcse(access.profile) ? { curriculum: "igcse" as const } : {}),
   });
   if (!created.ok) return fail(`You can keep up to ${MAX_VIVA_SESSIONS} sessions. Delete an old one to start another.`, 409);
   return NextResponse.json({ id: created.session.id }, { status: 201 });
