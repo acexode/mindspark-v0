@@ -25,7 +25,7 @@ export function PracticeScreen({ pack: latest, lesson }: { pack: OfflinePack; le
   useEffect(() => {
     let live = true;
     setQuestions(null);
-    practised(pack.id)
+    void practised(pack.id)
       .catch(() => [])
       .then((seen) => {
         if (live) setQuestions(practicePool(pack, lesson, seen).questions.map(withoutKey));

@@ -44,10 +44,11 @@ export function practicePool(pack: OfflinePack, lessonSlug: string | null, pract
   return partitionByAnswered(lesson ? questionsOf(pack, lesson.subtopicId) : pack.questions, new Set(practised));
 }
 
+const KEY = new Set(["explanation", "correctOptionId", "correctValue", "tolerance", "distractorRationale"]);
+
 /** A question as the card takes it, without its key. The device has the key anyway; the card has no business with it. */
 export function withoutKey(question: PackQuestion): PublicQuestion {
-  const { explanation: _e, correctOptionId: _c, correctValue: _v, tolerance: _t, distractorRationale: _d, ...shown } = question;
-  return shown as PublicQuestion;
+  return Object.fromEntries(Object.entries(question).filter(([field]) => !KEY.has(field))) as unknown as PublicQuestion;
 }
 
 /** University students work in modules, take shorter practices and are not shown XP (lib/domain/student/experience.ts). */
