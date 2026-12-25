@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { OfflinePack } from "@/lib/domain/offline/types";
 import { localDate } from "@/lib/domain/student/activity";
 import type { StudentProfile } from "@/lib/domain/student/types";
+import { REMOVING_WORKER } from "@/lib/server/offline/removing-worker";
 import { onboardGuest } from "./helpers/guest";
 import { onDevice, withDevice } from "./helpers/offline-device";
 import { WeakConnection } from "./helpers/weak-connection";
@@ -286,6 +287,9 @@ test("a full phone says so, keeps nothing by halves, and the topics saved before
   await roomFor(1);
   expect(await tryToSave(pictured)).toEqual({ saved: [plain[0]], busy: 0, problem: "full", readable: false });
   expect(await page.evaluate(async () => ((await caches.has("ms-pictures")) ? (await (await caches.open("ms-pictures")).keys()).length : 0))).toBe(0);
+  // Less than is used already: letting go of the pictures made a little room.
+  await roomFor(-100_000);
+  await page.waitForTimeout(31_000); // the browser goes by what it last measured for half a minute
   expect(await tryToSave(plain[1]!)).toEqual({ saved: [plain[0]], busy: 0, problem: "full", readable: false });
   expect((await footprint(page)).workers).toBe(before.workers);
 
@@ -377,7 +381,7 @@ test("a new build takes over whole, a broken one not at all, and a switched-off 
   expect(await onDevice(page, async ({ device }) => (await device.session(), device.getState().saved.length), null)).toBe(2);
 
   await road.open();
-  road.change = (where) => (where === "/sw.js" ? { status: 200, body: Buffer.from(`self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",(e)=>e.waitUntil(caches.keys().then((n)=>Promise.all(n.map((k)=>caches.delete(k)))).then(()=>self.registration.unregister())));`) } : null);
+  road.change = (where) => (where === "/sw.js" ? { status: 200, body: Buffer.from(REMOVING_WORKER) } : null);
   await page.goto(`${road.origin}/home`);
   await lookAgain();
   await expect.poll(() => shells(page)).toEqual([]);
